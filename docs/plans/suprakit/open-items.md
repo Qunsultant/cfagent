@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.10.0 |
+| Version | 1.12.0 |
 | Date | 2026-12-30 |
 | Status | v1.10.0 — OI-037 classification defaults/migration targets; v1.9.0 — OI-036 all-generated completeness proof/sequence; v1.8.0 — product/feature/capability ownership metadata (Venus correction 2026-12-29, OI-035); v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -49,7 +49,7 @@ decisions, in the same change that raises them.
    `evidence-owed` (spike/census running or owed), `decided` (recorded
    with rationale), `superseded` (replaced by another item, named).
    At v1.2.0 every item below was `open`; at v1.6.0 OI-006 is
-   `decided` (2026-12-29, Venus) and the remaining items are `open` (OI-032–OI-034 added v1.7.0; OI-035 added v1.8.0; OI-036 added v1.9.0; OI-037 added v1.10.0).
+   `decided` (2026-12-29, Venus) and the remaining items are `open` (OI-032–OI-034 added v1.7.0; OI-035 added v1.8.0; OI-036 added v1.9.0; OI-037 added v1.10.0; OI-038 added v1.11.0).
 
 ### 1.3 How discussion proceeds
 
@@ -62,10 +62,10 @@ Blocking relationships are named per item so sequence is explicit.
 
 | ID | Open item | Owner | Status | Blocks |
 |---|---|---|---|---|
-| OI-001 | Foundation confirmation | Venus | open | Ship, plan slices |
-| OI-002 | Creator interface form | Venus | open | P1 slice, scaffolding |
-| OI-003 | Typed-client generator | Venus | open | Consumer interface slice |
-| OI-004 | CopilotKit / agentic UI | Venus | open | Copilot surface |
+| OI-001 | Foundation confirmation | Venus | decided — foundation confirmed (Venus 2026-12-30) | Ship, plan slices |
+| OI-002 | Creator interface form | Venus | decided — hybrid creator (Venus 2026-12-30) | P1 slice, scaffolding |
+| OI-003 | Typed-client generator | Venus | decided — hey-api spike approved (Venus 2026-12-30) | Consumer interface slice |
+| OI-004 | CopilotKit / agentic UI | Venus | decided — CopilotKit spike approved (Venus 2026-12-30) | Copilot surface |
 | OI-005 | Census/traceability precondition | Venus | open | Consolidation edits |
 | OI-006 | Ship order vs pr-closure correction | Venus | decided | Code slices wait for pr-closure correction |
 | OI-007 | SupraRef landing (CLO, after #9053; OrgHub/CEO owns) | CLO-arsi / CEO | open | Documentation standard home |
@@ -85,7 +85,7 @@ Blocking relationships are named per item so sequence is explicit.
 | OI-021 | CLI/admin/external sequence gates | Venus | open | Later slices |
 | OI-022 | SupraKit registration in platform denominator | CTO-mbshr | open | Counts/pins at ship |
 | OI-023 | Census statement owner confirmation and conflicts | Venus | open | Consolidation edits |
-| OI-024 | Reference capability and first plug-in choice | Venus | open | First proof slice |
+| OI-024 | Reference capability and first plug-in choice | Venus | decided — Stock Screener v2 reference (Venus 2026-12-30) | First proof slice |
 | OI-025 | Independence proof concern choice | CTO-mbshr | open | Foundation proof |
 | OI-026 | Interface count / family taxonomy | Venus | open | Package entry points |
 | OI-027 | Multi-language external SDK generation | Venus | open | External SDK promise |
@@ -96,9 +96,10 @@ Blocking relationships are named per item so sequence is explicit.
 | OI-032 | Agentic SDLC automatic verification replacing owner-review clicks | Venus | open | Policy Gate check (ab) rework; document PR flow |
 | OI-033 | FOSS policy/attestation tooling inside Policy Gate (OPA/Sigstore/in-toto) | CTO-mbshr | open | OI-032 implementation |
 | OI-034 | Paid standards disposition (ISO/IEEE map-only vs buy/certify; SAFe rejected) | Venus | open | Standards conformance claims |
-| OI-035 | Product/feature/capability ownership metadata in definition | Venus | open | Catalogue/CODEOWNERS/policy generation; OI-032 routing |
-| OI-036 | All-generated completeness (§2.7) generator sequence and proof per row | Venus | open | Definition slices; residue census |
-| OI-037 | Classification (§2.8) defaults, terminal-manual set, migration targets per aspect | Venus | open | Definition slices; classification census |
+| OI-035 | Product/feature/capability ownership metadata in definition | Venus | decided — ownership metadata required, standard §2.6 (Venus 2026-12-30) | Catalogue/CODEOWNERS/policy generation; OI-032 routing |
+| OI-036 | All-generated completeness (§2.7) generator sequence and proof per row | Venus | decided — sequence definition→validator→generator→reference; proof per row in slices (Venus 2026-12-30) | Definition slices; residue census |
+| OI-037 | Classification (§2.8) defaults, terminal-manual set, migration targets per aspect | Venus | decided — classification standard §2.8 (Venus 2026-12-30) | Definition slices; classification census |
+| OI-038 | Exact SupraKit extraction boundary per capability: what moves, what stays, no overlap | Venus | decided — extraction mechanism only, solution §16.3 (Venus 2026-12-30) | Kit build slices; generator/definition ownership |
 
 ## 3. Open items in detail
 
@@ -752,16 +753,85 @@ the item row remains for traceability, status `decided`.
 - **Owner:** Venus. **Status:** open. Code after pr-closure (OI-006);
   joins OI-036 generator sequence.
 
+### OI-038 Exact extraction boundary — what moves to SupraKit, what stays
+
+- **Correction (Venus 2026-12-30):** capabilities do not generate their
+  own catalogue/projections/forms. Generation is one engine in
+  `scripts/generate/` + `src/supra/supraops/generation/`, leveraged by
+  capabilities. Earlier wording implying SupraReg/SupraVia/SupraExp/
+  SupraFlo generate their own surfaces was wrong and is withdrawn.
+- **Census (origin/main 331601a6f, 2026-12-30):** SupraKit code 0 files.
+  Engine: `scripts/generate/` 18 files (operations generator 6 files
+  emits operations manifest, typed client, OpenAPI ts/json, legacy
+  census; rest-catalog, deep-links, seed-index, ctrlk, document-index,
+  design-tokens, survey, strategy-pages, supraone-proof, codeowners,
+  operation-contract-tests) + `scripts/ci/validate-definitions.mjs`
+  validator + SupraOps generation contract/registry/runner, 3 registered
+  generators. `gen`/`gen:all`/`gen:check` in package.json run scripts,
+  not capabilities. defineOperation 1 file, defineCapability/
+  defineSurface 0 code. 35 capability dirs.
+- **Extracted into SupraKit (mechanism, not capabilities):** all
+  `scripts/generate/**`, `scripts/ci/validate-definitions.mjs`, SupraOps
+  generation files and SupraVia defineOperation below. Generated outputs
+  stay where consumed, regenerated by kit, drift-checked.
+- **Per capability (35/35):**
+
+| Capability (files) | Extracted to SupraKit |
+|---|---|
+| supraaud (17) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprabox (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supracap (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supradoc (66) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraexe (28) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraexp (126) | None. UI/journeys/EquityHub definition instance stay; `generated/*`, `seam/generatedForm.tsx` runtime derivation from generated schema, not a generator |
+| supraflo (146) | None. Workflow execution/job specs stay; `core/jobDefinitionSpecBuilder.ts` runtime translation, not generation |
+| supraivv (5) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprakno (20) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supralin (19) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supramkt (11) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraops (11) | **Extract** `generation/{generatorContract,generator,operationContractGenerator,operationContractDefinitions,componentContractGenerator,codeownersGenerator,index}.ts` (contract/registry/runner + 3 registered generators). Stay: `generation/reviewOwners.ts` (owner data input), `generation/supraOneProof.ts`, qa/, index.ts — Policy Gate/QA/proof consume kit verdicts |
+| suprapay (14) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprapod (2) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprapre (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprapub (100) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraque (10) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprarec (12) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprareg (56) | None. Catalogue/seeds/store/API stay; `operations.generated.ts`, `catalogue/navSurfaces.generated.ts`, `seeding/seedIndex.generated.ts` are generated outputs consumed here, regenerated by kit engine |
+| suprares (194) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprarev (10) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprarsi (8) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasec (193) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraset (31) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasim (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasku (11) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasoc (15) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasrv (6) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasub (12) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasyn (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supratap (97) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supratik (119) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supravia (54) | **Extract** `gateway/defineOperation.ts` only — definition contract physically housed here, mechanism not SupraVia generation. Stay: gateway runtime `registerApi/Mcp/A2aOperations.ts`, middleware, dispatch, `core/agentCards.ts` runtime cards — consume definitions, generate nothing |
+| supraway (5) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprawho (6) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+
+- **Question:** extract mechanism only (provisional, above), extract
+  nothing (kit generates nothing — label without artifact), or merge
+  SupraReg/SupraVia/SupraOps into kit (destroys capabilities)?
+- **Evidence needed:** Venus confirm table; equivalence + planted-drift
+  proof per extracted generator; zero-caller census before old paths
+  archive.
+- **Owner:** Venus. **Status:** decided 2026-12-30 22:51 EST — extract mechanism only (solution §16.3); equivalence + planted-drift proof per extracted generator; zero-caller census before old paths archive.
+
 ## Decisions owed by Venus
 
-OI-006 is decided (2026-12-29, Venus): ship documents now, code after
-pr-closure correction. Remaining items OI-001–OI-005 and OI-007–OI-037
-are open and waiting discussion one by one. This register is the list.
+Decided: OI-006 (2026-12-29, Venus) documents now, code after pr-closure correction; and 2026-12-30 22:51 EST (Venus) OI-001 foundation, OI-002 hybrid creator, OI-003 hey-api spike, OI-004 CopilotKit spike, OI-024 Stock Screener v2 reference, OI-035 ownership §2.6, OI-036 sequence, OI-037 classification §2.8, OI-038 extraction mechanism only — recorded in solution §16. Remaining items stay open, discussed one by one. This register is the list.
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
+| 1.12.0 | 2026-12-30 | Venus decisions 2026-12-30 22:51 EST recorded: OI-001/002/024/035/036/037/038 decided, OI-003 hey-api spike and OI-004 CopilotKit spike approved; solution §16 is the decision home. |
+| 1.11.0 | 2026-12-30 | OI-038 added and corrected: generation engine is scripts/SupraOps, capabilities generate nothing of their own; exact extract-vs-none table all 35 capabilities, origin/main 331601a6f (Venus 2026-12-30). |
 | 1.10.0 | 2026-12-30 | OI-037 added: classification §2.8 defaults/terminal-manual/migration targets (Venus 2026-12-30). |
 | 1.9.0 | 2026-12-30 | OI-036 added: all-generated completeness §2.7 generator sequence/proof (Venus 2026-12-30). |
 | 1.8.0 | 2026-12-29 | OI-035 added: product/feature/capability ownership metadata missing in live definition (Venus correction 2026-12-29); standard §2.6. |

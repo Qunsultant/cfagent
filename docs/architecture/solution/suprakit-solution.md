@@ -11,7 +11,7 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.7.1 |
+| Version | 1.13.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -430,6 +430,7 @@ never blended with current.
 | REST API | Operations | Generated binding; current binding Hono + `@hono/zod-openapi` (§9) | Named residue until generator lands |
 | OpenAPI document | Operations/schemas | Generated projection; Scalar renders | Never hand-edited |
 | MCP tools | Operations | Generated binding; current binding `@hono/mcp` (§9) | No hand tool registry |
+| A2A agent cards | Identity/operations/permissions | Generated projection `projections/a2a`, served by `bindings/a2a` (§16.2) | No hand agent cards |
 | Typed client | OpenAPI/definition | §7 evaluation | Hand clients retire at zero callers |
 | CLI | Definition/SDK | §9 evaluation, generated commands | No hand command registry |
 | Admin sections | Configuration/catalogue/proof sections | Generated UI sections | No hand panel |
@@ -528,6 +529,11 @@ definition, or capability change. The core itself depends only on
 | Errors | RFC 9457 Problem Details | Adopted |
 | Versioning | Semantic Versioning | Adopted |
 | API documentation comments | TSDoc | Adopted |
+| Unit/contract test runner (TCK execution) | Vitest | Adopted — repo test runner; TCK suites, generated contract/property tests and planted-drift proofs run under it in CI |
+| Browser/journey proof (TCK UI leg) | Playwright | Adopted — repo e2e runner; generated UI journeys, Scalar try-it and accessibility proof exercised in a real browser |
+| Lint/boundary rules | ESLint (+ typescript-eslint, boundaries, drizzle, import-x plugins) | Adopted — repo lint stack; definition/binding boundary and generated-file rules enforced in CI, TSDoc lint evaluated with it |
+| Generated API reference from TSDoc | TypeDoc | Evaluate at package boundary — candidate to render TSDoc reference; API Extractor/API Documenter (§9) is the compared alternative, one renderer only |
+| Generated diagrams | Mermaid | Evaluate — candidate for definition-derived architecture/dependency diagrams in generated reference; hand-drawn diagrams remain authored explanation, never reference |
 | Property tests | `fast-check` | Adopted |
 | Mutation testing | Stryker | Adopted (SupraOps QA stack) |
 | Dead-code/dependency rules | Knip, dependency-cruiser | Adopted (SupraOps QA stack) |
@@ -1006,6 +1012,252 @@ fails named. Rides the #9007 successor subject to confirmation
 unless Venus reorders. No parallel gate, no SAFe/commercial adoption.
 
 
+## 16. Decided architecture — Venus 2026-12-30 22:51 EST
+
+### 16.1 Decisions recorded (decided, not open)
+
+| # | Decision | Effect |
+|---|---|---|
+| D1 | Extraction mechanism only | SupraKit extracts the generation/definition mechanism (§16.3); no capability moves, merges, or is absorbed |
+| D2 | Hybrid creator | Typed builder producing a plain declarative definition object, delivered through scaffolding (§16.7) |
+| D3 | Stock Screener v2 is the reference capability | First proof slice; deterministic, no agents in the reference path |
+| D4 | hey-api spike | `@hey-api/openapi-ts` spiked against the thin baseline; adoption only on recorded evidence (§7) |
+| D5 | CopilotKit spike | OSS self-hosted CopilotKit spiked per §8 criteria; no adoption before results |
+| D6 | Classification §2.8 | Every aspect classified generated / manual-custom / hybrid (standard §2.8) |
+| D7 | Ownership §2.6 | Product/feature/capability ownership metadata required in the definition (standard §2.6) |
+| D8 | Internal versioned SDK | SupraKit ships as an internal, SemVer-versioned SDK; no public/external SDK promise in this phase |
+| D9 | Fail-closed security | Missing/invalid definition, permission, classification, or proof denies; never defaults open (§16.12) |
+| D10 | Sequence | definition → validator → generator → reference (Stock Screener v2) (§16.12) |
+
+Foundation confirmation (OI-001) is likewise decided: SupraKit is its
+own foundation everything leverages. Open-items statuses updated in the
+register in this same change; remaining open items stay open there.
+
+### 16.2 A2A completeness — agent cards are a generated projection
+
+A2A was missing from this solution and from `docs/supra/suprakit.md`;
+that gap is closed here and there. The A2A agent card is a **generated
+projection** of the one definition (identity, skills from operations,
+auth schemes from declared permissions, endpoints from the gateway
+binding), emitted by `projections/a2a` and served through
+`bindings/a2a` (§16.5). Hand-written agent cards are prohibited residue:
+today's runtime cards (SupraVia `core/agentCards.ts`) stay as the
+serving runtime until the generated projection replaces them on
+equivalence proof, then archive at zero callers. Agent-card drift
+fails CI like every generated surface; a capability with no declared
+agent surface generates no card (fail-closed, D9).
+
+### 16.3 Extraction census — exact move/stay, all 35 capabilities
+
+Census on latest main (2026-12-30): SupraKit code 0 files. The
+generation engine is not inside capabilities: `scripts/generate/`
+18 files (operations generator 6 files emitting operations manifest,
+typed client, OpenAPI ts/json, legacy census; plus rest-catalog,
+deep-links, seed-index, ctrlk, document-index, design-tokens, survey,
+strategy-pages, supraone-proof, codeowners, operation-contract-tests),
+validator `scripts/ci/validate-definitions.mjs`, SupraOps generation
+contract/registry/runner with 3 registered generators, and the single
+definition contract `src/supra/supravia/gateway/defineOperation.ts`
+(`defineCapability`/`defineSurface`: 0 code). `gen`/`gen:all`/`gen:check`
+run scripts, not capabilities.
+
+**Moves to SupraKit (mechanism only, reuse move-as-is):** all
+`scripts/generate/**` (18), `scripts/ci/validate-definitions.mjs`,
+SupraOps `generation/{generatorContract,generator,operationContractGenerator,operationContractDefinitions,componentContractGenerator,codeownersGenerator,index}.ts`
+(7), and SupraVia `gateway/defineOperation.ts` (1). Move-as-is means
+byte-equivalent behaviour first: each extracted generator must emit
+identical output on the same inputs (equivalence proof: regenerated
+tree diff empty) plus planted-drift failure, before any refactor;
+old paths archive only at zero callers. Generated outputs stay where
+consumed, regenerated by the kit, drift-checked.
+
+**Per capability (35/35) — extract vs stay:**
+
+| Capability (files) | Extracted to SupraKit |
+|---|---|
+| supraaud (17) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprabox (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supracap (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supradoc (66) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraexe (28) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraexp (126) | None. UI/journeys/EquityHub definition instance stay; `generated/*`, `seam/generatedForm.tsx` runtime derivation from generated schema, not a generator |
+| supraflo (146) | None. Workflow execution/job specs stay; `core/jobDefinitionSpecBuilder.ts` runtime translation, not generation |
+| supraivv (5) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprakno (20) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supralin (19) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supramkt (11) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraops (11) | **Extract** `generation/{generatorContract,generator,operationContractGenerator,operationContractDefinitions,componentContractGenerator,codeownersGenerator,index}.ts` (contract/registry/runner + 3 registered generators). Stay: `generation/reviewOwners.ts` (owner data input), `generation/supraOneProof.ts`, qa/, index.ts — Policy Gate/QA/proof consume kit verdicts |
+| suprapay (14) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprapod (2) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprapre (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprapub (100) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraque (10) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprarec (12) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprareg (56) | None. Catalogue/seeds/store/API stay; `operations.generated.ts`, `catalogue/navSurfaces.generated.ts`, `seeding/seedIndex.generated.ts` are generated outputs consumed here, regenerated by kit engine |
+| suprares (194) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprarev (10) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprarsi (8) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasec (193) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supraset (31) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasim (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasku (11) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasoc (15) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasrv (6) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasub (12) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprasyn (9) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supratap (97) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supratik (119) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| supravia (54) | **Extract** `gateway/defineOperation.ts` only — definition contract physically housed here, mechanism not SupraVia generation. Stay: gateway runtime `registerApi/Mcp/A2aOperations.ts`, middleware, dispatch, `core/agentCards.ts` runtime cards — consume definitions, generate nothing |
+| supraway (5) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+| suprawho (6) | None — definition instances/registries authored here stay, consumed by kit engine; runtime/domain unchanged |
+
+SupraReg, SupraExp, and SupraFlo extract nothing: catalogue/seeds,
+UI/journeys/definition instances, and workflow execution stay; their
+`*.generated.*` files are outputs consumed there, not generators.
+Capabilities author definition instances and custom logic; they never
+generate their own catalogue, projections, or forms.
+
+### 16.4 Responsibility before/after
+
+| Concern | Before (today) | After (SupraKit) |
+|---|---|---|
+| Definition contract | `defineOperation` housed in SupraVia | SupraKit `definition/`; SupraVia consumes |
+| Generation engine | `scripts/generate/` + SupraOps generation files | SupraKit `generators/` + `projections/`; same outputs, equivalence-proven |
+| Validation | `scripts/ci/validate-definitions.mjs` + gate checks | SupraKit `validator/`; coded, fail-closed verdicts |
+| Policy Gate | Verifies (checks a–ad); generates nothing | Unchanged: verifies kit verdicts/evidence; still generates nothing |
+| SupraOps | Generation files + QA/gate/proof | Gate/QA/proof only: runs kit validator/generators in CI, owns proof, generates no surfaces itself |
+| SupraReg | Catalogue/seeds/store | Unchanged consumer of generated catalogue projection |
+| SupraVia | Gateway runtime + definition contract | Gateway runtime only; registers generated API/MCP/A2A projections |
+| Capabilities (35) | Definition instances, domain/runtime | Unchanged; author one definition, leverage kit |
+| Creator/scaffolding | Hand authoring | Hybrid creator (D2) scaffolds definition + custom-logic ports |
+
+### 16.5 Folder structure — projections vs bindings, operator, TCK
+
+```text
+src/supra/suprakit/
+  definition/     canonical model, defineCapability, schema, ownership (§2.6), classification (§2.8)
+  creator/        hybrid creator: typed builder + scaffolding templates
+  generators/     generator contract/registry/runner (extracted engine)
+  validator/      coded fail-closed validation + census verdicts
+  projections/    pure definition -> artifact, technology-neutral
+    api/  mcp/  a2a/  catalogue/  client/
+  operator/       registration, lifecycle, effective config, health, proof-state contracts
+  tck/            conformance suite every binding/projection must pass
+  bindings/       technology adapters serving projections
+    hono/  mcp/  a2a/  drizzle/  react/
+```
+
+**Projection vs binding:** a projection is a pure, deterministic
+function definition → artifact (OpenAPI document, MCP tool manifest,
+A2A agent card, catalogue rows, typed client source) with no runtime,
+framework, or vendor type; it is snapshot/drift tested. A binding is
+the runtime adapter that serves a projection on one technology
+(Hono routes, MCP server registration, A2A endpoint, Drizzle schema,
+React forms) and is replaceable without definition or projection
+change. Mapping: `projections/api`→`bindings/hono`,
+`projections/mcp`→`bindings/mcp`, `projections/a2a`→`bindings/a2a`,
+data projection→`bindings/drizzle`, `projections/client`+forms→
+`bindings/react`; `projections/catalogue` is consumed by SupraReg
+(no serving binding of its own).
+
+**Operator contents:** registration/discovery contract, lifecycle
+states, effective-configuration resolution, health/readiness,
+proof-state (generated/validated/live-proven) reporting, deprecation
+state — contracts only; SupraOps/SupraSet/SupraReg remain the running
+systems. **TCK contents:** a custom conformance suite (ours: the
+assertions) executed with FOSS runners — Vitest for contract/unit,
+fast-check for property tests, Playwright for browser/live journeys,
+Schemathesis-class schema fuzzing where adopted — covering definition
+validity, projection determinism/drift, binding equivalence,
+fail-closed denials, and agent (MCP/A2A) journeys. A binding that has
+not passed the TCK in CI may not be registered (fail-closed).
+
+### 16.6 Import model — build-time vs minimal runtime
+
+Build-time (dev/CI only, never shipped to the Worker): `creator/`,
+`generators/`, `projections/`, `validator/`, `tck/`, scaffolding.
+Runtime (minimal): `definition/` types + generated artifacts +
+the selected `bindings/*` adapter + `operator/` contracts. Capabilities
+import the definition contract and generated client/types only; deep
+imports into kit internals are census-zero. The internal SDK (D8) is
+versioned SemVer with generated API reference; breaking contract
+change = MAJOR, additive = MINOR, correction = PATCH, each with
+migration note and TCK proof.
+
+### 16.7 Define enumeration — one authoring entry
+
+| Form | Role | Authored by |
+|---|---|---|
+| `defineCapability` | **The one authoring entry**: identity/ownership (§2.6), operations subsection, data, surfaces, classification (§2.8) | Capability author (hybrid creator) |
+| operations subsection | Operations declared inside `defineCapability`; no separate top-level authoring form | Capability author |
+| `defineOperation` | Internal/migration form: today's sole definition function, extracted as-is, then subsumed by the operations subsection; new authoring does not start here | Kit internals / migration only |
+| `defineSurface` | Not an authoring entry: surfaces are declared sections of the capability definition and projected (§16.5); no separate define call | — (0 code today) |
+| `defineBlock` | Declared UI/block section inside the definition (hybrid/manual-custom per §2.8), not a second definition | Capability author, as a section |
+| `definePipeline` | Declared workflow/pipeline section inside the definition, executed by SupraFlo/SupraTik, not a second definition | Capability author, as a section |
+
+One definition, sections within it; every additional top-level
+`define*` would be a second definition and is prohibited.
+
+### 16.8 Definition format
+
+Authored as a **typed TypeScript object** through the hybrid creator
+(compile-time checking, agent-authorable, refactor-safe); the
+**canonical interchange form is generated JSON Schema** emitted from
+the definition contract — validators, generators, catalogue, and
+external tooling consume the JSON Schema, never a hand-maintained
+copy. Drift between typed contract and generated schema fails CI.
+
+### 16.9 Zod stack — one schema technology, no zod-mcp
+
+Zod is the schema library end to end: definition/input/output schemas
+in Zod; Hono zod validator (`@hono/zod-validator` /
+`@hono/zod-openapi`) at the API binding; `drizzle-zod` deriving
+insert/select schemas at the data binding; `zod-openapi` (via the
+Hono OpenAPI binding) for the OpenAPI projection; Zod → JSON Schema
+conversion for the canonical schema (§16.8); MCP SDK native Zod
+support for tool input schemas. There is **no `zod-mcp` package** in
+the stack: the kit generates MCP registration (tool name, description,
+Zod input schema, handler wiring, annotations) from the definition
+into `bindings/mcp`; hand MCP registration is residue. One schema,
+every surface — a second schema dialect is a defect.
+
+### 16.10 Technology names — v1.12 census disposition
+
+Vitest, Playwright, ESLint, TypeDoc, Mermaid (missing word-for-word
+before v1.12) are dispositioned in §9: Vitest/Playwright/ESLint
+adopted repo stack (TCK execution, browser proof, lint/boundary
+enforcement); TypeDoc/Mermaid evaluate at the package/generated-
+reference boundary (generated API reference and diagrams; adoption
+only on spike evidence, FOSS only).
+
+### 16.11 Patterns and responsibilities — spec-first SDK separation
+
+Spec-first: the definition (spec) precedes and generates every
+surface; code-first hand surfaces are residue. SDK separation of
+responsibilities: `definition` owns meaning, `creator` owns authoring,
+`validator` owns verdicts, `generators`/`projections` own artifacts,
+`bindings` own technology, `operator` owns runtime state contracts,
+`tck` owns conformance proof, SupraOps owns CI gate/QA/proof,
+Policy Gate owns verification of evidence. Pattern basis (§4) applies
+inside these boundaries — ports/adapters at bindings, plug-in/microkernel
+at the generator registry, anti-corruption layer per binding — never
+pattern soup across them.
+
+### 16.12 Sequence, reference, spikes, fail-closed security
+
+Sequence (D10): (1) definition contract + `defineCapability` +
+ownership/classification; (2) validator fail-closed with coded
+errors and planted-invalid proof; (3) generator extraction move-as-is
+with equivalence + planted-drift proof, projections incl. A2A;
+(4) reference: Stock Screener v2 end to end on the kit (deterministic,
+generated client/form, live proof on the owner's page named owed
+until exercised). hey-api (D4) and CopilotKit (D5) spikes run inside
+their slices; neither blocks the sequence and neither is adopted
+without recorded evidence. Fail-closed (D9): unknown/missing
+permission, classification, ownership, schema, or proof denies the
+operation/projection/registration with a coded error; no permissive
+default, no silent fallback, no grandfathered pass presented as proof.
+
 ## Decisions owed by Venus
 
 Open items: see register `docs/plans/suprakit/open-items.md` (solution document).
@@ -1014,6 +1266,8 @@ Open items: see register `docs/plans/suprakit/open-items.md` (solution document)
 
 | Version | Date | Change |
 |---|---|---|
+| 1.13.0 | 2026-12-30 | Decided architecture §16 (Venus 2026-12-30 22:51 EST): extraction mechanism only with exact 35-capability move/stay census, A2A generated agent-card projection, responsibility before/after, folder structure projections/bindings/operator/TCK, import model, define enumeration, typed-TS definition with generated JSON Schema canonical, Zod stack with no zod-mcp, hybrid creator, Stock Screener v2 reference, hey-api + CopilotKit spikes, internal versioned SDK, fail-closed security, sequence definition→validator→generator→reference. |
+| 1.12.0 | 2026-12-30 | Technology-name census (Venus): Vitest, Playwright, ESLint, TypeDoc, Mermaid were missing word-for-word from every SupraKit document (main and local); added §9 disposition rows — Vitest/Playwright/ESLint adopted repo stack (TCK execution, browser proof, lint/boundary), TypeDoc/Mermaid evaluate at package/generated-reference boundary. |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): solution document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 
 Full package changelog history: see `docs/plans/suprakit/README.md` (solution document pointer).
