@@ -10,3 +10,5 @@ slice stay archived path-mirrored with superseded-by markers
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
 SupraSoc tenant administration is synchronous as `mcp_soc_manage_tenants` (#7793); the legacy `manage_tenants` name is retired from the synchronous classification.
+
+Plan progress (#8141): catalogue operation landed first in the SupraFlo-first sequence; workflows, schema and doors follow in serial PRs to 100% resident.
