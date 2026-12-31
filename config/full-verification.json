@@ -80,7 +80,7 @@
       "id": "journeys-dry",
       "command": ["node", "scripts/ci/deploy/live-proof.mjs", "--suite", "journeys", "--dry-run"],
       "required": true,
-      "fix": "Journey discovery failed closed: tests/supra/supraivv/playwright/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
+      "fix": "Journey discovery failed closed: tests/supra/supraivv/playwright/specs/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
     },
     {
       "id": "journeys-docker",
@@ -182,6 +182,18 @@
         "paths": ["src/supra/supraobs/**"],
         "reason": "The one structured-logger/observability sink may call console.* as its output; callers log structured through it, never raw console.",
         "expires": "2027-12-31"
+      },
+      {
+        "id": "nav-generated-legacy-stock-hub-route",
+        "rules": ["stock-hub-naming"],
+        "paths": [
+          "src/client/ctrlKIndex.generated.ts",
+          "src/client/deepLinks.generated.ts",
+          "src/supra/suprareg/catalogue/navSurfaces.generated.ts",
+          "src/supra/supraexp/config/nav-config.json"
+        ],
+        "reason": "Generated navigation catalogs and the one nav-config carry the existing stock-hub route id until the EquityHub rename successor renames the route platform-wide; no new StockHub naming is authored.",
+        "expires": "2027-06-30"
       }
     ],
     "block": [

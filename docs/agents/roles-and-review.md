@@ -1,0 +1,164 @@
+# Roles and review — owner, builder, collaborator, approver
+
+Owner direction 2026-12-29 (Venus): these rules are organizational,
+not one lane's habit. This is the one home. `gitops.md` (GitHub
+delivery) and `docs/supra/supraops.md` (execution) point here and do
+not restate it. The mechanism that enforces code-owner review is the
+review-owner registry
+`src/supra/suprareg/catalogue/definition/reviewOwners.ts`, generated
+into `.github/CODEOWNERS` and `config/ci/owner-reviews.json`, read by
+Policy Gate check (ab). Never hand-edit the generated artifacts;
+change the definition and regenerate.
+
+## Roles
+
+- **Owner** — accountable for a domain, capability, or programme.
+  Provides guidance and direction: solution, acceptance and proof,
+  file boundaries, sequence. Reviews conformance and approves.
+  Contributes code and documents himself when present; ownership is
+  not hands-off, and it does not move to whoever builds a slice.
+- **Builder** — builds an assigned slice in their lane: code, tests,
+  documentation in the same PR, same-PR fixes, proof. Building does
+  not transfer ownership. A builder who cannot carry a requirement
+  names the exact missing capability on the owning issue; that is
+  the blocker form, not a parallel mechanism.
+- **Collaborator** — contributes a defined part (review, census,
+  proof, a file-disjoint slice) under the owner's direction.
+  Assigned, accepted, working, and done are separate states;
+  notification is not acceptance.
+- **Reviewer / approver** — the code owner of every domain a PR
+  touches, per the registry. Approval is a conformance verdict on
+  an exact head, not encouragement.
+
+One person can hold several roles on different work. On one PR, the
+author is never their own approver.
+
+## Automatic proof first — manual approval gate OFF
+
+Owner direction 2026-12-29/30: value creation and verification are
+automatic most of the time. Policy Gate check (ab) is built but
+**OFF by default**: `manualApprovalEnabled: false` in the one
+definition (`MANUAL_APPROVAL_ENABLED` in `reviewOwners.ts`, generated
+into `config/ci/owner-reviews.json`). With the gate off, (ab) passes
+on automatic generated proof and no manual owner approval is owed —
+nobody waits for an approval click, and no approval roster encoding
+is owed. Required automatic checks still apply in full, and branch
+protection still requires its non-author approval where configured;
+sensitive closure still needs a different approver.
+
+Manual approval returns only by flipping that one switch in the
+definition and regenerating. If it is ever turned on, it applies to
+sensitive paths only (`sensitivePaths` in the definition:
+security/auth, workflows/CI gate, schema/data, payments, live
+execution), never as a blanket click on every PR. The rules below
+govern any manual approval that is given or required.
+
+## Approval rules
+
+1. **Automatic proof is the default.** A PR is verified by the
+   required checks and generated proof. A manual approval is asked
+   for only where it adds value: sensitive changes, genuine human
+   judgment, or a configured branch-protection requirement.
+2. **Exact head.** Approval binds to the head reviewed. If the head
+   moves materially, approval is stale and must be redone on the
+   new head. Read the PR live — files, head, linked issue, checks
+   by name — never approve from a report alone.
+3. **No self-approval.** The author never approves their own PR as
+   the independent check. Sensitive claims (security, closure
+   proof, generated-artifact exemptions) need a different person
+   than the proposer.
+4. **No silent waiver, no silence as approval.** Where a manual
+   approval is required, a missing, stale, or self approval fails
+   closed and names the domain. A waiver needs a named owner,
+   reason, and expiry on the record.
+5. **Red required checks are not approved past.** Diagnose and fix
+   in the same PR; a successor only when same-PR is genuinely
+   impossible and named as such.
+6. **Approval is not merge is not live.** Merge through the serial
+   queue with required checks green by name and queue enrollment
+   verified from queue state, never a label. Verify merged from
+   the PR record and the change in the main tree. Live proof is
+   named separately; merged work is not live until exercised.
+
+## Approval is a verdict with evidence, not a click
+
+Owner go 2026-12-29 20:29 EST, coordinated by CISO-bhdm: where a
+manual approval is given, the approving review body carries
+`Review domain: <domain>` plus `Conforming: pass — <evidence>`,
+`Converging: pass — <evidence>`, `Optimizing: pass — <evidence>`,
+`Mission: pass — <evidence>` and `Values: pass — <evidence>`.
+Placeholder evidence fails; a dimension that does not pass requires
+CHANGES_REQUESTED, not an approval with a caveat. One generic
+approval does not cover every domain: each touched domain gets its
+own verdict line and evidence. Duty-roster approval (lead /
+co-lead 1 / co-lead 2, author excluded) carries the same evidence.
+The mechanism encoding this in check (ab) landed with the
+automatic-verification slice for #9080 (changelog fragment
+`changelog.d/9080-review-substance.md`); with the manual gate OFF it
+binds only when manual approval is required or given — approval
+value is the evidence, never the click.
+
+## Owner away or owner is author — duty roster approves
+
+Owner ruling 2026-12-29 (#9080): where a manual approval is
+required, approvals use the **existing duty roster** — lead,
+co-lead 1, co-lead 2 must be asked to put the approval in place.
+No new alternate-approver model is created, no named-alternate or
+CEO-substitute scheme is encoded, and no alternate field is added
+to `reviewOwners.ts`.
+
+- Roster home: `docs/supra/supraone.md` §5 (rotation, anchor, and
+  chain unchanged). The roster approver for a PR is the first of
+  lead → co-lead 1 → co-lead 2 who is not the PR author.
+- **Author excluded.** Proposer is never approver: if the author is
+  in the roster chain, skip to the next roster approver. The same
+  exclusion applies when the domain owner authored the PR — the
+  roster approver reviews that domain instead of the author
+  approving their own work.
+- When the domain owner is away, out of quota, or otherwise not
+  contributing, ask the roster chain in order; the first available
+  non-author roster approver reviews and approves under the same
+  exact-head rules. Nobody waits silently and nobody force-merges:
+  if the whole chain cannot act, the PR blocks named fail-closed
+  until a roster approver or the owner acts.
+- With `manualApprovalEnabled: false`, check (ab) passes on
+  automatic proof, so no roster approval is owed for (ab) itself;
+  the roster chain above governs the manual approvals that remain
+  (branch protection, sensitive closure, genuine human judgment).
+
+## Domain census (from the registry on main)
+
+| Domain | Lane | Owner account |
+|---|---|---|
+| security | CISO-bhdm | bdhmrs73 |
+| data | CDO-mha7 | mha786sh-droid |
+| investment | CIO-prot | bashree-sys |
+| technology | CTO-mbshr | mbshrashkh-art |
+| operations | COO-spr9 | coo-spr9 |
+| finance | CFO-qunso | cfo-qunso |
+| business | CBO-mlops | mlops4openaimp-star |
+| experience | CPO-dhmp | dhmprstw |
+| ai | CAIO-quns | qunsultant-dotcom |
+| governance | CLO-arsi | agenticrsi-commits |
+| org | CEO-aimp | arsi-aimp |
+
+No alternate is registered for any domain, by ruling: the duty
+roster above is the approver chain, so this table carries owners
+only and is regenerated from the registry. Known defects carried,
+not hidden: PR #9007 merged with zero reviews before the gate bit;
+PR #9053 approved exact-head is the model instance.
+
+## Named ownership conflict — SupraPub (registry stale)
+
+Named here (COO-spr9 census item on #9080), not silently
+reassigned by this document: `docs/supra/suprahub.md` puts
+SupraPub in OpsHub under COO (owner ruling 2026-12-17; TekHub
+retaining runtime stewardship), while `reviewOwners.ts` still
+lists `suprapub` under the technology domain, lane CTO-mbshr,
+account mbshrashkh-art. The 2026-12-17 ruling settles ownership;
+the registry is the stale side. The fix owed on #9080 is the
+definition change (`suprapub` to operations/COO-spr9,
+`supraops` staying technology/CTO) plus regeneration, approved
+by COO as operations domain. Until that lands, check (ab)
+follows the registry as generated, and neither home is silently
+treated as the other.
