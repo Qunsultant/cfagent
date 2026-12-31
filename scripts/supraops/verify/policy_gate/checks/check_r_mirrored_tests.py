@@ -53,7 +53,7 @@ def _test_structure_failures(
     for path in added:
         if (
             _is_test_file(path)
-            and _mirrored_capability(path)
+            and _mirrored_capability(path) and not _is_classified_playwright_test(path)
             and not _MIRRORED_GRAMMAR_RE.match(path)
         ):
             failures.append(
@@ -65,7 +65,7 @@ def _test_structure_failures(
     for _old, new in renamed:
         if (
             _is_test_file(new)
-            and _mirrored_capability(new)
+            and _mirrored_capability(new) and not _is_classified_playwright_test(new)
             and not _MIRRORED_GRAMMAR_RE.match(new)
         ):
             failures.append(
@@ -200,7 +200,7 @@ def _test_structure_failures(
     retired += sum(
         1
         for old, new in renamed
-        if _is_flat_manual_test(old) and _mirrored_capability(new)
+        if _is_flat_manual_test(old) and _mirrored_capability(new) and not _is_classified_playwright_test(new)
     )
     if retired == 0:
         head_tests = subprocess.run(
