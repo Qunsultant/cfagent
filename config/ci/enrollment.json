@@ -62,6 +62,16 @@
       "checkRun": "default-branch",
       "workflowDispatch": "default-branch"
     },
+    "_reviewGate_comment": "Enrollment PASS gate (owner 2026-12-31 01:05 EST): required-green alone never enrolls or flips a draft ready. One shared verdict core (scripts/ci/enrollment/verdict.mjs evaluateReviewGate) consumed by queue.mjs enroll and auto-ready.mjs draft flip: a non-author review in passReviewState whose commit equals the current head (exactHead) is required, and no reviewer's latest decisive review may be in blockingStates. No PASS, stale-head PASS, self-approval, or missing review data/config skips neutrally (skip-no-pass), never enrolls, never red. Documented in docs/supra/supraops/verify.md.",
+    "reviewGate": {
+      "required": true,
+      "passReviewState": "APPROVED",
+      "blockingStates": ["CHANGES_REQUESTED"],
+      "authorExcluded": true,
+      "exactHead": true,
+      "reviewsPageSize": 100,
+      "reviewTriggerEvent": "pull_request_review"
+    },
     "contextsPageSize": 100,
     "_contextsPageSize_comment": "Rollup contexts page size; enrollment/auto-ready paginate to exhaustion via verdict.mjs collectContexts, so required checks past the first page are seen (never MISSING forever). 100 is the GraphQL connection maximum."
   }
