@@ -16,7 +16,7 @@ and destructive/data-loss schema changes in the owning
 capability (schema belongs to each capability; additive schema
 is automatic, never blanket-sensitive). The
 domain registry is the one
-definition in src/supra/suprareg/catalogue/reviewOwners.ts,
+definition in src/supra/supraops/generation/reviewOwners.ts,
 generated to config/ci/owner-reviews.json; this check reads that
 artifact from the trusted tree (package-relative in the trusted
 extraction, else `git show <base>:...`) so a PR cannot rewrite

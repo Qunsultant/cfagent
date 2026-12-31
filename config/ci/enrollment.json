@@ -61,6 +61,8 @@
       "workflowRun": "default-branch",
       "checkRun": "default-branch",
       "workflowDispatch": "default-branch"
-    }
+    },
+    "contextsPageSize": 100,
+    "_contextsPageSize_comment": "Rollup contexts page size; enrollment/auto-ready paginate to exhaustion via verdict.mjs collectContexts, so required checks past the first page are seen (never MISSING forever). 100 is the GraphQL connection maximum."
   }
 }
