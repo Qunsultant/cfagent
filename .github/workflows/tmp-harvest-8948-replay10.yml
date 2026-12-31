@@ -17,32 +17,26 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - name: Union merge, harvest 10, CEO fixes, verify, push same branch
         run: |
           set -u
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ORIG=e3e970572308c6e273448c70aa5858dcb91dc579
-          START=$(git rev-parse HEAD); echo "START=$START ORIG=$ORIG"
+          echo "START=$(git rev-parse HEAD)"
           git fetch origin main
-          for n in 8937 8932 8909 8907 8905 8898 8884 8877 8873 8852; do git fetch -q origin "refs/pull/$n/head:refs/tmp/pr$n" || echo "fetch fail $n"; done
           MAIN=$(git rev-parse origin/main); echo "MAIN=$MAIN $(git log -1 --oneline origin/main)"
           git merge --no-commit --no-ff origin/main || true
-          echo '--- conflicts ---'; git diff --name-only --diff-filter=U
           python3 - <<'PY'
           import subprocess, pathlib
-          def sh(*a): return subprocess.check_output(a, text=True)
-          unmerged=sh('git','diff','--name-only','--diff-filter=U').splitlines()
+          unmerged=subprocess.check_output(['git','diff','--name-only','--diff-filter=U'],text=True).splitlines()
           print('UNMERGED',unmerged)
           take_theirs={'config/archive-census-baseline.json','src/generated/supraone-proof.generated.json','scripts/ci/db-evolution.mjs','config/pin-registry.json'}
           for f in unmerged:
               if f in take_theirs:
                   subprocess.run(['git','checkout','--theirs','--',f],check=True); print('take main',f); continue
-              p=pathlib.Path(f); txt=p.read_text(errors='ignore')
-              out=[l for l in txt.splitlines(True) if not l.startswith(('<<<<<<<','=======','>>>>>>>'))]
-              txt=''.join(out)
+              p=pathlib.Path(f); txt=''.join(l for l in p.read_text(errors='ignore').splitlines(True) if not l.startswith(('<<<<<<<','=======','>>>>>>>')))
               if f=='.prettierignore':
                   seen=[]
                   for l in txt.splitlines():
@@ -51,11 +45,11 @@ jobs:
               p.write_text(txt); print('union',f)
           PY
           git checkout origin/main -- scripts/ci/pr_closure/classify_delta.py config/pin-registry.json
-          echo 'classify_delta clause dropped; pin-registry reset to main before prune'
-          grep -rn 'db-evolution-proof' scripts package.json .github/workflows/ci.yml | head -20 || true
-          ls scripts/data/ | head -40
+          echo '=== verdict lines ==='; grep -n 'verdict\|failures' src/supra/supraops/generation/supraOneProof.ts
+          echo '=== suiteTemplates head ==='; head -c 1500 src/supra/supraops/generation/suiteTemplates.ts; echo
+          echo '=== generator suite usage ==='; grep -n 'GENERATED_SUITES\|suite\.' scripts/generate/generate-supraone-proof.mjs
           python3 - <<'PY'
-          import pathlib, re, json
+          import pathlib, re, json, subprocess
           root=pathlib.Path('.')
           def rw(p, fn):
               fp=root/p
@@ -70,96 +64,68 @@ jobs:
                   except: continue
                   if 'scripts/generate/generate-operations.mjs' in t:
                       fp.write_text(t.replace('scripts/generate/generate-operations.mjs','scripts/generate/operations/generate-operations.mjs')); changed.append(str(fp))
-          print('8937 archive-door marker files updated',len(changed),changed)
-          pkg=json.loads((root/'package.json').read_text()); s=pkg['scripts']
-          for k,cmd in [('gen','node scripts/generate/generate-supraone-proof.mjs'),('gen:all','node scripts/generate/generate-supraone-proof.mjs'),('gen:check','node scripts/generate/generate-supraone-proof.mjs --check')]:
-              if 'generate-supraone-proof' not in s.get(k,''): s[k]=s[k]+' && '+cmd; print('package',k,'appended')
-              else: print('package',k,'already supraone (predecessor wiring in main)')
-          # CEO verdict fail-on-unnamed-gap (regex, quote-agnostic)
+          print('8937 archive doors x',len(changed),changed)
           def verdict(t):
-              t2=re.sub(r"const verdict[^\n]*", "const verdict: 'PASS' | 'FAIL' = failures.length > 0 ? 'FAIL' : 'PASS';", t, count=1)
-              print('verdict line now',[l for l in t2.splitlines() if 'const verdict' in l])
-              return t2
+              print('verdict before',[l.strip() for l in t.splitlines() if 'verdict' in l.lower()])
+              t=re.sub(r"archiveCounts\.some\(\(c\) => c\.delta > 0\)",'failures.length > 0',t)
+              print('verdict after',[l.strip() for l in t.splitlines() if 'verdict' in l.lower()])
+              return t
           rw('src/supra/supraops/generation/supraOneProof.ts',verdict)
-          # proof test: first PASS is clean case; later PASS expectations become FAIL
           def prooftest(t):
               parts=t.split('expect(proof.verdict).toBe("PASS");')
-              print('proof PASS expectations',len(parts)-1)
-              if len(parts)>2:
-                  t=parts[0]+'expect(proof.verdict).toBe("PASS");'+'expect(proof.verdict).toBe("FAIL");'.join(parts[1:])
-              t=t.replace('verdict semantics are ratchet-integrity','verdict semantics are fail-on-unnamed-gap')
-              t=t.replace('PASS with absolute gaps named','FAIL while absolute gaps remain, PASS only at zero')
-              return t
+              if len(parts)>2: t=parts[0]+'expect(proof.verdict).toBe("PASS");'+'expect(proof.verdict).toBe("FAIL");'.join(parts[1:])
+              return t.replace('PASS with absolute gaps named','FAIL while absolute gaps remain')
           rw('tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts',prooftest)
           def gen(t):
               t=t.replace("const current = existsSync(target) ? readFileSync(target, 'utf8') : null;","const content = readFileSync(join(ROOT, suite.templatePath), 'utf8');\n    const current = existsSync(target) ? readFileSync(target, 'utf8') : null;")
-              t=t.replace('current !== suite.content','current !== content')
-              t=t.replace('writeFileSync(target, suite.content)','writeFileSync(target, content)')
-              return t
+              return t.replace('current !== suite.content','current !== content').replace('writeFileSync(target, suite.content)','writeFileSync(target, content)')
           rw('scripts/generate/generate-supraone-proof.mjs',gen)
-          # suite templates from generated suite files (paths named in suiteTemplates.ts)
           st=(root/'src/supra/supraops/generation/suiteTemplates.ts').read_text()
+          m=re.search(r'export const (\w+)',st); export_name=m.group(1) if m else 'GENERATED_SUITES'
           paths=[]
           for p in re.findall(r"['\"](tests/[^'\"]+\.test\.ts)['\"]",st):
-              if p not in paths: paths.append(p)
-          print('suite paths',paths)
-          assert len(paths)>=3
+              if p not in paths and 'supraone-proof.generated.contract' not in p: paths.append(p)
+          print('export',export_name,'suite paths',paths); assert len(paths)>=2
           entries=[]
           for path in paths:
-              content=(root/path).read_text()
-              base=pathlib.Path(path).name
-              tpath=f'src/supra/supraops/generation/suite-templates/{base}.template'
-              fp=root/tpath; fp.parent.mkdir(parents=True,exist_ok=True); fp.write_text(content)
-              entries.append((path,tpath))
-          lines=["// Generated-suite templates live as .template files beside this module;","// the generator copies them to their suite paths. No suite body is a","// hand-maintained string literal here.","export interface SupraOneProofSuiteTemplate {","  path: string;","  templatePath: string;","}","","export const SUPRAONE_PROOF_SUITES: readonly SupraOneProofSuiteTemplate[] = ["]
+              tpath=f"src/supra/supraops/generation/suite-templates/{pathlib.Path(path).name}.template"
+              fp=root/tpath; fp.parent.mkdir(parents=True,exist_ok=True); fp.write_text((root/path).read_text()); entries.append((path,tpath))
+          lines=["// Generated-suite templates live as .template files beside this module;","// the generator copies them to their suite paths. No suite body is a","// hand-maintained string literal here.","export interface GeneratedSuiteTemplate {","  path: string;","  templatePath: string;","}","",f"export const {export_name}: readonly GeneratedSuiteTemplate[] = ["]
           for path,tpath in entries: lines.append(f"  {{ path: '{path}', templatePath: '{tpath}' }},")
-          lines += ['];','']
+          lines+= ['];','']
           (root/'src/supra/supraops/generation/suiteTemplates.ts').write_text('\n'.join(lines))
-          print('suiteTemplates rewritten',entries)
-          reps=[('a PASS proof','an honest proof (FAIL while any unnamed gap remains, PASS only at zero)'),('daily PASS proof','daily proof (FAIL while any unnamed gap remains)'),('PASS proof artifact','proof artifact (FAIL while any unnamed gap remains)'),('PASS only when no archive count rises','FAIL on any unnamed gap or archive-count rise; PASS only at zero failures')]
           for fp in list(root.glob('docs/**/*.md'))+list(root.glob('changelog.d/8719*.md')):
-              t=fp.read_text(); o=t
-              for a,b in reps: t=t.replace(a,b)
-              if t!=o: fp.write_text(t); print('wording',fp)
-          # 8884 investigate successor comment + mesh disposition
+              t=fp.read_text(); o=t.replace('a PASS proof','an honest proof (FAIL while any unnamed gap remains)').replace('daily PASS proof','daily proof (FAIL while any unnamed gap remains)')
+              if o!=t: fp.write_text(o); print('wording',fp)
           def inv(t):
-              if 'archive/src/qa/self-healing.ts' in t: return t
-              return t.replace('export async function investigateQAFailure(','// Self-healing loop is archived at archive/src/qa/self-healing.ts;\n// investigation stays live here and must not resurrect it.\nexport async function investigateQAFailure(',1)
+              return t if 'archive/src/qa/self-healing.ts' in t else t.replace('export async function investigateQAFailure(','// Self-healing loop is archived at archive/src/qa/self-healing.ts;\n// investigation stays live here and must not resurrect it.\nexport async function investigateQAFailure(',1)
           rw('src/supra/supraops/qa/investigate.ts',inv)
-          rw('tests/mesh_golden_tasks_s18_2439.test.ts',lambda t:t.replace("expect(existsSync(join(ROOT, 'src/qa/self-healing.ts'))).toBe(true);","expect(existsSync(join(ROOT, 'archive/src/qa/self-healing.ts'))).toBe(true);"))
-          # recover disposition: bound already in apply-baseline; drop duplicated condition lines
           def rec(t):
-              lines=t.splitlines(True); out=[]; dropped=0
-              for l in lines:
+              out=[]; dropped=0
+              for l in t.splitlines(True):
                   if out and l.strip()=='journalRows.length <= entries.length &&' and out[-1].strip()==l.strip(): dropped+=1; continue
                   out.append(l)
-              print('recover duplicate bound lines dropped',dropped)
-              return ''.join(out)
+              print('recover dup dropped',dropped); return ''.join(out)
           rw('scripts/data/apply-baseline.mjs',rec)
-          # pin prune
+          deleted={l.split('\t',1)[1] for l in subprocess.check_output(['git','diff','--name-status','origin/main','--','tests/'],text=True).splitlines() if l.startswith('D\t')}
+          print('deleted tests vs main',deleted)
           reg=json.loads((root/'config/pin-registry.json').read_text())
           def prune(obj):
               if isinstance(obj,list):
                   out=[]
                   for e in obj:
-                      if isinstance(e,dict):
-                          tp=e.get('test') or e.get('testPath') or e.get('path')
-                          if tp and isinstance(tp,str) and tp.startswith('tests/') and not (root/tp).exists():
-                              print('pin prune',e.get('id'),tp); continue
+                      if isinstance(e,dict) and (e.get('test') or e.get('testPath') or e.get('path')) in deleted:
+                          print('pin prune',e.get('id')); continue
                       out.append(prune(e))
                   return out
               if isinstance(obj,dict): return {k:prune(v) for k,v in obj.items()}
               return obj
-          reg2=prune(reg); (root/'config/pin-registry.json').write_text(json.dumps(reg2,indent=2)+'\n')
-          print('pins before/after',len(reg.get('pins',[])),len(reg2.get('pins',[])))
+          (root/'config/pin-registry.json').write_text(json.dumps(prune(reg),indent=2)+'\n')
           PY
-          echo '--- status ---'; git status --porcelain | head -140
-          echo '--- diff vs main stat ---'; git diff --stat origin/main | tail -80
           npm ci --no-audit --no-fund
-          echo '=== regenerate census ==='; node scripts/ci/archive-census.mjs --write-baseline; node scripts/ci/archive-census.mjs
-          echo '=== regenerate proof+suites ==='; node scripts/generate/generate-supraone-proof.mjs; cat src/generated/supraone-proof.generated.json
+          echo '=== census regen ==='; node scripts/ci/archive-census.mjs --write-baseline; node scripts/ci/archive-census.mjs
+          echo '=== proof regen ==='; node scripts/generate/generate-supraone-proof.mjs; cat src/generated/supraone-proof.generated.json
           echo '=== docs index ==='; npm run docs:index || true
-          git status --porcelain | head -160
           FAIL=0
           run(){ echo "=== VERIFY $* ==="; "$@"; rc=$?; echo "VERIFY_RC $rc $*"; if [ $rc -ne 0 ]; then FAIL=1; fi; }
           run node scripts/ci/archive-census.mjs
@@ -168,7 +134,7 @@ jobs:
           run npm run typecheck
           run npm run test:pins
           run npx vitest run tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts tests/mesh_golden_tasks_s18_2439.test.ts tests/vocabulary_singularity_8016.test.ts tests/supra/supraops/component/qa-investigate.generated.contract.small.i2.test.ts
-          grep -E '"(qa:format|format|preflight|policy|test)"' package.json || true
+          grep -E '"(qa:format|preflight|policy|test)"' package.json || true
           run npm run qa:format
           if grep -q '"preflight"' package.json; then run npm run preflight; fi
           echo "FAIL_FLAG=$FAIL"
@@ -178,7 +144,7 @@ jobs:
           echo '--- final diff vs main ---'; git diff --cached --stat origin/main | tail -80; git diff --cached --name-status origin/main
           test ! -e .github/workflows/tmp-harvest-8948-replay10.yml
           echo "classify+dbshim diff lines: $(git diff --cached origin/main -- scripts/ci/pr_closure/classify_delta.py scripts/ci/db-evolution.mjs | wc -l)"
-          printf '%s\n' 'reconform #8948: union latest main + harvest 10 predecessors (#8719)' '' 'Union main with #8948 delta, dropping classify_delta.py clause.' 'Harvest: 8937 archive doors x2; 8932/8909 generator+package; 8907/8905/8898 package; 8884 investigate+mesh; 8877/8873/8852 package+archive-census+generator+supraOneProof (superseded by main+#8948 union where already present).' 'CEO: fail-on-unnamed-gap restored; census/proof/suites/docs-index regenerated; suite .template files not string literals; distinct docs; recover bound in apply-baseline (db-evolution shim kept); sector stub deleted; pin-registry pruned to existing tests.' > /tmp/msg.txt
+          printf '%s\n' 'reconform #8948: union latest main + harvest 10 predecessors (#8719)' '' 'Union main with #8948 delta, dropping classify_delta.py clause.' 'Harvest: 8937 archive doors x2; 8932/8909 generator+package; 8907/8905/8898 package; 8884 investigate+mesh; 8877/8873/8852 package+archive-census+generator+supraOneProof (already in main/#8948 union where present).' 'CEO: fail-on-unnamed-gap restored; census/proof/suites/docs-index regenerated; suite .template files not string literals; distinct docs; recover bound in apply-baseline (db-evolution shim kept); sector stub deleted; pin-registry pruned only for tests deleted here.' > /tmp/msg.txt
           git commit -F /tmp/msg.txt
           echo "NEW_HEAD=$(git rev-parse HEAD)"; git log -1 --format='%H parents=%P %s'
           git push origin HEAD:cbo/8719-supraone-proof-v15
