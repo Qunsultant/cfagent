@@ -32,9 +32,8 @@ src/supra/suprareg/**/*.generated.ts
 __pycache__/
 *.pyc
 # Playwright proof artifacts (#7772): automated run output, never committed
-tests/supra/supraivv/proof/playwright/*
-!tests/supra/supraivv/proof/playwright/.gitkeep
-!tests/supra/supraivv/proof/playwright/README.md
+tests/supra/supraivv/playwright/proof/*
+!tests/supra/supraivv/playwright/proof/.gitkeep
+!tests/supra/supraivv/playwright/proof/README.md
 # Docker proof evidence (#9152): CI artifact, never committed
 tests/supra/supraivv/playwright/proof/*.json
-!tests/supra/supraivv/playwright/proof/README.md

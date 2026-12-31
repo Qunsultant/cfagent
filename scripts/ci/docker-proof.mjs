@@ -36,45 +36,23 @@ export const REQUIRED_PROOF_KEYS = [
 export function loadDockerProofConfig(root) {
   const path = join(root, "config/ci/quality-gates.json");
   if (!existsSync(path))
-    throw new Error(
-      "DOCKER_PROOF_FAIL config missing config/ci/quality-gates.json",
-    );
+    throw new Error("DOCKER_PROOF_FAIL config missing config/ci/quality-gates.json");
   const ci = JSON.parse(readFileSync(path, "utf8")).ci ?? {};
   const docker = ci.docker ?? {};
   const proof = docker.proof ?? {};
   const ivv = ci.ivv ?? {};
   for (const key of ["composeFile", "service"]) {
-    if (!docker[key])
-      throw new Error(
-        `DOCKER_PROOF_FAIL ci.docker.${key} missing (fail-closed)`,
-      );
+    if (!docker[key]) throw new Error(`DOCKER_PROOF_FAIL ci.docker.${key} missing (fail-closed)`);
   }
   for (const key of REQUIRED_PROOF_KEYS) {
     const value = proof[key];
-    if (
-      value === undefined ||
-      value === "" ||
-      (Array.isArray(value) && !value.length)
-    )
-      throw new Error(
-        `DOCKER_PROOF_FAIL ci.docker.proof.${key} missing/empty (fail-closed)`,
-      );
+    if (value === undefined || value === "" || (Array.isArray(value) && !value.length))
+      throw new Error(`DOCKER_PROOF_FAIL ci.docker.proof.${key} missing/empty (fail-closed)`);
   }
-  for (const key of [
-    "healthPath",
-    "healthTimeoutMs",
-    "healthPollMs",
-    "suites",
-  ]) {
+  for (const key of ["healthPath", "healthTimeoutMs", "healthPollMs", "suites"]) {
     const value = ivv[key];
-    if (
-      value === undefined ||
-      value === "" ||
-      (Array.isArray(value) && !value.length)
-    )
-      throw new Error(
-        `DOCKER_PROOF_FAIL ci.ivv.${key} missing/empty (fail-closed)`,
-      );
+    if (value === undefined || value === "" || (Array.isArray(value) && !value.length))
+      throw new Error(`DOCKER_PROOF_FAIL ci.ivv.${key} missing/empty (fail-closed)`);
   }
   return {
     composeFile: docker.composeFile,
@@ -93,8 +71,7 @@ export function loadDockerProofConfig(root) {
 
 export function composeArgs(cfg, action) {
   const base = ["compose", "-f", cfg.composeFile];
-  if (action === "up")
-    return [...base, "up", "-d", "--build", ...cfg.composeUpArgs, cfg.service];
+  if (action === "up") return [...base, "up", "-d", "--build", ...cfg.composeUpArgs, cfg.service];
   if (action === "down") return [...base, ...cfg.teardownArgs];
   throw new Error(`DOCKER_PROOF_FAIL unknown compose action ${action}`);
 }
@@ -136,14 +113,7 @@ export async function waitForHealth(
 
 export async function runDockerProof(
   cfg,
-  {
-    root = process.cwd(),
-    exec = spawnSync,
-    fetchFn,
-    sleep,
-    now,
-    env = process.env,
-  } = {},
+  { root = process.cwd(), exec = spawnSync, fetchFn, sleep, now, env = process.env } = {},
 ) {
   const evidence = {
     schema: "supraops-docker-proof/1",
@@ -152,9 +122,7 @@ export async function runDockerProof(
     service: cfg.service,
     baseUrl: cfg.baseUrl,
     suites: cfg.suites,
-    signedInLeg: env.LIVE_PROOF_COOKIE
-      ? "cookie-present"
-      : "named-gap-8549-cookie-absent",
+    signedInLeg: env.LIVE_PROOF_COOKIE ? "cookie-present" : "named-gap-8549-cookie-absent",
     steps: [],
   };
   const run = (id, command, args) => {
@@ -176,9 +144,7 @@ export async function runDockerProof(
   };
   try {
     if (!run("compose-up", "docker", composeArgs(cfg, "up")))
-      return finish(
-        "compose up failed (docker missing or image/compose broken)",
-      );
+      return finish("compose up failed (docker missing or image/compose broken)");
     const health = await waitForHealth(cfg, { fetchFn, sleep, now });
     evidence.steps.push({
       id: "health-wait",
@@ -188,9 +154,7 @@ export async function runDockerProof(
     console.log(`DOCKER_PROOF_${health.ok ? "PASS" : "FAIL"} health-wait`);
     if (!health.ok) return finish(health.detail);
     if (!run("proof:live", cfg.proofCommand[0], proofArgs(cfg)))
-      return finish(
-        "proof:live failed; read evidence artifact, fix surface, never skip",
-      );
+      return finish("proof:live failed; read evidence artifact, fix surface, never skip");
     verdict = "pass";
     return finish("ok");
   } finally {
@@ -207,18 +171,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const cfg = loadDockerProofConfig(process.cwd());
     if (process.argv.includes("--dry-run")) {
-      console.log(
-        `DOCKER_PROOF_DRY up: docker ${composeArgs(cfg, "up").join(" ")}`,
-      );
+      console.log(`DOCKER_PROOF_DRY up: docker ${composeArgs(cfg, "up").join(" ")}`);
       console.log(
         `DOCKER_PROOF_DRY health: ${cfg.healthUrl} timeoutMs=${cfg.healthTimeoutMs} pollMs=${cfg.healthPollMs}`,
       );
       console.log(
         `DOCKER_PROOF_DRY proof:live: ${cfg.proofCommand[0]} ${proofArgs(cfg).join(" ")}`,
       );
-      console.log(
-        `DOCKER_PROOF_DRY down: docker ${composeArgs(cfg, "down").join(" ")}`,
-      );
+      console.log(`DOCKER_PROOF_DRY down: docker ${composeArgs(cfg, "down").join(" ")}`);
       process.exit(0);
     }
     const { verdict } = await runDockerProof(cfg);

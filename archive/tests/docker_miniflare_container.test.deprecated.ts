@@ -1,4 +1,4 @@
-// superseded-by: tests/supra/supraops/component/docker-proof.generated.contract.small.i2.test.ts (#9152 generated equivalence, assertions ported verbatim)
+// superseded-by: tests/supra/supraops/component/docker-proof.contract.small.i2.test.ts (#9152 equivalence, assertions ported verbatim)
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
