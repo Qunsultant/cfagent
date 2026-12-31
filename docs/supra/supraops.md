@@ -25,10 +25,10 @@ prior artifact fails `gen:check` named. No hand list, no hand pin.
 SupraOps CI enforces the capability definition in the one SupraHub solution baseline
 (`docs/architecture/solution/suprahub-solution.md`)
 through Policy Gate check (u): added or expanded manual
-catalogue/registry/door surfaces fail named, including existing-file
+catalogue/registry/gateway surfaces fail named, including existing-file
 expansion, rename to `operations.ts`, fake definition/generated
 names or projections, incomplete or retired-spelling
-defineDoor/defineOperation declarations, and retired
+defineGateway/defineOperation declarations, and retired
 scope/inputSchema/outputSchema/handler entries beside a conforming
 declaration (owner exact bypass 2026-12-26, #8716). Check (w)
 derives the capability-residency census outside
@@ -126,7 +126,7 @@ own home (SupraExp security:
 `panelContracts.contractDefinition.ts`); the registered
 `component-contract-tests` generator in the same registry
 emits the mirrored generated suites, drift-checked by the
-same `gen:check` door. Invalid definitions fail closed.
+same `gen:check` gateway. Invalid definitions fail closed.
 
 ## Derived zero-DO invariant (#8477)
 
@@ -504,7 +504,7 @@ implement.
   (owner 2026-12-26), and Fast gates (typecheck + build) (owner
   2026-12-27). Bypass list empty — nobody skips. SupraOps QA executes
   gen:check (every generator, drift fails), definition validator,
-  the one generated census baseline (archive + handDoor/duplicateHome/
+  the one generated census baseline (archive + handGateway/duplicateHome/
   nonResident/manualTest, rise fails, target zero), full verification,
   Docker journeys (health + screener scanned>0), and qa:supraops.
 
@@ -883,7 +883,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] This PR completes its linked issue in full — no follow-up PR carries the rest of this issue's work (gitops §5, issue #4072)
 - [ ] Related issues recorded above (parent epic, blocks/blocked-by, related, supersedes — or none)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
-- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
+- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason)
 - [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
 - [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
 - [ ] Full-stack proof recorded for every touched surface
@@ -903,7 +903,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 
 ## Surface checklist
 
-Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
+Surface checklist: <UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason>
 
 ## Systemic check
 
@@ -1659,8 +1659,8 @@ posts a verdict per declared old PR. Policy:
 
 Mechanical closure enforcement (owner 2026-12-26): one modular
 verdict core (`pr_closure.workflow_watchdog.evaluate_closure`,
-parameterized mode=door|watchdog|sweep, old PR, successor set,
-head/main SHA) consumed by the close door, the closed-unmerged
+parameterized mode=gateway|watchdog|sweep, old PR, successor set,
+head/main SHA) consumed by the close gateway, the closed-unmerged
 watchdog, and the hourly reconciliation sweep
 (`pr_closure.workflow_sweep`, cadence
 `config/ci/watchdog.json` closed-pr-sweep.cadenceMinutes=60).
@@ -1678,7 +1678,7 @@ or API error fails closed to reopen/block. The standalone
 (script census -1, no new standalone script).
 The `superseded` label (name externalized in
 `config/ci/pr-closure.json` labels) is predecessor-only,
-applied by the close door after successor merge + proof PASS;
+applied by the close gateway after successor merge + proof PASS;
 a successor/survivor declaring `Supersedes #<old>` must not
 carry it — the open/edit guard and hourly sweep remove and
 report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.

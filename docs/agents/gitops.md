@@ -274,7 +274,7 @@ Work conforms to `docs/supra/suprahub.md` (gitops §2 rule 19). Name the owning 
 SupraOne: <create | consolidate | deprecate | archive | none — reason>
 Existing implementation searched: <what was searched, where, result>
 Survivor: <the one implementation that survives, or n/a with reason>
-Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Successor: <exact successor path/gateway for deprecate/archive, or n/a with reason>
 Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
 Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
 
@@ -499,7 +499,7 @@ All development on this issue must follow:
 - Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
 - Full-stack coverage (actual, keyed by L/FS/D/M IDs):
 - Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
-- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason):
 - Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
 - Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
 - Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
@@ -862,7 +862,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] This PR completes its linked issue in full — no follow-up PR carries the rest of this issue's work (gitops §5, issue #4072)
 - [ ] Related issues recorded above (parent epic, blocks/blocked-by, related, supersedes — or none)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
-- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
+- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason)
 - [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
 - [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
 - [ ] Full-stack proof recorded for every touched surface
@@ -882,7 +882,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 
 ## Surface checklist
 
-Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
+Surface checklist: <UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason>
 
 ## Systemic check
 
@@ -957,7 +957,7 @@ Dependencies: <blocking #NNN (state) — what it unblocks; or none>
 SupraOne: <create | consolidate | deprecate | archive | none — reason>
 Existing implementation searched: <what was searched, where, result>
 Survivor: <the one implementation that survives, or n/a with reason>
-Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Successor: <exact successor path/gateway for deprecate/archive, or n/a with reason>
 Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
 Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
 ```
@@ -981,7 +981,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 - Request the appropriate code owners. Roles, automatic proof first (manual-approval gate OFF), duty-roster approval where a manual approval is required, and approval rules: [`roles-and-review.md`](roles-and-review.md) (one home; do not restate).
 - Address substantive comments.
 - Do not equate silence with approval.
-- Capability residency: code created or modified moves into its Supra capability folder in the same PR, consumers wired through doors, old path archived with proof — see `docs/architecture/foundations/guidelines/capability-residency.md` (Policy Gate enforcement #8117).
+- Capability residency: code created or modified moves into its Supra capability folder in the same PR, consumers wired through gateway, old path archived with proof — see `docs/architecture/foundations/guidelines/capability-residency.md` (Policy Gate enforcement #8117).
 - Do not self-approve where independent review is required.
 - Revalidate approvals after material changes according to repository policy.
 - Keep review discussions factual and evidence-backed.
@@ -1394,7 +1394,7 @@ delivery mechanics.
 - Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
 - Full-stack coverage (actual, keyed by L/FS/D/M IDs):
 - Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
-- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason):
 - Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
 - Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
 - Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
@@ -1927,20 +1927,20 @@ derives bound classes == migration arithmetic == Env
 ## Capability-definition manual-surface gate (#8695/#8743)
 
 Policy Gate check (u) rejects a PR that adds, renames, copies, or
-expands a hand-maintained catalogue/registry/door surface under
-`src/`: filename/dir (`catalogue`/`catalog`/`registry`/`doors`,
-`*Catalogue`/`*Registry`/`*Door(s)`) and content scan of added lines
-in `src/**` at any path for net-new `*_DOOR_OPERATIONS`/
+expands a hand-maintained catalogue/registry/gateway surface under
+`src/`: filename/dir (`catalogue`/`catalog`/`registry`/`gateway`,
+`*Catalogue`/`*Registry`/`*Gateway(s)`) and content scan of added lines
+in `src/**` at any path for net-new `*_GATEWAY_OPERATIONS`/
 `*_OPERATIONS` hand arrays, `scope: 'mcp:'` operation entries with
 inputSchema/handler, and fake `*_GENERATED_DEFINITIONS` projections.
-Removal passes; renaming a hand registry outside `doors/` does not.
+Removal passes; renaming a hand registry outside `gateway/` does not.
 Exemption is proven only (#8716, owner exact bypass 2026-12-26):
 a generated header naming its generator, exact
 `definition`/`definitions` name or `definition/` directory declaring
 identity/operations/data/ui/testInvariants as structured keys, or a
-conforming `defineDoor`/`defineOperation` declaration (every
+conforming `defineGateway`/`defineOperation` declaration (every
 required key, no retired spelling; spread of an in-file const
-resolves). A defineDoor mention or comment, one conforming call
+resolves). A defineGateway mention or comment, one conforming call
 beside a hand registry, retired scope/inputSchema/outputSchema/
 handler entries, `*_OPERATIONS.push` expansion, and fake
 `*_GENERATED_DEFINITIONS` `.map` projections all fail. The derived
@@ -1985,7 +1985,7 @@ archive), never by gate deletion.
 
 Gateway registrar home (#8769): the approved MCP registrar is
 `src/supra/supravia/gateway/registerMcpOperations.ts` only; the
-retired doors registrar is archived zero-live, and the Policy Gate
+retired gateway registrar is archived zero-live, and the Policy Gate
 approved-registrar set names the gateway home alone.
 
 Light access-declaration modules (`operationAccess.ts`,
@@ -1998,7 +1998,7 @@ scopes from the capability definition without loading its barrel
 AI-DLC generative SDLC: canonical `npm run preflight` orchestrates gen:check + definition validator (folded into check (u)) + archive census (folded into checks (r)/(i)) locally; SupraOps run-all confirms in CI. No parallel producer (pr-preflight/gen-check/full-verification retired), no journeys-dry wiring.
 CI integration: full-verification + pr-preflight + gen-check + validator + archive-census wired in SupraOps QA run-all; staged workflow docs/ci-staged/full-verification.yml; quality-gates required. No parallel private verification.
 
-Architecture QA: a capability barrel re-exporting its own generated definition home is the one-definition model and is not a new manual door surface; cross-capability deep imports remain gated (#7793).
+Architecture QA: a capability barrel re-exporting its own generated definition home is the one-definition model and is not a new manual gateway surface; cross-capability deep imports remain gated (#7793).
 
 ## Baseline idempotence (#8399)
 
