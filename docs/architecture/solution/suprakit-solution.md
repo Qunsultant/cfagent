@@ -11,7 +11,7 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.14.0 |
+| Version | 1.15.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -1258,6 +1258,33 @@ permission, classification, ownership, schema, or proof denies the
 operation/projection/registration with a coded error; no permissive
 default, no silent fallback, no grandfathered pass presented as proof.
 
+**Step 3 subset landed (issue #9170):** the generator
+contract/registry/runner, three registered generators,
+operation-contract definitions, operations generator (6 files)
+and generated-output compare helper moved as-is into
+`src/supra/suprakit/generators/` — 14 of the 25 census engine
+files — consumers migrated in-slice, old paths archived
+deprecated superseded-by at zero callers. Equivalence: generated
+outputs byte-identical except provenance header path lines
+(hash census, normalized identical); planted drift fails the
+runner check and gen:check. The catalogue projection
+(`projections/`) consumes the Stock Screener v2
+definition and emits `src/generated/capability-catalogue.generated.json`
+drift-checked in gen:check; its
+`governance.catalogue-codeowners-census` classification moves
+residue → proven for that aspect only. Residue exact: 11
+`scripts/generate/` entrypoints (gen-design-tokens,
+generate-codeowners, generate-ctrlk-index,
+generate-deep-link-catalog, generate-document-index,
+generate-operation-contract-tests, generate-rest-catalog,
+generate-seed-index, generate-strategy-pages,
+generate-supraone-proof, generate-survey-mapping), owner
+CTO-mbshr, successor step-3 follow-up under #8116 — moving all
+18 script files at once would rewrite provenance headers across
+277 referencing files and break byte-identical equivalence.
+Gateway runtime stays SupraVia; reference end-to-end (step 4)
+and live proof remain owed (deploys paused).
+
 **Slice 1+2 landed (issue #9162):** definition contract +
 hybrid creator + fail-closed validator are code in
 `src/supra/suprakit/{definition,creator,validator}/` behind the
@@ -1279,6 +1306,7 @@ Open items: see register `docs/plans/suprakit/open-items.md` (solution document)
 
 | Version | Date | Change |
 |---|---|---|
+| 1.15.0 | 2026-12-31 | Generator extraction subset (#9170, §16.12 step 3): 14/25 engine files moved as-is with equivalence and planted-drift proof, Screener catalogue projection proven for one aspect, 11 entrypoints residue named with owner successor. |
 | 1.14.0 | 2026-12-30 | First code slice landed (#9162): definition contract, hybrid creator, coded fail-closed validator wired into SupraOps QA definition-validator CI step, generated canonical JSON Schema with drift check, Stock Screener v2 reference definition; definitions 1/35 → 2/35, generator/reference residue named (§16.12). |
 | 1.13.0 | 2026-12-30 | Decided architecture §16 (Venus 2026-12-30 22:51 EST): extraction mechanism only with exact 35-capability move/stay census, A2A generated agent-card projection, responsibility before/after, folder structure projections/bindings/operator/TCK, import model, define enumeration, typed-TS definition with generated JSON Schema canonical, Zod stack with no zod-mcp, hybrid creator, Stock Screener v2 reference, hey-api + CopilotKit spikes, internal versioned SDK, fail-closed security, sequence definition→validator→generator→reference. |
 | 1.12.0 | 2026-12-30 | Technology-name census (Venus): Vitest, Playwright, ESLint, TypeDoc, Mermaid were missing word-for-word from every SupraKit document (main and local); added §9 disposition rows — Vitest/Playwright/ESLint adopted repo stack (TCK execution, browser proof, lint/boundary), TypeDoc/Mermaid evaluate at package/generated-reference boundary. |

@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
 import { describe, expect, it } from "vitest";
 import { SUPRATIK_OPERATION_LIST, SUPRATIK_DOOR_OPERATIONS, apiNameFor, mcpNameFor } from "../src/supra/supratik/doors/operations";
 
