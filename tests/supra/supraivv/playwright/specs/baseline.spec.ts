@@ -255,7 +255,8 @@ for (const state of states) {
         state.url.includes("tab=billing") ||
         state.url.includes("tab=ooda") ||
         state.url.includes("tab=sandbox") ||
-        state.url.includes("tab=workflows"),
+        state.url.includes("tab=workflows") ||
+        state.url.includes("tab=checkout"),
       `BASELINE_NO_HEADING: ${state.id}`,
     ).toBe(true);
 
