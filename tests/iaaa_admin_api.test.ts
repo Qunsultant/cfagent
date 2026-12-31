@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   formatEventTime,
   isAdminOverview,
-} from "../src/client/iaaaAdminApi";
+} from "../src/supra/supraexp/hubs/exphub/security/iaaaAdminApi";
 
 /**
  * #945 IAAA-UI v1 — client-side data-shape helpers (no browser needed).
@@ -17,7 +17,9 @@ const valid = {
       membershipId: "m-1",
       internalUserId: "11111111-1111-4111-8111-111111111111",
       tenantId: "primary",
-      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
+      roleBindings: [
+        { role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" },
+      ],
       createdBy: "system:bootstrap-genesis",
       createdAtMs: 1792660000000,
     },

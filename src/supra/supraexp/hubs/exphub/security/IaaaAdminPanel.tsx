@@ -48,9 +48,13 @@ import {
   Tabs,
   TabPanel,
   TextInput,
-} from "./components/ui";
-import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
-import { formatIdentityText, Identity, isInternalUserId } from "./identityDisplay";
+} from "../../../../../client/components/ui";
+import { useUrlSyncedTabs } from "../../../../../client/useUrlSyncedTabs";
+import {
+  formatIdentityText,
+  Identity,
+  isInternalUserId,
+} from "../../../../../client/identityDisplay";
 import {
   deactivateSelf,
   decideAccessRequest,
@@ -79,12 +83,12 @@ import {
   IAAA_AUDIT_EVENT_CATALOG,
   IAAA_CATALOG_GAPS,
   IAAA_CORRELATION_ROWS,
-} from "./iaaaEndpointCatalog";
-import { fetchMcpCatalog, type ClientMcpCatalog } from "./mcpCatalog";
+} from "../../../../../client/iaaaEndpointCatalog";
+import { fetchMcpCatalog, type ClientMcpCatalog } from "../../../../../client/mcpCatalog";
 import { ServiceUserSection } from "./ServiceUserSection";
 import { ServiceTokensPanel } from "@supra/exp";
 import { RoleGrantsPanel } from "./RoleGrantsPanel";
-import { BootstrapProposalsPanel } from "./BootstrapProposalsPanel";
+import { BootstrapProposalsPanel } from "../../../../../client/BootstrapProposalsPanel";
 import { IdpProfileConfigPanel } from "./IdpProfileConfigPanel";
 import { LoggedInUsersPanel } from "./LoggedInUsersPanel";
 import { fetchRoleGrants } from "./roleGrantsApi";

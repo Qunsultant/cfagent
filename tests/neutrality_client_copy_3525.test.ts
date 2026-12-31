@@ -117,7 +117,9 @@ describe("neutrality S2 — admin copy", () => {
     expect(read("src/client/TenantAdminPanel.tsx")).not.toContain("etrade providers");
   });
   it("deactivation copy names broker tokens generically", () => {
-    expect(read("src/client/IaaaAdminPanel.tsx")).toContain("API keys, and broker tokens,");
+    expect(read("src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx")).toContain(
+      "API keys, and broker tokens,",
+    );
   });
 });
 

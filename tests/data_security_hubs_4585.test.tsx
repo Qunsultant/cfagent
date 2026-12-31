@@ -50,7 +50,7 @@ vi.mock("../src/client/DataLifecyclePanel", () => ({
 vi.mock("../src/client/DownloadsPanel", () => ({
   DownloadsPanel: () => <div data-testid="downloads-panel">downloads</div>,
 }));
-vi.mock("../src/client/IaaaAdminPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel", () => ({
   IaaaAdminPanel: () => <div data-testid="iaaa-admin-panel">iaaa admin</div>,
 }));
 vi.mock("../src/client/UserAdminPanel", () => ({
@@ -62,29 +62,23 @@ vi.mock("../src/client/PlatformAdminPanel", () => ({
 vi.mock("../src/client/ProfileSection", () => ({
   ProfileSection: () => <div data-testid="profile-section">profile</div>,
 }));
-vi.mock("../src/client/PdpPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PdpPanel", () => ({
   PdpPanel: () => <div data-testid="pdp-panel">pdp</div>,
 }));
-vi.mock("../src/client/PepPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PepPanel", () => ({
   PepPanel: () => <div data-testid="pep-panel">pep</div>,
 }));
 
 import { DataHubHome } from "../src/client/DataHubHome";
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
 import { ToastProvider } from "../src/client/components/ui/Toast";
-import {
-  DATA_HUB_VIEWS,
-  DATA_HUB_VIEW_LABELS,
-} from "../src/client/dataHubView";
+import { DATA_HUB_VIEWS, DATA_HUB_VIEW_LABELS } from "../src/client/dataHubView";
 import {
   SECURITY_HUB_VIEWS,
   SECURITY_HUB_VIEW_LABELS,
-} from "../src/client/securityHubView";
+} from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
 import { legacyPlatformAdminHubRedirect } from "../src/client/router";
-import {
-  DEFAULT_LEFT_NAV_CONFIG,
-  findNavItemConfig,
-} from "../src/client/navConfig";
+import { DEFAULT_LEFT_NAV_CONFIG, findNavItemConfig } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import {
   DEEP_LINK_OVERRIDES,
@@ -108,10 +102,38 @@ function read(rel: string): string {
   return readFileSync(join(here, rel), "utf8").replace(/\r\n/g, "\n");
 }
 
-const DATA_HUB_VIEWS_EXPECTED = ["data-providers", "data-lifecycle", "downloads", "pipeline-policy"] as const;
-const DATA_HUB_LABELS = ["Data Providers", "Data Lifecycle", "Parameters & Export", "Pipeline Policy"];
-const SECURITY_HUB_VIEWS_EXPECTED = ["iaaa-admin", "users", "admin-access", "profile", "pdp", "pep", "pip", "pap"] as const;
-const SECURITY_HUB_LABELS = ["IAAA Admin", "Users", "Admin Access", "Profile", "PDP", "PEP", "PIP", "PAP"];
+const DATA_HUB_VIEWS_EXPECTED = [
+  "data-providers",
+  "data-lifecycle",
+  "downloads",
+  "pipeline-policy",
+] as const;
+const DATA_HUB_LABELS = [
+  "Data Providers",
+  "Data Lifecycle",
+  "Parameters & Export",
+  "Pipeline Policy",
+];
+const SECURITY_HUB_VIEWS_EXPECTED = [
+  "iaaa-admin",
+  "users",
+  "admin-access",
+  "profile",
+  "pdp",
+  "pep",
+  "pip",
+  "pap",
+] as const;
+const SECURITY_HUB_LABELS = [
+  "IAAA Admin",
+  "Users",
+  "Admin Access",
+  "Profile",
+  "PDP",
+  "PEP",
+  "PIP",
+  "PAP",
+];
 const REMAINING_PLATFORM_ADMIN = [
   "ads",
   "provenance",
@@ -182,7 +204,9 @@ describe("4585-P03 each view resolves through the catalog (#4585)", () => {
   it("DataHub views deep-link to ?tab=data-hub&view=<view>", () => {
     for (const view of DATA_HUB_VIEWS_EXPECTED) {
       expect(deepLinkForNavNode("data-hub", view)).toEqual({ tab: "data-hub", view });
-      expect(deepLinkHrefForNavNode("data-hub", view)).toBe(`?tab=data-hub&view=${view}`);
+      expect(deepLinkHrefForNavNode("data-hub", view)).toBe(
+        `?tab=data-hub&view=${view}&nav=data-hub%3A${view}`,
+      );
       // #7320 S1: the link lives on the sub-menu item's registry `url`;
       // the override table now holds orphans only.
       expect(DEEP_LINK_OVERRIDES[`data-hub:${view}`]).toBeUndefined();
@@ -208,7 +232,7 @@ describe("4585-P03 each view resolves through the catalog (#4585)", () => {
     for (const view of SECURITY_HUB_VIEWS_EXPECTED) {
       expect(deepLinkForNavNode("security-hub", view)).toEqual({ tab: "security-hub", view });
       expect(deepLinkHrefForNavNode("security-hub", view)).toBe(
-        `?tab=security-hub&view=${view}`,
+        `?tab=security-hub&view=${view}&nav=security-hub%3A${view}`,
       );
       // #7320 S1: the link lives on the sub-menu item's registry `url`;
       // the override table now holds orphans only.
@@ -219,7 +243,7 @@ describe("4585-P03 each view resolves through the catalog (#4585)", () => {
     expect(surface!.page).toBe("security-hub");
     expect(surface!.param).toBe("view");
     expect([...surface!.values]).toEqual([...SECURITY_HUB_VIEWS_EXPECTED]);
-    const home = read("src/client/SecurityHubHome.tsx");
+    const home = read("src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx");
     for (const view of SECURITY_HUB_VIEWS_EXPECTED) {
       expect(home).toContain(`tabId="${view}"`);
     }
@@ -304,7 +328,17 @@ describe("4585-P05 each moved panel has one live mount (#4585)", () => {
   });
 
   it("the six panels mount live exactly once each, in their hub", () => {
-    const files = readdirSync(join(here, "src/client")).filter((f) => f.endsWith(".tsx"));
+    const files = [
+      ...readdirSync(join(here, "src/client"))
+        .filter((f) => f.endsWith(".tsx"))
+        .map((f) => ({ file: f, path: `src/client/${f}` })),
+      ...readdirSync(join(here, "src/supra/supraexp/hubs/exphub/security"))
+        .filter((f) => f.endsWith(".tsx"))
+        .map((f) => ({
+          file: f,
+          path: `src/supra/supraexp/hubs/exphub/security/${f}`,
+        })),
+    ];
     const mounters: Record<string, string[]> = {};
     for (const panel of [
       "DataProvidersPanel",
@@ -315,8 +349,8 @@ describe("4585-P05 each moved panel has one live mount (#4585)", () => {
       "AdminAccessSection",
     ]) {
       mounters[panel] = [];
-      for (const file of files) {
-        const src = read(`src/client/${file}`);
+      for (const { file, path } of files) {
+        const src = read(path);
         if (src.includes(`<${panel}`)) mounters[panel].push(file);
       }
     }
@@ -334,36 +368,36 @@ describe("4585-P05 each moved panel has one live mount (#4585)", () => {
     expect(read("src/client/PlatformAdminPanel.tsx")).not.toContain("<AlpacaSignInCard");
     // ProfileSection gains its second mount: onboarding + SecurityHub.
     const profile: string[] = [];
-    for (const file of files) {
-      if (read(`src/client/${file}`).includes("<ProfileSection")) profile.push(file);
+    for (const { file, path } of files) {
+      if (read(path).includes("<ProfileSection")) profile.push(file);
     }
     expect(profile.sort()).toEqual(["FirstRunScreen.tsx", "SecurityHubHome.tsx"]);
     // PdpPanel (#4651) has its one live mount: the SecurityHub PDP tab.
     const pdp: string[] = [];
-    for (const file of files) {
-      if (read(`src/client/${file}`).includes("<PdpPanel")) pdp.push(file);
+    for (const { file, path } of files) {
+      if (read(path).includes("<PdpPanel")) pdp.push(file);
     }
     expect(pdp).toEqual(["SecurityHubHome.tsx"]);
     // PepPanel (#4653) has its one live mount: the SecurityHub PEP tab.
     const pep: string[] = [];
-    for (const file of files) {
-      if (read(`src/client/${file}`).includes("<PepPanel")) pep.push(file);
+    for (const { file, path } of files) {
+      if (read(path).includes("<PepPanel")) pep.push(file);
     }
     expect(pep).toEqual(["SecurityHubHome.tsx"]);
     // PipPanel (#4655) has its one live mount: the SecurityHub PIP tab.
     const pip: string[] = [];
-    for (const file of files) {
-      if (read(`src/client/${file}`).includes("<PipPanel")) pip.push(file);
+    for (const { file, path } of files) {
+      if (read(path).includes("<PipPanel")) pip.push(file);
     }
     expect(pip).toEqual(["SecurityHubHome.tsx"]);
     // PolicyProposalsPanel (#4658) has its one live mount: the
     // SecurityHub PAP tab (moved off the IAAA Admin Overview).
     const pap: string[] = [];
-    for (const file of files) {
-      if (read(`src/client/${file}`).includes("<PolicyProposalsPanel")) pap.push(file);
+    for (const { file, path } of files) {
+      if (read(path).includes("<PolicyProposalsPanel")) pap.push(file);
     }
     expect(pap).toEqual(["SecurityHubHome.tsx"]);
-    const overview = read("src/client/IaaaAdminPanel.tsx");
+    const overview = read("src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx");
     expect(overview).not.toContain("<PolicyProposalsPanel");
   });
 });
@@ -490,9 +524,9 @@ describe("4585-P07 nav counts move (#4585)", () => {
     expect(navNeighbours("security-hub").next).toBe(
       navEntryIdsInOrder[navEntryIdsInOrder.length - 1],
     );
-    expect(
-      Object.keys(navConfigData.subMenus as Record<string, unknown>).sort(),
-    ).toEqual([...subMenuGroupIds].sort());
+    expect(Object.keys(navConfigData.subMenus as Record<string, unknown>).sort()).toEqual(
+      [...subMenuGroupIds].sort(),
+    );
     expect(SURFACE_TAB_DEFS.map((d) => d.surface)).toEqual(
       registryDeepLinkSurfaces.map((s) => s.surface),
     );

@@ -14,8 +14,8 @@
  * reach the table.
  */
 
-import { platformApiClient } from "./v2/apiClient";
-import { isInternalUserId } from "./identityDisplay";
+import { platformApiClient } from "../../../../../client/v2/apiClient";
+import { isInternalUserId } from "../../../../../client/identityDisplay";
 
 export interface AdminRoleBindingView {
   role: string;
@@ -65,14 +65,9 @@ export interface AdminAuditEventView {
  * A membership with no bindings is active but grants no roles.
  */
 export type MembershipStatus =
-  | { kind: "active" }
-  | { kind: "revoked"; atMs: number }
-  | { kind: "expired"; atMs: number };
+  { kind: "active" } | { kind: "revoked"; atMs: number } | { kind: "expired"; atMs: number };
 
-export function membershipStatus(
-  membership: AdminMembershipView,
-  nowMs: number,
-): MembershipStatus {
+export function membershipStatus(membership: AdminMembershipView, nowMs: number): MembershipStatus {
   if (membership.revokedAtMs !== undefined) {
     return { kind: "revoked", atMs: membership.revokedAtMs };
   }
@@ -142,11 +137,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isMembership(value: unknown): value is AdminMembershipView {
   if (!isRecord(value)) return false;
-  if (
-    value.login !== undefined &&
-    value.login !== null &&
-    typeof value.login !== "string"
-  ) {
+  if (value.login !== undefined && value.login !== null && typeof value.login !== "string") {
     return false;
   }
   return (
@@ -177,8 +168,7 @@ function isAdminCounts(value: unknown): value is AdminCountsView {
   if (typeof value.tenantAdminsTotal !== "number") return false;
   if (!Array.isArray(value.tenantAdminsByTenant)) return false;
   return value.tenantAdminsByTenant.every(
-    (row) =>
-      isRecord(row) && typeof row.tenantId === "string" && typeof row.count === "number",
+    (row) => isRecord(row) && typeof row.tenantId === "string" && typeof row.count === "number",
   );
 }
 
@@ -229,8 +219,7 @@ async function apiTyped<T>(
   const bodyFailed =
     body !== null &&
     typeof body === "object" &&
-    ((body as { ok?: unknown }).ok === false ||
-      (body as { success?: unknown }).success === false);
+    ((body as { ok?: unknown }).ok === false || (body as { success?: unknown }).success === false);
   if (!response.ok || bodyFailed) {
     const message =
       body !== null &&
@@ -358,7 +347,9 @@ export async function grantMembershipApi(
   }
   if (!isMembership(data.membership)) throw new Error("Unexpected grant response.");
   const welcome =
-    data.welcome && typeof data.welcome === "object" && typeof (data.welcome as { sent?: unknown }).sent === "boolean"
+    data.welcome &&
+    typeof data.welcome === "object" &&
+    typeof (data.welcome as { sent?: unknown }).sent === "boolean"
       ? (data.welcome as { sent: boolean; reason?: string })
       : undefined;
   return { membership: data.membership, ...(welcome ? { welcome } : {}) };
@@ -398,11 +389,7 @@ export interface DeactivationReport {
 }
 
 function isDeactivationReport(value: unknown): value is DeactivationReport {
-  return (
-    isRecord(value) &&
-    typeof value.verified === "boolean" &&
-    Array.isArray(value.residuals)
-  );
+  return isRecord(value) && typeof value.verified === "boolean" && Array.isArray(value.residuals);
 }
 
 /** Self-service deactivation: the server always targets the caller's own session identity. */
@@ -440,7 +427,8 @@ export async function decideAccessRequest(
       body: { requestId, decision },
     }),
   );
-  if (!isAccessRequestView(data.request)) throw new Error("Unexpected access-request decision response.");
+  if (!isAccessRequestView(data.request))
+    throw new Error("Unexpected access-request decision response.");
   return data.request;
 }
 

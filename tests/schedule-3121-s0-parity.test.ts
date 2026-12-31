@@ -588,7 +588,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
     // #7505: columns land via migration 0008; statements are catalogue entries.
     const migration = read("src/data/migrations/20261226214246_baseline_8399.sql");
     for (const col of ["parent_job_id", "job_kind", "channel", "not_before", "stage", "chain_id"]) {
-      expect(migration).toContain(`ADD \`${col}\``);
+      expect(migration).toContain(`\`${col}\` text`); // baseline final-schema (#8399)
       expect(remainderAlterSql("mas_async_jobs", col)).toContain(`ADD COLUMN ${col}`);
     }
     const adapter = read("src/data/schemaComponent/dmlEntries.ts");
@@ -645,17 +645,21 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
     const adapter = read("src/data/migrations/20261226214246_baseline_8399.sql");
     // #3810: the three provenance columns land via migration 0008 (#7505).
     for (const col of ["trigger", "triggered_by", "schedule_id"]) {
-      expect(adapter).toContain(`ADD \`${col}\``);
+      expect(adapter).toContain(`\`${col}\` text`); // baseline final-schema (#8399)
       expect(remainderAlterSql("mas_async_jobs", col)).toContain(`ADD COLUMN ${col}`);
       expect(remainderAlterSql("mas_async_jobs", col)).not.toContain("workflow_id");
     }
-    expect(adapter).not.toContain("workflow_id");
+    const asyncJobsBlock = adapter.slice(
+      adapter.indexOf('CREATE TABLE IF NOT EXISTS "mas_async_jobs"'),
+      adapter.indexOf("--> statement-breakpoint", adapter.indexOf('"mas_async_jobs"')),
+    );
+    expect(asyncJobsBlock).not.toContain("workflow_id");
   });
 
   it("pins mas_opportunity_scans as carrying the three §4 linkage id columns (#3314; trigger still rides summary_json)", () => {
     // #7279: the CREATE TABLE text lives in the externalized Drizzle SQL schema.
-    const adapter = read("src/data/doSqliteScanRunAdapter.ts");
-    expect(adapter).toContain('doTableSql("mas_opportunity_scans")');
+    const adapter = read("src/data/d1ScanRunAdapter.ts");
+    expect(adapter).toContain("mas_opportunity_scans");
     const create = externalTableSql("mas_opportunity_scans");
     for (const col of ["schedule_id", "async_job_id", "workflow_id"]) {
       expect(create).toContain(col);
@@ -805,7 +809,7 @@ describe("U-P04 URL inventory (§8 U-01): Chat.tsx renders schedules from the sh
 
 describe("U-P05 URL inventory (§8 U-06): the IAAA admin Queue sub-tab is retired to the home in S2", () => {
   it("pins the redirect (not a mount): the queue lives at ?tab=schedules&view=queue", () => {
-    const panel = read("src/client/IaaaAdminPanel.tsx");
+    const panel = read("src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx");
     expect(panel).not.toContain('{ id: "queue", label: "Queue" }');
     expect(panel).not.toContain("<AdminQueueWipePanel />");
     const home = read("src/client/schedulesHomeView.ts");

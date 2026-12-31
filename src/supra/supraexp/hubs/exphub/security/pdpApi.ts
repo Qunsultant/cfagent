@@ -11,7 +11,7 @@
  * response are typed against the generated OpenAPI spec.
  */
 
-import { platformApiClient } from "./v2/apiClient";
+import { platformApiClient } from "../../../../../client/v2/apiClient";
 
 export interface PdpPolicySourceInfo {
   source: "code" | "snapshot";

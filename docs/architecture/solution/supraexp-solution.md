@@ -367,6 +367,16 @@ input, not commentary:
    non-conforming; the remaining `src/client` seams named in
    `docs/supra/supraexp.md` are transitional dependencies to
    converge, not a second home.
+   Batch application (#7666/#8602, PR #9090): the security home
+   now holds the full security screen/API set (21 further files)
+   behind the same barrel; the design boundary is unchanged —
+   SupraExp owns the experience, SupraSec owns authorization and
+   policy state, and the Gateway is the only consumption path
+   between them. The one file that did not move,
+   `iaaaEndpointCatalog.ts`, is a hand-maintained catalogue: the
+   solution is generation from the capability definition, so it
+   remains a named remainder in `src/client` until that pipeline
+   slice lands, rather than being renamed to evade the gate.
 4. **SupraOne way + SupraOps way.** One implementation, proven;
    operationalization automated (build/verify/deliver/release/
    operate), duplicates and manual custom code removed on evidence.

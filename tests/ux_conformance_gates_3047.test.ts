@@ -290,7 +290,7 @@ const CONFORMING_ROUTES: Record<string, string> = {
   // SecurityHubHome carries PageTemplate since #6164; DataHubHome
   // carries PageTemplate since #6501.
   "data-hub": "src/client/DataHubHome.tsx",
-  "security-hub": "src/client/SecurityHubHome.tsx",
+  "security-hub": "src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx",
   // Issue #5169: the Observability home renders from the shell
   // (Chat.tsx TAB_CONTENT → ObservabilityHome), which carries the
   // PageTemplate.
@@ -528,7 +528,7 @@ const CONFORMING_INTERIORS: string[] = [
   // entries are removed in the same PR.
   "src/client/options/flows/OptionsFlowsHub.tsx",
   "src/client/AsyncJobsPanel.tsx",
-  "src/client/IaaaAdminPanel.tsx",
+  "src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx",
   "src/client/SchedulesPanel.tsx",
   // Issue #5140 (tail slice 3): the ten migrated interiors — API Keys,
   // Downloads, Security Hub, Data Hub, Data Lifecycle, Tenant Admin,
@@ -536,7 +536,7 @@ const CONFORMING_INTERIORS: string[] = [
   // register entries are removed in the same PR.
   "src/supra/supraexp/hubs/exphub/security/ApiKeysPanel.tsx",
   "src/client/DownloadsPanel.tsx",
-  "src/client/SecurityHubHome.tsx",
+  "src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx",
   "src/client/DataHubHome.tsx",
   "src/client/DataLifecyclePanel.tsx",
   "src/client/TenantAdminPanel.tsx",
@@ -588,7 +588,7 @@ const INTERIOR_SURFACE_FILES: string[] = [
   "src/client/SchedulesHome.tsx",
   // Issue #4585: the DataHub and SecurityHub homes (route files).
   "src/client/DataHubHome.tsx",
-  "src/client/SecurityHubHome.tsx",
+  "src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx",
   // Issue #5169: the Observability home (route file).
   "src/client/ObservabilityHome.tsx",
   // Issue 4682: the Marketing Hub home (route file).
@@ -643,7 +643,7 @@ const INTERIOR_SURFACE_FILES: string[] = [
   "src/client/DataProvidersPanel.tsx",
   "src/client/DownloadsPanel.tsx",
   "src/client/FreeRunAllowanceSection.tsx",
-  "src/client/IaaaAdminPanel.tsx",
+  "src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx",
   "src/client/PlatformAdminPanel.tsx",
   "src/client/TenantAdminPanel.tsx",
   "src/client/UserAdminPanel.tsx",

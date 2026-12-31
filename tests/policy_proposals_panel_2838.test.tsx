@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { PolicyProposalsPanel } from "../src/client/PolicyProposalsPanel";
+import { PolicyProposalsPanel } from "../src/supra/supraexp/hubs/exphub/security/PolicyProposalsPanel";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

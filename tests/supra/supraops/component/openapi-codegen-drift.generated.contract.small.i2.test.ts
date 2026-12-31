@@ -25,11 +25,11 @@ vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class Moc
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
-import worker from "../src/server";
-import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
+import worker from "../../../../src/server";
+import { getPlatformOpenApiDocument } from "../../../../src/api/v2/platformApp";
 import { signV2Jwt } from "@supra/sec/crypto/tokenService";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const GENERATED_PATH = path.join(ROOT, "src", "generated", "openapi", "platformV2.ts");
 const HTTP_METHODS = new Set(["get", "post", "put", "patch", "delete", "options", "head"]);
 

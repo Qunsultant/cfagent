@@ -13,7 +13,7 @@
  * response are typed against the generated OpenAPI spec.
  */
 
-import { platformApiClient } from "./v2/apiClient";
+import { platformApiClient } from "../../../../../client/v2/apiClient";
 
 export interface PipSchemaGroup {
   fields: string[];
@@ -155,19 +155,13 @@ function parsePipState(value: unknown): PipState {
       roleBindings.push({
         role: binding.role,
         scope: binding.scope,
-        ...(typeof binding.workspaceId === "string"
-          ? { workspaceId: binding.workspaceId }
-          : {}),
-        ...(typeof binding.resourceId === "string"
-          ? { resourceId: binding.resourceId }
-          : {}),
+        ...(typeof binding.workspaceId === "string" ? { workspaceId: binding.workspaceId } : {}),
+        ...(typeof binding.resourceId === "string" ? { resourceId: binding.resourceId } : {}),
         grantedBy: binding.grantedBy,
         ...(typeof binding.grantedByLogin === "string"
           ? { grantedByLogin: binding.grantedByLogin }
           : {}),
-        ...(typeof binding.expiresAtMs === "number"
-          ? { expiresAtMs: binding.expiresAtMs }
-          : {}),
+        ...(typeof binding.expiresAtMs === "number" ? { expiresAtMs: binding.expiresAtMs } : {}),
       });
     }
     if (typeof entry.createdBy !== "string") {

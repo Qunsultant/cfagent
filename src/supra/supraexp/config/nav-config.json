@@ -750,7 +750,7 @@
       "url": "?tab=security-hub",
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #6164.",
-      "surfaceFile": "src/client/SecurityHubHome.tsx",
+      "surfaceFile": "src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx",
       "defaultView": "iaaa-admin",
       "audience": "admin"
     },

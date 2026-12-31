@@ -75,10 +75,7 @@ import { SchedulesPanel } from "../src/client/SchedulesPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import { getRoute } from "../src/client/routes";
 import { TRADING_TABS } from "../src/client/chat/types";
-import {
-  buildSearchWithTab,
-  TAB_PARAM_OWNERS,
-} from "../src/client/router";
+import { buildSearchWithTab, TAB_PARAM_OWNERS } from "../src/client/router";
 import {
   buildDefaultLeftNavConfig,
   findNavItemConfig,
@@ -107,8 +104,14 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
       unknownView: null,
     });
     // #7523: runs/ledger left the home — the redirect sends them to Workflows before render.
-    expect(legacySchedulesRedirect("?tab=schedules&view=runs")).toEqual({ tab: "workflow-runs", params: {} });
-    expect(legacySchedulesRedirect("?tab=schedules&view=ledger")).toEqual({ tab: "workflow-runs", params: {} });
+    expect(legacySchedulesRedirect("?tab=schedules&view=runs")).toEqual({
+      tab: "workflow-runs",
+      params: {},
+    });
+    expect(legacySchedulesRedirect("?tab=schedules&view=ledger")).toEqual({
+      tab: "workflow-runs",
+      params: {},
+    });
     expect(parseSchedulesDeepLink("?tab=schedules&view=goals").view).toBe("goals");
     expect(parseSchedulesDeepLink("?tab=schedules&view=queue").view).toBe("queue");
     expect(parseSchedulesDeepLink("?tab=schedules&view=trigger-now").view).toBe("trigger-now");
@@ -139,12 +142,28 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
     // Issue #7494: the trigger-now view carries its schedule + scope.
     expect(
       parseSchedulesDeepLink("?tab=schedules&view=trigger-now&schedule=sched-1&scope=options"),
-    ).toEqual({ view: "trigger-now", scheduleId: "sched-1", runId: null, kind: "all", scope: "options", unknownView: null });
+    ).toEqual({
+      view: "trigger-now",
+      scheduleId: "sched-1",
+      runId: null,
+      kind: "all",
+      scope: "options",
+      unknownView: null,
+    });
     expect(parseSchedulesDeepLink("?tab=schedules&view=trigger-now&scope=bogus").scope).toBeNull();
   });
 
   it("the view vocabulary is exactly the eight home views", () => {
-    expect([...SCHEDULES_HOME_VIEWS]).toEqual(["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]);
+    expect([...SCHEDULES_HOME_VIEWS]).toEqual([
+      "list",
+      "create",
+      "trigger-now",
+      "goals",
+      "queue",
+      "background-tasks",
+      "dead-letter-queue",
+      "flags",
+    ]);
     expect(SCHEDULES_HOME_TAB).toBe("schedules");
     expect(isSchedulesHomeView("ledger")).toBe(false);
     expect(normalizeSchedulesHomeView("ledger")).toBe("list");
@@ -162,10 +181,13 @@ describe("S2-P02 retired addresses — six redirects, including U-03 (#3121)", (
       tab: "schedules",
       view: "goals",
     });
-    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({ tab: "workflow-runs" }); // #7523
-    expect(
-      legacySchedulesRedirect("?tab=platform-admin&view=iaaa-admin&iaaaTab=queue"),
-    ).toEqual({ tab: "schedules", view: "queue" });
+    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({
+      tab: "workflow-runs",
+    }); // #7523
+    expect(legacySchedulesRedirect("?tab=platform-admin&view=iaaa-admin&iaaaTab=queue")).toEqual({
+      tab: "schedules",
+      view: "queue",
+    });
     // U-03 (owner decision, #3121 comment 6669207975): the OptionsHub
     // scheduled-screening address redirects to the home, reversing
     // S2's keep-as-is. Its options-research content relocated to the
@@ -300,15 +322,13 @@ describe("S2-P05 router param scoping — schedule/run are the home's own params
   it("keeps the deep links on arrival at the home and drops them on departure", () => {
     // Home-owned params survive arrival at the home — that IS the
     // #3238 scoping rule: schedule/run belong to schedules.
-    expect(
-      buildSearchWithTab("?tab=platform-admin&schedule=s1&run=r1", "schedules"),
-    ).toBe("?tab=schedules&schedule=s1&run=r1");
-    expect(
-      buildSearchWithTab("?tab=schedules&view=runs&schedule=s1&run=r1", "schedules"),
-    ).toBe("?tab=schedules&view=runs&schedule=s1&run=r1");
-    expect(buildSearchWithTab("?tab=schedules&schedule=s1", "portfolio")).toBe(
-      "?tab=portfolio",
+    expect(buildSearchWithTab("?tab=platform-admin&schedule=s1&run=r1", "schedules")).toBe(
+      "?tab=schedules&schedule=s1&run=r1",
     );
+    expect(buildSearchWithTab("?tab=schedules&view=runs&schedule=s1&run=r1", "schedules")).toBe(
+      "?tab=schedules&view=runs&schedule=s1&run=r1",
+    );
+    expect(buildSearchWithTab("?tab=schedules&schedule=s1", "portfolio")).toBe("?tab=portfolio");
     expect(buildSearchWithTab("?tab=workflow-runs&run=r1", "schedules")).toBe(
       "?tab=schedules&run=r1",
     );
@@ -366,9 +386,7 @@ describe("S2-P06 ledger helpers — merge, filter, null linkage (#3121)", () => 
     expect(core).toContain("export function filterWorkflowRuns");
     expect(core).toContain("run.engineJobId !== filters.jobId");
     expect(core).toContain("run.scheduleId !== filters.scheduleId");
-    const runs = [linked, legacy].map((r) =>
-      workflowRunFixture(normalizeJobRunRecord(r) as never),
-    );
+    const runs = [linked, legacy].map((r) => workflowRunFixture(normalizeJobRunRecord(r) as never));
     expect(runs.map((r) => r.engineJobId)).toEqual(["sched-1", "daily-qa-sweep"]);
     expect(runs[0].scheduleId).toBe("sched-1");
   });
@@ -433,7 +451,15 @@ describe("S2-P08 wiring pins — the home, the gate, the focus, the redirect (#3
     // catalog — one per home view. #7320 S1: the links live on the
     // sub-menu items' registry `url`s; the override table holds orphans
     // only, so no `schedules:<view>` key remains there.
-    for (const view of ["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue"]) {
+    for (const view of [
+      "list",
+      "create",
+      "trigger-now",
+      "goals",
+      "queue",
+      "background-tasks",
+      "dead-letter-queue",
+    ]) {
       expect(config.deepLinks[`schedules:${view}`]).toBeUndefined();
     }
     // The platform-admin shortcuts are removed with the sub-menu
@@ -491,9 +517,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-function fetchStub(
-  handler: (url: string) => { status: number; body: unknown } | null,
-) {
+function fetchStub(handler: (url: string) => { status: number; body: unknown } | null) {
   (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
     async (input: unknown) => {
       const url = String(input);
@@ -537,7 +561,9 @@ const OVERVIEW = {
       membershipId: "m-1",
       internalUserId: "11111111-1111-4111-8111-111111111111",
       tenantId: "primary",
-      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
+      roleBindings: [
+        { role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" },
+      ],
       createdBy: "system:bootstrap-genesis",
       createdAtMs: 1792660000000,
     },
@@ -549,7 +575,15 @@ const OVERVIEW = {
 describe("S2-P09 ledger panel — legacy and linked rows both render, nulls as dashes (#3121)", () => {
   it("renders the four linkage columns with nulls as '—' and trigger 'unknown'", async () => {
     fetchStub((url) => {
-      if (url.includes("/api/workflow-runs")) return { status: 200, body: { runs: [LINKED_RUN, LEGACY_RUN].map((r) => workflowRunFixture(normalizeJobRunRecord(r as never) as never)) } };
+      if (url.includes("/api/workflow-runs"))
+        return {
+          status: 200,
+          body: {
+            runs: [LINKED_RUN, LEGACY_RUN].map((r) =>
+              workflowRunFixture(normalizeJobRunRecord(r as never) as never),
+            ),
+          },
+        };
       if (url.includes("/api/options/latest")) return { status: 200, body: { runs: [] } };
       return null;
     });
@@ -573,7 +607,11 @@ describe("S2-P09 ledger panel — legacy and linked rows both render, nulls as d
   it("a run filter shows only that job's history", async () => {
     window.history.pushState(null, "", "/?tab=workflow-runs&job=daily-qa-sweep");
     fetchStub((url) => {
-      if (url.includes("/api/workflow-runs")) return { status: 200, body: { runs: [workflowRunFixture(normalizeJobRunRecord(LEGACY_RUN as never) as never)] } };
+      if (url.includes("/api/workflow-runs"))
+        return {
+          status: 200,
+          body: { runs: [workflowRunFixture(normalizeJobRunRecord(LEGACY_RUN as never) as never)] },
+        };
       if (url.includes("/api/options/latest")) return { status: 200, body: { runs: [] } };
       return null;
     });
@@ -632,13 +670,23 @@ describe("S2-P11 home — eight tabs, list default, ledger view loads (#3121)", 
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(["Schedules", "New schedule", "Trigger now", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"]);
+    expect(tabs).toEqual([
+      "Schedules",
+      "New schedule",
+      "Trigger now",
+      "Goal schedules",
+      "Queue",
+      "Background Tasks",
+      "Dead-letter queue",
+      "Flags",
+    ]);
     expect(container.textContent).toContain("The one scheduling surface");
   });
 
   it("the ledger address redirects to Workflows, the one ledger (#7523)", () => {
     expect(legacySchedulesRedirect("?tab=schedules&view=runs&schedule=sched-1&run=job-1")).toEqual({
-      tab: "workflow-runs", params: { job: "job-1", scheduleId: "sched-1" },
+      tab: "workflow-runs",
+      params: { job: "job-1", scheduleId: "sched-1" },
     });
   });
 });
@@ -651,7 +699,12 @@ describe("S2-P12 schedule deep link — focus opens the detail, a missing id rep
           status: 200,
           body: {
             schedules: [
-              { id: "sched-1", type: "cron", callback: "autonomousMarketScreen", cron: "0 3 * * *" },
+              {
+                id: "sched-1",
+                type: "cron",
+                callback: "autonomousMarketScreen",
+                cron: "0 3 * * *",
+              },
             ],
           },
         };
@@ -709,14 +762,14 @@ describe("S2-P13 one of everything — one UX, one ledger read path, pure core (
     expect(home).not.toContain("typeof window");
     expect(home).not.toContain("fetch(");
     expect(home).not.toContain("cloudflare");
-    expect(home).not.toContain("from \"./router\"");
+    expect(home).not.toContain('from "./router"');
   });
 
   it("no second schedules surface remains: the admin panels host no schedule mount", () => {
     const admin = read("src/client/PlatformAdminPage.tsx");
     expect(admin).not.toContain("<ScheduledGoalsPanel");
     expect(admin).not.toContain("<JobsPanel");
-    const iaaa = read("src/client/IaaaAdminPanel.tsx");
+    const iaaa = read("src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx");
     expect(iaaa).not.toContain("<AdminQueueWipePanel");
     expect(iaaa).not.toContain('"queue"');
   });

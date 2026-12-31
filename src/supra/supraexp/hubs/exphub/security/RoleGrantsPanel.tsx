@@ -21,17 +21,20 @@
  * every refusal, and a server refusal surfaces as an error
  * instead of a hidden element.
  *
- * All calls go through src/client/roleGrantsApi.ts (typed client, #7390 slice 7).
+ * All calls go through src/supra/supraexp/hubs/exphub/security/roleGrantsApi.ts (typed client, #7390 slice 7).
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Card, EmptyState, Flex, Notice, Spinner, Stack } from "./components/ui";
-import { formatIdentityText, Identity } from "./identityDisplay";
 import {
-  fetchRoleGrants,
-  fmtRoleGrantTime,
-  type RoleGrantInfo,
-} from "./roleGrantsApi";
+  Card,
+  EmptyState,
+  Flex,
+  Notice,
+  Spinner,
+  Stack,
+} from "../../../../../client/components/ui";
+import { formatIdentityText, Identity } from "../../../../../client/identityDisplay";
+import { fetchRoleGrants, fmtRoleGrantTime, type RoleGrantInfo } from "./roleGrantsApi";
 
 export function RoleGrantsPanel() {
   const [grants, setGrants] = useState<RoleGrantInfo[]>([]);
@@ -61,10 +64,10 @@ export function RoleGrantsPanel() {
     // ApiKeysPanel pattern. No bespoke class remains in this file.
     <Stack gap="3">
       <p className="ui-meta">
-        Admin roles are granted explicitly — signing in through any provider grants no admin
-        role by itself. A platform admin grants platform-admin; a tenant admin grants
-        tenant-admin within their own tenant only. Granting yourself a role is refused by
-        the server, and every grant and revoke is audited. Revocation takes effect immediately.
+        Admin roles are granted explicitly — signing in through any provider grants no admin role by
+        itself. A platform admin grants platform-admin; a tenant admin grants tenant-admin within
+        their own tenant only. Granting yourself a role is refused by the server, and every grant
+        and revoke is audited. Revocation takes effect immediately.
         {/* Issue #6165: one admin-creation path — this section grants
         nothing; the Members tab is the one grant surface. */}
         Grant or revoke admin roles from Grant membership on the Members tab.
@@ -100,7 +103,8 @@ export function RoleGrantsPanel() {
                     {grant.revoked && " · Revoked"}
                   </span>
                   <span className="ui-meta">
-                    Granted by {formatIdentityText(grant.grantedByLogin, grant.grantedBy)} · {fmtRoleGrantTime(grant.grantedAtMs)}
+                    Granted by {formatIdentityText(grant.grantedByLogin, grant.grantedBy)} ·{" "}
+                    {fmtRoleGrantTime(grant.grantedAtMs)}
                     {grant.email ? ` · ${grant.email}` : ""}
                   </span>
                 </Stack>

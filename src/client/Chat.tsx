@@ -79,7 +79,7 @@ import { legacySchedulesRedirect } from "./schedulesHomeView";
 import { SchedulesHome } from "./SchedulesHome";
 import { AuditVaultPage } from "./AuditVaultPage";
 import { DataHubHome } from "./DataHubHome";
-import { SecurityHubHome } from "./SecurityHubHome";
+import { SecurityHubHome } from "@supra/exp";
 import { ObservabilityHome } from "./ObservabilityHome";
 import { MarketingHubHome } from "./MarketingHubHome";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";

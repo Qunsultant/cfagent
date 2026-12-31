@@ -493,10 +493,10 @@
         "src/client/BillingServicingPanel.tsx",
         "src/client/CheckoutPanel.tsx",
         "src/client/FirstRunScreen.tsx",
-        "src/client/IaaaAdminPanel.tsx",
+        "src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx",
         "src/client/ProductCatalogPanel.tsx",
         "src/client/ReferralCodesSection.tsx",
-        "src/client/RoleGrantsPanel.tsx"
+        "src/supra/supraexp/hubs/exphub/security/RoleGrantsPanel.tsx"
       ]
     },
     {

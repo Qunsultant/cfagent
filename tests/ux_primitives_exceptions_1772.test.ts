@@ -113,7 +113,7 @@ const PARTIAL_16 = [
   "src/client/BrokerDynamicMenu.tsx",
   "src/client/TradeHub.tsx",
   "src/client/MarketDataResearchHub.tsx",
-  "src/client/IaaaAdminPanel.tsx",
+  "src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx",
   "src/client/ReportsPanel.tsx",
   // #2896: the stocks surface (and its controls) moved to EquityHub;
   // the trimmed old hub renders no controls and imports no primitive.
@@ -212,9 +212,9 @@ describe("UX primitives exceptions pin (#1772 phases 1-3)", () => {
     for (const file of [...ALL_43, ...ALREADY_COMPLIANT_2]) {
       expect(existsSync(join(ROOT, file)), file).toBe(true);
       expect(
-        relative(CLIENT_DIR, join(ROOT, file)).startsWith(".."),
-        `${file} must live under src/client`,
-      ).toBe(false);
+        file.startsWith("src/client/") || file.startsWith("src/supra/"),
+        `${file} must live under src/client or its capability home`,
+      ).toBe(true);
     }
   });
 });

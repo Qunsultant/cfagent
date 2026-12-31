@@ -14,7 +14,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/IaaaAdminPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel", () => ({
   IaaaAdminPanel: () => <div data-testid="iaaa-admin-panel">iaaa admin</div>,
 }));
 vi.mock("../src/client/UserAdminPanel", () => ({
@@ -26,22 +26,20 @@ vi.mock("../src/client/PlatformAdminPanel", () => ({
 vi.mock("../src/client/ProfileSection", () => ({
   ProfileSection: () => <div data-testid="profile-section">profile</div>,
 }));
-vi.mock("../src/client/PdpPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PdpPanel", () => ({
   PdpPanel: () => <div data-testid="pdp-panel">pdp</div>,
 }));
 
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
-import { PepPanel } from "../src/client/PepPanel";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
+import { PepPanel } from "../src/supra/supraexp/hubs/exphub/security/PepPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
   SECURITY_HUB_VIEWS,
   SECURITY_HUB_VIEW_LABELS,
   normalizeSecurityHubView,
   parseSecurityHubDeepLink,
-} from "../src/client/securityHubView";
-import {
-  DEFAULT_LEFT_NAV_CONFIG,
-} from "../src/client/navConfig";
+} from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
+import { DEFAULT_LEFT_NAV_CONFIG } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import {
   DEEP_LINK_OVERRIDES,
@@ -49,9 +47,9 @@ import {
   deepLinkForNavNode,
   deepLinkHrefForNavNode,
 } from "../src/client/deepLinks";
-import { fetchPepState } from "../src/client/pepApi";
+import { fetchPepState } from "../src/supra/supraexp/hubs/exphub/security/pepApi";
 
-vi.mock("../src/client/pepApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/pepApi", () => ({
   fetchPepState: vi.fn(),
 }));
 
@@ -187,10 +185,10 @@ describe("4653 nav: PEP has a sub-menu entry, deep link, and surface value (#465
       view: "pep",
     });
     expect(deepLinkHrefForNavNode("security-hub", "pep")).toBe(
-      "?tab=security-hub&view=pep",
+      "?tab=security-hub&view=pep&nav=security-hub%3Apep",
     );
     // #7320 S1: the link lives on the sub-menu item's registry `url`;
-      // the override table now holds orphans only.
+    // the override table now holds orphans only.
     expect(DEEP_LINK_OVERRIDES["security-hub:pep"]).toBeUndefined();
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "security-hub");
     expect(surface).toBeDefined();
@@ -253,7 +251,16 @@ describe("4653 hub: SecurityHub renders seven tabs and mounts the PEP panel (#46
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(["IAAA Admin", "Users", "Admin Access", "Profile", "PDP", "PEP", "PIP", "PAP"]);
+    expect(tabs).toEqual([
+      "IAAA Admin",
+      "Users",
+      "Admin Access",
+      "Profile",
+      "PDP",
+      "PEP",
+      "PIP",
+      "PAP",
+    ]);
     // The real PepPanel mounts under the PEP tab and renders live state.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));

@@ -20,7 +20,7 @@ import { join } from "node:path";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/IaaaAdminPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel", () => ({
   IaaaAdminPanel: () => <div data-testid="iaaa-admin-panel">iaaa admin</div>,
 }));
 vi.mock("../src/client/UserAdminPanel", () => ({
@@ -32,27 +32,25 @@ vi.mock("../src/client/PlatformAdminPanel", () => ({
 vi.mock("../src/client/ProfileSection", () => ({
   ProfileSection: () => <div data-testid="profile-section">profile</div>,
 }));
-vi.mock("../src/client/PdpPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PdpPanel", () => ({
   PdpPanel: () => <div data-testid="pdp-panel">pdp</div>,
 }));
-vi.mock("../src/client/PepPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PepPanel", () => ({
   PepPanel: () => <div data-testid="pep-panel">pep</div>,
 }));
-vi.mock("../src/client/PipPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PipPanel", () => ({
   PipPanel: () => <div data-testid="pip-panel">pip</div>,
 }));
 
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
   SECURITY_HUB_VIEWS,
   SECURITY_HUB_VIEW_LABELS,
   normalizeSecurityHubView,
   parseSecurityHubDeepLink,
-} from "../src/client/securityHubView";
-import {
-  DEFAULT_LEFT_NAV_CONFIG,
-} from "../src/client/navConfig";
+} from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
+import { DEFAULT_LEFT_NAV_CONFIG } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import {
   DEEP_LINK_OVERRIDES,
@@ -63,9 +61,9 @@ import {
 import {
   fetchActivePolicy,
   fetchPolicyProposals,
-} from "../src/client/policyProposalsApi";
+} from "../src/supra/supraexp/hubs/exphub/security/policyProposalsApi";
 
-vi.mock("../src/client/policyProposalsApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/policyProposalsApi", () => ({
   fetchPolicyProposals: vi.fn(),
   fetchActivePolicy: vi.fn(),
   previewPolicy: vi.fn(),
@@ -170,10 +168,10 @@ describe("4658 nav: PAP has a sub-menu entry, deep link, and surface value (#465
       view: "pap",
     });
     expect(deepLinkHrefForNavNode("security-hub", "pap")).toBe(
-      "?tab=security-hub&view=pap",
+      "?tab=security-hub&view=pap&nav=security-hub%3Apap",
     );
     // #7320 S1: the link lives on the sub-menu item's registry `url`;
-      // the override table now holds orphans only.
+    // the override table now holds orphans only.
     expect(DEEP_LINK_OVERRIDES["security-hub:pap"]).toBeUndefined();
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "security-hub");
     expect(surface).toBeDefined();
@@ -238,7 +236,16 @@ describe("4658 hub: SecurityHub renders eight tabs and mounts the PAP panel (#46
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(["IAAA Admin", "Users", "Admin Access", "Profile", "PDP", "PEP", "PIP", "PAP"]);
+    expect(tabs).toEqual([
+      "IAAA Admin",
+      "Users",
+      "Admin Access",
+      "Profile",
+      "PDP",
+      "PEP",
+      "PIP",
+      "PAP",
+    ]);
     // The real PolicyProposalsPanel mounts under the PAP tab and renders live state.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
@@ -279,9 +286,7 @@ describe("4658 hub: SecurityHub renders eight tabs and mounts the PAP panel (#46
   });
 
   it("renders an honest error instead of invented rows when loading fails", async () => {
-    mockedFetchPolicyProposals.mockRejectedValue(
-      new Error("Failed to load policy proposals."),
-    );
+    mockedFetchPolicyProposals.mockRejectedValue(new Error("Failed to load policy proposals."));
     window.history.pushState(null, "", "/?tab=security-hub&view=pap");
     await render(
       <ToastProvider>
@@ -301,13 +306,13 @@ describe("4658 hub: SecurityHub renders eight tabs and mounts the PAP panel (#46
 
 describe("4658 move: the panel mounts exactly once, on the PAP tab (#4658)", () => {
   it("IAAA Admin Overview no longer mounts PolicyProposalsPanel", () => {
-    const overview = read("src/client/IaaaAdminPanel.tsx");
+    const overview = read("src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx");
     expect(overview).not.toContain("<PolicyProposalsPanel");
     expect(overview).not.toContain('from "./PolicyProposalsPanel"');
   });
 
   it("SecurityHubHome mounts PolicyProposalsPanel exactly once, on the pap TabPanel", () => {
-    const home = read("src/client/SecurityHubHome.tsx");
+    const home = read("src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx");
     expect(home).toContain('tabId="pap"');
     expect(home).toContain("<PolicyProposalsPanel />");
     expect(home.split("<PolicyProposalsPanel").length - 1).toBe(1);

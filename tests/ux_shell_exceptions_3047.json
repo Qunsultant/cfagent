@@ -308,7 +308,7 @@
     },
     "security-hub": {
       "state": "template",
-      "file": "src/client/SecurityHubHome.tsx",
+      "file": "src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx",
       "reason": "Renders PageTemplate; migrated in #6164."
     },
     "observability": {

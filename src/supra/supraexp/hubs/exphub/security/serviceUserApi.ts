@@ -15,7 +15,7 @@
  * a 401 means not signed in, a 403 means the caller is not a
  * platform admin, and this module never decides authorization.
  */
-import { platformApiClient } from "./v2/apiClient";
+import { platformApiClient } from "../../../../../client/v2/apiClient";
 
 export interface ServiceUserPlatformStatus {
   membershipId: string;
@@ -87,7 +87,10 @@ function isProvisioningChecklist(value: unknown): value is ProvisioningChecklist
   ) {
     return false;
   }
-  if (!Array.isArray(value.ownerActions) || !value.ownerActions.every((a) => typeof a === "string")) {
+  if (
+    !Array.isArray(value.ownerActions) ||
+    !value.ownerActions.every((a) => typeof a === "string")
+  ) {
     return false;
   }
   return true;

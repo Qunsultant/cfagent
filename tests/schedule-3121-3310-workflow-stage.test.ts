@@ -1006,9 +1006,8 @@ describe("D1 migration v59 — run_schedule_id (issue #3121 #3310)", () => {
   it("3310-M1 run_schedule_id column is present in externalized DDL for job_pipeline_instances", async () => {
     const { DRIZZLE_MIGRATIONS } = await import("../src/data/migrationRunner");
     const { externalTableSql } = await import("../src/data/externalDdl");
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
-    ]);
+    // Baseline squash (#8399): one final-schema migration.
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1]);
     expect(externalTableSql("job_pipeline_instances")).toContain("run_schedule_id");
     // DDL/schema parity: the drizzle table carries the same column.
     const { jobPipelineInstances } = await import("../src/data/drizzleSchema");

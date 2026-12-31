@@ -153,6 +153,14 @@ census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
 Way application (#8602): a security screen is experience code, so it resides with SupraExp even though the operation it calls is owned by SupraSec. The conforming shape is resident panel + resident typed API module, consumed through `@supra/exp`, calling SupraSec doors over HTTP; importing SupraSec internals to "keep security together" breaks the client/server boundary this way exists to protect. Full surface record: `docs/supra/supraexp.md` (Residency convergence).
 
+Way application, batch (#7666/#8602, PR #9090): residency moves
+are batch moves of a surface family, not one file at a time, and
+consumers repoint to the `@supra/exp` barrel in the same PR — a
+deep import into the security home is the non-conforming shape
+this way rejects. A hand-maintained catalogue does not become
+conforming by moving or renaming; it stays named in place until
+generated from the one definition.
+
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 3 file(s) under `src/supra/supraexp/`

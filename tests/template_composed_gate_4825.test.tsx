@@ -50,11 +50,19 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { TradeHub } from "../src/client/TradeHub";
 import { ProductHub, PRODUCT_HUB_TAB_OPTIONS } from "../src/client/ProductHub";
-import { AuditVaultPage, AUDIT_VAULT_VIEWS, AUDIT_VAULT_VIEW_LABELS } from "../src/client/AuditVaultPage";
-import { WorkflowCatalogPage, WORKFLOW_CATALOG_VIEWS, WORKFLOW_CATALOG_VIEW_LABELS } from "../src/client/WorkflowCatalogPage";
+import {
+  AuditVaultPage,
+  AUDIT_VAULT_VIEWS,
+  AUDIT_VAULT_VIEW_LABELS,
+} from "../src/client/AuditVaultPage";
+import {
+  WorkflowCatalogPage,
+  WORKFLOW_CATALOG_VIEWS,
+  WORKFLOW_CATALOG_VIEW_LABELS,
+} from "../src/client/WorkflowCatalogPage";
 import { NavSettingsPage } from "../src/client/NavSettingsPage";
 import { OptionsScreenerPage } from "../src/client/OptionsScreenerPage";
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
 import { DataHubHome } from "../src/client/DataHubHome";
 import { ObservabilityHome } from "../src/client/ObservabilityHome";
 import { SchedulesHome } from "../src/client/SchedulesHome";
@@ -65,7 +73,10 @@ import { DocsAndReportsPanel } from "../src/client/DocsAndReportsPanel";
 import { ORDER_TICKET_TABS } from "../src/client/OrderTicketPanel";
 import { AUTOPILOT_SUB_TABS } from "../src/client/components/AutopilotControlCenter";
 import { OPTIONS_HUB_TAB_ITEMS } from "../src/client/OptionsHub";
-import { SECURITY_HUB_VIEWS, SECURITY_HUB_VIEW_LABELS } from "../src/client/securityHubView";
+import {
+  SECURITY_HUB_VIEWS,
+  SECURITY_HUB_VIEW_LABELS,
+} from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
 import { DATA_HUB_VIEWS, DATA_HUB_VIEW_LABELS } from "../src/client/dataHubView";
 import { OBSERVABILITY_VIEWS, OBSERVABILITY_VIEW_LABELS } from "../src/client/observabilityView";
 import { SCHEDULES_HOME_VIEWS, SCHEDULES_HOME_VIEW_LABELS } from "../src/client/schedulesHomeView";
@@ -104,9 +115,7 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   // from props alone (canonical URL: template_canonical_urls.ts).
   "nav-settings": () => (
     <NavSettingsPage
-      visibleTabs={Object.fromEntries(
-        leftNavConfigIds().map((id) => [id, true]),
-      )}
+      visibleTabs={Object.fromEntries(leftNavConfigIds().map((id) => [id, true]))}
       activePreset="alltabs"
       onToggleTabVisibility={() => {}}
       onApplyPreset={() => {}}
@@ -128,12 +137,12 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   // default archive view renders no nested Tabs
   // (OtelArchivePanel has none), so the canonical URL mounts
   // with exactly one visible panel.
-  "observability": () => <ObservabilityHome />,
+  observability: () => <ObservabilityHome />,
   // schedules mounts standalone, as Chat mounts it: the default
   // list view renders no nested Tabs (SchedulesPanel +
   // ScheduledOptionsManager's sections are Cards, not Tabs), so
   // the canonical URL mounts with exactly one visible panel.
-  "schedules": () => <SchedulesHome userLogin="alice" />,
+  schedules: () => <SchedulesHome userLogin="alice" />,
   // platform-admin mounts standalone, as Chat mounts it: all
   // props optional; the default ads view renders no nested Tabs
   // (AdsSection has none — the drawer Tabs live in
@@ -142,14 +151,14 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   "platform-admin": () => <PlatformAdminPage />,
   // agents mounts standalone, as Chat mounts it: no Tabs of its
   // own (a registry table), so no visible panel assertion applies.
-  "agents": () => <AgentsPanel />,
+  agents: () => <AgentsPanel />,
   // endpoints mounts standalone, as Chat mounts it: McpApiExplorer
   // renders no Tabs, so no visible panel assertion applies.
-  "endpoints": () => <EndpointsTab />,
+  endpoints: () => <EndpointsTab />,
   // docs mounts standalone, as Chat mounts it: no Tabs of its own
   // (a documents table + details modal), so no visible panel
   // assertion applies.
-  "docs": () => <DocsAndReportsPanel />,
+  docs: () => <DocsAndReportsPanel />,
 };
 
 /** Registry tabs per tabbed template route: the route's view registry
@@ -172,13 +181,11 @@ const ROUTE_TABS: Record<string, readonly string[]> = {
   options: OPTIONS_HUB_TAB_ITEMS.map((t) => t.label),
   "product-hub": PRODUCT_HUB_TAB_OPTIONS.map((t) => t.label),
   "audit-vault": AUDIT_VAULT_VIEWS.map((id) => AUDIT_VAULT_VIEW_LABELS[id]),
-  "workflow-catalog": WORKFLOW_CATALOG_VIEWS.map(
-    (id) => WORKFLOW_CATALOG_VIEW_LABELS[id],
-  ),
+  "workflow-catalog": WORKFLOW_CATALOG_VIEWS.map((id) => WORKFLOW_CATALOG_VIEW_LABELS[id]),
   "security-hub": SECURITY_HUB_VIEWS.map((id) => SECURITY_HUB_VIEW_LABELS[id]),
   "data-hub": DATA_HUB_VIEWS.map((id) => DATA_HUB_VIEW_LABELS[id]),
-  "observability": OBSERVABILITY_VIEWS.map((id) => OBSERVABILITY_VIEW_LABELS[id]),
-  "schedules": SCHEDULES_HOME_VIEWS.map((id) => SCHEDULES_HOME_VIEW_LABELS[id]),
+  observability: OBSERVABILITY_VIEWS.map((id) => OBSERVABILITY_VIEW_LABELS[id]),
+  schedules: SCHEDULES_HOME_VIEWS.map((id) => SCHEDULES_HOME_VIEW_LABELS[id]),
   "platform-admin": PLATFORM_ADMIN_TABS.map((t) => t.label),
   // Issue #6147 S4: the Settings page is sub-tabbed (Broker, Data
   // provider, Display, Ticker, Navigation) — its strip renders from
@@ -188,12 +195,7 @@ const ROUTE_TABS: Record<string, readonly string[]> = {
 };
 
 /** Canonical slot order (PageTemplate renders them in this order). */
-const CANONICAL_SLOTS = [
-  "contextStrip=",
-  "kpiRibbon=",
-  "actionBar=",
-  "queueRail=",
-] as const;
+const CANONICAL_SLOTS = ["contextStrip=", "kpiRibbon=", "actionBar=", "queueRail="] as const;
 
 /** Organism root for each slot (the slot's content, when rendered). */
 const SLOT_MARKER: Record<string, string> = {
@@ -234,10 +236,13 @@ function hubFetch() {
     if (url.startsWith("/api/autopilot/")) return jsonResponse({});
     if (url.startsWith("/api/broker/orders")) return jsonResponse({ trades: [], orders: [] });
     if (url.startsWith("/api/audit")) return jsonResponse({ items: [], entries: [] });
-    if (url.startsWith("/api/adaptation/candidates")) return jsonResponse({ candidates: [], evaluations: [], verdicts: [], approvals: [] });
-    if (url.startsWith("/api/adaptation/weights")) return jsonResponse({ weights: {}, evaluation: null });
+    if (url.startsWith("/api/adaptation/candidates"))
+      return jsonResponse({ candidates: [], evaluations: [], verdicts: [], approvals: [] });
+    if (url.startsWith("/api/adaptation/weights"))
+      return jsonResponse({ weights: {}, evaluation: null });
     if (url.startsWith("/api/reports")) return jsonResponse({ reports: [] });
-    if (url.startsWith("/api/v2/sec/etrade/oauth/status")) return jsonResponse({ connected: false });
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status"))
+      return jsonResponse({ connected: false });
     if (method === "POST" || method === "PUT") return jsonResponse({ success: true });
     return jsonResponse({});
   });
@@ -286,9 +291,7 @@ function standaloneFetch() {
     }
     if (url === "/api/memory") {
       return jsonResponse({
-        memories: [
-          { key: "test-key", value: "test value", updatedAt: "2026-10-27T09:00:00Z" },
-        ],
+        memories: [{ key: "test-key", value: "test value", updatedAt: "2026-10-27T09:00:00Z" }],
       });
     }
     if (url.startsWith("/api/workflow-runs")) return jsonResponse({ runs: [] });
@@ -410,9 +413,7 @@ describe("general composed-page gate (#4825)", () => {
 
       // Exactly one h1: the host crumb (hub) or the template title
       // (standalone) — never both, never a nested copy.
-      const h1s = [...container.querySelectorAll("h1")].map(
-        (h) => h.textContent?.trim() ?? "",
-      );
+      const h1s = [...container.querySelectorAll("h1")].map((h) => h.textContent?.trim() ?? "");
       expect(h1s).toHaveLength(1);
 
       // Exactly one template shell: the template renders one
@@ -424,14 +425,11 @@ describe("general composed-page gate (#4825)", () => {
       // invariant. Subtree checks use the FIRST (outermost) Stack.
       const shells = container.querySelectorAll(".ui-page-shell");
       expect(shells).toHaveLength(1);
-      const stacks = container.querySelectorAll(
-        ".ui-page-shell-sections > .ui-stack",
-      );
+      const stacks = container.querySelectorAll(".ui-page-shell-sections > .ui-stack");
       expect(stacks.length).toBeGreaterThan(0);
       const stack = stacks[0] as HTMLElement;
       const descendants = Array.from(stack.querySelectorAll("*"));
-      const indexOf = (el: Element | null): number =>
-        el === null ? -1 : descendants.indexOf(el);
+      const indexOf = (el: Element | null): number => (el === null ? -1 : descendants.indexOf(el));
 
       // Slots in canonical order. The workspace anchor is the first
       // section (or tablist) in the Stack: pre-workspace slots render
@@ -444,8 +442,7 @@ describe("general composed-page gate (#4825)", () => {
       // as a PageSection (the order queue rail) has no organism
       // marker; its section must be a direct Stack child after the
       // workspace anchor.
-      const anchor =
-        stack.querySelector("section") ?? stack.querySelector('[role="tablist"]');
+      const anchor = stack.querySelector("section") ?? stack.querySelector('[role="tablist"]');
       const anchorIdx = indexOf(anchor);
       const found: { slot: string; idx: number }[] = [];
       const violations: string[] = [];
@@ -463,12 +460,8 @@ describe("general composed-page gate (#4825)", () => {
         }
         // queueRail / actionBar as a PageSection: a direct-child
         // section after the workspace anchor.
-        const directSections = Array.from(
-          stack.querySelectorAll(":scope > section"),
-        );
-        const after = directSections.filter(
-          (s) => anchorIdx === -1 || indexOf(s) > anchorIdx,
-        );
+        const directSections = Array.from(stack.querySelectorAll(":scope > section"));
+        const after = directSections.filter((s) => anchorIdx === -1 || indexOf(s) > anchorIdx);
         if (after.length === 0) {
           violations.push(
             `${route.id}: ${slot} filled but no slot section rendered after the workspace`,
@@ -503,9 +496,7 @@ describe("general composed-page gate (#4825)", () => {
       // queue rail / context strip are slots, not tab sections, so
       // they do not count here.)
       if (container.querySelector('[role="tablist"]')) {
-        const visible = container.querySelectorAll(
-          '[role="tabpanel"]:not([hidden])',
-        );
+        const visible = container.querySelectorAll('[role="tabpanel"]:not([hidden])');
         expect(visible).toHaveLength(1);
       }
 
@@ -521,14 +512,12 @@ describe("general composed-page gate (#4825)", () => {
       const tablist = container.querySelector('[role="tablist"]');
       if (tablist) {
         const expected = ROUTE_TABS[route.id];
-        expect(
-          expected,
-          `${route.id}: tablist rendered but no registry tabs wired`,
-        ).toBeDefined();
+        expect(expected, `${route.id}: tablist rendered but no registry tabs wired`).toBeDefined();
         const rendered = [...tablist.querySelectorAll('[role="tab"]')].map(
           (tab) =>
-            tab.querySelector(".ui-tab-label, .capability-tab-label")
-              ?.textContent?.trim() ?? tab.textContent?.trim() ?? "",
+            tab.querySelector(".ui-tab-label, .capability-tab-label")?.textContent?.trim() ??
+            tab.textContent?.trim() ??
+            "",
         );
         expect(rendered).toEqual([...(expected as readonly string[])]);
       }
@@ -597,7 +586,10 @@ describe("one-inset gate (#7320, corrected #7520)", () => {
   );
   const tokensCss = readFileSync(join(process.cwd(), "src", "client", "tokens.css"), "utf8");
   const navConfig = JSON.parse(
-    readFileSync(join(process.cwd(), "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
+    readFileSync(
+      join(process.cwd(), "src", "supra", "supraexp", "config", "nav-config.json"),
+      "utf8",
+    ),
   );
 
   /** The Card component always renders one pad-* class (default md) — #7520. */
@@ -613,7 +605,9 @@ describe("one-inset gate (#7320, corrected #7520)", () => {
     while (el && !el.classList.contains("ui-page-shell")) {
       const cls = (el.getAttribute("class") ?? "").trim();
       const role = el.getAttribute("role");
-      chain.push(`${el.tagName.toLowerCase()}${role ? `[role=${role}]` : ""}${cls ? `.${cls.split(/\s+/).join(".")}` : ""}`);
+      chain.push(
+        `${el.tagName.toLowerCase()}${role ? `[role=${role}]` : ""}${cls ? `.${cls.split(/\s+/).join(".")}` : ""}`,
+      );
       el = el.parentElement;
     }
     return `<${card.tagName.toLowerCase()}> "${text}" via ${chain.join(" > ")}`;
@@ -625,7 +619,11 @@ describe("one-inset gate (#7320, corrected #7520)", () => {
       .map((r) => r.id)
       .sort();
     expect(registryIds).toHaveLength(17);
-    expect(templateRoutes().map((r) => r.id).sort()).toEqual(registryIds);
+    expect(
+      templateRoutes()
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(registryIds);
   });
 
   it("the inset token and the shell / frame / card rules exist with the right declarations", () => {
@@ -667,7 +665,8 @@ describe("one-inset gate (#7320, corrected #7520)", () => {
       expect(h1, `${route.id}: no h1`).not.toBeNull();
       expect(h1!.closest(".ui-card"), `${route.id}: h1 inside a card`).toBeNull();
       const scope = container.querySelector(".ui-page-shell-scope");
-      if (scope) expect(scope.closest(".ui-card"), `${route.id}: scope note inside a card`).toBeNull();
+      if (scope)
+        expect(scope.closest(".ui-card"), `${route.id}: scope note inside a card`).toBeNull();
       const tablist = container.querySelector('[role="tablist"]');
       if (tablist) {
         expect(tablist.closest(".ui-card"), `${route.id}: tablist inside a card`).toBeNull();

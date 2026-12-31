@@ -23,12 +23,20 @@
  * scope is a carried question, so this panel edits role grants
  * only and says so.
  *
- * All calls go through src/client/policyProposalsApi.ts (typed client, #7390 slice 7).
+ * All calls go through src/supra/supraexp/hubs/exphub/security/policyProposalsApi.ts (typed client, #7390 slice 7).
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Checkbox, EmptyState, Notice, SmallHeader, Spinner, TextInput } from "./components/ui";
-import { formatIdentityText } from "./identityDisplay";
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  Notice,
+  SmallHeader,
+  Spinner,
+  TextInput,
+} from "../../../../../client/components/ui";
+import { formatIdentityText } from "../../../../../client/identityDisplay";
 import {
   approvePolicyProposal,
   fetchActivePolicy,
@@ -65,10 +73,7 @@ export function PolicyProposalsPanel() {
     setLoading(true);
     setError("");
     try {
-      const [listed, current] = await Promise.all([
-        fetchPolicyProposals(),
-        fetchActivePolicy(),
-      ]);
+      const [listed, current] = await Promise.all([fetchPolicyProposals(), fetchActivePolicy()]);
       setProposals(listed);
       setActive(current.active);
       setActiveSource(current.source);
@@ -118,7 +123,9 @@ export function PolicyProposalsPanel() {
     setNotice("");
     try {
       const created = await proposePolicy(draft);
-      setNotice(`Proposal ${created.proposalId} created — it has no effect until approved and promoted.`);
+      setNotice(
+        `Proposal ${created.proposalId} created — it has no effect until approved and promoted.`,
+      );
       setPreview(null);
       await load();
     } catch (err: unknown) {
@@ -128,10 +135,7 @@ export function PolicyProposalsPanel() {
     }
   };
 
-  const act = async (
-    proposalId: string,
-    fn: (id: string) => Promise<PolicyProposalInfo>,
-  ) => {
+  const act = async (proposalId: string, fn: (id: string) => Promise<PolicyProposalInfo>) => {
     setActingId(proposalId);
     setError("");
     setNotice("");
@@ -156,17 +160,16 @@ export function PolicyProposalsPanel() {
       {error !== "" && <Notice tone="danger">{error}</Notice>}
       {notice !== "" && <Notice tone="success">{notice}</Notice>}
       <p className="ui-meta">
-        Policy proposals are platform-admin only. A proposal has no effect until a
-        different platform admin approves it and it is promoted; the compiled policy
-        stays active until then. Active source: {activeSource}. The frozen obligation
-        policy is not editable here.
+        Policy proposals are platform-admin only. A proposal has no effect until a different
+        platform admin approves it and it is promoted; the compiled policy stays active until then.
+        Active source: {activeSource}. The frozen obligation policy is not editable here.
       </p>
       {draft && (
         <>
           <SmallHeader title="Propose a policy change" />
           <p className="ui-meta">
-            Active version: <code>{draft.version}</code>. Toggle grants, preview the
-            impact, then propose.
+            Active version: <code>{draft.version}</code>. Toggle grants, preview the impact, then
+            propose.
           </p>
           {Object.keys(draft.roleGrants).map((role) => (
             <div key={role}>
@@ -222,10 +225,7 @@ export function PolicyProposalsPanel() {
       )}
       <SmallHeader title="Proposals" />
       {proposals.length === 0 ? (
-        <EmptyState
-          title="No policy proposals"
-          description="No proposals have been created yet."
-        />
+        <EmptyState title="No policy proposals" description="No proposals have been created yet." />
       ) : (
         <ul>
           {proposals.map((p) => (
@@ -240,7 +240,9 @@ export function PolicyProposalsPanel() {
                 <span>
                   {" "}
                   <Button
-                    onClick={() => void act(p.proposalId, (id) => approvePolicyProposal(id, exceptionReason))}
+                    onClick={() =>
+                      void act(p.proposalId, (id) => approvePolicyProposal(id, exceptionReason))
+                    }
                     disabled={actingId === p.proposalId}
                   >
                     Approve
