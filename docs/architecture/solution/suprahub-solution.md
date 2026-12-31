@@ -640,6 +640,18 @@ capability SupraIVV:
   `outputDir` in `config/playwright.config.ts`), gitignored, never
   hand-written or committed as closure evidence.
 
+**Executor folders (owner, 2026-12-30).** SupraIVV executors are
+the one exception to "empty scaffolding folders are not created":
+every executor's structure exists up front so wiring lands in its
+home, never in a new scattered folder. The pattern is
+`tests/supra/supraivv/<executor>/{specs,fixtures,proof}/<hub>/<capability>/`
+for playwright, api, mcp, docker, security, data, performance and
+accessibility, grouped by owning hub then capability (ownership:
+`docs/supra/suprahub.md` section 3B), indexed machine-readably in
+`tests/supra/supraivv/executors.json` and enforced by a generated
+contract test. An empty hub/capability folder is structure, not
+coverage; coverage is claimed only from generated proof.
+
 Signed-in journeys require a session; a journey that cannot run
 signed-in in CI is named residue with its closing mechanism, never
 claimed as coverage.
@@ -1361,3 +1373,12 @@ pass and the break threshold is enforced. The one canonical preflight
 build, and SupraOps QA CI runs the same gates, so green means the
 stack ran. Knip (report artifact) and jscpd (threshold 100) remain
 named shrink-only residue, not gates.
+
+**Real baseline rule.** A baseline fixture set is complete only when
+generated from the one definition/registry, covering every declared
+state and action disposition, signed-in where the surface requires
+identity, deterministic, reviewed, and fail-closed on missing/diff.
+A partial experimental set is residue, never proof; comparing
+against it as if complete is a defect. Playwright instantiation:
+`tests/supra/supraivv/playwright/{specs,fixtures,proof}/` with
+manifest in fixtures and generated proof artifact per run.

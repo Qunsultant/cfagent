@@ -46,12 +46,22 @@
       "viteKeyPrefix": "vite-transform"
     },
     "nightlyShardCount": 4,
-    "nightlyShards": [1, 2, 3, 4],
+    "nightlyShards": [
+      1,
+      2,
+      3,
+      4
+    ],
     "playwright": {
-      "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in config/playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
+      "_comment": "One CI config home for Playwright (#8168/#3837/#7772): generated route/state universe, signed-in deterministic baseline, fail-closed fixtures/actions/proof. No repository variables, no hardcoded waits/workers/timeouts in config/spec.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
       "routeSourceKey": "routes",
-      "states": ["template", "hub", "shell", "exception"],
+      "states": [
+        "template",
+        "hub",
+        "shell",
+        "exception"
+      ],
       "profiles": {
         "template": {
           "capture": true,
@@ -67,12 +77,18 @@
         "hub": {
           "capture": true,
           "owner": "CPO",
-          "checks": ["rendered", "noOverflow"]
+          "checks": [
+            "rendered",
+            "noOverflow"
+          ]
         },
         "shell": {
           "capture": true,
           "owner": "CPO",
-          "checks": ["rendered", "noOverflow"]
+          "checks": [
+            "rendered",
+            "noOverflow"
+          ]
         },
         "exception": {
           "capture": false,
@@ -80,7 +96,11 @@
           "checks": []
         }
       },
-      "smokeRouteIds": ["options-screener", "order", "schedules"],
+      "smokeRouteIds": [
+        "options-screener",
+        "order",
+        "schedules"
+      ],
       "modes": {
         "pull_request": {
           "selection": "related+smoke"
@@ -144,7 +164,7 @@
       "screenshot": {
         "fullPage": true,
         "maxDiffPixelRatio": 0.01,
-        "compareWhenBaselineExists": true,
+        "compareWhenBaselineExists": false,
         "baselineDir": "tests/supra/supraivv/playwright/fixtures",
         "captureDir": "tests/supra/supraivv/playwright/proof/screenshots",
         "proofDir": "tests/supra/supraivv/playwright/proof"
@@ -179,7 +199,94 @@
       },
       "explicitExclusions": [],
       "singleH1Exceptions": {},
-      "matrixFailFast": false
+      "matrixFailFast": false,
+      "baseline": {
+        "required": true,
+        "failClosed": true,
+        "generatedFrom": "src/supra/supraexp/config/nav-config.json",
+        "fixtureDir": "tests/supra/supraivv/playwright/fixtures",
+        "proofDir": "tests/supra/supraivv/playwright/proof",
+        "manifest": "tests/supra/supraivv/playwright/fixtures/baseline-manifest.json",
+        "session": {
+          "devMode": "dev-signed-in",
+          "dockerMode": "docker-signed-in",
+          "identityText": "Institutional Analyst",
+          "cookieEnv": "LIVE_PROOF_COOKIE",
+          "baseUrlEnv": "LIVE_PROOF_BASE_URL"
+        },
+        "deterministic": {
+          "fixedTime": "2026-01-01T00:00:00.000Z",
+          "locale": "en-US",
+          "timezoneId": "America/New_York",
+          "colorScheme": "light",
+          "reducedMotion": "reduce",
+          "animations": "disabled",
+          "caret": "hide",
+          "scale": "css"
+        },
+        "actions": {
+          "inventoryVisibleInteractive": true,
+          "exerciseSafe": true,
+          "interceptMutations": true,
+          "dispositionUnsafe": true,
+          "unsafePatterns": [
+            "delete",
+            "remove",
+            "revoke",
+            "wipe",
+            "pay",
+            "purchase",
+            "checkout",
+            "buy",
+            "sell",
+            "trade",
+            "execute",
+            "submit order",
+            "disconnect",
+            "sign out",
+            "logout",
+            "deactivate",
+            "cancel subscription"
+          ]
+        },
+        "proof": {
+          "artifact": "baseline-proof.json",
+          "requireEveryState": true,
+          "requireEveryMention": true,
+          "requireEveryActionDispositioned": true
+        },
+        "browserExecutableEnv": "PLAYWRIGHT_CHROMIUM_EXECUTABLE",
+        "capture": {
+          "fullPage": true,
+          "scrollAll": true,
+          "scrollStepViewportRatio": 0.8,
+          "scrollDelayMs": 50,
+          "maxScrollSteps": 200,
+          "expandScrollContainers": true,
+          "restoreAfterCapture": true
+        },
+        "selection": {
+          "_comment": "Config only, NOT UX (owner 2026-12-30/31): all/some/none per hub/capability; capability override wins over hub wins over default; some = only someStates ids; unknown hub/capability/mode/state fails closed; excluded states named in proof.",
+          "default": "all",
+          "hubs": {},
+          "capabilities": {},
+          "someStates": []
+        },
+        "timeBudget": {
+          "_comment": "Config only: per-state and whole-run baseline time budget; exceeding either fails the run by name (BASELINE_TIME_BUDGET_EXCEEDED).",
+          "totalMs": 1800000,
+          "perStateMs": 90000,
+          "failOnExceed": true
+        },
+        "fixtureLayout": "<hub>/<capability>/<state>-<project>-linux.png",
+        "orphanOwners": {
+          "submenu:sandbox:sandbox-checkout": {
+            "hub": "finhub",
+            "capability": "suprapay",
+            "reason": "nav-config subMenus.sandbox parent is not a route and carries no hub/capability (#9154 gap, SupraExp); checkout route owner is FinHub/SupraPay"
+          }
+        }
+      }
     },
     "genCheck": {
       "command": "node scripts/ci/gen-check.mjs",
@@ -222,8 +329,19 @@
     "ivv": {
       "_comment": "#8800 one IVV selection home; #9061 P0 counts suite, legs, named gaps. Canonical specification: docs/supra/supraivv.md.",
       "required": true,
-      "suites": ["docker", "api", "mcp", "ux", "journeys", "counts"],
-      "smokeJourneyIds": ["equityhub", "all-surfaces", "referrals"],
+      "suites": [
+        "docker",
+        "api",
+        "mcp",
+        "ux",
+        "journeys",
+        "counts"
+      ],
+      "smokeJourneyIds": [
+        "equityhub",
+        "all-surfaces",
+        "referrals"
+      ],
       "healthPath": "/api/v2/health",
       "readinessPath": "/api/v2/health/ready",
       "readinessPolls": 3,
@@ -231,7 +349,10 @@
       "healthPollMs": 2000,
       "journeyDir": "tests/supra/supraivv/playwright/specs/journeys",
       "leg": "existing-volume",
-      "legs": ["existing-volume", "wipe-volume"],
+      "legs": [
+        "existing-volume",
+        "wipe-volume"
+      ],
       "expectedCounts": {
         "legacyTables": 0,
         "journal": 1,
@@ -258,7 +379,16 @@
           "detail": "CPO frontend results discard defect must be caught by journey assertions, not absorbed"
         }
       ],
-      "surfaces": ["ux", "chat", "copilot", "autopilot", "scheduler", "webhook", "api", "mcp"]
+      "surfaces": [
+        "ux",
+        "chat",
+        "copilot",
+        "autopilot",
+        "scheduler",
+        "webhook",
+        "api",
+        "mcp"
+      ]
     }
   }
 }

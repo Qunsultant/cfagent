@@ -1,13 +1,11 @@
 /**
  * Rendered-page tracking (issues #3837, #8168).
  *
- * Tracked, never blocking: every run records each selected route's
+ * Fail-closed baseline: every run records each selected route's
  * rendered geometry and a full-page screenshot and reports what
- * changed — an intentional UI improvement is recorded, not
- * merge-blocking. The CI job is advisory in the aggregator, separate
- * from the blocking screener tests in Fast gates. This spec records
- * verdicts and does not fail on a diff; it fails only when capture
- * itself is impossible (the dev server never comes up), and
+ * changed — an intentional UI improvement updates the reviewed
+ * fixture in the same PR. Missing fixture, diff, capture failure or
+ * failed geometry check fails this spec, and
  * fail-fast (config durationBudget.maxFailures) stops a broken run
  * instead of burning the budget route by route.
  *
@@ -40,7 +38,9 @@ import {
   loadPlaywrightConfig,
   routeUniverse,
   partition,
+  stateUniverse,
 } from "../../../../../scripts/ci/selection/playwright-route-universe.mjs";
+import { expectFullPageScreenshot } from "./baseline-capture";
 
 const cfg = loadPlaywrightConfig();
 const universe = routeUniverse(undefined, cfg);
@@ -51,6 +51,11 @@ const shardIndex = Number(process.env.PLAYWRIGHT_SHARD_INDEX ?? "1");
 const shardCount = Number(process.env.PLAYWRIGHT_SHARD_COUNT ?? "1");
 const shardIds = new Set(partition(selectedIds, shardIndex, shardCount));
 const routes = universe.filter((r) => shardIds.has(r.id));
+const stateByRoute = new Map(
+  stateUniverse(undefined, cfg).states.flatMap((state: any) =>
+    state.mentions.filter((m: any) => m.kind === "route").map((m: any) => [m.id, `${state.capability}/${state.id}`]),
+  ),
+);
 
 interface RouteRecord {
   id: string;
@@ -158,11 +163,8 @@ for (const route of routes) {
       });
       return;
     }
-    // Capture is advisory tracking: a route that cannot be captured
-    // (navigation refused/timeout, evaluate failure) is recorded as
-    // capture-failed, never a test failure. The run fails only when
-    // capture itself is impossible for every route — the webServer
-    // never coming up, which Playwright surfaces before any test.
+    // Capture is fail-closed: navigation, readiness, geometry and
+    // screenshot failures fail the route test.
     try {
       // domcontentloaded, not load: the dev server's module graph /
       // HMR socket can hold the load event past the test timeout on a
@@ -192,7 +194,7 @@ for (const route of routes) {
         const noOverflow = await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth + 1,
         );
-        const shot = await captureScreenshot(page, route.id);
+        const shot = await captureScreenshot(page, stateByRoute.get(route.id) ?? route.id);
         done({
           outcome: "disabled",
           checks: { noOverflow },
@@ -318,7 +320,11 @@ for (const route of routes) {
       for (const name of route.checks) {
         if (name in allChecks) checks[name] = allChecks[name];
       }
-      const shot = await captureScreenshot(page, route.id);
+      const shot = await captureScreenshot(page, stateByRoute.get(route.id) ?? route.id);
+      expect(
+        Object.entries(checks).filter(([, ok]) => !ok).map(([name]) => name),
+        `BASELINE_GEOMETRY_FAILED: ${route.id}`,
+      ).toEqual([]);
       done({
         outcome: "rendered",
         checks,
@@ -334,49 +340,32 @@ for (const route of routes) {
         screenshot: "not-captured",
         detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 200) : String(err),
       });
+      throw err;
     }
   });
 }
 
 /**
- * Screenshot: diff vs the committed baseline where one exists
- * (threshold from config), otherwise capture to the artifact. A diff
- * is the tracking signal, recorded — never a test failure, and no new
- * baseline pin is created.
+ * Screenshot: every captured route must have a committed baseline;
+ * missing fixture or diff fails. Fixtures are updated only by an
+ * explicit reviewed --update-snapshots run.
  */
 async function captureScreenshot(
   page: import("@playwright/test").Page,
   id: string,
 ): Promise<{ state: "match" | "diff" | "captured" | "not-captured"; detail: string }> {
   const baseline = join(cfg.screenshot.baselineDir, `${id}-${cfg.projectName}-linux.png`);
-  if (cfg.screenshot.compareWhenBaselineExists && existsSync(baseline)) {
+  if (existsSync(baseline)) {
     try {
-      await expect(page).toHaveScreenshot(`${id}.png`, {
-        fullPage: cfg.screenshot.fullPage,
-        maxDiffPixelRatio: cfg.screenshot.maxDiffPixelRatio,
-      });
+      await expectFullPageScreenshot(page, `${id}.png`, cfg);
       return { state: "match", detail: "" };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const ratio = message.match(/ratio ([0-9.]+)/)?.[1];
-      return {
-        state: "diff",
-        detail: ratio ? `screenshot diff ratio ${ratio}` : message.split("\n")[0].slice(0, 160),
-      };
+      throw new Error(
+        `BASELINE_DIFF: ${id} ${ratio ? `ratio ${ratio}` : message.split("\n")[0].slice(0, 160)}`,
+      );
     }
   }
-  try {
-    mkdirSync(cfg.screenshot.captureDir, { recursive: true });
-    await page.screenshot({
-      path: join(cfg.screenshot.captureDir, `${id}.png`),
-      fullPage: cfg.screenshot.fullPage,
-      timeout: cfg.timeoutsMs.expect,
-    });
-    return { state: "captured", detail: "no committed baseline; captured to artifact" };
-  } catch (err) {
-    return {
-      state: "not-captured",
-      detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 160) : String(err),
-    };
-  }
+  throw new Error(`BASELINE_FIXTURE_MISSING: ${baseline}`);
 }

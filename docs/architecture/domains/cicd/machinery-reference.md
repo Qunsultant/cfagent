@@ -695,3 +695,18 @@ carry the existing `stock-hub` route id. The allow
 and the generated catalogue/nav-config paths, with reason and expiry;
 it authorizes no new StockHub naming and expires with the EquityHub
 route rename successor.
+
+## Playwright real baseline machinery (#7772)
+
+Universe: `stateUniverse()`/`baselineManifest()` in
+`scripts/ci/selection/playwright-route-universe.mjs` from
+nav-config; spec `baseline.spec.ts`; manifest
+`tests/supra/supraivv/playwright/fixtures/baseline-manifest.json`;
+config `ci.playwright.baseline` in `config/ci/quality-gates.json`.
+Fail-closed codes: `BASELINE_FIXTURE_MISSING`, `BASELINE_DIFF`,
+`BASELINE_GEOMETRY_FAILED`, `BASELINE_SIGNED_IN_SESSION_MISSING`,
+`BASELINE_PROOF_INCOMPLETE`. Advisory rendered tracking is retired;
+screenshot/geometry/action failures fail the Playwright job.
+Enrollment required-by-name remains governed by
+`config/ci/enrollment.json` — Playwright blocks merge only when its
+check name is in `requiredChecks` and green by name.

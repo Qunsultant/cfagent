@@ -1,0 +1,4501 @@
+{
+  "schema": "supraivv-playwright-baseline-manifest/1",
+  "generatedFrom": "src/supra/supraexp/config/nav-config.json",
+  "counts": {
+    "states": 241,
+    "mentions": 551
+  },
+  "states": [
+    {
+      "id": "checkout-sandbox",
+      "url": "/checkout/sandbox",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/checkout-sandbox-chromium-linux.png",
+      "kinds": [
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:sandbox:sandbox-checkout"
+      ]
+    },
+    {
+      "id": "root-admintab-create-product-tab-product-hub-view-admin-products",
+      "url": "/?adminTab=create-product&tab=product-hub&view=admin-products",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-admintab-create-product-tab-product-hub-view-admin-products-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant",
+        "admin"
+      ],
+      "mentions": [
+        "submenu:product-hub:create-product",
+        "subtab:admin-products:create-product",
+        "action:admin-products:create-product"
+      ]
+    },
+    {
+      "id": "root-admintab-create-version-tab-product-hub-view-admin-products",
+      "url": "/?adminTab=create-version&tab=product-hub&view=admin-products",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-admintab-create-version-tab-product-hub-view-admin-products-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant",
+        "admin"
+      ],
+      "mentions": [
+        "submenu:product-hub:create-version",
+        "subtab:admin-products:create-version",
+        "action:admin-products:create-version"
+      ]
+    },
+    {
+      "id": "root-admintab-products-tab-product-hub-view-admin-products",
+      "url": "/?adminTab=products&tab=product-hub&view=admin-products",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-admintab-products-tab-product-hub-view-admin-products-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:admin-products:products",
+        "action:admin-products:products"
+      ]
+    },
+    {
+      "id": "root-adstab-offers-tab-marketing-hub-view-ads",
+      "url": "/?adsTab=offers&tab=marketing-hub&view=ads",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-adstab-offers-tab-marketing-hub-view-ads-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:ads:offers",
+        "action:ads:offers"
+      ]
+    },
+    {
+      "id": "root-adstab-submit-tab-marketing-hub-view-ads",
+      "url": "/?adsTab=submit&tab=marketing-hub&view=ads",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-adstab-submit-tab-marketing-hub-view-ads-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:ads:submit",
+        "action:ads:submit"
+      ]
+    },
+    {
+      "id": "root-assetclass-options-tab-order",
+      "url": "/?assetClass=options&tab=order",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-assetclass-options-tab-order-chromium-linux.png",
+      "kinds": [
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:order:options-order"
+      ]
+    },
+    {
+      "id": "root-checkouttab-pay-tab-checkout",
+      "url": "/?checkoutTab=pay&tab=checkout",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-checkouttab-pay-tab-checkout-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:checkout:pay",
+        "action:checkout:pay"
+      ]
+    },
+    {
+      "id": "root-checkouttab-subscriptions-tab-checkout",
+      "url": "/?checkoutTab=subscriptions&tab=checkout",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-checkouttab-subscriptions-tab-checkout-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:checkout:subscriptions",
+        "action:checkout:subscriptions"
+      ]
+    },
+    {
+      "id": "root-checkouttab-topup-tab-checkout",
+      "url": "/?checkoutTab=topup&tab=checkout",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-checkouttab-topup-tab-checkout-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:checkout:topup",
+        "action:checkout:topup"
+      ]
+    },
+    {
+      "id": "root-discoveryview-builder-tab-options-view-strategy-discovery",
+      "url": "/?discoveryView=builder&tab=options&view=strategy-discovery",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-discoveryview-builder-tab-options-view-strategy-discovery-chromium-linux.png",
+      "kinds": [
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:strategy-panel"
+      ]
+    },
+    {
+      "id": "root-discoveryview-discovery-tab-options-view-strategy-discovery",
+      "url": "/?discoveryView=discovery&tab=options&view=strategy-discovery",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-discoveryview-discovery-tab-options-view-strategy-discovery-chromium-linux.png",
+      "kinds": [
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:discovery"
+      ]
+    },
+    {
+      "id": "root-flowstab-congress-tab-options-view-options-flows",
+      "url": "/?flowsTab=congress&tab=options&view=options-flows",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-flowstab-congress-tab-options-view-options-flows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:options-flows:congress",
+        "action:options-flows:congress"
+      ]
+    },
+    {
+      "id": "root-flowstab-historical-tab-options-view-options-flows",
+      "url": "/?flowsTab=historical&tab=options&view=options-flows",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-flowstab-historical-tab-options-view-options-flows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:options-flows:historical",
+        "action:options-flows:historical"
+      ]
+    },
+    {
+      "id": "root-flowstab-insider-tab-options-view-options-flows",
+      "url": "/?flowsTab=insider&tab=options&view=options-flows",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-flowstab-insider-tab-options-view-options-flows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:options-flows:insider",
+        "action:options-flows:insider"
+      ]
+    },
+    {
+      "id": "root-flowstab-live-tab-options-view-options-flows",
+      "url": "/?flowsTab=live&tab=options&view=options-flows",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-flowstab-live-tab-options-view-options-flows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:options-flows:live",
+        "action:options-flows:live"
+      ]
+    },
+    {
+      "id": "root-flowstab-news-tab-options-view-options-flows",
+      "url": "/?flowsTab=news&tab=options&view=options-flows",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-flowstab-news-tab-options-view-options-flows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:options-flows:news",
+        "action:options-flows:news"
+      ]
+    },
+    {
+      "id": "root-flowstab-summary-tab-options-view-options-flows",
+      "url": "/?flowsTab=summary&tab=options&view=options-flows",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-flowstab-summary-tab-options-view-options-flows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:options-flows:summary",
+        "action:options-flows:summary"
+      ]
+    },
+    {
+      "id": "root-iaaasection-access-requests-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=access-requests&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-access-requests-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:access-requests",
+        "action:iaaa-admin-sections:access-requests"
+      ]
+    },
+    {
+      "id": "root-iaaasection-audit-events-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=audit-events&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-audit-events-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:audit-events",
+        "action:iaaa-admin-sections:audit-events"
+      ]
+    },
+    {
+      "id": "root-iaaasection-bootstrap-proposals-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=bootstrap-proposals&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-bootstrap-proposals-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:bootstrap-proposals",
+        "action:iaaa-admin-sections:bootstrap-proposals"
+      ]
+    },
+    {
+      "id": "root-iaaasection-deactivate-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=deactivate&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-deactivate-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:deactivate",
+        "action:iaaa-admin-sections:deactivate"
+      ]
+    },
+    {
+      "id": "root-iaaasection-logged-in-users-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=logged-in-users&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-logged-in-users-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:logged-in-users",
+        "action:iaaa-admin-sections:logged-in-users"
+      ]
+    },
+    {
+      "id": "root-iaaasection-role-grants-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=role-grants&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-role-grants-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:role-grants",
+        "action:iaaa-admin-sections:role-grants"
+      ]
+    },
+    {
+      "id": "root-iaaasection-service-tokens-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=service-tokens&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-service-tokens-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:service-tokens",
+        "action:iaaa-admin-sections:service-tokens"
+      ]
+    },
+    {
+      "id": "root-iaaasection-service-user-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=service-user&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-service-user-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:service-user",
+        "action:iaaa-admin-sections:service-user"
+      ]
+    },
+    {
+      "id": "root-iaaasection-summary-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaSection=summary&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaasection-summary-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin-sections:summary",
+        "action:iaaa-admin-sections:summary"
+      ]
+    },
+    {
+      "id": "root-iaaatab-api-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaTab=api&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaatab-api-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin:api",
+        "action:iaaa-admin:api"
+      ]
+    },
+    {
+      "id": "root-iaaatab-correlations-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaTab=correlations&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaatab-correlations-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin:correlations",
+        "action:iaaa-admin:correlations"
+      ]
+    },
+    {
+      "id": "root-iaaatab-iaaa-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaTab=iaaa&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaatab-iaaa-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin:iaaa",
+        "action:iaaa-admin:iaaa"
+      ]
+    },
+    {
+      "id": "root-iaaatab-mcp-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaTab=mcp&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaatab-mcp-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin:mcp",
+        "action:iaaa-admin:mcp"
+      ]
+    },
+    {
+      "id": "root-iaaatab-members-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaTab=members&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaatab-members-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin:members",
+        "action:iaaa-admin:members"
+      ]
+    },
+    {
+      "id": "root-iaaatab-overview-tab-security-hub-view-iaaa-admin",
+      "url": "/?iaaaTab=overview&tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-iaaatab-overview-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:iaaa-admin:overview",
+        "action:iaaa-admin:overview"
+      ]
+    },
+    {
+      "id": "root-ordertab-approvals-tab-order",
+      "url": "/?orderTab=approvals&tab=order",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-ordertab-approvals-tab-order-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:order:approvals",
+        "subtab:order:approvals",
+        "action:order:approvals"
+      ]
+    },
+    {
+      "id": "root-ordertab-nlq-guarantee-tab-order",
+      "url": "/?orderTab=nlq-guarantee&tab=order",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-ordertab-nlq-guarantee-tab-order-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:order:nlq-guarantee",
+        "subtab:order:nlq-guarantee",
+        "action:order:nlq-guarantee"
+      ]
+    },
+    {
+      "id": "root-ordertab-options-tab-order",
+      "url": "/?orderTab=options&tab=order",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-ordertab-options-tab-order-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:order:options",
+        "action:order:options"
+      ]
+    },
+    {
+      "id": "root-ordertab-risk-tab-order",
+      "url": "/?orderTab=risk&tab=order",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-ordertab-risk-tab-order-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:order:risk-analysis",
+        "subtab:order:risk",
+        "action:order:risk"
+      ]
+    },
+    {
+      "id": "root-ordertab-stock-tab-order",
+      "url": "/?orderTab=stock&tab=order",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-ordertab-stock-tab-order-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:order:stock-order",
+        "subtab:order:stock",
+        "action:order:stock"
+      ]
+    },
+    {
+      "id": "root-palette-open-tab-chat",
+      "url": "/?palette=open&tab=chat",
+      "hub": "rsihub",
+      "capability": "suprarsi",
+      "fixture": "rsihub/suprarsi/root-palette-open-tab-chat-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:command-palette:open",
+        "action:command-palette:open"
+      ]
+    },
+    {
+      "id": "root-referralstab-activity-tab-marketing-hub-view-referrals",
+      "url": "/?referralsTab=activity&tab=marketing-hub&view=referrals",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-referralstab-activity-tab-marketing-hub-view-referrals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:referrals:activity",
+        "action:referrals:activity"
+      ]
+    },
+    {
+      "id": "root-referralstab-community-tab-marketing-hub-view-referrals",
+      "url": "/?referralsTab=community&tab=marketing-hub&view=referrals",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-referralstab-community-tab-marketing-hub-view-referrals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:referrals:community",
+        "action:referrals:community"
+      ]
+    },
+    {
+      "id": "root-referralstab-links-tab-marketing-hub-view-referrals",
+      "url": "/?referralsTab=links&tab=marketing-hub&view=referrals",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-referralstab-links-tab-marketing-hub-view-referrals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:referrals:links",
+        "action:referrals:links"
+      ]
+    },
+    {
+      "id": "root-referralstab-share-tab-marketing-hub-view-referrals",
+      "url": "/?referralsTab=share&tab=marketing-hub&view=referrals",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-referralstab-share-tab-marketing-hub-view-referrals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:referrals:share",
+        "action:referrals:share"
+      ]
+    },
+    {
+      "id": "root-reportstab-ideas-tab-reports",
+      "url": "/?reportsTab=ideas&tab=reports",
+      "hub": "opshub",
+      "capability": "supradoc",
+      "fixture": "opshub/supradoc/root-reportstab-ideas-tab-reports-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:reports-panel:ideas",
+        "action:reports-panel:ideas"
+      ]
+    },
+    {
+      "id": "root-reportstab-reports-tab-reports",
+      "url": "/?reportsTab=reports&tab=reports",
+      "hub": "opshub",
+      "capability": "supradoc",
+      "fixture": "opshub/supradoc/root-reportstab-reports-tab-reports-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:reports-panel:reports",
+        "action:reports-panel:reports"
+      ]
+    },
+    {
+      "id": "root-reportstab-supradoc-tab-reports",
+      "url": "/?reportsTab=supradoc&tab=reports",
+      "hub": "opshub",
+      "capability": "supradoc",
+      "fixture": "opshub/supradoc/root-reportstab-supradoc-tab-reports-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:reports-panel:supradoc",
+        "action:reports-panel:supradoc"
+      ]
+    },
+    {
+      "id": "root-reportstab-track-tab-reports",
+      "url": "/?reportsTab=track&tab=reports",
+      "hub": "opshub",
+      "capability": "supradoc",
+      "fixture": "opshub/supradoc/root-reportstab-track-tab-reports-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:reports-panel:track",
+        "action:reports-panel:track"
+      ]
+    },
+    {
+      "id": "root-research-best-trade-tab-options",
+      "url": "/?research=best-trade&tab=options",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-research-best-trade-tab-options-chromium-linux.png",
+      "kinds": [
+        "deeplink"
+      ],
+      "audiences": [],
+      "mentions": [
+        "deeplink:options-screener:best-trade"
+      ]
+    },
+    {
+      "id": "root-researchtab-bars-tab-stock-hub-view-research",
+      "url": "/?researchTab=bars&tab=stock-hub&view=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-researchtab-bars-tab-stock-hub-view-research-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:research-panel:bars",
+        "action:research-panel:bars"
+      ]
+    },
+    {
+      "id": "root-researchtab-compare-tab-stock-hub-view-research",
+      "url": "/?researchTab=compare&tab=stock-hub&view=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-researchtab-compare-tab-stock-hub-view-research-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:research-panel:compare",
+        "action:research-panel:compare"
+      ]
+    },
+    {
+      "id": "root-researchtab-fundamentals-tab-stock-hub-view-research",
+      "url": "/?researchTab=fundamentals&tab=stock-hub&view=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-researchtab-fundamentals-tab-stock-hub-view-research-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:research-panel:fundamentals",
+        "action:research-panel:fundamentals"
+      ]
+    },
+    {
+      "id": "root-researchtab-quoting-tab-stock-hub-view-research",
+      "url": "/?researchTab=quoting&tab=stock-hub&view=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-researchtab-quoting-tab-stock-hub-view-research-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:research-panel:quoting",
+        "action:research-panel:quoting"
+      ]
+    },
+    {
+      "id": "root-researchtab-report-tab-stock-hub-view-research",
+      "url": "/?researchTab=report&tab=stock-hub&view=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-researchtab-report-tab-stock-hub-view-research-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:research-panel:report",
+        "action:research-panel:report"
+      ]
+    },
+    {
+      "id": "root-researchtab-screener-tab-stock-hub-view-research",
+      "url": "/?researchTab=screener&tab=stock-hub&view=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-researchtab-screener-tab-stock-hub-view-research-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:research-panel:screener",
+        "action:research-panel:screener"
+      ]
+    },
+    {
+      "id": "root-researchtab-snapshot-tab-stock-hub-view-research",
+      "url": "/?researchTab=snapshot&tab=stock-hub&view=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-researchtab-snapshot-tab-stock-hub-view-research-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:research-panel:snapshot",
+        "action:research-panel:snapshot"
+      ]
+    },
+    {
+      "id": "root-risktab-ai-tab-risk-analysis",
+      "url": "/?riskTab=ai&tab=risk-analysis",
+      "hub": "grchub",
+      "capability": "suprapre",
+      "fixture": "grchub/suprapre/root-risktab-ai-tab-risk-analysis-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:risk-analysis:ai",
+        "action:risk-analysis:ai"
+      ]
+    },
+    {
+      "id": "root-risktab-anatomy-tab-risk-analysis",
+      "url": "/?riskTab=anatomy&tab=risk-analysis",
+      "hub": "grchub",
+      "capability": "suprapre",
+      "fixture": "grchub/suprapre/root-risktab-anatomy-tab-risk-analysis-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:risk-analysis:anatomy",
+        "action:risk-analysis:anatomy"
+      ]
+    },
+    {
+      "id": "root-risktab-playbook-tab-risk-analysis",
+      "url": "/?riskTab=playbook&tab=risk-analysis",
+      "hub": "grchub",
+      "capability": "suprapre",
+      "fixture": "grchub/suprapre/root-risktab-playbook-tab-risk-analysis-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:risk-analysis:playbook",
+        "action:risk-analysis:playbook"
+      ]
+    },
+    {
+      "id": "root-risktab-scenarios-tab-risk-analysis",
+      "url": "/?riskTab=scenarios&tab=risk-analysis",
+      "hub": "grchub",
+      "capability": "suprapre",
+      "fixture": "grchub/suprapre/root-risktab-scenarios-tab-risk-analysis-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:risk-analysis:scenarios",
+        "action:risk-analysis:scenarios"
+      ]
+    },
+    {
+      "id": "root-section-add-tab-schedules-view-goals",
+      "url": "/?section=add&tab=schedules&view=goals",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-add-tab-schedules-view-goals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:schedules-goals:add",
+        "action:schedules-goals:add"
+      ]
+    },
+    {
+      "id": "root-section-cancel-tab-schedules-view-queue",
+      "url": "/?section=cancel&tab=schedules&view=queue",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-cancel-tab-schedules-view-queue-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:schedules-queue:cancel",
+        "action:schedules-queue:cancel"
+      ]
+    },
+    {
+      "id": "root-section-goals-tab-schedules-view-goals",
+      "url": "/?section=goals&tab=schedules&view=goals",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-goals-tab-schedules-view-goals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:schedules-goals:goals",
+        "action:schedules-goals:goals"
+      ]
+    },
+    {
+      "id": "root-section-new-screen-tab-stock-screener-v2",
+      "url": "/?section=new-screen&tab=stock-screener-v2",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-section-new-screen-tab-stock-screener-v2-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:stock-screener-v2:new-screen",
+        "action:stock-screener-v2:new-screen"
+      ]
+    },
+    {
+      "id": "root-section-opportunity-hunt-tab-stock-screener-v2",
+      "url": "/?section=opportunity-hunt&tab=stock-screener-v2",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-section-opportunity-hunt-tab-stock-screener-v2-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:stock-screener-v2:opportunity-hunt",
+        "action:stock-screener-v2:opportunity-hunt"
+      ]
+    },
+    {
+      "id": "root-section-patterns-tab-stock-screener-v2",
+      "url": "/?section=patterns&tab=stock-screener-v2",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-section-patterns-tab-stock-screener-v2-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:stock-screener-v2:patterns",
+        "action:stock-screener-v2:patterns"
+      ]
+    },
+    {
+      "id": "root-section-presets-tab-stock-screener-v2",
+      "url": "/?section=presets&tab=stock-screener-v2",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-section-presets-tab-stock-screener-v2-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:stock-screener-v2:presets",
+        "action:stock-screener-v2:presets"
+      ]
+    },
+    {
+      "id": "root-section-queue-tab-schedules-view-queue",
+      "url": "/?section=queue&tab=schedules&view=queue",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-queue-tab-schedules-view-queue-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:schedules-queue:queue",
+        "action:schedules-queue:queue"
+      ]
+    },
+    {
+      "id": "root-section-recreate-tab-schedules-view-queue",
+      "url": "/?section=recreate&tab=schedules&view=queue",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-recreate-tab-schedules-view-queue-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:schedules-queue:recreate",
+        "action:schedules-queue:recreate"
+      ]
+    },
+    {
+      "id": "root-section-research-tab-stock-screener-v2",
+      "url": "/?section=research&tab=stock-screener-v2",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-section-research-tab-stock-screener-v2-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:stock-screener-v2:research",
+        "action:stock-screener-v2:research"
+      ]
+    },
+    {
+      "id": "root-section-resources-tab-schedules-view-goals",
+      "url": "/?section=resources&tab=schedules&view=goals",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-resources-tab-schedules-view-goals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:schedules-goals:resources",
+        "action:schedules-goals:resources"
+      ]
+    },
+    {
+      "id": "root-section-runs-tab-schedules-view-goals",
+      "url": "/?section=runs&tab=schedules&view=goals",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-runs-tab-schedules-view-goals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:schedules-goals:runs",
+        "action:schedules-goals:runs"
+      ]
+    },
+    {
+      "id": "root-section-seed-tab-schedules-view-goals",
+      "url": "/?section=seed&tab=schedules&view=goals",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-seed-tab-schedules-view-goals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:schedules-goals:seed",
+        "action:schedules-goals:seed"
+      ]
+    },
+    {
+      "id": "root-section-stocks-tab-stock-screener-v2",
+      "url": "/?section=stocks&tab=stock-screener-v2",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-section-stocks-tab-stock-screener-v2-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:stock-screener-v2:stocks",
+        "action:stock-screener-v2:stocks"
+      ]
+    },
+    {
+      "id": "root-section-ticks-tab-schedules-view-goals",
+      "url": "/?section=ticks&tab=schedules&view=goals",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-ticks-tab-schedules-view-goals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:schedules-goals:ticks",
+        "action:schedules-goals:ticks"
+      ]
+    },
+    {
+      "id": "root-section-wipe-tab-schedules-view-queue",
+      "url": "/?section=wipe&tab=schedules&view=queue",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-section-wipe-tab-schedules-view-queue-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:schedules-queue:wipe",
+        "action:schedules-queue:wipe"
+      ]
+    },
+    {
+      "id": "root-socialtab-approvals-tab-marketing-hub-view-social",
+      "url": "/?socialTab=approvals&tab=marketing-hub&view=social",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-socialtab-approvals-tab-marketing-hub-view-social-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:social:approvals",
+        "action:social:approvals"
+      ]
+    },
+    {
+      "id": "root-socialtab-brief-tab-marketing-hub-view-social",
+      "url": "/?socialTab=brief&tab=marketing-hub&view=social",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-socialtab-brief-tab-marketing-hub-view-social-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:social:brief",
+        "action:social:brief"
+      ]
+    },
+    {
+      "id": "root-socialtab-goal-tab-marketing-hub-view-social",
+      "url": "/?socialTab=goal&tab=marketing-hub&view=social",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-socialtab-goal-tab-marketing-hub-view-social-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:social:goal",
+        "action:social:goal"
+      ]
+    },
+    {
+      "id": "root-socialtab-posts-tab-marketing-hub-view-social",
+      "url": "/?socialTab=posts&tab=marketing-hub&view=social",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-socialtab-posts-tab-marketing-hub-view-social-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:social:posts",
+        "action:social:posts"
+      ]
+    },
+    {
+      "id": "root-socialtab-tokens-tab-marketing-hub-view-social",
+      "url": "/?socialTab=tokens&tab=marketing-hub&view=social",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-socialtab-tokens-tab-marketing-hub-view-social-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:social:tokens",
+        "action:social:tokens"
+      ]
+    },
+    {
+      "id": "root-tab-ads",
+      "url": "/?tab=ads",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-tab-ads-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "route:ads"
+      ]
+    },
+    {
+      "id": "root-tab-agents",
+      "url": "/?tab=agents",
+      "hub": "rsihub",
+      "capability": "suprarsi",
+      "fixture": "rsihub/suprarsi/root-tab-agents-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "route:agents",
+        "submenu:agents:agents"
+      ]
+    },
+    {
+      "id": "root-tab-approvals",
+      "url": "/?tab=approvals",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-tab-approvals-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:approvals"
+      ]
+    },
+    {
+      "id": "root-tab-assets-hub",
+      "url": "/?tab=assets-hub",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-assets-hub-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:assets-hub"
+      ]
+    },
+    {
+      "id": "root-tab-assets-hub-view-bonds",
+      "url": "/?tab=assets-hub&view=bonds",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-assets-hub-view-bonds-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:assets-hub:bonds",
+        "subtab:screeners-hub:bonds",
+        "action:screeners-hub:bonds"
+      ]
+    },
+    {
+      "id": "root-tab-assets-hub-view-commodities",
+      "url": "/?tab=assets-hub&view=commodities",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-assets-hub-view-commodities-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:assets-hub:commodities",
+        "subtab:screeners-hub:commodities",
+        "action:screeners-hub:commodities"
+      ]
+    },
+    {
+      "id": "root-tab-assets-hub-view-forex",
+      "url": "/?tab=assets-hub&view=forex",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-assets-hub-view-forex-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:assets-hub:forex",
+        "subtab:screeners-hub:forex",
+        "action:screeners-hub:forex"
+      ]
+    },
+    {
+      "id": "root-tab-assets-hub-view-futures",
+      "url": "/?tab=assets-hub&view=futures",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-assets-hub-view-futures-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:assets-hub:futures",
+        "subtab:screeners-hub:futures",
+        "action:screeners-hub:futures"
+      ]
+    },
+    {
+      "id": "root-tab-audit-vault",
+      "url": "/?tab=audit-vault",
+      "hub": "grchub",
+      "capability": "supraaud",
+      "fixture": "grchub/supraaud/root-tab-audit-vault-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "route:audit-vault"
+      ]
+    },
+    {
+      "id": "root-tab-audit-vault-view-audit",
+      "url": "/?tab=audit-vault&view=audit",
+      "hub": "grchub",
+      "capability": "supraaud",
+      "fixture": "grchub/supraaud/root-tab-audit-vault-view-audit-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:audit-vault:audit",
+        "subtab:audit-vault:audit",
+        "action:audit-vault:audit"
+      ]
+    },
+    {
+      "id": "root-tab-audit-vault-view-nlq",
+      "url": "/?tab=audit-vault&view=nlq",
+      "hub": "grchub",
+      "capability": "supraaud",
+      "fixture": "grchub/supraaud/root-tab-audit-vault-view-nlq-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:audit-vault:nlq",
+        "subtab:audit-vault:nlq",
+        "action:audit-vault:nlq"
+      ]
+    },
+    {
+      "id": "root-tab-autopilot",
+      "url": "/?tab=autopilot",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-autopilot-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:autopilot"
+      ]
+    },
+    {
+      "id": "root-tab-autopilot-view-actions",
+      "url": "/?tab=autopilot&view=actions",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-autopilot-view-actions-chromium-linux.png",
+      "kinds": [
+        "action",
+        "deeplink",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "deeplink:autopilot:actions",
+        "subtab:autopilot:actions",
+        "action:autopilot:actions"
+      ]
+    },
+    {
+      "id": "root-tab-autopilot-view-job-outcomes",
+      "url": "/?tab=autopilot&view=job-outcomes",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-autopilot-view-job-outcomes-chromium-linux.png",
+      "kinds": [
+        "action",
+        "deeplink",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "deeplink:autopilot:job-outcomes",
+        "subtab:autopilot:job-outcomes",
+        "action:autopilot:job-outcomes"
+      ]
+    },
+    {
+      "id": "root-tab-autopilot-view-limits",
+      "url": "/?tab=autopilot&view=limits",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-autopilot-view-limits-chromium-linux.png",
+      "kinds": [
+        "action",
+        "deeplink",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "deeplink:autopilot:limits",
+        "subtab:autopilot:limits",
+        "action:autopilot:limits"
+      ]
+    },
+    {
+      "id": "root-tab-autopilot-view-performance",
+      "url": "/?tab=autopilot&view=performance",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-autopilot-view-performance-chromium-linux.png",
+      "kinds": [
+        "action",
+        "deeplink",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "deeplink:autopilot:performance",
+        "subtab:autopilot:performance",
+        "action:autopilot:performance"
+      ]
+    },
+    {
+      "id": "root-tab-autopilot-view-policy-decisions",
+      "url": "/?tab=autopilot&view=policy-decisions",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-autopilot-view-policy-decisions-chromium-linux.png",
+      "kinds": [
+        "action",
+        "deeplink",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "deeplink:autopilot:policy-decisions",
+        "subtab:autopilot:policy-decisions",
+        "action:autopilot:policy-decisions"
+      ]
+    },
+    {
+      "id": "root-tab-autopilot-view-status",
+      "url": "/?tab=autopilot&view=status",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-autopilot-view-status-chromium-linux.png",
+      "kinds": [
+        "action",
+        "deeplink",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "deeplink:autopilot:status",
+        "subtab:autopilot:status",
+        "action:autopilot:status"
+      ]
+    },
+    {
+      "id": "root-tab-billing",
+      "url": "/?tab=billing",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-chromium-linux.png",
+      "kinds": [
+        "menu",
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:billing",
+        "menu:billing"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-approved-free-quota",
+      "url": "/?tab=billing&view=approved-free-quota",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-approved-free-quota-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:approved-free-quota",
+        "subtab:billing:approved-free-quota",
+        "action:billing:approved-free-quota"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-billing-policy",
+      "url": "/?tab=billing&view=billing-policy",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-billing-policy-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:billing-policy",
+        "subtab:billing:billing-policy",
+        "action:billing:billing-policy"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-offer-rules",
+      "url": "/?tab=billing&view=offer-rules",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-offer-rules-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:offer-rules",
+        "subtab:billing:offer-rules",
+        "action:billing:offer-rules"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-overview",
+      "url": "/?tab=billing&view=overview",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-overview-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:overview",
+        "subtab:billing:overview",
+        "action:billing:overview"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-plan-stripe-price",
+      "url": "/?tab=billing&view=plan-stripe-price",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-plan-stripe-price-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:plan-stripe-price",
+        "subtab:billing:plan-stripe-price",
+        "action:billing:plan-stripe-price"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-referral-codes",
+      "url": "/?tab=billing&view=referral-codes",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-referral-codes-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:referral-codes",
+        "subtab:billing:referral-codes",
+        "action:billing:referral-codes"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-refund-flow",
+      "url": "/?tab=billing&view=refund-flow",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-refund-flow-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:refund-flow",
+        "subtab:billing:refund-flow",
+        "action:billing:refund-flow"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-refund-policy",
+      "url": "/?tab=billing&view=refund-policy",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-refund-policy-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:refund-policy",
+        "subtab:billing:refund-policy",
+        "action:billing:refund-policy"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-support-snapshot",
+      "url": "/?tab=billing&view=support-snapshot",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-support-snapshot-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:support-snapshot",
+        "subtab:billing:support-snapshot",
+        "action:billing:support-snapshot"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-top-up-limits",
+      "url": "/?tab=billing&view=top-up-limits",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-top-up-limits-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:top-up-limits",
+        "subtab:billing:top-up-limits",
+        "action:billing:top-up-limits"
+      ]
+    },
+    {
+      "id": "root-tab-billing-view-usage-billing",
+      "url": "/?tab=billing&view=usage-billing",
+      "hub": "finhub",
+      "capability": "suprasub",
+      "fixture": "finhub/suprasub/root-tab-billing-view-usage-billing-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:billing:usage-billing",
+        "subtab:billing:usage-billing",
+        "action:billing:usage-billing"
+      ]
+    },
+    {
+      "id": "root-tab-chat",
+      "url": "/?tab=chat",
+      "hub": "rsihub",
+      "capability": "suprarsi",
+      "fixture": "rsihub/suprarsi/root-tab-chat-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:chat"
+      ]
+    },
+    {
+      "id": "root-tab-checkout",
+      "url": "/?tab=checkout",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-checkout-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:checkout",
+        "submenu:orders:checkout"
+      ]
+    },
+    {
+      "id": "root-tab-data-hub",
+      "url": "/?tab=data-hub",
+      "hub": "wishub",
+      "capability": "supratap",
+      "fixture": "wishub/supratap/root-tab-data-hub-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "route:data-hub"
+      ]
+    },
+    {
+      "id": "root-tab-data-hub-view-data-lifecycle",
+      "url": "/?tab=data-hub&view=data-lifecycle",
+      "hub": "wishub",
+      "capability": "supratap",
+      "fixture": "wishub/supratap/root-tab-data-hub-view-data-lifecycle-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:data-hub:data-lifecycle",
+        "subtab:data-hub:data-lifecycle",
+        "action:data-hub:data-lifecycle"
+      ]
+    },
+    {
+      "id": "root-tab-data-hub-view-data-providers",
+      "url": "/?tab=data-hub&view=data-providers",
+      "hub": "wishub",
+      "capability": "supratap",
+      "fixture": "wishub/supratap/root-tab-data-hub-view-data-providers-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:data-hub:data-providers",
+        "subtab:data-hub:data-providers",
+        "action:data-hub:data-providers"
+      ]
+    },
+    {
+      "id": "root-tab-data-hub-view-downloads",
+      "url": "/?tab=data-hub&view=downloads",
+      "hub": "wishub",
+      "capability": "supratap",
+      "fixture": "wishub/supratap/root-tab-data-hub-view-downloads-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer",
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:data-hub:downloads",
+        "subtab:data-hub:downloads",
+        "action:data-hub:downloads"
+      ]
+    },
+    {
+      "id": "root-tab-data-hub-view-pipeline-policy",
+      "url": "/?tab=data-hub&view=pipeline-policy",
+      "hub": "wishub",
+      "capability": "supratap",
+      "fixture": "wishub/supratap/root-tab-data-hub-view-pipeline-policy-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:data-hub:pipeline-policy",
+        "subtab:data-hub:pipeline-policy",
+        "action:data-hub:pipeline-policy"
+      ]
+    },
+    {
+      "id": "root-tab-docs",
+      "url": "/?tab=docs",
+      "hub": "opshub",
+      "capability": "supradoc",
+      "fixture": "opshub/supradoc/root-tab-docs-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:docs",
+        "submenu:workflow-runs:docs"
+      ]
+    },
+    {
+      "id": "root-tab-endpoints",
+      "url": "/?tab=endpoints",
+      "hub": "tekhub",
+      "capability": "supravia",
+      "fixture": "tekhub/supravia/root-tab-endpoints-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "route:endpoints",
+        "submenu:agents:endpoints"
+      ]
+    },
+    {
+      "id": "root-tab-goal-screen",
+      "url": "/?tab=goal-screen",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-goal-screen-chromium-linux.png",
+      "kinds": [
+        "menu",
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:goal-screen",
+        "menu:goal-screen"
+      ]
+    },
+    {
+      "id": "root-tab-ledger",
+      "url": "/?tab=ledger",
+      "hub": "wishub",
+      "capability": "suprarec",
+      "fixture": "wishub/suprarec/root-tab-ledger-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:ledger",
+        "submenu:orders:ledger"
+      ]
+    },
+    {
+      "id": "root-tab-marketing-hub",
+      "url": "/?tab=marketing-hub",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-tab-marketing-hub-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "route:marketing-hub"
+      ]
+    },
+    {
+      "id": "root-tab-marketing-hub-view-ads",
+      "url": "/?tab=marketing-hub&view=ads",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-tab-marketing-hub-view-ads-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:marketing-hub:ads",
+        "subtab:marketing-hub:ads",
+        "action:marketing-hub:ads"
+      ]
+    },
+    {
+      "id": "root-tab-marketing-hub-view-referrals",
+      "url": "/?tab=marketing-hub&view=referrals",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-tab-marketing-hub-view-referrals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer",
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:marketing-hub:referrals",
+        "subtab:marketing-hub:referrals",
+        "action:marketing-hub:referrals"
+      ]
+    },
+    {
+      "id": "root-tab-marketing-hub-view-social",
+      "url": "/?tab=marketing-hub&view=social",
+      "hub": "bizhub",
+      "capability": "supramkt",
+      "fixture": "bizhub/supramkt/root-tab-marketing-hub-view-social-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:marketing-hub:social",
+        "subtab:marketing-hub:social",
+        "action:marketing-hub:social"
+      ]
+    },
+    {
+      "id": "root-tab-nav-settings",
+      "url": "/?tab=nav-settings",
+      "hub": "exphub",
+      "capability": "supraexp",
+      "fixture": "exphub/supraexp/root-tab-nav-settings-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:nav-settings"
+      ]
+    },
+    {
+      "id": "root-tab-observability",
+      "url": "/?tab=observability",
+      "hub": "wishub",
+      "capability": "supralin",
+      "fixture": "wishub/supralin/root-tab-observability-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "route:observability"
+      ]
+    },
+    {
+      "id": "root-tab-observability-view-archive",
+      "url": "/?tab=observability&view=archive",
+      "hub": "wishub",
+      "capability": "supralin",
+      "fixture": "wishub/supralin/root-tab-observability-view-archive-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:observability:archive",
+        "subtab:observability:archive",
+        "action:observability:archive"
+      ]
+    },
+    {
+      "id": "root-tab-omnichannel",
+      "url": "/?tab=omnichannel",
+      "hub": "opshub",
+      "capability": "suprapub",
+      "fixture": "opshub/suprapub/root-tab-omnichannel-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "route:omnichannel"
+      ]
+    },
+    {
+      "id": "root-tab-ooda",
+      "url": "/?tab=ooda",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-ooda-chromium-linux.png",
+      "kinds": [
+        "menu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "menu:ooda"
+      ]
+    },
+    {
+      "id": "root-tab-options",
+      "url": "/?tab=options",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:options"
+      ]
+    },
+    {
+      "id": "root-tab-options-flows",
+      "url": "/?tab=options-flows",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-flows-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:options-flows"
+      ]
+    },
+    {
+      "id": "root-tab-options-screener",
+      "url": "/?tab=options-screener",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-screener-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:options-screener"
+      ]
+    },
+    {
+      "id": "root-tab-options-screener-view-ooda",
+      "url": "/?tab=options-screener&view=ooda",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-screener-view-ooda-chromium-linux.png",
+      "kinds": [
+        "deeplink"
+      ],
+      "audiences": [],
+      "mentions": [
+        "deeplink:ooda"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-ai-strategy-ideas",
+      "url": "/?tab=options&view=ai-strategy-ideas",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-ai-strategy-ideas-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:ai-strategy-ideas",
+        "subtab:options-hub:ai-strategy-ideas",
+        "action:options-hub:ai-strategy-ideas"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-contracts-screener",
+      "url": "/?tab=options&view=contracts-screener",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-contracts-screener-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:contracts-screener",
+        "subtab:options-hub:contracts-screener",
+        "action:options-hub:contracts-screener"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-custom-thesis",
+      "url": "/?tab=options&view=custom-thesis",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-custom-thesis-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:custom-thesis",
+        "subtab:options-hub:custom-thesis",
+        "action:options-hub:custom-thesis"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-iv-history",
+      "url": "/?tab=options&view=iv-history",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-iv-history-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:iv-history",
+        "subtab:options-hub:iv-history",
+        "action:options-hub:iv-history"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-nlq-options",
+      "url": "/?tab=options&view=nlq-options",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-nlq-options-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:nlq-options",
+        "subtab:options-hub:nlq-options",
+        "action:options-hub:nlq-options"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-options-flows",
+      "url": "/?tab=options&view=options-flows",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-options-flows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:options-flows",
+        "subtab:options-hub:options-flows",
+        "action:options-hub:options-flows"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-options-runs",
+      "url": "/?tab=options&view=options-runs",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-options-runs-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:options-runs",
+        "subtab:options-hub:options-runs",
+        "action:options-hub:options-runs"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-strategy-discovery",
+      "url": "/?tab=options&view=strategy-discovery",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-strategy-discovery-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:options-hub:strategy-discovery",
+        "action:options-hub:strategy-discovery"
+      ]
+    },
+    {
+      "id": "root-tab-options-view-strategy-scanner",
+      "url": "/?tab=options&view=strategy-scanner",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-options-view-strategy-scanner-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:options-screener:strategy-scanner",
+        "subtab:options-hub:strategy-scanner",
+        "action:options-hub:strategy-scanner"
+      ]
+    },
+    {
+      "id": "root-tab-order",
+      "url": "/?tab=order",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-tab-order-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:order"
+      ]
+    },
+    {
+      "id": "root-tab-orders",
+      "url": "/?tab=orders",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-tab-orders-chromium-linux.png",
+      "kinds": [
+        "menu",
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:orders",
+        "menu:orders"
+      ]
+    },
+    {
+      "id": "root-tab-payment-assurance",
+      "url": "/?tab=payment-assurance",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payment-assurance-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "route:payment-assurance",
+        "submenu:payments:payment-assurance"
+      ]
+    },
+    {
+      "id": "root-tab-payment-assurance-view-live",
+      "url": "/?tab=payment-assurance&view=live",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payment-assurance-view-live-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:payment-assurance:live",
+        "subtab:payment-assurance:live",
+        "action:payment-assurance:live"
+      ]
+    },
+    {
+      "id": "root-tab-payment-assurance-view-operators",
+      "url": "/?tab=payment-assurance&view=operators",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payment-assurance-view-operators-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:payment-assurance:operators",
+        "subtab:payment-assurance:operators",
+        "action:payment-assurance:operators"
+      ]
+    },
+    {
+      "id": "root-tab-payment-assurance-view-prices",
+      "url": "/?tab=payment-assurance&view=prices",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payment-assurance-view-prices-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:payment-assurance:prices",
+        "subtab:payment-assurance:prices",
+        "action:payment-assurance:prices"
+      ]
+    },
+    {
+      "id": "root-tab-payment-assurance-view-simulation",
+      "url": "/?tab=payment-assurance&view=simulation",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payment-assurance-view-simulation-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:payment-assurance:simulation",
+        "subtab:payment-assurance:simulation",
+        "action:payment-assurance:simulation"
+      ]
+    },
+    {
+      "id": "root-tab-payments",
+      "url": "/?tab=payments",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payments-chromium-linux.png",
+      "kinds": [
+        "menu",
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:payments",
+        "menu:payments",
+        "submenu:payments:payments"
+      ]
+    },
+    {
+      "id": "root-tab-payments-view-create",
+      "url": "/?tab=payments&view=create",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payments-view-create-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:payments:create",
+        "action:payments:create"
+      ]
+    },
+    {
+      "id": "root-tab-payments-view-gateways",
+      "url": "/?tab=payments&view=gateways",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payments-view-gateways-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:payments:gateways",
+        "action:payments:gateways"
+      ]
+    },
+    {
+      "id": "root-tab-payments-view-ledger",
+      "url": "/?tab=payments&view=ledger",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payments-view-ledger-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:payments:ledger",
+        "action:payments:ledger"
+      ]
+    },
+    {
+      "id": "root-tab-payments-view-stats",
+      "url": "/?tab=payments&view=stats",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payments-view-stats-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:payments:stats",
+        "action:payments:stats"
+      ]
+    },
+    {
+      "id": "root-tab-payments-view-wallet",
+      "url": "/?tab=payments&view=wallet",
+      "hub": "finhub",
+      "capability": "suprapay",
+      "fixture": "finhub/suprapay/root-tab-payments-view-wallet-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:payments:wallet",
+        "action:payments:wallet"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin",
+      "url": "/?tab=platform-admin",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-chromium-linux.png",
+      "kinds": [
+        "menu",
+        "route"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "route:platform-admin",
+        "menu:platform-admin"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-accounts",
+      "url": "/?tab=platform-admin&view=accounts",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-accounts-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant",
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:accounts",
+        "submenu:platform-admin:accounts",
+        "subtab:platform-admin:accounts",
+        "action:platform-admin:accounts"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-ads",
+      "url": "/?tab=platform-admin&view=ads",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-ads-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:ads",
+        "submenu:platform-admin:ads",
+        "subtab:platform-admin:ads",
+        "action:platform-admin:ads"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-api-keys",
+      "url": "/?tab=platform-admin&view=api-keys",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-api-keys-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:api-keys",
+        "submenu:platform-admin:api-keys",
+        "subtab:platform-admin:api-keys",
+        "action:platform-admin:api-keys"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-channels",
+      "url": "/?tab=platform-admin&view=channels",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-channels-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant",
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:channels",
+        "submenu:platform-admin:channels",
+        "subtab:platform-admin:channels",
+        "action:platform-admin:channels"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-engine-tuning",
+      "url": "/?tab=platform-admin&view=engine-tuning",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-engine-tuning-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:engine-tuning",
+        "submenu:platform-admin:engine-tuning",
+        "subtab:platform-admin:engine-tuning",
+        "action:platform-admin:engine-tuning"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-nav-config",
+      "url": "/?tab=platform-admin&view=nav-config",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-nav-config-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:nav-config",
+        "submenu:platform-admin:nav-config",
+        "subtab:platform-admin:nav-config",
+        "action:platform-admin:nav-config"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-provenance",
+      "url": "/?tab=platform-admin&view=provenance",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-provenance-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:provenance",
+        "submenu:platform-admin:provenance",
+        "subtab:platform-admin:provenance",
+        "action:platform-admin:provenance"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-suprapub",
+      "url": "/?tab=platform-admin&view=suprapub",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-suprapub-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:suprapub",
+        "submenu:platform-admin:suprapub",
+        "subtab:platform-admin:suprapub",
+        "action:platform-admin:suprapub"
+      ]
+    },
+    {
+      "id": "root-tab-platform-admin-view-tenants",
+      "url": "/?tab=platform-admin&view=tenants",
+      "hub": "tekhub",
+      "capability": "supraops",
+      "fixture": "tekhub/supraops/root-tab-platform-admin-view-tenants-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:platform-admin:platform-admin:tenants",
+        "submenu:platform-admin:tenants",
+        "subtab:platform-admin:tenants",
+        "action:platform-admin:tenants"
+      ]
+    },
+    {
+      "id": "root-tab-portfolio",
+      "url": "/?tab=portfolio",
+      "hub": "invhub",
+      "capability": "supracap",
+      "fixture": "invhub/supracap/root-tab-portfolio-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:portfolio"
+      ]
+    },
+    {
+      "id": "root-tab-product-hub",
+      "url": "/?tab=product-hub",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-tab-product-hub-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "route:product-hub"
+      ]
+    },
+    {
+      "id": "root-tab-product-hub-view-admin-products",
+      "url": "/?tab=product-hub&view=admin-products",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-tab-product-hub-view-admin-products-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:product-hub:admin-products",
+        "subtab:product-hub:admin-products",
+        "action:product-hub:admin-products"
+      ]
+    },
+    {
+      "id": "root-tab-product-hub-view-free-runs",
+      "url": "/?tab=product-hub&view=free-runs",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-tab-product-hub-view-free-runs-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:product-hub:free-runs",
+        "subtab:product-hub:free-runs",
+        "action:product-hub:free-runs"
+      ]
+    },
+    {
+      "id": "root-tab-product-hub-view-marketing-draft-preview",
+      "url": "/?tab=product-hub&view=marketing-draft-preview",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-tab-product-hub-view-marketing-draft-preview-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:product-hub:marketing-draft-preview",
+        "subtab:product-hub:marketing-draft-preview",
+        "action:product-hub:marketing-draft-preview"
+      ]
+    },
+    {
+      "id": "root-tab-product-hub-view-products",
+      "url": "/?tab=product-hub&view=products",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-tab-product-hub-view-products-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:product-hub:products",
+        "subtab:product-hub:products",
+        "action:product-hub:products"
+      ]
+    },
+    {
+      "id": "root-tab-product-hub-view-selling-options",
+      "url": "/?tab=product-hub&view=selling-options",
+      "hub": "bizhub",
+      "capability": "suprasku",
+      "fixture": "bizhub/suprasku/root-tab-product-hub-view-selling-options-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant",
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:product-hub:selling-options",
+        "subtab:product-hub:selling-options",
+        "action:product-hub:selling-options"
+      ]
+    },
+    {
+      "id": "root-tab-referrals",
+      "url": "/?tab=referrals",
+      "hub": "bizhub",
+      "capability": "suprasoc",
+      "fixture": "bizhub/suprasoc/root-tab-referrals-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:referrals"
+      ]
+    },
+    {
+      "id": "root-tab-reports",
+      "url": "/?tab=reports",
+      "hub": "opshub",
+      "capability": "supradoc",
+      "fixture": "opshub/supradoc/root-tab-reports-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:reports",
+        "submenu:workflow-runs:reports"
+      ]
+    },
+    {
+      "id": "root-tab-research",
+      "url": "/?tab=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-research-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:research"
+      ]
+    },
+    {
+      "id": "root-tab-revenue",
+      "url": "/?tab=revenue",
+      "hub": "finhub",
+      "capability": "suprarev",
+      "fixture": "finhub/suprarev/root-tab-revenue-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "route:revenue",
+        "submenu:billing:revenue"
+      ]
+    },
+    {
+      "id": "root-tab-revenue-view-ads",
+      "url": "/?tab=revenue&view=ads",
+      "hub": "finhub",
+      "capability": "suprarev",
+      "fixture": "finhub/suprarev/root-tab-revenue-view-ads-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:revenue:ads",
+        "action:revenue:ads"
+      ]
+    },
+    {
+      "id": "root-tab-revenue-view-categories",
+      "url": "/?tab=revenue&view=categories",
+      "hub": "finhub",
+      "capability": "suprarev",
+      "fixture": "finhub/suprarev/root-tab-revenue-view-categories-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:revenue:categories",
+        "action:revenue:categories"
+      ]
+    },
+    {
+      "id": "root-tab-revenue-view-metrics",
+      "url": "/?tab=revenue&view=metrics",
+      "hub": "finhub",
+      "capability": "suprarev",
+      "fixture": "finhub/suprarev/root-tab-revenue-view-metrics-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:revenue:metrics",
+        "action:revenue:metrics"
+      ]
+    },
+    {
+      "id": "root-tab-revenue-view-placements",
+      "url": "/?tab=revenue&view=placements",
+      "hub": "finhub",
+      "capability": "suprarev",
+      "fixture": "finhub/suprarev/root-tab-revenue-view-placements-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:revenue:placements",
+        "action:revenue:placements"
+      ]
+    },
+    {
+      "id": "root-tab-revenue-view-schemas",
+      "url": "/?tab=revenue&view=schemas",
+      "hub": "finhub",
+      "capability": "suprarev",
+      "fixture": "finhub/suprarev/root-tab-revenue-view-schemas-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "subtab:revenue:schemas",
+        "action:revenue:schemas"
+      ]
+    },
+    {
+      "id": "root-tab-review",
+      "url": "/?tab=review",
+      "hub": "grchub",
+      "capability": "supraivv",
+      "fixture": "grchub/supraivv/root-tab-review-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "route:review",
+        "submenu:workflow-runs:review"
+      ]
+    },
+    {
+      "id": "root-tab-risk-analysis",
+      "url": "/?tab=risk-analysis",
+      "hub": "grchub",
+      "capability": "suprapre",
+      "fixture": "grchub/suprapre/root-tab-risk-analysis-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:risk-analysis"
+      ]
+    },
+    {
+      "id": "root-tab-sandbox",
+      "url": "/?tab=sandbox",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-sandbox-chromium-linux.png",
+      "kinds": [
+        "menu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "menu:sandbox"
+      ]
+    },
+    {
+      "id": "root-tab-scanner",
+      "url": "/?tab=scanner",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-scanner-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:scanner"
+      ]
+    },
+    {
+      "id": "root-tab-schedules",
+      "url": "/?tab=schedules",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-chromium-linux.png",
+      "kinds": [
+        "menu",
+        "route"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "route:schedules",
+        "menu:schedules"
+      ]
+    },
+    {
+      "id": "root-tab-schedules-view-background-tasks",
+      "url": "/?tab=schedules&view=background-tasks",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-view-background-tasks-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform",
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:schedules:background-tasks",
+        "subtab:schedules:background-tasks",
+        "action:schedules:background-tasks"
+      ]
+    },
+    {
+      "id": "root-tab-schedules-view-create",
+      "url": "/?tab=schedules&view=create",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-view-create-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:schedules:create",
+        "action:schedules:create"
+      ]
+    },
+    {
+      "id": "root-tab-schedules-view-dead-letter-queue",
+      "url": "/?tab=schedules&view=dead-letter-queue",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-view-dead-letter-queue-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:schedules:dead-letter-queue",
+        "subtab:schedules:dead-letter-queue",
+        "action:schedules:dead-letter-queue"
+      ]
+    },
+    {
+      "id": "root-tab-schedules-view-flags",
+      "url": "/?tab=schedules&view=flags",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-view-flags-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:schedules:flags",
+        "subtab:schedules:flags",
+        "action:schedules:flags"
+      ]
+    },
+    {
+      "id": "root-tab-schedules-view-goals",
+      "url": "/?tab=schedules&view=goals",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-view-goals-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:schedules:goals",
+        "subtab:schedules:goals",
+        "action:schedules:goals"
+      ]
+    },
+    {
+      "id": "root-tab-schedules-view-list",
+      "url": "/?tab=schedules&view=list",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-view-list-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:schedules:list",
+        "subtab:schedules:list",
+        "action:schedules:list"
+      ]
+    },
+    {
+      "id": "root-tab-schedules-view-queue",
+      "url": "/?tab=schedules&view=queue",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-view-queue-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "tenant"
+      ],
+      "mentions": [
+        "submenu:schedules:queue",
+        "subtab:schedules:queue",
+        "action:schedules:queue"
+      ]
+    },
+    {
+      "id": "root-tab-schedules-view-trigger-now",
+      "url": "/?tab=schedules&view=trigger-now",
+      "hub": "opshub",
+      "capability": "supratik",
+      "fixture": "opshub/supratik/root-tab-schedules-view-trigger-now-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "tenant"
+      ],
+      "mentions": [
+        "subtab:schedules:trigger-now",
+        "action:schedules:trigger-now"
+      ]
+    },
+    {
+      "id": "root-tab-screeners",
+      "url": "/?tab=screeners",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-screeners-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:screeners"
+      ]
+    },
+    {
+      "id": "root-tab-search",
+      "url": "/?tab=search",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "route:search"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-ai-search-agent",
+      "url": "/?tab=search&view=ai-search-agent",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-ai-search-agent-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:ai-search-agent",
+        "subtab:search:ai-search-agent",
+        "action:search:ai-search-agent"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-corpus",
+      "url": "/?tab=search&view=corpus",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-corpus-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:corpus",
+        "subtab:search:corpus",
+        "action:search:corpus"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-knowledge",
+      "url": "/?tab=search&view=knowledge",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-knowledge-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:knowledge",
+        "subtab:search:knowledge",
+        "action:search:knowledge"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-mas-search",
+      "url": "/?tab=search&view=mas-search",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-mas-search-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer",
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:mas-search",
+        "subtab:search:mas-search",
+        "action:search:mas-search"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-memory",
+      "url": "/?tab=search&view=memory",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-memory-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:memory",
+        "subtab:search:memory",
+        "action:search:memory"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-nlq",
+      "url": "/?tab=search&view=nlq",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-nlq-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer",
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:nlq",
+        "subtab:search:nlq",
+        "action:search:nlq"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-search-agent",
+      "url": "/?tab=search&view=search-agent",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-search-agent-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:search-agent",
+        "subtab:search:search-agent",
+        "action:search:search-agent"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-semantic-search",
+      "url": "/?tab=search&view=semantic-search",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-semantic-search-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:semantic-search",
+        "subtab:search:semantic-search",
+        "action:search:semantic-search"
+      ]
+    },
+    {
+      "id": "root-tab-search-view-tools",
+      "url": "/?tab=search&view=tools",
+      "hub": "wishub",
+      "capability": "suprakno",
+      "fixture": "wishub/suprakno/root-tab-search-view-tools-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin",
+        "platform"
+      ],
+      "mentions": [
+        "submenu:search:tools",
+        "subtab:search:tools",
+        "action:search:tools"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub",
+      "url": "/?tab=security-hub",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "route:security-hub"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub-view-admin-access",
+      "url": "/?tab=security-hub&view=admin-access",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-view-admin-access-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:security-hub:admin-access",
+        "subtab:security-hub:admin-access",
+        "action:security-hub:admin-access"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub-view-iaaa-admin",
+      "url": "/?tab=security-hub&view=iaaa-admin",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-view-iaaa-admin-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:security-hub:iaaa-admin",
+        "subtab:security-hub:iaaa-admin",
+        "action:security-hub:iaaa-admin"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub-view-pap",
+      "url": "/?tab=security-hub&view=pap",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-view-pap-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:security-hub:pap",
+        "subtab:security-hub:pap",
+        "action:security-hub:pap"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub-view-pdp",
+      "url": "/?tab=security-hub&view=pdp",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-view-pdp-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:security-hub:pdp",
+        "subtab:security-hub:pdp",
+        "action:security-hub:pdp"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub-view-pep",
+      "url": "/?tab=security-hub&view=pep",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-view-pep-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:security-hub:pep",
+        "subtab:security-hub:pep",
+        "action:security-hub:pep"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub-view-pip",
+      "url": "/?tab=security-hub&view=pip",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-view-pip-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "admin"
+      ],
+      "mentions": [
+        "submenu:security-hub:pip",
+        "subtab:security-hub:pip",
+        "action:security-hub:pip"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub-view-profile",
+      "url": "/?tab=security-hub&view=profile",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-view-profile-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer",
+        "admin"
+      ],
+      "mentions": [
+        "submenu:security-hub:profile",
+        "subtab:security-hub:profile",
+        "action:security-hub:profile"
+      ]
+    },
+    {
+      "id": "root-tab-security-hub-view-users",
+      "url": "/?tab=security-hub&view=users",
+      "hub": "sechub",
+      "capability": "suprasec",
+      "fixture": "sechub/suprasec/root-tab-security-hub-view-users-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer",
+        "admin"
+      ],
+      "mentions": [
+        "submenu:security-hub:users",
+        "subtab:security-hub:users",
+        "action:security-hub:users"
+      ]
+    },
+    {
+      "id": "root-tab-social",
+      "url": "/?tab=social",
+      "hub": "bizhub",
+      "capability": "suprasoc",
+      "fixture": "bizhub/suprasoc/root-tab-social-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:social"
+      ]
+    },
+    {
+      "id": "root-tab-stock-hub",
+      "url": "/?tab=stock-hub",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-hub-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:stock-hub"
+      ]
+    },
+    {
+      "id": "root-tab-stock-hub-view-new-screen",
+      "url": "/?tab=stock-hub&view=new-screen",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-hub-view-new-screen-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:stock-hub:new-screen",
+        "subtab:stock-hub:new-screen",
+        "action:stock-hub:new-screen"
+      ]
+    },
+    {
+      "id": "root-tab-stock-hub-view-opportunity-hunt",
+      "url": "/?tab=stock-hub&view=opportunity-hunt",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-hub-view-opportunity-hunt-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:stock-hub:opportunity-hunt",
+        "subtab:stock-hub:opportunity-hunt",
+        "action:stock-hub:opportunity-hunt"
+      ]
+    },
+    {
+      "id": "root-tab-stock-hub-view-patterns",
+      "url": "/?tab=stock-hub&view=patterns",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-hub-view-patterns-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:stock-hub:patterns",
+        "subtab:stock-hub:patterns",
+        "action:stock-hub:patterns"
+      ]
+    },
+    {
+      "id": "root-tab-stock-hub-view-presets",
+      "url": "/?tab=stock-hub&view=presets",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-hub-view-presets-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:stock-hub:presets",
+        "subtab:stock-hub:presets",
+        "action:stock-hub:presets"
+      ]
+    },
+    {
+      "id": "root-tab-stock-hub-view-research",
+      "url": "/?tab=stock-hub&view=research",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-hub-view-research-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:stock-hub:research",
+        "subtab:stock-hub:research",
+        "action:stock-hub:research"
+      ]
+    },
+    {
+      "id": "root-tab-stock-hub-view-run-screen",
+      "url": "/?tab=stock-hub&view=run-screen",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-hub-view-run-screen-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "subtab:stock-hub:run-screen",
+        "action:stock-hub:run-screen"
+      ]
+    },
+    {
+      "id": "root-tab-stock-hub-view-stocks",
+      "url": "/?tab=stock-hub&view=stocks",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-hub-view-stocks-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:stock-hub:screeners",
+        "subtab:stock-hub:stocks",
+        "action:stock-hub:stocks"
+      ]
+    },
+    {
+      "id": "root-tab-stock-screener-v2",
+      "url": "/?tab=stock-screener-v2",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-screener-v2-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:stock-screener-v2"
+      ]
+    },
+    {
+      "id": "root-tab-stock-screener-v2-view-runs",
+      "url": "/?tab=stock-screener-v2&view=runs",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-screener-v2-view-runs-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:stock-screener-v2:runs",
+        "subtab:stock-screener-v2:runs",
+        "action:stock-screener-v2:runs"
+      ]
+    },
+    {
+      "id": "root-tab-stock-screener-v2-view-screener",
+      "url": "/?tab=stock-screener-v2&view=screener",
+      "hub": "invhub",
+      "capability": "suprares",
+      "fixture": "invhub/suprares/root-tab-stock-screener-v2-view-screener-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "submenu:stock-screener-v2:screener",
+        "subtab:stock-screener-v2:screener",
+        "action:stock-screener-v2:screener"
+      ]
+    },
+    {
+      "id": "root-tab-track-record",
+      "url": "/?tab=track-record",
+      "hub": "wishub",
+      "capability": "suprarec",
+      "fixture": "wishub/suprarec/root-tab-track-record-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:track-record",
+        "submenu:workflow-runs:track-record"
+      ]
+    },
+    {
+      "id": "root-tab-trading",
+      "url": "/?tab=trading",
+      "hub": "opshub",
+      "capability": "supraexe",
+      "fixture": "opshub/supraexe/root-tab-trading-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:trading"
+      ]
+    },
+    {
+      "id": "root-tab-voice",
+      "url": "/?tab=voice",
+      "hub": "rsihub",
+      "capability": "suprarsi",
+      "fixture": "rsihub/suprarsi/root-tab-voice-chromium-linux.png",
+      "kinds": [
+        "route"
+      ],
+      "audiences": [
+        "consumer"
+      ],
+      "mentions": [
+        "route:voice"
+      ]
+    },
+    {
+      "id": "root-tab-workflow-catalog",
+      "url": "/?tab=workflow-catalog",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflow-catalog-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "route:workflow-catalog",
+        "submenu:workflow-runs:workflow-catalog"
+      ]
+    },
+    {
+      "id": "root-tab-workflow-catalog-view-define",
+      "url": "/?tab=workflow-catalog&view=define",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflow-catalog-view-define-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "submenu:workflow-catalog:define",
+        "subtab:workflow-catalog:define",
+        "action:workflow-catalog:define"
+      ]
+    },
+    {
+      "id": "root-tab-workflow-catalog-view-workflows",
+      "url": "/?tab=workflow-catalog&view=workflows",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflow-catalog-view-workflows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "submenu",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "submenu:workflow-catalog:workflows",
+        "subtab:workflow-catalog:workflows",
+        "action:workflow-catalog:workflows"
+      ]
+    },
+    {
+      "id": "root-tab-workflow-runs",
+      "url": "/?tab=workflow-runs",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflow-runs-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "route:workflow-runs",
+        "submenu:schedules:runs"
+      ]
+    },
+    {
+      "id": "root-tab-workflows",
+      "url": "/?tab=workflows",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflows-chromium-linux.png",
+      "kinds": [
+        "route",
+        "submenu"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "route:workflows",
+        "submenu:workflow-runs:workflows"
+      ]
+    },
+    {
+      "id": "root-tab-workflows-view-capabilities",
+      "url": "/?tab=workflows&view=capabilities",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflows-view-capabilities-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "subtab:workflows:capabilities",
+        "action:workflows:capabilities"
+      ]
+    },
+    {
+      "id": "root-tab-workflows-view-decisioning",
+      "url": "/?tab=workflows&view=decisioning",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflows-view-decisioning-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "subtab:workflows:decisioning",
+        "action:workflows:decisioning"
+      ]
+    },
+    {
+      "id": "root-tab-workflows-view-faq",
+      "url": "/?tab=workflows&view=faq",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflows-view-faq-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "subtab:workflows:faq",
+        "action:workflows:faq"
+      ]
+    },
+    {
+      "id": "root-tab-workflows-view-improvements",
+      "url": "/?tab=workflows&view=improvements",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflows-view-improvements-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "subtab:workflows:improvements",
+        "action:workflows:improvements"
+      ]
+    },
+    {
+      "id": "root-tab-workflows-view-matrix",
+      "url": "/?tab=workflows&view=matrix",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflows-view-matrix-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "subtab:workflows:matrix",
+        "action:workflows:matrix"
+      ]
+    },
+    {
+      "id": "root-tab-workflows-view-workflows",
+      "url": "/?tab=workflows&view=workflows",
+      "hub": "tekhub",
+      "capability": "supraflo",
+      "fixture": "tekhub/supraflo/root-tab-workflows-view-workflows-chromium-linux.png",
+      "kinds": [
+        "action",
+        "subtab"
+      ],
+      "audiences": [
+        "platform"
+      ],
+      "mentions": [
+        "subtab:workflows:workflows",
+        "action:workflows:workflows"
+      ]
+    }
+  ]
+}
