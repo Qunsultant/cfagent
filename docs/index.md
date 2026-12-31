@@ -232,13 +232,13 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 125. Documents listed in folder indexes: 852.
+Folders: 126. Documents listed in folder indexes: 860.
 
 | Folder | Documents | Index |
 |---|---:|---|
 | docs/ | 0 | [index.md](index.md) |
 | docs/agentic-org/ | 14 | [agentic-org/index.md](agentic-org/index.md) |
-| docs/agents/ | 17 | [agents/index.md](agents/index.md) |
+| docs/agents/ | 18 | [agents/index.md](agents/index.md) |
 | docs/agents/fleet-memory/ | 5 | [agents/fleet-memory/index.md](agents/fleet-memory/index.md) |
 | docs/architecture/ | 1 | [architecture/index.md](architecture/index.md) |
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
@@ -310,8 +310,8 @@ Folders: 125. Documents listed in folder indexes: 852.
 | docs/architecture/planning/transition/ | 2 | [architecture/planning/transition/index.md](architecture/planning/transition/index.md) |
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
-| docs/architecture/solution/ | 45 | [architecture/solution/index.md](architecture/solution/index.md) |
-| docs/architecture/standards/ | 25 | [architecture/standards/index.md](architecture/standards/index.md) |
+| docs/architecture/solution/ | 46 | [architecture/solution/index.md](architecture/solution/index.md) |
+| docs/architecture/standards/ | 26 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/UX/ | 7 | [architecture/survey/UX/index.md](architecture/survey/UX/index.md) |
@@ -347,6 +347,7 @@ Folders: 125. Documents listed in folder indexes: 852.
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |
 | docs/plans/cio/ | 1 | [plans/cio/index.md](plans/cio/index.md) |
+| docs/plans/suprakit/ | 4 | [plans/suprakit/index.md](plans/suprakit/index.md) |
 | docs/plans/supraops/ | 1 | [plans/supraops/index.md](plans/supraops/index.md) |
 | docs/research/ | 2 | [research/index.md](research/index.md) |
 | docs/specs/ | 2 | [specs/index.md](specs/index.md) |
@@ -360,6 +361,6 @@ Folders: 125. Documents listed in folder indexes: 852.
 | docs/supra/ | 45 | [supra/index.md](supra/index.md) |
 | docs/supra/hubs/ | 12 | [supra/hubs/index.md](supra/hubs/index.md) |
 | docs/supra/supraops/ | 11 | [supra/supraops/index.md](supra/supraops/index.md) |
-| docs/supra/supraways/ | 37 | [supra/supraways/index.md](supra/supraways/index.md) |
+| docs/supra/supraways/ | 38 | [supra/supraways/index.md](supra/supraways/index.md) |
 
 <!-- END GENERATED DOCUMENT INDEX (#8051) -->
