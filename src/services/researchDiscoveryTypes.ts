@@ -5,6 +5,8 @@
  */
 import type { ResearchLeg, StructureEconomics } from "./researchEconomics";
 import type { ChainProvenance, IdeaStatus, Outlook } from "./researchGates";
+import type { GoalKind } from "../data/goalScenarioPorts";
+import type { ScenarioDefinition } from "./scenarioTypes";
 
 export interface DiscoveryCandidate {
   symbol: string;
@@ -109,3 +111,26 @@ export interface StrategyDiscoveryResult {
   rejected: Array<{ symbol: string; reason: string }>;
   limitations: string[];
 }
+export type DiscoveryModeRequest =
+  | {
+      direction: "name_to_strategies";
+      symbol: string;
+      outlook: Outlook;
+      goalKind?: GoalKind;
+      scenario?: ScenarioDefinition;
+      now?: number;
+      repairPosition?: { legs: ResearchLeg[]; currentPnlPerUnit: number };
+    }
+  | {
+      direction: "strategy_to_names";
+      structure: string;
+      outlook: Outlook;
+      symbols?: string[];
+      universe?: string;
+      goalKind?: GoalKind;
+      now?: number;
+    };
+
+export type DiscoveryModeResult =
+  | { direction: "name_to_strategies"; result: NameDiscoveryResult }
+  | { direction: "strategy_to_names"; result: StrategyDiscoveryResult };

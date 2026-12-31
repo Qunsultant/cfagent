@@ -19,8 +19,13 @@ import { wiredMembershipStore } from "@supra/sec";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import { requiresStepUpForAction } from "@supra/sec/authz/iaaaGates";
-import { handlePrivacyErasureRoute, handlePrivacyExportRoute, handlePrivacyPreferencesRoute, handlePrivacyStatusRoute } from "../../supra/suprapri/adapters/privacyRoutes";
-import { buildExportPayload, type ErasureLeg, type PrivacyPreferences } from "../../supra/suprapri/core/privacyDsar";
+import {
+  handlePrivacyErasureRoute,
+  handlePrivacyExportRoute,
+  handlePrivacyPreferencesRoute,
+  handlePrivacyStatusRoute,
+} from "@supra/pri";
+import { buildExportPayload, type ErasureLeg, type PrivacyPreferences } from "@supra/pri";
 import { isWiringEnabled } from "@supra/sec/identity/providers";
 import { requireAuth, authenticateRequest } from "@supra/sec/doors/auth";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
@@ -49,15 +54,27 @@ import { handleRetentionPurgeRoute } from "../../data/retentionRoute";
 import { buildPurgeAuditEventInput } from "../../data/retention1766";
 import { countUsageEvents, eraseUsageEvents, runShardJobReconcile } from "@supra/lin";
 import { createRunLedgerAdapter, ensureRunLedgerTables } from "../../data/createRunLedgerPorts";
-import { createRetentionPurgeStore, runRetentionPurgeForTenant } from "../../data/createRetentionPorts";
+import {
+  createRetentionPurgeStore,
+  runRetentionPurgeForTenant,
+} from "../../data/createRetentionPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { handleAuditHistoryRoute, handleReportsRoute, handleReconcileUsageEventsRoute, handleSeedReportsRoute } from "../../data/auditReportRoute";
-import { createAuditReportAdapter, readAuditHistory, readReports } from "../../data/createAuditReportPorts";
+import {
+  handleAuditHistoryRoute,
+  handleReportsRoute,
+  handleReconcileUsageEventsRoute,
+  handleSeedReportsRoute,
+} from "../../data/auditReportRoute";
+import {
+  createAuditReportAdapter,
+  readAuditHistory,
+  readReports,
+} from "../../data/createAuditReportPorts";
 import { createUsageEventMirrorAdapter } from "../../data/createUsageEventMirrorPorts";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 
-import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /**
  * Slice 4 of Qunsultant/cfagent#2902 (Privacy & compliance) — moves only.

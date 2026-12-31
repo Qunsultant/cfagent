@@ -362,7 +362,9 @@ export async function runProductionComparison(
       snapshot: deps.snapshot,
       request: deps.request,
     });
-    const engineCandidates = quantPre.map((c) => c.source).filter(isWrappedEngineCandidate);
+    const engineCandidates = quantPre
+      .map((c) => c.source)
+      .filter((source): source is StrategyCandidate => isWrappedEngineCandidate(source));
     const llmRank = await rankWithLlmFn(
       deps.env,
       deps.request,
@@ -391,7 +393,9 @@ export async function runProductionComparison(
       },
       quant: {
         builders: [quantBuilder()],
-        rankingPolicy: new RiskProfileComposite({ rankFn: deps.rankFn }),
+        rankingPolicy: new RiskProfileComposite<StrategyCandidate, RankedStrategy>({
+          rankFn: deps.rankFn,
+        }),
       },
       hybrid: {
         builders: [quantBuilder()],

@@ -170,17 +170,14 @@ export function applyWeightsV2Ranking(
   };
 }
 
-export interface FitDiscoveryRunOutcome {
-  ok: boolean;
-  error?: string;
-  result?: DiscoveryModeResult;
-  weightsApplied: boolean;
-  notes: string[];
-}
-
-export interface FitDiscoveryRunner {
-  run(request: DiscoveryModeRequest): Promise<FitDiscoveryRunOutcome>;
-}
+export type {
+  FitDiscoveryRunOutcome,
+  FitDiscoveryRunner,
+} from "../supra/suprarec/core/fitDiscoveryRunnerTypes";
+import type {
+  FitDiscoveryRunOutcome,
+  FitDiscoveryRunner,
+} from "../supra/suprarec/core/fitDiscoveryRunnerTypes";
 
 export function createFitDiscoveryRunner(deps: {
   env?: Env;

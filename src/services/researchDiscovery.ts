@@ -58,8 +58,7 @@ import {
 import type { GoalKind } from "./goalScenarioStore";
 import type { TrackRecord } from "./researchTrackRecord";
 import type { CorrelationEstimate } from "./correlationService";
-import { defaultRegistry } from "../trading";
-import type { OptionThesis } from "../trading/options/strategyRequest";
+import { listFileDefinitions } from "../supra/suprares/seeds/definitions";
 import {
   gateComposedCandidate,
   graphFromResearchLegs,
@@ -72,6 +71,8 @@ import {
 } from "./strategyComposition";
 
 export type {
+  DiscoveryModeRequest,
+  DiscoveryModeResult,
   DiscoveryCandidate,
   DiscoveryRejected,
   FitComponent,
@@ -80,6 +81,8 @@ export type {
   StrategyDiscoveryResult,
 } from "./researchDiscoveryTypes";
 import type {
+  DiscoveryModeRequest,
+  DiscoveryModeResult,
   DiscoveryCandidate,
   DiscoveryRejected,
   FitComponent,
@@ -126,7 +129,10 @@ export interface DiscoveryDeps {
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-const THESIS_FOR_OUTLOOK: Record<Outlook, OptionThesis | null> = {
+const THESIS_FOR_OUTLOOK: Record<
+  Outlook,
+  "bullish" | "bearish" | "range_bound" | "large_move" | null
+> = {
   bullish: "bullish",
   bearish: "bearish",
   range_bound: "range_bound",
@@ -433,7 +439,10 @@ export async function discoverStrategiesForName(
 
   // (c) Catalog enumeration: every registry id is accounted for.
   const thesis = THESIS_FOR_OUTLOOK[opts.outlook];
-  for (const def of defaultRegistry.list()) {
+  for (const file of listFileDefinitions("strategy", "options")) {
+    const details = (file.definition.details ?? {}) as Record<string, unknown>;
+    const theses = Array.isArray(details.theses) ? details.theses : [];
+    const def = { id: file.id, theses };
     if (thesis && def.theses.includes(thesis)) {
       if (!constructedCatalogIds.has(def.id)) base.notConstructible.push(def.id);
     } else {
@@ -767,30 +776,6 @@ export async function discoverNamesForStrategy(
 /* ------------------------------------------------------------------ */
 /* One entry, both directions (the discovery mode)                     */
 /* ------------------------------------------------------------------ */
-
-export type DiscoveryModeRequest =
-  | {
-      direction: "name_to_strategies";
-      symbol: string;
-      outlook: Outlook;
-      goalKind?: GoalKind;
-      scenario?: ScenarioDefinition;
-      now?: number;
-      repairPosition?: { legs: ResearchLeg[]; currentPnlPerUnit: number };
-    }
-  | {
-      direction: "strategy_to_names";
-      structure: string;
-      outlook: Outlook;
-      symbols?: string[];
-      universe?: string;
-      goalKind?: GoalKind;
-      now?: number;
-    };
-
-export type DiscoveryModeResult =
-  | { direction: "name_to_strategies"; result: NameDiscoveryResult }
-  | { direction: "strategy_to_names"; result: StrategyDiscoveryResult };
 
 export async function runDiscoveryMode(
   deps: DiscoveryDeps,

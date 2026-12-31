@@ -58,9 +58,9 @@ import {
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { createMessagingPorts } from "../messaging/createMessagingPorts";
 import { toScreenerEnvelope } from "../messaging/screenerEventEnvelope";
-import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
-import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
-import { writeEnvelopeToSink } from "../supra/supraobs/ports/observabilityPorts";
+import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
+import { writeEnvelopeToSink } from "@supra/obs";
 import { guardScheduledETradeAuth, type AuthEpisodeStore } from "./etradeAuthPreflight";
 import { guardScheduledBrokerAuth } from "./scheduledBrokerGuard";
 import { resolveScheduledEffectiveMode, type EffectiveModeSource } from "./scheduledEffectiveMode";
@@ -2629,7 +2629,7 @@ export class ScheduledTasksService {
       // failed start throws (never a silent direct fallback).
       const { buildGoalScreenCommand, startGoalScreenWorkflow } =
         await import("./goalScreenWorkflowSubmission");
-      const { createObservabilitySink } = await import("../supra/supraobs/ports/createObservabilityPorts");
+      const { createObservabilitySink } = await import("@supra/obs");
       // Issue #3179: the free-path command carries the owner's
       // stored account tenant too â€” the tenant a schedule runs
       // under must not depend on the monetization flag. No owner

@@ -22,19 +22,17 @@
 
 import type { Env } from "../../types";
 import { createBlobStore } from "../../services/blobStoreR2Adapter";
-import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
-import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
 import {
   createOtelIngestionLog,
   handleOtelLogsIngestion,
   handleOtelMetricsIngestion,
   handleOtelTracesIngestion,
-} from "../../supra/supraobs/core/otelIngestion";
-import {
-  createAlertingPort,
-  type AlertingPort,
-} from "../../supra/supraobs/core/otelAlerting";
-import { OBS_ALERTING_CI_FAILURE } from "../../supra/supraobs/core/otelMessages";
+} from "@supra/obs";
+import { createAlertingPort, type AlertingPort } from "@supra/obs";
+import { OBS_ALERTING_CI_FAILURE } from "@supra/obs";
+import { createEmailSender, fetchSlackPost, postSlackText } from "@supra/pub";
 
 /** The OTLP ingestion route path (logs). */
 export const OTEL_INGESTION_ROUTE = "/api/otel/v1/logs" as const;
@@ -135,7 +133,14 @@ export async function handleOtelRoutes(
         error: "invalid alert: expected a ci-failure report with workflow, runId, runUrl, conclusion",
       });
     }
-    const port = alertPort ?? createAlertingPort({ env });
+    const port =
+      alertPort ??
+      createAlertingPort({
+        env,
+        slackPost: fetchSlackPost,
+        slackTextPoster: postSlackText,
+        emailSenderFactory: (e) => createEmailSender(e),
+      });
     const result = await port.reportAlert({
       source: "ci-failure",
       code: OBS_ALERTING_CI_FAILURE,

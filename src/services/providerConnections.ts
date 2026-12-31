@@ -51,7 +51,11 @@ import { createCommercialAdapter } from "../data/createCommercialPorts";
 import type { CommercialStore } from "../data/commercialPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { wiredMembershipStore } from "@supra/sec";
-import { resolveExecutionContext, type ExecutionContextAuthority, type ResolveExecutionContextResult } from "@supra/sec/doors/executionContext";
+import {
+  resolveExecutionContext,
+  type ExecutionContextAuthority,
+  type ResolveExecutionContextResult,
+} from "@supra/sec/doors/executionContext";
 import { getStoredTokens } from "@supra/sec/identity/etradeOAuth";
 import {
   // Issue #4348 (S6) — credential presence follows the adapter's own
@@ -234,45 +238,11 @@ export async function listScreenConnectionAccounts(
  * none of them falls back to E*TRADE. `resolveScreenSelection` reads
  * through this helper, and so do the broker gate and the screen entries.
  */
-export type TenantBrokerSelectionRead =
-  | { status: "ok"; brokerId: BrokerId }
-  | { status: "unconfigured"; error: string }
-  | { status: "store_unavailable"; error: string };
-
-export async function readTenantBrokerSelection(
-  env: Partial<Env>,
-  commercial?: Pick<CommercialStore, "getTenantBrokerSelection"> | null,
-): Promise<TenantBrokerSelectionRead> {
-  const store =
-    commercial !== undefined ? commercial : createCommercialAdapter(env);
-  if (!store) {
-    return {
-      status: "store_unavailable",
-      error: "broker selection could not be read: tenant store is not bound",
-    };
-  }
-  let storedBrokerId: string | null;
-  try {
-    storedBrokerId = await store.getTenantBrokerSelection(
-      resolveIaaaTenant(env),
-    );
-  } catch {
-    return {
-      status: "store_unavailable",
-      error: "broker selection could not be read: tenant store failed",
-    };
-  }
-  if (storedBrokerId === null || !isBrokerId(storedBrokerId)) {
-    return {
-      status: "unconfigured",
-      error:
-        storedBrokerId === null
-          ? "no broker selection: the tenant has not configured a broker"
-          : `no broker selection: stored broker "${storedBrokerId}" is not a registered broker`,
-    };
-  }
-  return { status: "ok", brokerId: storedBrokerId };
-}
+export {
+  readTenantBrokerSelection,
+  type TenantBrokerSelectionRead,
+} from "../supra/supratap/core/tenantBrokerSelection";
+import { readTenantBrokerSelection } from "../supra/supratap/core/tenantBrokerSelection";
 
 /**
  * Resolve the ONE screen selection for this run. Fail-closed by

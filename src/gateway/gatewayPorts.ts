@@ -33,7 +33,11 @@
  *   or tenant material.
  */
 import type { FlexibleSchema, ToolSet } from "ai";
-import { BreakerBudgetExhaustedError, BreakerOpenError, type CircuitBreaker } from "../supra/suprabrk/ports/breakerPorts";
+import {
+  BreakerBudgetExhaustedError,
+  BreakerOpenError,
+  type CircuitBreaker,
+} from "../supra/suprabrk/ports/breakerPorts";
 import type { MessageEnvelope } from "../messaging/messagingPorts";
 import { isRetryable } from "../models/router";
 import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";

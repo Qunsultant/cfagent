@@ -66,7 +66,13 @@ import { registerMeshDoorCommands } from "../../../mcps/openaimp/meshDoorCommand
 
 registerMeshDoorCommands(registerPlatformMcpTools);
 import { McpSystemFacade } from "../../../patterns/facade";
-import { createSocialBriefStoreFromEnv, createLazySupraPubSuppressor } from "@supra/pub";
+import {
+  createEmailSender,
+  createLazySupraPubSuppressor,
+  createSocialBriefStoreFromEnv,
+  fetchSlackPost,
+  postSlackText,
+} from "@supra/pub";
 import { createFollowupDeliveryPort } from "@supra/pub/delivery";
 import { readActingLoginSetting } from "@supra/set";
 import { wiredMembershipStore } from "@supra/sec";
@@ -401,7 +407,12 @@ export function createWorkerChatContext(
           },
           "legacy_stuck_run_alert",
         );
-        const result = await createAlertingPort({ env }).reportAlert({
+        const result = await createAlertingPort({
+          env,
+          slackPost: fetchSlackPost,
+          slackTextPoster: postSlackText,
+          emailSenderFactory: (e) => createEmailSender(e),
+        }).reportAlert({
           source: "sweep",
           code: OBS_ALERTING_STUCK_RUN,
           ruleId: "rule:stuck-run",

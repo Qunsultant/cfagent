@@ -47,11 +47,11 @@
  */
 import {
   BreakerOpenError,
-  createBreakerRegistry,
   type BreakerRegistry,
   type BreakerStateChangeEvent,
   type CircuitBreaker,
 } from "../supra/suprabrk/ports/breakerPorts";
+import { createBreakerRegistry } from "../supra/suprabrk/ports/createBreakerPorts";
 import { logAspectEvent } from "../aspects/loggingAspect";
 import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
@@ -158,7 +158,7 @@ function getSharedCheckoutBreakerRegistry(
       },
     });
   }
-  return sharedRegistry;
+  return sharedRegistry as BreakerRegistry;
 }
 
 /** Test seam: drop the shared registry (mirrors __resetDefaultBreakerRegistry). */

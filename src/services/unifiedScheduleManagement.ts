@@ -32,7 +32,7 @@
  * `src/services/scheduleManagement.ts` (issue #273, #982) — that
  * module is retired by #3123 (see scheduleManagement.deprecated.ts).
  */
-import { buildSchedulePayload, SCREENING_SCHEDULE_CALLBACKS } from "../trading";
+import { buildSchedulePayload, SCREENING_SCHEDULE_CALLBACKS } from "../trading/screeningSchemas";
 import type { Env } from "../types";
 import {
   createD1UnifiedSchedulePorts,
@@ -42,7 +42,15 @@ import {
   type UnifiedScheduleState,
 } from "@supra/tik/data-ports";
 import { TICKER_PUSH_CALLBACK } from "../agents/tickerAgentName";
-import { buildScheduleProvenance, carryScheduleProvenance, generateScheduleId, HEARTBEAT_ALARM_ORIGIN, provenanceFromPayload, stampScheduleProvenance, systemProvenance } from "./consolidatedScheduling";
+import {
+  buildScheduleProvenance,
+  carryScheduleProvenance,
+  generateScheduleId,
+  HEARTBEAT_ALARM_ORIGIN,
+  provenanceFromPayload,
+  stampScheduleProvenance,
+  systemProvenance,
+} from "./consolidatedScheduling";
 import type { ScheduleProvenance } from "../schedule";
 import { HEARTBEAT_ALARM_CALLBACK } from "@supra/tik/config";
 import { isBuiltinScheduledGoalId } from "@supra/tik/config";
@@ -56,7 +64,7 @@ import type { ScheduleSource } from "@supra/tik/config";
 import {
   WORKER_CRON_TRIGGERS_INVENTORY,
 } from "./scheduleSystems";
-import { resolveCronEntryPoint } from "./consolidatedCronEntries";
+import { resolveCronEntryPoint } from "../supra/supratik/core/cronEntryPoints";
 import { canonicalJson } from "./scheduleDedupe";
 import { classifyScheduleKind } from "./scheduleKinds";
 import { SCHEDULE_LIST_KIND_IDS, type ScheduleListKind } from "@supra/tik/config";

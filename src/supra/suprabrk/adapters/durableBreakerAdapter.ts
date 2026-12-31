@@ -42,12 +42,9 @@ import type {
   CircuitBreaker,
 } from "../ports/breakerPorts";
 import { InMemoryCircuitBreaker } from "./inMemoryBreakerAdapter";
-import type {
-  BreakerPersistedState,
-  BreakerStateStore,
-} from "../ports/breakerStateStorePorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import type { BreakerPersistedState, BreakerStateStore } from "../ports/breakerStateStorePorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -99,7 +96,7 @@ export class DurableCircuitBreaker implements CircuitBreaker {
     readonly providerId: string,
     private readonly policy: BreakerPolicy,
     store: BreakerStateStore,
-    deps: DurableBreakerDeps = {}
+    deps: DurableBreakerDeps = {},
   ) {
     this.store = store;
     this.nowMs = deps.nowMs ?? Date.now;
@@ -189,16 +186,18 @@ export class DurableCircuitBreaker implements CircuitBreaker {
   /** Enqueue a serialized, swallowed persist of the current row. */
   private persist(): void {
     const row = this.captureRow();
-    this.persistQueue = this.persistQueue.then(() => this.store.save(row)).then(
-      () => undefined,
-      (err: unknown) => {
-        structuredLog.warn("breaker.durable_save_failed", {
-          message: `[breaker] durable save failed for ${this.providerId}: ${err instanceof Error ? err.message : String(err)}`,
-          providerId: this.providerId,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    );
+    this.persistQueue = this.persistQueue
+      .then(() => this.store.save(row))
+      .then(
+        () => undefined,
+        (err: unknown) => {
+          structuredLog.warn("breaker.durable_save_failed", {
+            message: `[breaker] durable save failed for ${this.providerId}: ${err instanceof Error ? err.message : String(err)}`,
+            providerId: this.providerId,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        },
+      );
   }
 
   getState() {
@@ -231,7 +230,7 @@ export class DurableCircuitBreaker implements CircuitBreaker {
 
   async execute<T>(
     fn: () => Promise<T>,
-    opts: BreakerExecuteOptions<T> = {}
+    opts: BreakerExecuteOptions<T> = {},
   ): Promise<BreakerOutcome<T>> {
     await this.ensureHydrated();
     return this.inner.execute(fn, opts);

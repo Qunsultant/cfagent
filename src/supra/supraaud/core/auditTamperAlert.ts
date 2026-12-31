@@ -36,13 +36,17 @@ import {
 import type { AuditEvent } from "../../../types";
 import { recordBlockingAuditAsync, type AsyncBlockingAuditEvents } from "@supra/sec/audit/auditChain";
 import type { AsyncEventLogPort } from "../../../data/asyncEventLogPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
-/** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
-const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "services/auditTamperAlert",
-});
+/** Issue #3515 S3 — module logger on the S2 structured-logging seam (lazy: barrel cycle). */
+let structuredLogCache: ReturnType<typeof createStructuredLogger> | undefined;
+function structuredLog(): ReturnType<typeof createStructuredLogger> {
+  structuredLogCache ??= createStructuredLogger(createObservabilitySink({}), {
+    component: "services/auditTamperAlert",
+  });
+  return structuredLogCache;
+}
 
 /** What broke, carried in the alert payload for the runbook's affected-range step. */
 export interface TamperFinding {
@@ -88,7 +92,7 @@ export async function recordTamperAlertAsync(
   finding: TamperFinding,
 ): Promise<AuditEvent> {
   const record = buildAlertRecord(finding);
-  structuredLog.error("audit.tamper_detected", {
+  structuredLog().error("audit.tamper_detected", {
     message:
       `[audit-tamper] chain verification FAILED chain=${finding.chain}` +
       (finding.tenantId ? ` tenant=${finding.tenantId}` : "") +

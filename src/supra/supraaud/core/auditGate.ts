@@ -35,17 +35,18 @@ import {
   type AuditGateDecision,
   type AuditPolicyPort,
 } from "../ports/auditPolicyPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
-import {
-  formatCatalogMessage,
-  OBS_AUDIT_CHAIN_APPEND_FAILED,
-} from "../../supraobs/core/otelMessages";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
+import { formatCatalogMessage, OBS_AUDIT_CHAIN_APPEND_FAILED } from "@supra/obs";
 
-/** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
-const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "services/auditGate",
-});
+/** Issue #3515 S3 — module logger on the S2 structured-logging seam (lazy: barrel cycle). */
+let structuredLogCache: ReturnType<typeof createStructuredLogger> | undefined;
+function structuredLog(): ReturnType<typeof createStructuredLogger> {
+  structuredLogCache ??= createStructuredLogger(createObservabilitySink({}), {
+    component: "services/auditGate",
+  });
+  return structuredLogCache;
+}
 
 /**
  * Fail-closed fallback for an unreachable policy store. Seeded
@@ -57,7 +58,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  */
 function failClosedFallback(action: string): AuditGateDecision {
   if ((AUDIT_POLICY_NON_BLOCKING_ACTIONS as readonly string[]).includes(action)) {
-    structuredLog.error("auditGate.fail_closed_fallback_allows_non_blocking", {
+    structuredLog().error("auditGate.fail_closed_fallback_allows_non_blocking", {
       message: `[audit-gate] fail-closed fallback allows non-blocking action ${action} despite an unreachable store.`,
       action,
     });
@@ -70,7 +71,7 @@ function failClosedFallback(action: string): AuditGateDecision {
       allowed: true,
     };
   }
-  structuredLog.error("auditGate.fail_closed_fallback_blocks", {
+  structuredLog().error("auditGate.fail_closed_fallback_blocks", {
     message: `[audit-gate] fail-closed fallback BLOCKS action ${action}: store unreachable.`,
     action,
   });
@@ -103,7 +104,7 @@ export async function checkAuditGate(
   try {
     port = await setup();
   } catch (err) {
-    structuredLog.error("auditGate.policy_store_setup_failed", {
+    structuredLog().error("auditGate.policy_store_setup_failed", {
       message: `[audit-gate] policy store setup failed for action ${action} — fail-closed fallback: ${err instanceof Error ? err.message : String(err)}`,
       action,
       error: err instanceof Error ? err.message : String(err),
@@ -111,7 +112,7 @@ export async function checkAuditGate(
     return failClosedFallback(action);
   }
   if (!port) {
-    structuredLog.error("auditGate.no_audit_policy_adapter", {
+    structuredLog().error("auditGate.no_audit_policy_adapter", {
       message: `[audit-gate] no audit-policy adapter (AGENT_DB unbound) for action ${action} — fail-closed fallback.`,
       action,
     });
@@ -122,14 +123,14 @@ export async function checkAuditGate(
     // #3156: audit-only mode is OFF — enforce regardless of the stored setting.
     const decision = evaluateAuditGate({ ...policy, mode: "enforcing" }, action, auditWriteSucceeded);
     if (decision.blocked) {
-      structuredLog.error("auditGate.action_blocked", {
+      structuredLog().error("auditGate.action_blocked", {
         message: `[audit-gate] BLOCKED action ${action}: audit write failed for a blocking action under enforcement.`,
         action,
       });
     }
     return decision;
   } catch (err) {
-    structuredLog.error("auditGate.policy_load_failed", {
+    structuredLog().error("auditGate.policy_load_failed", {
       message: `[audit-gate] policy load failed for action ${action} — fail-closed fallback: ${err instanceof Error ? err.message : String(err)}`,
       action,
       error: err instanceof Error ? err.message : String(err),
@@ -175,7 +176,7 @@ export async function appendAuditChainBestEffort(
   try {
     const port = await setup();
     if (!port) {
-      structuredLog.error("auditGate.chain_append_skipped", {
+      structuredLog().error("auditGate.chain_append_skipped", {
         message: "[audit-gate] chain append skipped (AGENT_DB unbound); audit row unaffected.",
       });
       return;
@@ -205,7 +206,7 @@ function nameChainAppendFailure(
       // Reporting a failed append must never break the caller.
     }
   }
-  structuredLog.error(
+  structuredLog().error(
     "auditGate.chain_append_failed",
     {
       message: `[audit-gate] ${formatCatalogMessage(OBS_AUDIT_CHAIN_APPEND_FAILED, { tenantId: input.tenantId, action: input.action, error })} — audit row unaffected.`,

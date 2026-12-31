@@ -38,13 +38,17 @@ import {
   type TamperAlertResult,
 } from "./auditTamperAlert";
 import type { AsyncEventLogPort } from "../../../data/asyncEventLogPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
-/** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
-const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "services/auditChainVerification",
-});
+/** Issue #3515 S3 — module logger on the S2 structured-logging seam (lazy: barrel cycle). */
+let structuredLogCache: ReturnType<typeof createStructuredLogger> | undefined;
+function structuredLog(): ReturnType<typeof createStructuredLogger> {
+  structuredLogCache ??= createStructuredLogger(createObservabilitySink({}), {
+    component: "services/auditChainVerification",
+  });
+  return structuredLogCache;
+}
 
 /** Settings key holding the last verification record (JSON). */
 export const AUDIT_CHAIN_LAST_VERIFICATION_KEY = "audit_chain_last_verification";
@@ -139,7 +143,7 @@ export async function verifyStoredAuditChainAndAlertCheckpointedD1Async(
   const stored = await readSetting(AUDIT_CHAIN_LAST_VERIFICATION_KEY);
   let checkpoint = parseAuditChainVerificationRecord(stored);
   if (stored !== null && checkpoint === null) {
-    structuredLog.error("auditChainVerification.checkpoint_corrupt", {
+    structuredLog().error("auditChainVerification.checkpoint_corrupt", {
       message:
         "[audit-chain-verification] stored checkpoint is corrupt or names the pre-cutover DO chain; falling back to a full D1 verification and re-establishing it.",
     });
@@ -147,7 +151,7 @@ export async function verifyStoredAuditChainAndAlertCheckpointedD1Async(
   // A DO-chain checkpoint names a different chain's tail — discard it
   // (the full path below re-anchors on the D1 chain from genesis).
   if (checkpoint !== null && checkpoint.chain !== "d1") {
-    structuredLog.error("auditChainVerification.checkpoint_superseded", {
+    structuredLog().error("auditChainVerification.checkpoint_superseded", {
       message:
         "[audit-chain-verification] stored checkpoint names the frozen DO chain; re-verifying the D1 chain from genesis.",
     });

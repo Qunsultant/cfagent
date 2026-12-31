@@ -24,7 +24,7 @@
  * a cold isolate simply misses, so it can never become a correctness
  * dependency.
  */
-import { getYahooCrumbSession } from "./marketDataResearch";
+import { getYahooCrumbSession } from "../supra/supratap/adapters/yahooCrumbSession";
 import type { EventCalendarInfo } from "../trading";
 
 export const EVENT_CALENDAR_SOURCE = "yahoo-calendarEvents";
