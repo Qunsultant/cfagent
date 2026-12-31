@@ -302,6 +302,9 @@ archived and SupraOps is the one delivery home, owner 2026-12-25.)
   end-to-end — user surface, generated API/MCP operations,
   deterministic core, records, and report/delivery — before widening.
   A slice is done on live proof, not on merged code.
+  Amended fleet goal gate (cascade, dispensation, utility/warranty,
+  no-increase counts): `docs/architecture/solution/suprahub-solution.md`
+  section 1.1 — SupraOps executes/enforces, pointer only (#9177).
 - **Platform work only when it unblocks multiple consumers.** A
   platform mechanism earns its slice by naming the consumers it
   unblocks; single-consumer platform work waits or ships inside that

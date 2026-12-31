@@ -3,7 +3,7 @@ type: solution
 hub: platform
 owner: CTO-mbshr
 status: active
-version: 2.1.0
+version: 2.2.0
 standards: [TOGAF-10, C4, DDD, EIP, OpenAPI-3.1, MCP, RFC-9110, AIP, OWASP-ASVS]
 links:
   master-entry: ../../index.md
@@ -17,6 +17,119 @@ links:
 # SupraHub Solution
 
 ## 1. Purpose, scope, and precedence
+
+### 1.1 Amended fleet goal and the per-unit operational gate (Venus, 2026-12-31)
+
+#### 1.1.1 The goal, verbatim
+
+> Build, optimize, and continuously improve SupraHub — maximum benefit
+> delivered, in the least time, with the least risk and least resources.
+> Every unit of work cascades from stakeholder need to enterprise goal to
+> alignment goal to owned objective (COBIT), conforms to the target
+> architecture or carries a time-boxed dispensation (TOGAF), and delivers
+> utility with warranty through a measured value stream (ITIL). Every unit
+> must conform, converge, generate, optimize, and mature the platform,
+> proven live end-to-end. Merged is not live. No work that increases
+> duplication, hand-authored surfaces, census debt, or escape paths.
+
+This section is the one home of the fleet goal and its operational gate.
+SupraOne (`docs/supra/supraone.md`), SupraOps (`docs/supra/supraops.md`),
+the process index, roles and review, SupraKit, and the ADD point here and
+do not restate it. There is no third baseline: this solution defines, SupraOps
+executes and enforces (section 12), the ADD section 5 owns the target
+architecture the gate conforms to.
+
+#### 1.1.2 Goal cascade — every unit of work (COBIT)
+
+No unit starts, merges, or closes without its cascade recorded in its issue
+and carried into its completion report:
+
+| Level | Recorded per unit | Fail-closed rule |
+| --- | --- | --- |
+| Stakeholder need | Named stakeholder and need, in business terms, with the evidence it is real | No named need, no unit |
+| Enterprise goal | The SupraHub enterprise goal served (benefit, time, risk, resource) | Unmapped work is not authorized work |
+| Alignment goal | The alignment goal connecting enterprise goal to delivery | A broken link stops the unit at section 16 stage 0 |
+| Owned objective | One objective, one owning lane, named builders/collaborators (roles-and-review) | Ownership does not move to the builder; unowned objectives do not start |
+
+#### 1.1.3 Target-architecture conformance or dispensation (TOGAF)
+
+Every unit either conforms to the target architecture (ADD section 5 and
+this baseline) or carries a time-boxed dispensation recorded in its issue:
+deviation, reason, owner, expiry date, and the convergence slice that removes
+it. An expired dispensation is a defect, not a grandfathered state; renewal
+is a new recorded decision, never silence. Dispensations are counted in the
+census (section 15) and trend to zero.
+
+#### 1.1.4 Utility with warranty, measured value stream (ITIL)
+
+Every unit delivers both, measured before and after in its completion report:
+
+| Term | Meaning here | Measured by |
+| --- | --- | --- |
+| Utility | Fit for purpose: the stakeholder outcome works end-to-end | Live journey proof; conversion, retention, ARPU where commercial |
+| Warranty | Fit for use: available, reliable, secure, supportable | Reliability of runs/delivery, error and escape rates, recovery proof |
+| Value stream | Need → definition → generation → merge → live proof → measured benefit | Lead time, cost and quota per unit, generated coverage, defect/reopen rate |
+
+Benefit claimed without its metric, or a metric without a before/after
+delta, is not evidence. Revenue and live proof are reported only when
+evidenced; merged generation is neither.
+
+#### 1.1.5 Five verbs and the no-increase rule
+
+Every unit names its evidence for each verb; "not applicable" requires a
+recorded reason, never silence:
+
+| Verb | Evidence |
+| --- | --- |
+| Conform | Target-architecture conformance, or dispensation per 1.1.3 |
+| Converge | Duplication removed or joined to the one home/mechanism, census delta |
+| Generate | Surfaces generated from the one definition, drift-checked in CI (sections 5, 8) |
+| Optimize | Benefit/time/risk/resource delta measured per 1.1.4 |
+| Mature | Mechanism, census, or proof stronger than before; manual steps retired |
+
+Hard rule, no exceptions by label: a unit must not increase duplication,
+hand-authored surfaces, census debt, or escape paths. Before/after counts
+come from the generated censuses (section 15); an increase fails the unit
+until fixed in the same change. Grandfathered counts are deferred debt with
+owner and successor, never progress.
+
+#### 1.1.6 Live end-to-end proof
+
+Merged is not live. A unit is done only when its user path is exercised live
+end-to-end, or live proof owed is named in the same sentence as any done
+claim, with owner and vehicle. Deploys paused/Docker-only states are named
+as such; Docker proof, CI green, and merge are each distinct from live.
+
+#### 1.1.7 Completeness mapping
+
+| Goal element | Home |
+| --- | --- |
+| Verbatim goal, cascade, dispensation, utility/warranty, value stream, five verbs, no-increase, live proof | This section 1.1 |
+| Sequence enforcing the gate per change | Section 16 stages 0 and 10 |
+| Optimization loop feeding measured deltas back | Section 19 |
+| Target architecture conformed to | ADD section 5 (pointer) |
+| Operating model, one implementation | `supraone.md` (pointer) |
+| Execution, gates, census, Docker/live proof | `supraops.md`, section 12 (pointer) |
+| Owner/builder/collaborator for owned objectives | `roles-and-review.md` (pointer) |
+| Foundation success criteria | `suprakit.md` section 9 (pointer) |
+| Process index entry | `process-index.md` (pointer) |
+
+Unmapped elements: 0.
+
+#### 1.1.8 Open items
+
+| ID | Item | Owner | Evidence to close |
+| --- | --- | --- | --- |
+| FG-1 | Mechanical Policy Gate check of cascade/dispensation fields in issue+PR bodies | CTO with SupraOps | Planted-invalid body fails named in CI; clean unit passes with no manual step |
+| FG-2 | Generated dispensation census with expiry, trending to zero | CTO/CDO | Census in section 15 counts, expired dispensation fails named |
+| FG-3 | Value-stream metrics generated per unit (lead time, cost, quota, reopen rate) | CTO/CFO/COO | Generated report consumed in completion reports, no hand-stated metrics |
+
+#### 1.1.9 Changelog
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 2.2.0 | 2026-12-31 | Amended fleet goal adopted verbatim; section 1.1 gate, mapping, open items FG-1 to FG-3 (#9177) |
+| 2.1.0 | 2026-12-30 | Prior baseline (see git history) |
 
 ### Business capability and monetization
 
@@ -1130,7 +1243,7 @@ head being delivered.
 
 | #   | Stage                                                 | Input                                             | Output                                                                                                                                                                                                                                                                                                                                                                                            | Owner / collaborator                                                                          | Command / proof                                                                                                                                              | Fail-closed rule                                                                             |
 | --- | ----------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| 0   | Intent and issue                                      | Owner direction or verified gap                   | Real sub-issue under the owning programme, sized, sequenced, acceptance named; announced in the fleet channel                                                                                                                                                                                                                                                                                     | CTO owns programme; collaborator claims slice                                                 | Issue parent verified; existing work searched by concept first                                                                                               | No standalone issue; no duplicate; no build from chat alone                                  |
+| 0   | Intent and issue                                      | Owner direction or verified gap                   | Real sub-issue under the owning programme, sized, sequenced, acceptance named, goal cascade recorded (section 1.1.2) with conformance or time-boxed dispensation (1.1.3); announced in the fleet channel                                                                                                                                                                                                                                                                                     | CTO owns programme; collaborator claims slice                                                 | Issue parent verified; existing work searched by concept first                                                                                               | No standalone issue; no duplicate; no build from chat alone                                  |
 | 1   | Regression, fleet, existing mechanism first           | Issue                                             | Regression checked with root cause; one existing home and owning lane named per mechanism                                                                                                                                                                                                                                                                                                         | Slice owner; CTO reviews mechanism choice                                                     | Latest main read; code and issues checked before claims                                                                                                      | Authorization to fix a gap is not authorization to invent its mechanism                      |
 | 2   | Capability home, one responsibility, frameworks first | Named home                                        | Code planned once in its capability home behind one barrel; adopt-or-not-applicable recorded for framework built-ins                                                                                                                                                                                                                                                                              | Capability owner builds; CTO reviews boundaries                                               | Residency census derived, never up                                                                                                                           | No parallel capability, registry, gateway, or document                                       |
 | 3   | Define once                                           | Intent, data, surfaces                            | One definition in the capability home: identity, operations, data, interface, test invariants (section 5)                                                                                                                                                                                                                                                                                         | CTO ensures definition exists; collaborator authors content                                   | `npm run validate:definitions` green including sections/denominator completeness, coded errors zero                                                          | Missing/invalid definition blocks generation and merge; zero definitions fails               |
@@ -1140,7 +1253,7 @@ head being delivered.
 | 7   | Data and config                                       | Table and configuration definitions               | Authored table definition, generated migrations and derivation, externalized config with effective-value view                                                                                                                                                                                                                                                                                     | Capability owner; CDO/CIO collaborate                                                         | Schema generation check; no hand validation duplicating table                                                                                                | No hard-coded constant, copied rows, or cross-capability table access                        |
 | 8   | Generated tests, manual retirement, census shrink     | Test invariants                                   | Generated contract/property/mirrored suites; manual tests retire title-preserved on equivalence                                                                                                                                                                                                                                                                                                   | Builder generates; independent verdict (owner pending reconciliation); CISO security proof    | `npm run qa:supraops`; affected tests; planted bypass fails named                                                                                            | No manual pin/census; census increase fails; fix code, never gate                            |
 | 9   | Documentation minimum plus relevant                   | Change                                            | Capability doc, SupraWay doc, plan, solution doc minimum — never a cap — plus every other relevant document, same change; ADR for decisions                                                                                                                                                                                                                                                       | Slice owner; document owners review                                                           | Doc-sync gate green; `Relevant documents:` names only documents in the diff                                                                                  | Mapped code without mapped document fails named                                              |
-| 10  | Proof before merge, live proof after                  | Exact head on latest main                         | Preflight green, required checks green by name, serial enrollment, merge through queue only; then Docker/live proof and completion report                                                                                                                                                                                                                                                         | Builder delivers; CTO reviews conformance; independent verdict (owner pending reconciliation) | `npm run preflight -- --pr <number>`; queue state read, label is not enrollment; post-merge main tree verified                                               | Never merge red, dirty, or unenrolled; merged is not live; live proof owed is named          |
+| 10  | Proof before merge, live proof after                  | Exact head on latest main                         | Preflight green, required checks green by name, serial enrollment, merge through queue only; then live end-to-end proof (1.1.6) and completion report with value-stream delta (1.1.4) and no-increase counts (1.1.5)                                                                                                                                                                                                                                                         | Builder delivers; CTO reviews conformance; independent verdict (owner pending reconciliation) | `npm run preflight -- --pr <number>`; queue state read, label is not enrollment; post-merge main tree verified                                               | Never merge red, dirty, or unenrolled; merged is not live; live proof owed is named          |
 | 11  | Closure and archive                                   | Merged successor or retired surface               | Successor creator closes predecessor himself on absorption proof; deprecated surface archives path-mirrored on zero-caller evidence                                                                                                                                                                                                                                                               | Successor creator; CTO owns mechanism                                                         | Closure bundle generated, different-author approval for sensitive/obsolete evidence, replay PASS, stayed-closed re-read after watchdog; archive census delta | Unabsorbed delta fails closed; label is a claim, never proof; nothing deletes outright       |
 
 Refactor, move, and split on touch: gate findings in touched code are

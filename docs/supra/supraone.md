@@ -331,6 +331,9 @@ model those criteria serve and makes it the enterprise standard.
   on document-home sequence, 2026-12-23).
 - [`suprahub.md`](suprahub.md) — the platform definition; owns all
   capability/hub counts. SupraOne changes no count.
+- Amended fleet goal and per-unit gate (COBIT cascade, TOGAF conformance/
+  dispensation, ITIL utility/warranty value stream): one home
+  `docs/architecture/solution/suprahub-solution.md` section 1.1; pointer only.
 - [`suprapod.md`](suprapod.md) — the base platform SupraOne is tracked
   under (#7697).
 - [`../agents/deprecation-process.md`](../agents/deprecation-process.md)

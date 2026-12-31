@@ -37,6 +37,7 @@
 - [`repository-reconnaissance.md`](repository-reconnaissance.md) — repository reconnaissance.
 - [`skills.md`](skills.md) — skills.
 - [`suprahub-development-process.md`](../architecture/solution/suprahub-solution.md) — the one single full-stack full-generation baseline standard (owner direction 2026-12-26, #8773; moved from docs/agents/, originally #8757).
+- Amended fleet goal + per-unit operational gate: `../architecture/solution/suprahub-solution.md` section 1.1 (one home, pointer only, #9177).
 
 ## Classification of former docs/agents documents (#7724)
 
