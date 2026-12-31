@@ -11,6 +11,8 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+// @ts-expect-error plain .mjs generator, no types
+import { GENERATED_WORKFLOWS, ciRunner, generateWorkflow } from "../scripts/ci/workflows/generate.mjs";
 
 const retiredPath = new URL(
   "../archive/.github/workflows/auto-update-prs-app.yml.deprecated",
@@ -73,5 +75,36 @@ describe("workflow runner standardization", () => {
         /runs-on:\s*ubuntu-latest/,
       );
     }
+  });
+
+  it("runner pin comes from config/ci/quality-gates.json ci.runner, generated not hand-created", () => {
+    const gates = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf-8"));
+    expect(ciRunner()).toBe(gates.ci.runner);
+    for (const name of GENERATED_WORKFLOWS) {
+      const onDisk = readFileSync(`.github/workflows/${name}`, "utf-8");
+      expect(onDisk).toBe(generateWorkflow(name));
+      expect(onDisk).toContain(`runs-on: ${ciRunner()}`);
+    }
+  });
+
+  it("codeql.yml runner pin, v4 actions, triggers, required analyze gate (#1312/#2505/#2537)", () => {
+    const workflow = readFileSync(
+      new URL("../.github/workflows/codeql.yml", import.meta.url),
+      "utf-8",
+    );
+    expect(workflow).toMatch(/runs-on:\s*ubuntu-24\.04/);
+    expect(workflow).toMatch(/uses: github\/codeql-action\/init@[0-9a-f]{40}\s+# v4/);
+    expect(workflow).toMatch(/uses: github\/codeql-action\/autobuild@[0-9a-f]{40}\s+# v4/);
+    expect(workflow).toMatch(/uses: github\/codeql-action\/analyze@[0-9a-f]{40}\s+# v4/);
+    expect(workflow).not.toContain("github/codeql-action/init@v3");
+    expect(workflow).not.toContain("github/codeql-action/autobuild@v3");
+    expect(workflow).not.toContain("github/codeql-action/analyze@v3");
+    expect(workflow).toMatch(/^\s*merge_group:\s*$/m);
+    expect(workflow).toMatch(/^\s*pull_request:\s*$/m);
+    expect(workflow).toMatch(/^\s*workflow_dispatch:\s*$/m);
+    expect(workflow).not.toContain("if: github.event_name != 'merge_group'");
+    expect(workflow).toContain("name: Analyze (javascript-typescript)");
+    expect(workflow).toContain("docs_only");
+    expect(workflow).toContain("steps.docs.outputs.docs_only != 'true'");
   });
 });
