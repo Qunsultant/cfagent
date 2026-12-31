@@ -124,6 +124,12 @@ Unmapped elements: 0.
 | FG-2 | Generated dispensation census with expiry, trending to zero | CTO/CDO | Census in section 15 counts, expired dispensation fails named |
 | FG-3 | Value-stream metrics generated per unit (lead time, cost, quota, reopen rate) | CTO/CFO/COO | Generated report consumed in completion reports, no hand-stated metrics |
 
+Consumer and live-proof plan: every lane consumes this gate on its next
+unit (cascade in the issue, evidence in the completion report); CTO owns
+first-consumer evidence on the next CTO unit after merge. Until FG-1 to
+FG-3 land, adoption is documentation-complete only — mechanism and live
+proof are owed, and merged is not live.
+
 #### 1.1.9 Changelog
 
 | Version | Date | Change |
