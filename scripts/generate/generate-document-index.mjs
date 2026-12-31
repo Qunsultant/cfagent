@@ -14,6 +14,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 const DEFAULTS = {
   docsRoot: "docs",
@@ -155,7 +156,7 @@ export function generateDocumentIndexes(root, { check = false } = {}) {
     if (indexRel === cfg.masterIndex) body = `${body}\n\n${masterBody(cfg, folders)}`;
     const heading = `---\ntype: index\nowner: CEO-aimp\nstatus: active\nissue: "#8051"\n---\n\n# ${folder.rel}/ index`;
     const next = applySection(existing, body, cfg, heading);
-    if (next !== existing) {
+    if (!generatedOutputMatches(existing, next)) {
       changed.push(indexRel);
       if (!check) writeFileSync(indexAbs, next);
     }
