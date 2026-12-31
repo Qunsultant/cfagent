@@ -672,3 +672,5 @@ DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated unde
 Policy Gate check (ab) (#9035): capability-touching diffs declare owning capability + owner-consultation reference; added legacy/data-migration intruders fail by name.
 
 Policy Gate check (r) (#7772) classifies `tests/supra/supraivv/playwright/**/*.spec.ts` as Playwright acceptance/journey.
+
+Archive census baseline regenerated with the SupraFlo catalogue operation (#8141): nonResident 1784->1783; ratchet counts only fall.
