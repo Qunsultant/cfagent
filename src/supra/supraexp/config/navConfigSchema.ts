@@ -18,13 +18,7 @@ import { z } from "zod";
 const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const text = z.string().min(1);
 const audience = z.enum(["consumer", "tenant", "platform", "admin"]);
-const category = z.enum([
-  "Execution",
-  "Intelligence",
-  "Marketing",
-  "Billing",
-  "Platform",
-]);
+const category = z.enum(["Execution", "Intelligence", "Marketing", "Billing", "Platform"]);
 const badgeType = z.enum(["pro", "live", "ai", "mcp", "new", "neutral"]);
 const identity = {
   hub: z.enum([
@@ -76,9 +70,7 @@ const routeSchema = z.strictObject({
 
 const subMenuItemSchema = z.strictObject({
   // Bare id, or qualified `<group>:<id>` (platform-admin items).
-  id: z
-    .string()
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-z0-9]+(?:-[a-z0-9]+)*)?$/),
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-z0-9]+(?:-[a-z0-9]+)*)?$/),
   label: text,
   shortLabel: text,
   icon: z.string().regex(/^[A-Za-z]+$/),
@@ -145,9 +137,7 @@ export const navConfigSchema = z
     presetKeys: z.array(id).min(1),
     // Operator data: ships empty by design (no product id is fixed in
     // code); when populated, every navId must resolve (refinement).
-    productMenuMapping: z.array(
-      z.strictObject({ productId: text, navIds: z.array(text).min(1) }),
-    ),
+    productMenuMapping: z.array(z.strictObject({ productId: text, navIds: z.array(text).min(1) })),
     syntheticNavItems: z.array(
       z.strictObject({
         id,
@@ -172,12 +162,10 @@ export const navConfigSchema = z
     ),
   })
   .superRefine((cfg, ctx) => {
-    const issue = (message: string) =>
-      ctx.addIssue({ code: "custom", message });
+    const issue = (message: string) => ctx.addIssue({ code: "custom", message });
     const routeIds = new Set(cfg.routes.map((r) => r.id));
     const unique = (label: string, values: string[]) => {
-      if (new Set(values).size !== values.length)
-        issue(`${label} must be unique`);
+      if (new Set(values).size !== values.length) issue(`${label} must be unique`);
     };
     unique("route ids", [...routeIds]);
     unique(
@@ -207,10 +195,8 @@ export const navConfigSchema = z
       cfg.deepLinkSurfaces.map((s) => `${s.surface}:${s.param}`),
     );
     for (const r of cfg.routes) {
-      if (r.url !== `?tab=${r.id}`)
-        issue(`route ${r.id} url must be its canonical ?tab= address`);
-      if (!routeIds.has(r.navGroup))
-        issue(`route ${r.id} navGroup ${r.navGroup} is not a route`);
+      if (r.url !== `?tab=${r.id}`) issue(`route ${r.id} url must be its canonical ?tab= address`);
+      if (!routeIds.has(r.navGroup)) issue(`route ${r.id} navGroup ${r.navGroup} is not a route`);
       if (!cfg.sections.some((s) => s.category === r.category))
         issue(`route ${r.id} category ${r.category} has no section`);
       if (r.surface !== "exception" && !r.surfaceFile)
@@ -223,8 +209,7 @@ export const navConfigSchema = z
       issue("navEntry navOrders must be the contiguous 0..n-1 run");
     const addressed = new Set<string>();
     for (const s of cfg.deepLinkSurfaces) {
-      if (!routeIds.has(s.page))
-        issue(`surface ${s.surface} page ${s.page} is not a route`);
+      if (!routeIds.has(s.page)) issue(`surface ${s.surface} page ${s.page} is not a route`);
       unique(`surface ${s.surface} values`, s.values);
       for (const v of s.values) addressed.add(`${s.page}:${s.param}=${v}`);
     }
@@ -246,14 +231,11 @@ export const navConfigSchema = z
         if (!tab || !routeIds.has(tab))
           issue(`sub-menu ${group}:${item.id} url tab is not a route`);
         else if (view && view !== tab && !addressed.has(`${tab}:view=${view}`))
-          issue(
-            `sub-menu ${group}:${item.id} view ${tab}/${view} has no deepLinkSurface value`,
-          );
+          issue(`sub-menu ${group}:${item.id} view ${tab}/${view} has no deepLinkSurface value`);
       }
     }
     for (const [key, link] of Object.entries(cfg.deepLinks))
-      if (!routeIds.has(link.tab))
-        issue(`deepLink ${key} tab ${link.tab} is not a route`);
+      if (!routeIds.has(link.tab)) issue(`deepLink ${key} tab ${link.tab} is not a route`);
     for (const hosted of cfg.hostedIds)
       if (!routeIds.has(hosted)) issue(`hostedId ${hosted} is not a route`);
     for (const section of cfg.platformAdminSections) {
@@ -288,9 +270,7 @@ export const navConfigSchema = z
     const navIds = new Set<string>([
       ...routeIds,
       ...syntheticIds,
-      ...Object.entries(cfg.subMenus).flatMap(([g, items]) =>
-        items.map((i) => `${g}:${i.id}`),
-      ),
+      ...Object.entries(cfg.subMenus).flatMap(([g, items]) => items.map((i) => `${g}:${i.id}`)),
     ]);
     for (const entry of cfg.productMenuMapping)
       for (const navId of entry.navIds)
@@ -305,9 +285,7 @@ export type NavConfig = z.infer<typeof navConfigSchema>;
 export function navActions(cfg: NavConfig) {
   const routeById = new Map(cfg.routes.map((r) => [r.id, r]));
   const inherit = (routeId: string) => {
-    const r =
-      routeById.get(routeId) ??
-      cfg.syntheticNavItems.find((s) => s.id === routeId);
+    const r = routeById.get(routeId) ?? cfg.syntheticNavItems.find((s) => s.id === routeId);
     return r
       ? {
           hub: r.hub,

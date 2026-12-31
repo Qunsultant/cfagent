@@ -2325,14 +2325,7 @@
       "surface": "autopilot",
       "page": "autopilot",
       "param": "view",
-      "values": [
-        "performance",
-        "status",
-        "limits",
-        "job-outcomes",
-        "actions",
-        "policy-decisions"
-      ],
+      "values": ["performance", "status", "limits", "job-outcomes", "actions", "policy-decisions"],
       "audience": "consumer"
     },
     {
@@ -2372,12 +2365,7 @@
       "surface": "data-hub",
       "page": "data-hub",
       "param": "view",
-      "values": [
-        "data-providers",
-        "data-lifecycle",
-        "downloads",
-        "pipeline-policy"
-      ],
+      "values": ["data-providers", "data-lifecycle", "downloads", "pipeline-policy"],
       "audience": "tenant"
     },
     {
@@ -2425,14 +2413,7 @@
       "page": "options",
       "pageView": "options-flows",
       "param": "flowsTab",
-      "values": [
-        "summary",
-        "live",
-        "historical",
-        "news",
-        "congress",
-        "insider"
-      ],
+      "values": ["summary", "live", "historical", "news", "congress", "insider"],
       "audience": "consumer"
     },
     {
@@ -2523,15 +2504,7 @@
       "page": "stock-hub",
       "pageView": "research",
       "param": "researchTab",
-      "values": [
-        "screener",
-        "report",
-        "quoting",
-        "fundamentals",
-        "bars",
-        "snapshot",
-        "compare"
-      ],
+      "values": ["screener", "report", "quoting", "fundamentals", "bars", "snapshot", "compare"],
       "audience": "consumer"
     },
     {
@@ -2608,16 +2581,7 @@
       "surface": "security-hub",
       "page": "security-hub",
       "param": "view",
-      "values": [
-        "iaaa-admin",
-        "users",
-        "admin-access",
-        "profile",
-        "pdp",
-        "pep",
-        "pip",
-        "pap"
-      ],
+      "values": ["iaaa-admin", "users", "admin-access", "profile", "pdp", "pep", "pip", "pap"],
       "audience": "admin"
     },
     {
@@ -2654,14 +2618,7 @@
       "surface": "stock-screener-v2",
       "page": "stock-screener-v2",
       "param": "section",
-      "values": [
-        "stocks",
-        "new-screen",
-        "research",
-        "patterns",
-        "opportunity-hunt",
-        "presets"
-      ],
+      "values": ["stocks", "new-screen", "research", "patterns", "opportunity-hunt", "presets"],
       "audience": "consumer"
     },
     {
@@ -2675,14 +2632,7 @@
       "surface": "workflows",
       "page": "workflows",
       "param": "view",
-      "values": [
-        "faq",
-        "workflows",
-        "decisioning",
-        "matrix",
-        "improvements",
-        "capabilities"
-      ],
+      "values": ["faq", "workflows", "decisioning", "matrix", "improvements", "capabilities"],
       "audience": "platform"
     }
   ],

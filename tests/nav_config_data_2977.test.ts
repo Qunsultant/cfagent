@@ -21,14 +21,7 @@ import {
   subMenuGroupIds,
 } from "./navRegistryDerived";
 
-const CATEGORIES = [
-  "Execution",
-  "Intelligence",
-  "Playbooks",
-  "Platform",
-  "Billing",
-  "Marketing",
-];
+const CATEGORIES = ["Execution", "Intelligence", "Playbooks", "Platform", "Billing", "Marketing"];
 const BADGE_TYPES = ["pro", "live", "ai", "mcp", "new", "neutral"];
 
 describe("nav-config.json shape (issue #2977)", () => {
@@ -64,8 +57,7 @@ describe("nav-config.json shape (issue #2977)", () => {
       expect(CATEGORIES).toContain(r.category);
       expect(r.icon).toMatch(/^[A-Za-z]+$/);
       expect(ids.has(r.navGroup)).toBe(true);
-      if (r.navEntry?.badgeType)
-        expect(BADGE_TYPES).toContain(r.navEntry.badgeType);
+      if (r.navEntry?.badgeType) expect(BADGE_TYPES).toContain(r.navEntry.badgeType);
     }
   });
 
@@ -86,15 +78,12 @@ describe("nav-config.json shape (issue #2977)", () => {
   it("hostedIds: 12 ids, all of them routes", () => {
     const ids = new Set((navData.routes as { id: string }[]).map((r) => r.id));
     expect(navData.hostedIds).toHaveLength(12);
-    for (const id of navData.hostedIds as string[])
-      expect(ids.has(id)).toBe(true);
+    for (const id of navData.hostedIds as string[]) expect(ids.has(id)).toBe(true);
   });
 
   it("deepLinks: the orphan table only, every tab target is a route (#7320)", () => {
     const ids = new Set((navData.routes as { id: string }[]).map((r) => r.id));
-    const entries = Object.entries(
-      navData.deepLinks as Record<string, { tab?: string }>,
-    );
+    const entries = Object.entries(navData.deepLinks as Record<string, { tab?: string }>);
     // The count lives in the #7320 registry pin (tests/nav_registry_7320.test.ts);
     // this test owns the shape: every entry's tab, when present, is a route.
     expect(entries.length).toBeGreaterThan(0);
@@ -110,13 +99,9 @@ describe("nav-config.json shape (issue #2977)", () => {
       page: string | null;
       values: string[];
     }[];
-    expect(surfaces.map((s) => s.surface)).toEqual(
-      registryDeepLinkSurfaces.map((s) => s.surface),
-    );
+    expect(surfaces.map((s) => s.surface)).toEqual(registryDeepLinkSurfaces.map((s) => s.surface));
     expect(
-      new Set(
-        surfaces.map((s) => `${s.surface}:${(s as { param: string }).param}`),
-      ).size,
+      new Set(surfaces.map((s) => `${s.surface}:${(s as { param: string }).param}`)).size,
     ).toBe(surfaces.length);
     for (const s of surfaces) {
       if (s.page !== null) expect(ids.has(s.page)).toBe(true);

@@ -59,8 +59,12 @@ describe("action deep links (#7494)", () => {
   });
 
   it("builds the schedules action hrefs from the generated catalog", () => {
-    expect(actionHref("schedules:create")).toBe("?tab=schedules&view=create&action=schedules%3Acreate");
-    expect(actionHref("schedules:trigger-now")).toBe("?tab=schedules&view=trigger-now&action=schedules%3Atrigger-now");
+    expect(actionHref("schedules:create")).toBe(
+      "?tab=schedules&view=create&action=schedules%3Acreate",
+    );
+    expect(actionHref("schedules:trigger-now")).toBe(
+      "?tab=schedules&view=trigger-now&action=schedules%3Atrigger-now",
+    );
     expect(actionHref("schedules:trigger-now", { schedule: "sched-1" })).toBe(
       "?tab=schedules&view=trigger-now&action=schedules%3Atrigger-now&schedule=sched-1",
     );
@@ -70,7 +74,9 @@ describe("action deep links (#7494)", () => {
   });
 
   it("resolves the trigger-now deep link, including schedule + scope params", () => {
-    expect(parseSchedulesDeepLink("?tab=schedules&view=trigger-now&action=schedules%3Atrigger-now")).toEqual(
+    expect(
+      parseSchedulesDeepLink("?tab=schedules&view=trigger-now&action=schedules%3Atrigger-now"),
+    ).toEqual(
       expect.objectContaining({
         view: "trigger-now",
         scheduleId: null,

@@ -26,13 +26,7 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "Execution",
-              "Intelligence",
-              "Marketing",
-              "Billing",
-              "Platform"
-            ]
+            "enum": ["Execution", "Intelligence", "Marketing", "Billing", "Platform"]
           },
           "icon": {
             "type": "string",
@@ -70,14 +64,7 @@
                 "enum": ["pro", "live", "ai", "mcp", "new", "neutral"]
               }
             },
-            "required": [
-              "label",
-              "shortLabel",
-              "navOrder",
-              "defaultVisible",
-              "badge",
-              "badgeType"
-            ],
+            "required": ["label", "shortLabel", "navOrder", "defaultVisible", "badge", "badgeType"],
             "additionalProperties": false
           },
           "url": {
@@ -171,13 +158,7 @@
         "properties": {
           "category": {
             "type": "string",
-            "enum": [
-              "Execution",
-              "Intelligence",
-              "Marketing",
-              "Billing",
-              "Platform"
-            ]
+            "enum": ["Execution", "Intelligence", "Marketing", "Billing", "Platform"]
           },
           "title": {
             "type": "string",
@@ -245,15 +226,7 @@
               "const": true
             }
           },
-          "required": [
-            "id",
-            "label",
-            "shortLabel",
-            "icon",
-            "description",
-            "url",
-            "audience"
-          ],
+          "required": ["id", "label", "shortLabel", "icon", "description", "url", "audience"],
           "additionalProperties": false
         }
       }
@@ -446,13 +419,7 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "Execution",
-              "Intelligence",
-              "Marketing",
-              "Billing",
-              "Platform"
-            ]
+            "enum": ["Execution", "Intelligence", "Marketing", "Billing", "Platform"]
           },
           "icon": {
             "type": "string",
