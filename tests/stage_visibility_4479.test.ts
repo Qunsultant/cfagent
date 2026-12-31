@@ -25,8 +25,8 @@ import { resolveJobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinit
 import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

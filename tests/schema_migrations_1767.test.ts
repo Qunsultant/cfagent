@@ -33,7 +33,7 @@ import {
 } from "../src/data/doSchemaMigrations";
 import { D1ScreenRunLock } from "../src/supra/suprarec/adapters/d1ScreenRunLockAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { createD1ScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
+import { createD1ScreenRunLockPort   } from "@supra/res/data/ports/createScreenRunLockPorts";
 
 function makeSql(): DoSchemaMigrationSql {
   const db = new DatabaseSync(":memory:");

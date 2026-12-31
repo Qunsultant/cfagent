@@ -42,8 +42,8 @@ import {
   type ScreenerTaskStore,
 } from "../src/services/screenerTaskLedger";
 import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
-import { createScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
-import { SCREEN_RUN_LOCK_STALE_MS } from "../src/data/screenRunLockPorts";
+import { createScreenRunLockPort } from "@supra/res";
+import { SCREEN_RUN_LOCK_STALE_MS   } from "@supra/res/data/ports/screenRunLockPorts";
 
 /* ------------------------------------------------------------------ */
 /* Fixtures                                                            */

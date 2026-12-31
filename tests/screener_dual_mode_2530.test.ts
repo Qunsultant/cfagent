@@ -42,7 +42,7 @@ import {
   type ScreenIntentInterpreter,
   type ScreenInterpretationAuditRecord,
 } from "../src/workflows/screenCriteriaArtifact";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   type ScreenerWorkflowDeps,

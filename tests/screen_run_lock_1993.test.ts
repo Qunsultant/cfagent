@@ -126,7 +126,7 @@ describe("wiring (#1993, #5828)", () => {
   it("the DO run lock is deleted; the D1 slot claim is the admission gate", () => {
     expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
     // §7 adaptation (#2361, #1976 step 4e): the lock moved behind
-    // the ScreenRunLockPort (src/data/screenRunLockPorts.ts) and
+    // the ScreenRunLockPort (src/supra/suprares/ports/screenRunLockPorts.ts) and
     // runScreen now acquires/releases through the composed port
     // instead of the legacy module functions over lockSql(). The
     // invariant this pin exists for — runScreen acquires the

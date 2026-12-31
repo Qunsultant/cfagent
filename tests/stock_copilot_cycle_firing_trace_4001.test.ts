@@ -115,7 +115,7 @@ import {
 } from "../src/supra/suprares/core/stockCopilotCycle";
 import { TradingPlatformRegistry } from "../src/trading";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */

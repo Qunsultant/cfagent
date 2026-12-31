@@ -57,9 +57,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,

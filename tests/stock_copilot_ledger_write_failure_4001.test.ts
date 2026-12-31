@@ -112,7 +112,7 @@ import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
 } from "../src/supra/suprares/core/stockCopilotCycle";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 

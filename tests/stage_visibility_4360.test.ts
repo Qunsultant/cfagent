@@ -21,8 +21,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
@@ -42,8 +42,8 @@ import {
   type JobPipelineEventsHandlerDeps,
 } from "../src/messaging/jobPipelineEventsConsumer";
 import { stageEventFromEnvelope } from "../src/supra/supraflo/core/jobStageEvents";
-import { createInMemoryJobStageEventStore } from "../src/data/inMemoryJobStageEventAdapter";
-import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
+import { createInMemoryJobStageEventStore   } from "@supra/flo/data/adapters/inMemoryJobStageEventAdapter";
+import { createD1JobStageEventStore   } from "@supra/flo/data/adapters/d1JobStageEventAdapter";
 import { MockD1Database } from "./mock-d1";
 
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");

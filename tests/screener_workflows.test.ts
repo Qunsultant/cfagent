@@ -14,8 +14,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import type { ShardJobStore } from "../src/data/shardJobPorts";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
+import type { ShardJobStore   } from "@supra/flo/data/ports/shardJobPorts";
 import { CfWorkflowAdapter, type WorkflowBindingLike } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 import { createWorkflowPorts } from "../src/supra/supraflo/adapters/createWorkflowPorts";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";

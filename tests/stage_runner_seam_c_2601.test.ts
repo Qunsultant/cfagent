@@ -18,7 +18,7 @@
  * the shard rows), and a failure is attributed to its stage.
  */
 import { describe, expect, it } from "vitest";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   type ScreenerWorkflowDeps,

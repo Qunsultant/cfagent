@@ -41,16 +41,15 @@ import {
 } from "../src/data/drizzleSchema";
 import {
   createD1TraceRecordDb,
-  D1TraceRecordAdapter,
-  ensureTraceRecordSchema,
-} from "../src/data/d1TraceRecordAdapter";
+  D1TraceRecordAdapter } from "@supra/rec/data/adapters/d1TraceRecordAdapter";
+import {
+  ensureTraceRecordSchema  } from "@supra/rec/data/ports/createTraceRecordPorts";
 import { InMemoryTraceRecordAdapter } from "../src/data/inMemoryTraceRecordAdapter";
 import {
   recordTraceSafely,
   type TraceRecord,
-  type TraceRecordStore,
-} from "../src/data/traceRecordPorts";
-import { createTraceRecordAdapter } from "../src/data/createTraceRecordPorts";
+  type TraceRecordStore  } from "@supra/rec/data/ports/traceRecordPorts";
+import { createTraceRecordAdapter   } from "@supra/rec/data/ports/createTraceRecordPorts";
 import {
   createD1ProposalLedgerDb,
   D1ProposalLedgerAdapter,

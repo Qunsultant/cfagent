@@ -25,9 +25,9 @@ import {
 } from "../src/supra/supraflo/core/screenerExecutionMode";
 import { buildScreenerJobDefinition } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
-import type { JobDefinition, JobInstanceRecord } from "../src/data/jobPipelinePorts";
+import type { JobDefinition, JobInstanceRecord   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { JobStageView, JobStatusView } from "../src/supra/supraflo/core/jobPipelineEngine";
-import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { buildJobStatusReport } from "../src/supra/supraflo/core/jobStageStatus";
 import {
   runFromJobs,

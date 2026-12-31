@@ -144,8 +144,7 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 
 /** Minimal exec-only SqlStorage over in-memory SQLite (cf. item-1 file). */
 class SqliteTestStorage {

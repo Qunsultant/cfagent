@@ -1,5 +1,5 @@
 import { asyncJobTestDb } from "./async-job-test-db";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { describe, expect, it, vi } from "vitest";
 import { executeAsyncJob, submitAsyncJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";

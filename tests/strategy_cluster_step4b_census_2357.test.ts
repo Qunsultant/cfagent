@@ -64,17 +64,17 @@ const DATA_LAYER_FILES: Array<[string, number]> = [
   ["src/data/doSqliteChallengerAdapter.ts", 15],
   ["src/data/doSqliteAdaptationAuditAdapter.ts", 5],
   ["src/data/doSqliteReselectionAdapter.ts", 3],
-  ["src/data/inMemoryStrategyWeightsAdapter.ts", 0],
-  ["src/data/inMemoryStrategyPolicyAdapter.ts", 0],
+  ["src/supra/suprares/adapters/inMemoryStrategyWeightsAdapter.ts", 0],
+  ["src/supra/suprares/adapters/inMemoryStrategyPolicyAdapter.ts", 0],
   ["src/data/inMemoryChallengerAdapter.ts", 0],
   ["src/data/inMemoryAdaptationAuditAdapter.ts", 0],
   ["src/data/inMemoryReselectionAdapter.ts", 0],
-  ["src/data/strategyWeightsPorts.ts", 0],
-  ["src/data/strategyPolicyPorts.ts", 0],
+  ["src/supra/suprares/ports/strategyWeightsPorts.ts", 0],
+  ["src/supra/suprares/ports/strategyPolicyPorts.ts", 0],
   ["src/data/challengerPorts.ts", 0],
   ["src/data/adaptationAuditPorts.ts", 0],
   ["src/data/reselectionPorts.ts", 0],
-  ["src/data/createStrategyClusterPorts.ts", 0],
+  ["src/supra/suprares/ports/createStrategyClusterPorts.ts", 0],
 ];
 
 describe("step-4b family census: services serve through the ports", () => {

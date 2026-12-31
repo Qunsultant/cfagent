@@ -37,7 +37,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
 import {
   assembleMeshTrace,
   deterministicSpanId,

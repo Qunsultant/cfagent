@@ -81,7 +81,7 @@ import { PortThink } from "../src/actors/thinkAdapter";
 // through the real Agent).
 (PortThink.prototype as unknown as Record<string, unknown>).onStart = async () => {};
 import { MockD1Database } from "./mock-d1";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { executeAgentScheduleAction } from "../src/services/agentScheduleCapability";
 

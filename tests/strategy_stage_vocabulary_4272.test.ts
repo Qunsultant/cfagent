@@ -33,8 +33,8 @@ import {
   type JobPipelineControl,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   OPTIONS_ADDRESSABLE_STAGES,
   OPTIONS_PIPELINE_STAGES,

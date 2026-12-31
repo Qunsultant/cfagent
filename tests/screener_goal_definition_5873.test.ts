@@ -10,8 +10,8 @@
  * analyze stage is market-only — it never sees a goal run.
  */
 import { describe, expect, it, vi } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
@@ -29,7 +29,7 @@ import {
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
-import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
+import { InMemoryScreenerTaskStore   } from "@supra/res/data/adapters/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type { MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";

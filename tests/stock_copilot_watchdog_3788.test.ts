@@ -23,7 +23,7 @@ import {
   STOCK_COPILOT_TASK_ID,
   type ScheduledTasksCopilotDeps,
 } from "../src/supra/suprares/core/stockCopilotCycle";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */
 class MockD1Database {

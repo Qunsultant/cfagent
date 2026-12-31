@@ -26,7 +26,7 @@ import {
   createInMemoryStrategyClusterPorts,
   createStrategyClusterPorts,
   type StrategyClusterPorts,
-} from "../src/data/createStrategyClusterPorts";
+} from "@supra/res";
 import {
   createChallenger,
   getChallenger,
@@ -44,8 +44,7 @@ import {
 import { isStrategyGatedOff } from "../src/services/strategyPolicyState";
 import {
   getTransactionRunner,
-  registerTransactionRunner,
-} from "../src/data/transactionRunnerProvider";
+  registerTransactionRunner  } from "@supra/tap/data/core/transactionRunnerProvider";
 import { aspectTransactionRunner } from "../src/data/transactionRunner";
 import type { Challenger } from "../src/data/challengerPorts";
 

@@ -24,6 +24,6 @@ describe("docker migration immutable journal (#8399) / login OOM bounded loads, 
     expect(s).not.toContain("heapUsedBytes");
   });
   it("definitions count is COUNT(*), list unchanged (no pagination)", () => {
-    expect(read("src/data/d1JobPipelineAdapter.ts")).toContain("countDefinitions");
+    expect(read("src/supra/supraflo/adapters/d1JobPipelineAdapter.ts")).toContain("countDefinitions");
   });
 });

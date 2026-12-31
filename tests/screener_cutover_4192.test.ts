@@ -20,8 +20,8 @@
  *   D1-backed control, never the host control.
  */
 import { describe, expect, it, vi } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
@@ -30,7 +30,7 @@ import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatase
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
@@ -52,7 +52,7 @@ import {
   type ScreenerStepDeps,
 } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
-import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
+import { InMemoryScreenerTaskStore   } from "@supra/res/data/adapters/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { SupraDocWriterDeps } from "../src/supra/supradoc/adapters/writer";
 import type { CanonicalStoreResult } from "../src/services/scheduledReports";
@@ -966,7 +966,7 @@ describe("control-plane addressing from host surfaces — Q2 (#4192)", () => {
     );
     const { vocabularyStageNodePath } = await import("../src/supra/supraflo/core/jobPipelineEngine");
     const { createInMemoryJobPipelineStores: freshStores } = await import(
-      "../src/data/inMemoryJobPipelineAdapter"
+      "@supra/flo"
     );
     const hostStores = freshStores();
     const hostControl = new JobPipelineControl({

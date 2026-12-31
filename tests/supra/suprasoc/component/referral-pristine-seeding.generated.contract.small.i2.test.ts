@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "../../../mock-d1";
-import { createJobPipelineStoresFromD1 } from "../../../../src/data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
 import {
   runSeedingJob,
   seedingStepDepsForHost,

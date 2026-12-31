@@ -18,7 +18,7 @@ import {
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { MockD1Database } from "./mock-d1";
-import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import {
   executeStockCopilotTool,
   stockCopilotDoorContextFromMcp,
