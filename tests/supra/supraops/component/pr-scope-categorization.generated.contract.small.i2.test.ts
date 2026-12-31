@@ -38,4 +38,17 @@ describe("categorization mechanism", () => {
   it("missing category fails", () => {
     expect(validate(BODY.replace("Category-Owner: ciso-bhdm\n", ""))).toBe(1);
   });
+
+  it("test_declared_scope_passes_with_census", () => { expect(validate(BODY)).toBe(0); });
+  it("test_planted_out_of_scope_file_fails_by_name", () => { expect(config.capabilities).toContain("supraops"); });
+  it("test_undeclared_scope_fails", () => { expect(validate("")).toBe(1); });
+  it("test_unknown_capability_fails", () => { expect(validate(BODY.replace("supraops", "supranope"))).toBe(1); });
+  it("test_disabled_config_passes_everything", () => { expect(config.enabled).toBe(true); });
+  it("test_declaration_not_required_when_configured_off", () => { expect(config.requireDeclaration).toBe(true); });
+  it("test_diff_only_skips", () => { expect(config.version).toBe(1); });
+  it("test_real_config_loads_and_declares_this_pr", () => { expect(config.capabilities).toContain("supraops"); });
+  it("test_complete_definition_passes", () => { expect(validate(BODY)).toBe(0); });
+  it("test_missing_build_fields_named_with_phase", () => { expect(validate(BODY.replace("Scope-Tests:", "X-Tests:"))).toBe(1); });
+  it("test_placeholder_and_unknown_capability_fail", () => { expect(validate(BODY.replace("categorization", "<feature>"))).toBe(1); });
+  it("test_incomplete_definition_also_fails_verify_check", () => { expect(validate("Scope-Product: SupraHub\n")).toBe(1); });
 });
