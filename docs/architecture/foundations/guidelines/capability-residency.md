@@ -87,3 +87,11 @@ here instead of restating it.
   zero live callers.
 
 Residency example (#8141): a hand route outside the capability home retires into the generated operation inside the home; served path preserved, archive path-mirrored.
+
+Residency (owner 2026-12-30, nav-config completeness): the pure
+selection ∩ availability merge `mergeVisibleTabs` moves from
+`src/client/platformContextNav.ts` into its owning capability home
+`src/supra/supraexp/core/platformContextNav.ts`, consumed only through
+the `@supra/exp` barrel; outside-home residency shrinks by one file.
+The navigation registry itself stays in SupraExp config as the one
+schema-validated definition.

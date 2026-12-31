@@ -111,7 +111,7 @@ import {
   type NavPersona,
 } from "../../client/navConfig";
 import { expandPresetKey } from "../../client/navPresets";
-import { mergeVisibleTabs } from "../../client/platformContextNav";
+import { mergeVisibleTabs } from "@supra/exp";
 import type { Env } from "../../types";
 
 export interface NavAvailabilityResponse {
