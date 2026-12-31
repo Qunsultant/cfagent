@@ -210,15 +210,15 @@ function navSurfacesArtifact() {
       'const ROOT2 = join(dirname(fileURLToPath(import.meta.url)), "../../../..");',
     )
     .replaceAll("join(ROOT,", "join(ROOT2,")
-    .replaceAll("`\${ROOT}/`", "`\${ROOT2}/`")
+    .replaceAll("`$" + "{ROOT}/`", "`$" + "{ROOT2}/`")
     .replaceAll("navConfig", "navConfig2")
     .replace(
       'const EXEMPT = new Set(["routes.ts", "router.ts", "deepLinks.ts", "nav-config.json"]);',
       'const EXEMPT = new Set(["routes.ts", "router.ts", "deepLinks.ts", "nav-config.json"]);\n  const isGenerated = (name: string) => name.endsWith(".generated.ts");',
     )
     .replace(
-      "if (EXEMPT.has(path.split(\"/\").pop()!)) continue;",
-      "if (EXEMPT.has(path.split(\"/\").pop()!) || isGenerated(path.split(\"/\").pop()!)) continue;",
+      'if (EXEMPT.has(path.split("/").pop()!)) continue;',
+      'if (EXEMPT.has(path.split("/").pop()!) || isGenerated(path.split("/").pop()!)) continue;',
     );
   const researchBody = stripImports(research).replace(
     'readFileSync("src/client/MarketDataResearchHub.tsx", "utf8")',

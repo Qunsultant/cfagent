@@ -26,10 +26,27 @@ import {
 } from "@supra/exp";
 
 const AREAS = [
-  "equity", "options", "forex", "futures", "commodities", "bonds",
-  "crypto", "etf", "opphunt", "goal-screen", "market-screen", "ooda",
-  "discovery", "planning", "risk", "capital", "simulation",
-  "evaluation", "trading", "feed", "sandbox",
+  "equity",
+  "options",
+  "forex",
+  "futures",
+  "commodities",
+  "bonds",
+  "crypto",
+  "etf",
+  "opphunt",
+  "goal-screen",
+  "market-screen",
+  "ooda",
+  "discovery",
+  "planning",
+  "risk",
+  "capital",
+  "simulation",
+  "evaluation",
+  "trading",
+  "feed",
+  "sandbox",
 ];
 
 /** Published-operation fixture: endpoint schema as OpenAPI publishes it. */
@@ -148,22 +165,21 @@ describe("InvHub generated registry (#7838)", () => {
     // #8103: delivery selection presented too — omitting it made
     // AJV refuse the page form data as additional properties.
     expect(Object.keys(properties)).toEqual([
-      "universe", "providerId", "dataMode", "pushToSlack", "generatePdf",
+      "universe",
+      "providerId",
+      "dataMode",
+      "pushToSlack",
+      "generatePdf",
     ]);
     const universeLabels = properties.universe.oneOf.map((o: any) => o.title);
     const providerLabels = properties.providerId.oneOf.map((o: any) => o.title);
     expect(universeLabels).toContain("Nasdaq-100");
     expect(providerLabels).toContain("Yahoo Finance");
-    expect(Object.keys(derived.rowSchema?.properties as object)).toEqual([
-      "symbol",
-      "price",
-    ]);
+    expect(Object.keys(derived.rowSchema?.properties as object)).toEqual(["symbol", "price"]);
     // Unpublished operation derives nulls, never invented fields.
     const unpublished = deriveGeneratedSection(
       FIXTURE_DOC,
-      EQUITY_GENERATED_SECTIONS.find(
-        (section) => section.id === "invhub.equity.patterns",
-      )!,
+      EQUITY_GENERATED_SECTIONS.find((section) => section.id === "invhub.equity.patterns")!,
     );
     expect(unpublished.formSchema).toBeNull();
     expect(unpublished.run).toBeNull();
@@ -184,8 +200,12 @@ describe("InvHub generated Fluent rendering (#7838)", () => {
     expect(html).toContain('data-invhub-surface="equity"');
     expect(html).toContain('data-section-kind="generated"');
     for (const label of [
-      "Stocks", "Run a New Screen", "Market Research", "Patterns",
-      "Opportunity Hunt", "Presets",
+      "Stocks",
+      "Run a New Screen",
+      "Market Research",
+      "Patterns",
+      "Opportunity Hunt",
+      "Presets",
     ]) {
       expect(html, label).toContain(label);
     }

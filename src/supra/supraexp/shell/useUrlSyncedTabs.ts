@@ -72,11 +72,7 @@ export interface UseUrlSyncedTabsResult<T extends string> {
   unknownView: string | null;
 }
 
-function readRawTabFromHref(
-  href: string,
-  param: string,
-  aliases: string[],
-): string | null {
+function readRawTabFromHref(href: string, param: string, aliases: string[]): string | null {
   try {
     const url = new URL(href, "http://localhost");
     const query = url.searchParams.get(param);
@@ -199,11 +195,7 @@ export function useUrlSyncedTabs<T extends string>(
   // the prop; the original hub effect was keyed on the prop alone.)
   const prevInitialTabRef = useRef<T | null>(initialTab);
   useEffect(() => {
-    if (
-      initialTab &&
-      isValid(initialTab) &&
-      initialTab !== prevInitialTabRef.current
-    ) {
+    if (initialTab && isValid(initialTab) && initialTab !== prevInitialTabRef.current) {
       prevInitialTabRef.current = initialTab;
       setActiveTab(initialTab);
       setUnknownView(null);
@@ -271,7 +263,14 @@ export function useUrlSyncedTabs<T extends string>(
     // "routechange" instead, so a left-nav view change never reached the
     // hub (URL moved, tab stayed). subscribeToRouteChanges covers both.
     return subscribeToRouteChanges(handleRouteSync);
-  }, [activeTab, defaultTab, onTabChange, readFromLocation, readCanonicalRawFromLocation, unknownView]);
+  }, [
+    activeTab,
+    defaultTab,
+    onTabChange,
+    readFromLocation,
+    readCanonicalRawFromLocation,
+    unknownView,
+  ]);
 
   // Reset the selection to the default WITHOUT writing the URL.
   // A nested section calls this when its host stops showing it (its
@@ -284,5 +283,11 @@ export function useUrlSyncedTabs<T extends string>(
     setVisitedTabs((prev) => (prev.has(defaultTab) ? prev : new Set(prev).add(defaultTab)));
   }, [defaultTab]);
 
-  return { activeTab, visitedTabs, handleTabChange, resetToDefault, unknownView };
+  return {
+    activeTab,
+    visitedTabs,
+    handleTabChange,
+    resetToDefault,
+    unknownView,
+  };
 }

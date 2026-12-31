@@ -66,9 +66,9 @@ describe("registry: every entry carries an explicit url (#7320)", () => {
 
   it("every sub-menu item carries a url (a ?tab= address, or a new-tab path)", () => {
     expect(subItems).toHaveLength(registrySubItems.length);
-    expect(
-      new Set(subItems.map(({ parent, item }) => `${parent}:${item.id}`)).size,
-    ).toBe(subItems.length);
+    expect(new Set(subItems.map(({ parent, item }) => `${parent}:${item.id}`)).size).toBe(
+      subItems.length,
+    );
     for (const { parent, item } of subItems) {
       expect(typeof item.url).toBe("string");
       const isTabAddress = item.url.startsWith("?tab=");
@@ -129,9 +129,7 @@ describe("registry: surface register (#7320)", () => {
     // Registry file and loader table classify identically; every route
     // is counted once; the four kinds are exactly the register's.
     expect(counts).toEqual(surfaceKindCounts(ROUTES as { surface?: string }[]));
-    expect(Object.keys(counts).sort()).toEqual(
-      ["exception", "hub", "shell", "template"],
-    );
+    expect(Object.keys(counts).sort()).toEqual(["exception", "hub", "shell", "template"]);
     expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(routes.length);
     for (const kind of Object.keys(counts)) expect(counts[kind]).toBeGreaterThan(0);
     // The one exception surface is a semantic invariant, not a size pin.
@@ -159,26 +157,25 @@ describe("registry: default views (#7320)", () => {
       const route = routeById.get(routeId);
       expect(route, `route ${routeId}`).toBeDefined();
       expect(typeof route.defaultView).toBe("string");
-      expect(views.has(route.defaultView), `${routeId} defaultView ${route.defaultView}`).toBe(true);
+      expect(views.has(route.defaultView), `${routeId} defaultView ${route.defaultView}`).toBe(
+        true,
+      );
     }
   });
 
   it("defaultView routes derive from the registry and match the loader", () => {
-    const withDefault = routes.filter(
-      (r: any) => typeof r.defaultView === "string",
-    );
+    const withDefault = routes.filter((r: any) => typeof r.defaultView === "string");
     expect(withDefault.length).toBeGreaterThan(0);
     for (const route of withDefault) {
       expect(route.defaultView.length, route.id).toBeGreaterThan(0);
     }
     // Loader and registry agree on which routes carry a defaultView,
     // and on the value each carries.
-    expect(
-      withDefault.map((r: any) => [r.id, r.defaultView]),
-    ).toEqual(
-      ROUTES.filter((r: any) => typeof r.defaultView === "string").map(
-        (r: any) => [r.id, r.defaultView],
-      ),
+    expect(withDefault.map((r: any) => [r.id, r.defaultView])).toEqual(
+      ROUTES.filter((r: any) => typeof r.defaultView === "string").map((r: any) => [
+        r.id,
+        r.defaultView,
+      ]),
     );
   });
 });

@@ -26,7 +26,12 @@ type Tab = "stocks" | "options" | "summary";
 const isValid = (v: unknown): v is Tab =>
   typeof v === "string" && ["stocks", "options", "summary"].includes(v);
 
-let seen: { active: Tab; visited: Tab[]; change: (t: string) => void; unknownView: string | null } | null = null;
+let seen: {
+  active: Tab;
+  visited: Tab[];
+  change: (t: string) => void;
+  unknownView: string | null;
+} | null = null;
 
 function Probe(props: { param?: string; aliases?: string[]; initialTab?: Tab | null }) {
   const tabs = useUrlSyncedTabs<Tab>({
@@ -36,7 +41,12 @@ function Probe(props: { param?: string; aliases?: string[]; initialTab?: Tab | n
     defaultTab: "stocks",
     initialTab: props.initialTab ?? null,
   });
-  seen = { active: tabs.activeTab, visited: [...tabs.visitedTabs], change: tabs.handleTabChange, unknownView: tabs.unknownView };
+  seen = {
+    active: tabs.activeTab,
+    visited: [...tabs.visitedTabs],
+    change: tabs.handleTabChange,
+    unknownView: tabs.unknownView,
+  };
   return null;
 }
 

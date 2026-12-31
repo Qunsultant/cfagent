@@ -35,15 +35,7 @@ import { SchedulerCopilotSurface } from "./SchedulerCopilotSurface";
 // Fluent v9 replaces our primitives on this page only (#3146 experiment).
 // Measured gaps vs our primitives: no danger button (secondary used),
 // no tone system (chips collapse to subtle), no strip/box Notice variant.
-import {
-  Badge,
-  Button,
-  Flex,
-  Modal,
-  Notice,
-  Spinner,
-  TextInput,
-} from "../components/ui";
+import { Badge, Button, Flex, Modal, Notice, Spinner, TextInput } from "../components/ui";
 import { CardHeader } from "../components/ui";
 import { createClientLogger } from "../clientLogger";
 import { fetchAccountBindings } from "../accountBindingStore";
@@ -77,7 +69,8 @@ const SCHEDULER_COPILOT: CopilotConfig = {
   tooltip: {
     eyebrow: "Agentic scheduling",
     title: "Scheduler",
-    description: "Manage schedules, review upcoming firings and run outcomes, and decide pending approvals.",
+    description:
+      "Manage schedules, review upcoming firings and run outcomes, and decide pending approvals.",
   },
   hero: {
     icon: "◷",
@@ -101,12 +94,13 @@ const SCHEDULER_COPILOT: CopilotConfig = {
 };
 
 export function isValidChatSubView(view: unknown): view is ChatSubView {
-  return typeof view === "string" && (
-    view === "general" ||
-    view === "options" ||
-    view === "stock" ||
-    view === "scheduler" ||
-    isRegisteredCopilotId(view)
+  return (
+    typeof view === "string" &&
+    (view === "general" ||
+      view === "options" ||
+      view === "stock" ||
+      view === "scheduler" ||
+      isRegisteredCopilotId(view))
   );
 }
 
@@ -115,7 +109,22 @@ interface AgentChatTabContentProps {
   ads: AdItem[];
   onAdClick: (ad: AdItem) => void;
   onOpenAdsTab: () => void;
-  onNavigateTab?: (tab: "chat" | "nlq" | "audit" | "payments" | "referrals" | "ads" | "marketing-hub" | "revenue" | "endpoints" | "trading" | "research" | "options-flows" | "workflows") => void;
+  onNavigateTab?: (
+    tab:
+      | "chat"
+      | "nlq"
+      | "audit"
+      | "payments"
+      | "referrals"
+      | "ads"
+      | "marketing-hub"
+      | "revenue"
+      | "endpoints"
+      | "trading"
+      | "research"
+      | "options-flows"
+      | "workflows",
+  ) => void;
   onStatusChange: (status: "ready" | "streaming" | "submitted" | "error") => void;
   onResetSession: (purge?: boolean) => Promise<void>;
   isResetting: boolean;
@@ -146,12 +155,13 @@ export function AgentChatTabContentInner({
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const { activeTab: activeView, handleTabChange: handleViewChange } = useUrlSyncedTabs<ChatSubView>({
-    param: "view",
-    aliases: ["copilot", "subtab", "subview"],
-    isValid: isValidChatSubView,
-    defaultTab: "general",
-  });
+  const { activeTab: activeView, handleTabChange: handleViewChange } =
+    useUrlSyncedTabs<ChatSubView>({
+      param: "view",
+      aliases: ["copilot", "subtab", "subview"],
+      isValid: isValidChatSubView,
+      defaultTab: "general",
+    });
 
   const chatCapabilityTabs: CapabilityTabItem[] = useMemo(() => {
     const tabs: CapabilityTabItem[] = getRegisteredCopilots().map((copilot) => ({
@@ -187,8 +197,9 @@ export function AgentChatTabContentInner({
   // #3738 switch resolver + the #3720 activation); a failed or
   // absent read renders no mic (the affordance fails absent,
   // like the Stock Copilot panel's voice control).
-  const [channelsProjection, setChannelsProjection] =
-    useState<CopilotChannelsProjection | null>(null);
+  const [channelsProjection, setChannelsProjection] = useState<CopilotChannelsProjection | null>(
+    null,
+  );
   useEffect(() => {
     let cancelled = false;
     setChannelsProjection(null);
@@ -303,22 +314,45 @@ export function AgentChatTabContentInner({
       }
     }
 
-    const baseSourceTab = activeView === "options" ? "Broker · Auto Options Research" : (currentCopilot?.sourceTab || "Chat & Agents");
+    const baseSourceTab =
+      activeView === "options"
+        ? "Broker · Auto Options Research"
+        : currentCopilot?.sourceTab || "Chat & Agents";
     const isStockTradePrompt =
       activeView !== "options" &&
-      !/\b(options?|calls?|puts?|iron condor|straddle|strangle|credit spread|debit spread|dte|greeks)\b/i.test(text) &&
-      /\b(draft a limit (?:buy|sell)|limit (?:buy|sell) order|market (?:buy|sell) order|preview (?:buy|sell)|buy \d+\s+[a-z]{1,5}\b|sell \d+\s+[a-z]{1,5}\b|buy [a-z]{1,5} at (?:market|limit)|sell [a-z]{1,5} at (?:market|limit)|take-profit.*stop-loss|bracket exits?|alp_ord_|approve (?:[a-z]+\s+)?trade draft|stock copilot|enable autopilot|disable autopilot|autopilot status|autopilot limits|kill[- ]switch)\b/i.test(text);
+      !/\b(options?|calls?|puts?|iron condor|straddle|strangle|credit spread|debit spread|dte|greeks)\b/i.test(
+        text,
+      ) &&
+      /\b(draft a limit (?:buy|sell)|limit (?:buy|sell) order|market (?:buy|sell) order|preview (?:buy|sell)|buy \d+\s+[a-z]{1,5}\b|sell \d+\s+[a-z]{1,5}\b|buy [a-z]{1,5} at (?:market|limit)|sell [a-z]{1,5} at (?:market|limit)|take-profit.*stop-loss|bracket exits?|alp_ord_|approve (?:[a-z]+\s+)?trade draft|stock copilot|enable autopilot|disable autopilot|autopilot status|autopilot limits|kill[- ]switch)\b/i.test(
+        text,
+      );
     const sourceTab = isStockTradePrompt ? "Stock Copilot" : baseSourceTab;
     const lower = text.toLowerCase();
     if (activeView === "stock") {
-      if (lower === "pause" || lower === "pause loop" || lower === "pause stock copilot" || lower.includes("pause the loop") || lower.includes("pause stock copilot")) {
+      if (
+        lower === "pause" ||
+        lower === "pause loop" ||
+        lower === "pause stock copilot" ||
+        lower.includes("pause the loop") ||
+        lower.includes("pause stock copilot")
+      ) {
         setStockCopilotPaused(true).catch(() => {});
-      } else if (lower === "resume" || lower === "resume loop" || lower === "resume stock copilot" || lower.includes("resume the loop") || lower.includes("resume stock copilot")) {
+      } else if (
+        lower === "resume" ||
+        lower === "resume loop" ||
+        lower === "resume stock copilot" ||
+        lower.includes("resume the loop") ||
+        lower.includes("resume stock copilot")
+      ) {
         setStockCopilotPaused(false).catch(() => {});
       }
     }
     try {
-      sendMessage({ role: "user", text, metadata: { sourceTab, userLogin: user.login } });
+      sendMessage({
+        role: "user",
+        text,
+        metadata: { sourceTab, userLogin: user.login },
+      });
       return true;
     } catch (err) {
       log.error("agentChatTabContent.send_chat_message_failed", {
@@ -352,11 +386,19 @@ export function AgentChatTabContentInner({
   };
 
   const handleChipClick = (prompt: string, sourceTab?: string) => {
-    const baseSource = sourceTab || (activeView === "options" ? "Broker · Auto Options Research" : (currentCopilot?.sourceTab || "Chat & Agents"));
+    const baseSource =
+      sourceTab ||
+      (activeView === "options"
+        ? "Broker · Auto Options Research"
+        : currentCopilot?.sourceTab || "Chat & Agents");
     const isStockChip =
       activeView !== "options" &&
-      !/\b(options?|calls?|puts?|iron condor|straddle|strangle|credit spread|debit spread|dte|greeks)\b/i.test(prompt) &&
-      /\b(draft a limit (?:buy|sell)|limit (?:buy|sell) order|market (?:buy|sell) order|preview (?:buy|sell)|buy \d+\s+[a-z]{1,5}\b|sell \d+\s+[a-z]{1,5}\b|buy [a-z]{1,5} at (?:market|limit)|sell [a-z]{1,5} at (?:market|limit)|take-profit.*stop-loss|bracket exits?|alp_ord_|approve (?:[a-z]+\s+)?trade draft|stock copilot|enable autopilot|disable autopilot|autopilot status|autopilot limits|kill[- ]switch)\b/i.test(prompt);
+      !/\b(options?|calls?|puts?|iron condor|straddle|strangle|credit spread|debit spread|dte|greeks)\b/i.test(
+        prompt,
+      ) &&
+      /\b(draft a limit (?:buy|sell)|limit (?:buy|sell) order|market (?:buy|sell) order|preview (?:buy|sell)|buy \d+\s+[a-z]{1,5}\b|sell \d+\s+[a-z]{1,5}\b|buy [a-z]{1,5} at (?:market|limit)|sell [a-z]{1,5} at (?:market|limit)|take-profit.*stop-loss|bracket exits?|alp_ord_|approve (?:[a-z]+\s+)?trade draft|stock copilot|enable autopilot|disable autopilot|autopilot status|autopilot limits|kill[- ]switch)\b/i.test(
+        prompt,
+      );
     const effectiveSource = isStockChip ? "Stock Copilot" : baseSource;
     if (isBusy || isResetting) return;
     const lower = prompt.trim().toLowerCase();
@@ -368,7 +410,11 @@ export function AgentChatTabContentInner({
       }
     }
     try {
-      sendMessage({ role: "user", text: prompt, metadata: { sourceTab: effectiveSource, userLogin: user.login } });
+      sendMessage({
+        role: "user",
+        text: prompt,
+        metadata: { sourceTab: effectiveSource, userLogin: user.login },
+      });
     } catch (err) {
       log.error("agentChatTabContent.send_chip_action_failed", {
         message: "Failed to send chip action",
@@ -385,14 +431,14 @@ export function AgentChatTabContentInner({
     <>
       {/* Top Sponsor Spotlight Bar (Configurable via Settings) */}
       {showSponsorSpotlight && ads.length > 0 && (
-        <div
-          className="sponsor-spotlight-bar"
-          style={{ borderColor: `${ads[0].accentColor}55` }}
-        >
+        <div className="sponsor-spotlight-bar" style={{ borderColor: `${ads[0].accentColor}55` }}>
           <div className="sponsor-tag-group">
             <span
               className="sponsor-pill"
-              style={{ background: `${ads[0].accentColor}25`, color: ads[0].accentColor }}
+              style={{
+                background: `${ads[0].accentColor}25`,
+                color: ads[0].accentColor,
+              }}
             >
               {ads[0].badge || "SPONSOR"}
             </span>
@@ -424,36 +470,40 @@ export function AgentChatTabContentInner({
 
       {resetNotice && (
         <Notice tone="success">
-            <span className="notice-text">{resetNotice}</span>
-            {authExpired && (
-              <a href="/login" className="notice-link-btn">
-                Log In Again ➔
-              </a>
-            )}
-          </Notice>
+          <span className="notice-text">{resetNotice}</span>
+          {authExpired && (
+            <a href="/login" className="notice-link-btn">
+              Log In Again ➔
+            </a>
+          )}
+        </Notice>
       )}
 
       {/* Messages Stream */}
       <div className="messages-stream">
         {messages.length === 0 ? (
           <div className="hero-welcome">
-            <div className="hero-icon">{currentCopilot?.hero?.icon || currentCopilot?.icon || "⚡"}</div>
+            <div className="hero-icon">
+              {currentCopilot?.hero?.icon || currentCopilot?.icon || "⚡"}
+            </div>
             <CardHeader title={currentCopilot?.hero?.title || currentCopilot?.label} />
-            <p>
-              {currentCopilot?.hero?.description || currentCopilot?.tooltip?.description}
-            </p>
+            <p>{currentCopilot?.hero?.description || currentCopilot?.tooltip?.description}</p>
             {currentCopilot?.quickChips && currentCopilot.quickChips.length > 0 && (
               <div className="quick-chips">
                 {currentCopilot.quickChips.map((chip, idx) => (
                   <Button
                     key={idx}
-                    variant="secondary" tone="subtle"
+                    variant="secondary"
+                    tone="subtle"
                     size="sm"
                     disabled={isBusy || isResetting}
                     onClick={() =>
                       handleChipClick(
                         chip.prompt,
-                        chip.category || currentCopilot?.sourceTab || currentCopilot?.label || "Copilot Guide",
+                        chip.category ||
+                          currentCopilot?.sourceTab ||
+                          currentCopilot?.label ||
+                          "Copilot Guide",
                       )
                     }
                   >
@@ -469,25 +519,33 @@ export function AgentChatTabContentInner({
             const text = extractText(msg);
 
             // Extract reasoning stream parts
-            const reasoningParts = !isUser && Array.isArray(msg.parts)
-              ? msg.parts.filter((p: any) => p && p.type === "reasoning")
-              : [];
+            const reasoningParts =
+              !isUser && Array.isArray(msg.parts)
+                ? msg.parts.filter((p: any) => p && p.type === "reasoning")
+                : [];
             const reasoningText = reasoningParts
               .map((p: any) => p.text || p.reasoning || "")
               .filter(Boolean)
               .join("\n\n");
 
             // Extract legitimate tool parts (strictly excluding stream lifecycle events and reasoning)
-            const toolParts = !isUser && Array.isArray(msg.parts)
-              ? msg.parts.filter((p: any) => {
-                  if (!p || typeof p !== "object") return false;
-                  const t = p.type;
-                  if (t === "text" || t === "reasoning" || t === "step-start" || t === "step-end" || t === "finish") {
-                    return false;
-                  }
-                  return true;
-                })
-              : [];
+            const toolParts =
+              !isUser && Array.isArray(msg.parts)
+                ? msg.parts.filter((p: any) => {
+                    if (!p || typeof p !== "object") return false;
+                    const t = p.type;
+                    if (
+                      t === "text" ||
+                      t === "reasoning" ||
+                      t === "step-start" ||
+                      t === "step-end" ||
+                      t === "finish"
+                    ) {
+                      return false;
+                    }
+                    return true;
+                  })
+                : [];
 
             // Ignore empty assistant messages from interrupted or failed streams
             if (!isUser && !text && toolParts.length === 0 && !reasoningText) {
@@ -505,10 +563,16 @@ export function AgentChatTabContentInner({
                 </div>
                 <div className="message-bubble">
                   <div className="message-header">
-                    <span className="author-name">{isUser ? user.name : "Multi-Agent Orchestrator"}</span>
+                    <span className="author-name">
+                      {isUser ? user.name : "Multi-Agent Orchestrator"}
+                    </span>
                     {isUser ? (
-                      msg.metadata?.sourceTab && <span className="agent-tag">{msg.metadata.sourceTab}</span>
-                    ) : <span className="agent-tag">Neural Strategy</span>}
+                      msg.metadata?.sourceTab && (
+                        <span className="agent-tag">{msg.metadata.sourceTab}</span>
+                      )
+                    ) : (
+                      <span className="agent-tag">Neural Strategy</span>
+                    )}
                   </div>
 
                   {reasoningText && <ReasoningView reasoning={reasoningText} />}
@@ -516,8 +580,19 @@ export function AgentChatTabContentInner({
                   {toolParts.length > 0 && (
                     <div className="tool-results-list">
                       {toolParts.map((part: any, pIdx: number) => {
-                        const toolName = part.toolInvocation?.toolName || part.toolName || part.name || part.type || "tool";
-                        const toolData = part.toolInvocation?.result ?? part.output ?? part.result ?? part.toolInvocation?.args ?? part.input ?? {};
+                        const toolName =
+                          part.toolInvocation?.toolName ||
+                          part.toolName ||
+                          part.name ||
+                          part.type ||
+                          "tool";
+                        const toolData =
+                          part.toolInvocation?.result ??
+                          part.output ??
+                          part.result ??
+                          part.toolInvocation?.args ??
+                          part.input ??
+                          {};
                         return (
                           <ToolResultView
                             key={pIdx}
@@ -531,7 +606,12 @@ export function AgentChatTabContentInner({
                     </div>
                   )}
 
-                  {text && <MarkdownContent text={text} onAction={(actionPrompt) => handleChipClick(actionPrompt)} />}
+                  {text && (
+                    <MarkdownContent
+                      text={text}
+                      onAction={(actionPrompt) => handleChipClick(actionPrompt)}
+                    />
+                  )}
                 </div>
               </div>
             );
@@ -558,21 +638,23 @@ export function AgentChatTabContentInner({
       {/* Aspect-Oriented Error Diagnostic Card with Code, Cause & Actionable Resolution Playbook */}
       {errorAspect && (
         <Notice tone="danger" variant="box">
-            <div className="chat-error-card-header">
-              <div className="error-title-group">
+          <div className="chat-error-card-header">
+            <div className="error-title-group">
               <div className="error-badge-row">
-                <Badge size="xs" tone="danger">{errorAspect.code}</Badge>
+                <Badge size="xs" tone="danger">
+                  {errorAspect.code}
+                </Badge>
                 {errorAspect.isAiQuota && (
-                  <Badge size="xs" tone="warning" uppercase>Daily Free Quota Limit</Badge>
+                  <Badge size="xs" tone="warning" uppercase>
+                    Daily Free Quota Limit
+                  </Badge>
                 )}
               </div>
               <strong className="error-headline">{errorAspect.title}</strong>
             </div>
           </div>
 
-          <p className="error-diagnostic-desc">
-            {errorAspect.message}
-          </p>
+          <p className="error-diagnostic-desc">{errorAspect.message}</p>
 
           <div className="error-resolution-box">
             <div className="resolution-box-title">🛠️ What needs to be done to resolve this:</div>
@@ -582,45 +664,53 @@ export function AgentChatTabContentInner({
               ))}
             </ol>
           </div>
-          </Notice>
+        </Notice>
       )}
 
       {/* Persistent Copilot Quick Prompt Chips Strip during ongoing conversation (#3656).
           Default quick chips references for #2563: Bull Put Spread, Iron Condor. */}
-      {currentCopilot?.quickChips && currentCopilot.quickChips.length > 0 && messages.length > 0 && (
-        <div
-          className={quickChipsStyles.chipsBar}
-          data-testid="copilot-quick-chips-bar"
-        >
-          <Button
-            variant="secondary" tone="subtle"
-            size="sm"
-            className={quickChipsStyles.toggleButton}
-            data-testid="toggle-copilot-chips"
-            onClick={() => setIsPromptChipsExpanded((prev) => !prev)}
-            title={isPromptChipsExpanded ? "Collapse quick prompt chips" : "Expand quick prompt chips"}
-          >
-            {isPromptChipsExpanded ? "▼ Prompts" : `▶ Prompts (${currentCopilot.quickChips.length})`}
-          </Button>
-          {isPromptChipsExpanded &&
-            currentCopilot.quickChips.map((chip, idx) => (
-              <Button
-                key={idx}
-                variant="secondary" tone="subtle"
-                size="sm"
-                disabled={isBusy || isResetting}
-                onClick={() =>
-                  handleChipClick(
-                    chip.prompt,
-                    chip.category || currentCopilot?.sourceTab || currentCopilot?.label || "Copilot Guide",
-                  )
-                }
-              >
-                {chip.label}
-              </Button>
-            ))}
-        </div>
-      )}
+      {currentCopilot?.quickChips &&
+        currentCopilot.quickChips.length > 0 &&
+        messages.length > 0 && (
+          <div className={quickChipsStyles.chipsBar} data-testid="copilot-quick-chips-bar">
+            <Button
+              variant="secondary"
+              tone="subtle"
+              size="sm"
+              className={quickChipsStyles.toggleButton}
+              data-testid="toggle-copilot-chips"
+              onClick={() => setIsPromptChipsExpanded((prev) => !prev)}
+              title={
+                isPromptChipsExpanded ? "Collapse quick prompt chips" : "Expand quick prompt chips"
+              }
+            >
+              {isPromptChipsExpanded
+                ? "▼ Prompts"
+                : `▶ Prompts (${currentCopilot.quickChips.length})`}
+            </Button>
+            {isPromptChipsExpanded &&
+              currentCopilot.quickChips.map((chip, idx) => (
+                <Button
+                  key={idx}
+                  variant="secondary"
+                  tone="subtle"
+                  size="sm"
+                  disabled={isBusy || isResetting}
+                  onClick={() =>
+                    handleChipClick(
+                      chip.prompt,
+                      chip.category ||
+                        currentCopilot?.sourceTab ||
+                        currentCopilot?.label ||
+                        "Copilot Guide",
+                    )
+                  }
+                >
+                  {chip.label}
+                </Button>
+              ))}
+          </div>
+        )}
 
       {/* Persistent Capabilities & How-To Guide Strip */}
       <div
@@ -636,41 +726,74 @@ export function AgentChatTabContentInner({
           alignItems: "center",
         }}
       >
-        <span style={{ fontSize: "var(--font-size-micro)", fontWeight: 700, color: "var(--color-text-muted)", display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+        <span
+          style={{
+            fontSize: "var(--font-size-micro)",
+            fontWeight: 700,
+            color: "var(--color-text-muted)",
+            display: "flex",
+            alignItems: "center",
+            gap: "var(--space-1)",
+          }}
+        >
           💡 Guides:
         </span>
         <Button
-          variant="secondary" tone="subtle"
+          variant="secondary"
+          tone="subtle"
           size="sm"
           disabled={isBusy || isResetting}
-          onClick={() => handleChipClick("What are the capabilities of this platform and how do I use the 8 core workflows?", "Platform Capabilities")}
+          onClick={() =>
+            handleChipClick(
+              "What are the capabilities of this platform and how do I use the 8 core workflows?",
+              "Platform Capabilities",
+            )
+          }
           title="Overview of all 8 platform workflows"
         >
           ⚡ Platform Capabilities
         </Button>
         <Button
-          variant="secondary" tone="subtle"
+          variant="secondary"
+          tone="subtle"
           size="sm"
           disabled={isBusy || isResetting}
-          onClick={() => handleChipClick("How do I use the Stock Screener to find equities and what fallback logic does it use?", "Stock Screener Guide")}
+          onClick={() =>
+            handleChipClick(
+              "How do I use the Stock Screener to find equities and what fallback logic does it use?",
+              "Stock Screener Guide",
+            )
+          }
           title="Stock screener steps & fallback logic"
         >
           📈 Stock Screener
         </Button>
         <Button
-          variant="secondary" tone="subtle"
+          variant="secondary"
+          tone="subtle"
           size="sm"
           disabled={isBusy || isResetting}
-          onClick={() => handleChipClick("How do I screen for options strategies with max profit > 0 and max loss <= $30?", "Options Strategy Guide")}
+          onClick={() =>
+            handleChipClick(
+              "How do I screen for options strategies with max profit > 0 and max loss <= $30?",
+              "Options Strategy Guide",
+            )
+          }
           title="Screen options with budget risk limits"
         >
           🎯 Options: Max Profit & Loss
         </Button>
         <Button
-          variant="secondary" tone="subtle"
+          variant="secondary"
+          tone="subtle"
           size="sm"
           disabled={isBusy || isResetting}
-          onClick={() => handleChipClick("Explain how the PickBestTrades algorithm evaluates and scores setups.", "PickBestTrades Engine")}
+          onClick={() =>
+            handleChipClick(
+              "Explain how the PickBestTrades algorithm evaluates and scores setups.",
+              "PickBestTrades Engine",
+            )
+          }
           title="Multivariate opportunity scoring"
         >
           🧠 PickBestTrades Logic
@@ -679,16 +802,27 @@ export function AgentChatTabContentInner({
           variant="secondary"
           size="sm"
           disabled={isBusy || isResetting}
-          onClick={() => handleChipClick("How does Human-in-the-Loop (HITL) order execution and DID attestation work?", "Trading Safety Guide")}
+          onClick={() =>
+            handleChipClick(
+              "How does Human-in-the-Loop (HITL) order execution and DID attestation work?",
+              "Trading Safety Guide",
+            )
+          }
           title="Safe trading with DID attestations"
         >
           🛡️ HITL Trading Guardrails
         </Button>
         <Button
-          variant="secondary" tone="subtle"
+          variant="secondary"
+          tone="subtle"
           size="sm"
           disabled={isBusy || isResetting}
-          onClick={() => handleChipClick("How does the real-time Options Flow tracker identify institutional sweeps and sentiment?", "Options Flow Guide")}
+          onClick={() =>
+            handleChipClick(
+              "How does the real-time Options Flow tracker identify institutional sweeps and sentiment?",
+              "Options Flow Guide",
+            )
+          }
           title="Smart money sweeps and sentiment"
         >
           🌊 Options Flows & Sweeps
@@ -718,23 +852,26 @@ export function AgentChatTabContentInner({
             isResetting
               ? "Resetting session…"
               : isBusy
-              ? "Agent is processing response…"
-              : currentCopilot?.composerPlaceholder
-              ? currentCopilot.composerPlaceholder
-              : activeView === "options"
-              ? "Ask Options Copilot (e.g. 'Screen for Bull Put spreads on NVDA with max loss <= $30', 'Best SPY Iron Condor')..."
-              : "Ask about platform capabilities, workflows, how to screen, draft orders, or query data…"
+                ? "Agent is processing response…"
+                : currentCopilot?.composerPlaceholder
+                  ? currentCopilot.composerPlaceholder
+                  : activeView === "options"
+                    ? "Ask Options Copilot (e.g. 'Screen for Bull Put spreads on NVDA with max loss <= $30', 'Best SPY Iron Condor')..."
+                    : "Ask about platform capabilities, workflows, how to screen, draft orders, or query data…"
           }
           disabled={isBusy || isResetting}
           autoFocus
           trailing={voiceOn ? <ChatComposerVoiceButtons voice={composerVoice} /> : undefined}
         />
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={!input.trim() || isBusy || isResetting}
-        >
-{isBusy ? (<><Spinner size="sm" />{"Send ➔"}</>) : ("Send ➔")}
+        <Button type="submit" variant="primary" disabled={!input.trim() || isBusy || isResetting}>
+          {isBusy ? (
+            <>
+              <Spinner size="sm" />
+              {"Send ➔"}
+            </>
+          ) : (
+            "Send ➔"
+          )}
         </Button>
       </form>
     </>
@@ -761,7 +898,8 @@ export function AgentChatTabContentInner({
                   just this button. */}
               {messages.length > 0 && (
                 <Button
-                  variant="secondary" tone="subtle"
+                  variant="secondary"
+                  tone="subtle"
                   size="sm"
                   onClick={handleClearWithConfirm}
                   disabled={isResetting}
@@ -782,20 +920,14 @@ export function AgentChatTabContentInner({
                   align="right"
                   eyebrow={currentCopilot.label}
                   title={currentCopilot.tooltip?.title || currentCopilot.label}
-                  description={currentCopilot.banner?.description || currentCopilot.tooltip?.description || ""}
+                  description={
+                    currentCopilot.banner?.description || currentCopilot.tooltip?.description || ""
+                  }
                 >
-                  <span
-                    tabIndex={0}
-                    role="note"
-                    aria-label={`${currentCopilot.label} details`}
-                  >
-                  <Badge
-                    className="copilot-hover-info-badge"
-                    tone="accent"
-                    size="sm"
-                  >
-                    ℹ️ {currentCopilot.label} Info
-                  </Badge>
+                  <span tabIndex={0} role="note" aria-label={`${currentCopilot.label} details`}>
+                    <Badge className="copilot-hover-info-badge" tone="accent" size="sm">
+                      ℹ️ {currentCopilot.label} Info
+                    </Badge>
                   </span>
                 </TabHoverItem>
               )}
@@ -838,19 +970,19 @@ export function AgentChatTabContentInner({
         <div className={surfaceStyles.splitLayout}>
           <div className={surfaceStyles.dashboardPane}>
             {currentCopilot.renderCustom ? (
-              currentCopilot.renderCustom({ user, onChipClick: handleChipClick, onNavigateTab })
+              currentCopilot.renderCustom({
+                user,
+                onChipClick: handleChipClick,
+                onNavigateTab,
+              })
             ) : (
               <StockCopilotPanel />
             )}
           </div>
-          <div className={surfaceStyles.chatPane}>
-            {renderChatConversation()}
-          </div>
+          <div className={surfaceStyles.chatPane}>{renderChatConversation()}</div>
         </div>
       ) : (
-        <div className={surfaceStyles.fullChatArea}>
-          {renderChatConversation()}
-        </div>
+        <div className={surfaceStyles.fullChatArea}>{renderChatConversation()}</div>
       )}
     </div>
   );
