@@ -2,7 +2,7 @@
  * #2654 (Platform Phase 3, program #2468) — mesh-aligned access.
  *
  * One pure-derivation join between the Phase 2 catalog and the mesh
- * doors: for a catalog entry, which chat command starts its workflow,
+ * gateway: for a catalog entry, which chat command starts its workflow,
  * which panel surface triggers it, which API endpoint gates it — and
  * whether those surfaces agree. This module reads NO store, opens no
  * session, and creates no table, flag, cron, or queue, so its #1819
@@ -13,7 +13,7 @@
  *      the product input — family, tier, canonical name, serving
  *      agent, gate endpoint, price, availability, requirements.
  *   2. Mesh registry (src/agents/registry.ts, #2225 S1/S15/S18):
- *      serving-agent registration + capability×door census + workflow
+ *      serving-agent registration + capability×gateway census + workflow
  *      bindings. READ ONLY here; the registry file is mesh-owned.
  *   3. Premium service descriptors (TRADING_PAID_SERVICES, #2405
  *      slices 1–5): the endpoint for gated families. Descriptors
@@ -24,8 +24,8 @@
  *      stock screen reads the RAW stored price (see F3 below); the
  *      options chat paid price is the APPROVED "options-scan" row
  *      (#5609).
- *   5. Chat doors (generated mcp_screener_screen_run #7838, meshOptionsStrategyDoor
- *      #2581, agenticPaymentCommands paid_options_screener, G1 doors
+ *   5. Chat gateway (generated mcp_screener_screen_run #7838, meshOptionsStrategyGateway
+ *      #2581, agenticPaymentCommands paid_options_screener, G1 gateway
  *      #2341/#2349/#2351) and panel surfaces (WorkflowsHub,
  *      ScreenersHub, AsyncJobsPanel/WorkflowRunsPanel).
  *
@@ -43,14 +43,14 @@
  *   F3 stock chat paid price = RAW operator catalogue price
  *      (defaultPaidScreenPriceUSD → adapter.getPrice, NOT
  *      getApprovedPrice): #2547 approval discipline is NOT honored
- *      on the door path (nor the NLQ port seam). Latent while the
+ *      on the gateway path (nor the NLQ port seam). Latent while the
  *      monetization flag is OFF (default). Follow-up for the
  *      monetization lane; this phase changes NOTHING charged.
  *   F4 dual-card: capability string "stock-screening" is claimed by
  *      both cards; resolution is BY OPERATION (see
  *      resolveStockScreeningPrimary). AGENT_CARDS is mesh-owned and
  *      is NOT edited here.
- *   F5 options strategy door is INLINE (durable=false, no workflow/
+ *   F5 options strategy gateway is INLINE (durable=false, no workflow/
  *      job); the PayPerUse route is the envelope-parity path.
  *   F6 goal UNLISTED: chat reachability = trigger_scheduled_goal +
  *      A2A run_goal_screen (ungated); no gate, no price.
@@ -59,20 +59,20 @@
  *      never monetized). Card and workflow are named separately.
  */
 
-import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/gateway/screenerNames";
 import type { PriceEntry, PriceFamily } from "./priceCataloguePorts";
 import type { ProductEntry, ProductTier } from "./productCatalogue";
 
 export interface ChatFreeForm {
   command: string;
-  doorService: string;
+  gatewayService: string;
   durable: boolean;
   note: string;
 }
 
 export interface ChatRoute {
   command: string;
-  doorService: string;
+  gatewayService: string;
   servingAgent: string;
   workflow: string | null;
   workflowBinding: string | null;
@@ -89,7 +89,7 @@ export interface ChatRoute {
 export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
   stock: {
     command: SCREENER_SCREEN_RUN_MCP_TOOL,
-    doorService: "executeScreenerOperation (src/supra/suprares/doors/screenerRoutes.ts, #7838)",
+    gatewayService: "executeScreenerOperation (src/supra/suprares/gateway/screenerRoutes.ts, #7838)",
     servingAgent: "screener",
     workflow: "JobPipelineWorkflow",
     workflowBinding: "JOB_PIPELINE_WORKFLOW",
@@ -102,7 +102,7 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
   },
   options: {
     command: "mcp_pay_paid_options_screener",
-    doorService:
+    gatewayService:
       "agenticPaymentCommands (x402 OPTIONS_SCREENER gate, rest mode returns the REST envelope)",
     servingAgent: "trading",
     workflow: null,
@@ -114,8 +114,8 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
     operationNote: "chat paid command returns exactly the REST options-scan envelope",
     freeForm: {
       command: "mcp_res_run_options_strategy_screen",
-      doorService:
-        "runOptionsStrategyScreenViaGateway (src/supra/suprares/doors/optionsStrategyDoor.ts, #2581)",
+      gatewayService:
+        "runOptionsStrategyScreenViaGateway (src/supra/suprares/gateway/optionsStrategyGateway.ts, #2581)",
       durable: false,
       note: "inline scan via the runOptionsStrategyAction seam; no workflow/job",
     },
@@ -126,7 +126,7 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
 
 /** Goal has no purchasable chat route; this is its honest reachability. */
 export const GOAL_CHAT_REACHABILITY =
-  "trigger_scheduled_goal (scheduled runs via the ScheduledAgent door) + " +
+  "trigger_scheduled_goal (scheduled runs via the ScheduledAgent gateway) + " +
   "screener.run_goal_screen (A2A, ungated); no purchasable chat route";
 
 export interface PanelSurface {
@@ -173,11 +173,11 @@ export const CREATED_PRODUCT_PANEL_SURFACE: PanelSurface = {
 
 /** Issue #4696 — why a created product is never mesh-routable, by design. */
 export const CREATED_PRODUCT_NOT_ROUTABLE_NOTE =
-  "created product — sold through the Selling checkout, not a mesh door; no chat route or gate applies by design";
+  "created product — sold through the Selling checkout, not a mesh gateway; no chat route or gate applies by design";
 
 export interface ChatSurface {
   command: string;
-  doorService: string;
+  gatewayService: string;
   workflow: string | null;
   workflowBinding: string | null;
   durable: boolean | "route-level";
@@ -229,9 +229,9 @@ export interface ProductAccess {
  * Dual-card resolution (F4). The capability string "stock-screening"
  * is claimed by both cards, but the operations differ in kind:
  * trading.screen_stocks is a provider market scan (read-only, no
- * workflow, no report, no receipt path) present on the A2A door
+ * workflow, no report, no receipt path) present on the A2A gateway
  * only; screener.run_screen is the engine run (recorded, workflow
- * via the chat door, canonical report, metered receipt when gated).
+ * via the chat gateway, canonical report, metered receipt when gated).
  * The catalog stock product routes BY OPERATION to screener. The
  * duplicate capability string is a mesh-lane follow-up (disambiguate
  * upstream); it is not edited here because AGENT_CARDS is mesh-owned.
@@ -355,7 +355,7 @@ export function resolveProductAccess(
   }
   const chat: ChatSurface = {
     command: route.command,
-    doorService: route.doorService,
+    gatewayService: route.gatewayService,
     workflow: route.workflow,
     workflowBinding: route.workflowBinding,
     durable: route.durable,
@@ -367,11 +367,11 @@ export function resolveProductAccess(
     route.servingAgent === entry.servingAgent
       ? {
           verdict: "agree",
-          note: "chat door serves the catalog serving agent",
+          note: "chat gateway serves the catalog serving agent",
         }
       : {
           verdict: "divergent",
-          note: `chat door serves ${route.servingAgent}, catalog names ${entry.servingAgent}`,
+          note: `chat gateway serves ${route.servingAgent}, catalog names ${entry.servingAgent}`,
         };
   const gate: DimensionVerdict = route.paidPath.startsWith("x402")
     ? {
@@ -426,14 +426,14 @@ export function resolveProductAccess(
         "stock chat paid path reads the raw operator catalogue price and " +
         "honors no approval state, while HTTP gates fail closed on " +
         "PROPOSED prices. Follow-up for the monetization lane: align " +
-        "door + NLQ paid price sources to getApprovedPrice. This phase " +
+        "gateway + NLQ paid price sources to getApprovedPrice. This phase " +
         "changes nothing charged.",
     );
   }
   if (route.freeForm) {
     notes.push(
       `Free-form chat path ${route.freeForm.command} is inline (${route.freeForm.note}); ` +
-        "the PayPerUse route is the envelope-parity path, not the free-form door.",
+        "the PayPerUse route is the envelope-parity path, not the free-form gateway.",
     );
   }
   const allAgree = [agent, gate, price, operation].every((d) => d.verdict === "agree");

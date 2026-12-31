@@ -140,7 +140,7 @@ export interface GrantRoleGrantInput {
 /**
  * @deprecated Issue #6165 — one admin-creation path. Superseded by
  * POST /api/v2/sec/iaaa/membership/grant (Grant membership on the Members
- * tab, src/supra/suprasec/doors/authHandlers.ts). Kept functional as a deprecated
+ * tab, src/supra/suprasec/gateway/authHandlers.ts). Kept functional as a deprecated
  * alias: it mints through the same grantMembership seam, so behavior
  * is unchanged. Frozen — no new consumers.
  */

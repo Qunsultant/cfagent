@@ -15,15 +15,15 @@ import { handleHuntApiRoutes } from "../huntHonoApp";
 import { registerMcpMountRoutes, handleUnifiedMcpRoutes } from "./routes/mcpMountRoutes";
 import { registerOpportunityHuntRoutes } from "./routes/opportunityHuntRoutes";
 import { registerMarketDataRoutes, handleUnifiedMarketDataRoutes } from "./routes/marketDataRoutes";
-import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "@supra/sec/doors/iaaaRoutes";
-import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/sec/doors/authPublicRoutes";
+import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "@supra/sec/gateway/iaaaRoutes";
+import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/sec/gateway/authPublicRoutes";
 import { registerSupraSkuCommercialRoutes } from "@supra/sku";
 import { registerSupraSubCommercialRoutes } from "@supra/sub";
 import { registerSupraPayCommercialRoutes } from "@supra/pay";
 import { registerSupraSocCommercialRoutes } from "@supra/soc";
 import { registerSupraMktCommercialRoutes } from "@supra/mkt";
 import { registerSupraRevCommercialRoutes } from "@supra/rev";
-import { registerSupraSecCommercialRoutes } from "@supra/sec/doors/commercialRoutes"; // not via barrel: client-reachable, see suprasec/index.ts
+import { registerSupraSecCommercialRoutes } from "@supra/sec/gateway/commercialRoutes"; // not via barrel: client-reachable, see suprasec/index.ts
 import { dispatchOpenApiDomainApp } from "./routes/domainBridge";
 import { registerDataProvidersRoutes, handleUnifiedDataProvidersRoutes } from "./routes/dataProvidersRoutes";
 import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";
@@ -33,10 +33,10 @@ import { registerMessagingSocialRoutes, handleUnifiedMessagingSocialRoutes } fro
 import { registerPrivacyUserRoutes, handleUnifiedPrivacyUserRoutes } from "./routes/privacyUserRoutes";
 import { registerOpsRoutes, handleUnifiedOpsRoutes } from "./routes/opsRoutes";
 import { registerCatalogRoutes, handleUnifiedCatalogRoutes } from "@supra/reg";
-import { GENERATED_OPERATION_DOORS } from "../../supra/suprareg/operations.generated";
+import { GENERATED_OPERATION_GATEWAYS } from "../../supra/suprareg/operations.generated";
 
-/** Phase B batch 1 (#7388): commercial family doors in their capability homes. */
-function registerCommercialDoorRoutes(app: ReturnType<typeof createDomainOpenApiApp>) {
+/** Phase B batch 1 (#7388): commercial family gateway in their capability homes. */
+function registerCommercialGatewayRoutes(app: ReturnType<typeof createDomainOpenApiApp>) {
   registerSupraSkuCommercialRoutes(app);
   registerSupraSubCommercialRoutes(app);
   registerSupraPayCommercialRoutes(app);
@@ -46,8 +46,8 @@ function registerCommercialDoorRoutes(app: ReturnType<typeof createDomainOpenApi
   registerSupraSecCommercialRoutes(app);
 }
 
-const commercialDoorApp = createDomainOpenApiApp();
-registerCommercialDoorRoutes(commercialDoorApp);
+const commercialGatewayApp = createDomainOpenApiApp();
+registerCommercialGatewayRoutes(commercialGatewayApp);
 
 async function handleUnifiedCommercialRoutes(
   request: Request,
@@ -56,7 +56,7 @@ async function handleUnifiedCommercialRoutes(
   _path: string,
   ctx?: ExecutionContext,
 ): Promise<Response | null> {
-  return dispatchOpenApiDomainApp(commercialDoorApp, request, env, ctx);
+  return dispatchOpenApiDomainApp(commercialGatewayApp, request, env, ctx);
 }
 
 let cachedSpecApp: ReturnType<typeof createDomainOpenApiApp> | null = null;
@@ -69,7 +69,7 @@ function getUnifiedDomainSpecApp() {
     registerMarketDataRoutes(app);
     registerIaaaRoutes(app);
     registerAuthPublicRoutes(app);
-    registerCommercialDoorRoutes(app);
+    registerCommercialGatewayRoutes(app);
     registerDataProvidersRoutes(app);
     registerTradingRoutes(app);
     registerAgentsChatRoutes(app);
@@ -178,18 +178,18 @@ export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) 
     },
   };
   // #7793: OpenAPI operationIds for migrated operations derive
-  // from the one definitions via the generated doors manifest —
-  // applied directly here, no intermediate catalogue/door layer.
+  // from the one definitions via the generated gateway manifest —
+  // applied directly here, no intermediate catalogue/gateway layer.
   // A disagreeing served id is left untouched and fails the
   // generator parity check by name.
   const paths = document.paths as Record<
     string,
     Record<string, { operationId?: string }>
   >;
-  for (const door of GENERATED_OPERATION_DOORS) {
-    const operation = paths[door.api.path]?.[door.api.method.toLowerCase()];
+  for (const gateway of GENERATED_OPERATION_GATEWAYS) {
+    const operation = paths[gateway.api.path]?.[gateway.api.method.toLowerCase()];
     if (operation && !operation.operationId) {
-      operation.operationId = door.api.name;
+      operation.operationId = gateway.api.name;
     }
   }
   return document;

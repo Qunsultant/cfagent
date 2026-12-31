@@ -6,7 +6,7 @@
  * table: feeds are a family filter, never a page; never-ran jobs are
  * rows; the seeding job is an ordinary row. Run opens the run dialog
  * (standardized picker over the same catalogue, declared run inputs
- * only, no raw JSON) and dispatches through the one door
+ * only, no raw JSON) and dispatches through the one gateway
  * (`POST /api/workflow-runs/run` -> `runPipelineJob`); row controls
  * (pause/resume/cancel/retry) go through the same dispatcher's verbs.
  * Schedules render read-only — SupraTik is the one scheduler.
@@ -21,7 +21,7 @@
  * pipe:* chains are ordinary catalogue rows (family feed, named
  * "feedsrc — ...") whose Stages column carries the per-stage
  * states, the frontier and its error, with the frontier-stage
- * controls in Actions through the same control door.
+ * controls in Actions through the same control gateway.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -242,8 +242,8 @@ export function WorkflowJobsPanel({ onRan }: { onRan?: () => void }) {
 
   // #3540 frontier-stage management, re-homed (#7523): stop /
   // resume / cancel ONE stage inside the feedsrc chain's run
-  // through the same control door as every row verb — no second
-  // door, no per-family route.
+  // through the same control gateway as every row verb — no second
+  // gateway, no per-family route.
   const stageControl = useCallback(
     async (job: WorkflowJobRow, action: "stage_pause" | "stage_resume" | "stage_cancel", stage: string) => {
       setBusy(`${action}:${job.jobId}`);

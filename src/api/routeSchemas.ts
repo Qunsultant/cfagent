@@ -5,7 +5,7 @@
  * These zod schemas are the ONE source for the pilot set
  * (MeResponse, HealthResponse, RoleBinding, Membership,
  * AdminAuditEventView, IaaaOverviewResponse) and the stock set
- * (reports/replay; the stock-screener schemas moved to SupraRes doors, #7835). The served spec's
+ * (reports/replay; the stock-screener schemas moved to SupraRes gateway, #7835). The served spec's
  * components.schemas for these names are generated from this registry
  * by routeComponentSchemas() — no hand-written JSON Schema literal
  * for them remains anywhere (#7706: bridge generator archived; the platform document is the one spec).
@@ -41,7 +41,7 @@
  */
 import { z } from "zod";
 import { zodSchemaToJsonSchema } from "./commercialSchemas";
-import { StockRowSchema, StockStandoutSchema } from "../supra/suprares/doors/screenerSchemas";
+import { StockRowSchema, StockStandoutSchema } from "../supra/suprares/gateway/screenerSchemas";
 
 /** The zod safe-integer bounds `z.number().int()` emits (stripped). */
 const ZOD_INT_MIN = -9007199254740991;
@@ -170,7 +170,7 @@ const IaaaOverviewResponseSchema = z
   })
   .meta({ id: "IaaaOverviewResponse" });
 
-// --- Report set (shapes read from the handlers; screener schemas: SupraRes doors #7835) ---
+// --- Report set (shapes read from the handlers; screener schemas: SupraRes gateway #7835) ---
 
 const ReportListItemSchema = z
   .object({

@@ -83,7 +83,7 @@ export const CHAT_NLQ_MODE_SWITCH = "CHAT_NLQ_MODE" as const;
  * the one resolver): mas_settings keys, most granular first —
  * `chat_nlq_mode:<registration>`, then `chat_nlq_mode:<class>`,
  * then the bare tenant key. Written through the resolver's
- * write door; read at resolve time, so a stored flip is live
+ * write gateway; read at resolve time, so a stored flip is live
  * on the next turn.
  */
 export const CHAT_NLQ_MODE_SETTING_KEY = "chat_nlq_mode" as const;

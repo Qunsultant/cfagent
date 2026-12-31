@@ -34,12 +34,12 @@
  *
  * Issue #3309 — the 202 async-job contract, corrected in #7390
  * slice 3. The old comment claimed the first-run POSTs are queued
- * by the HTTP-entry door, so a raw fetch "deterministically throws
+ * by the HTTP-entry gateway, so a raw fetch "deterministically throws
  * on every load". That is stale: the production path executes
  * directly in the Worker — POST /api/platform/accounts/setup and
  * /profile answer 200/503 with zero DO forwards
  * (the immediate-flow Worker-direct pin, #6855/#3309). The
- * #3309 test pins the door mechanism, not the production path for
+ * #3309 test pins the gateway mechanism, not the production path for
  * these routes, and the Nov 6 live proof predates the #6853/#6855
  * Worker+D1 migration. The typed client returns the response body
  * as data; a job-failed / job-timeout outcome surfaces as a coded

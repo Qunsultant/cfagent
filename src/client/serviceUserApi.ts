@@ -9,7 +9,7 @@
  * generated OpenAPI spec. The provision 202 branch is kept as a guard
  * for the #3309 async receipt contract — the handler is synchronous
  * today and never answers 202 (verified from
- * src/supra/suprasec/doors/serviceUser.ts), and the typed client
+ * src/supra/suprasec/gateway/serviceUser.ts), and the typed client
  * does not poll: a 202 receipt is read from `response.status` and
  * returned as queued-not-done, never hidden. The server is the gate:
  * a 401 means not signed in, a 403 means the caller is not a
@@ -203,7 +203,7 @@ export async function revokeServiceEtradeToken(): Promise<boolean> {
  * queued-not-done guidance instead of success. Only a later status
  * read showing the platform tier provisioned counts as done. (The
  * handler is synchronous today and never answers 202 — verified
- * from src/supra/suprasec/doors/serviceUser.ts — so the 202
+ * from src/supra/suprasec/gateway/serviceUser.ts — so the 202
  * branch is a guard for the #3309 async receipt contract, not a
  * live path.)
  */

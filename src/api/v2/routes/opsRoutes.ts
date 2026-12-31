@@ -323,7 +323,7 @@ export function registerOpsRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     // #7706 live legacy ops registered; the api-keys trio is NOT
     // re-registered here — #7780 renamed it to the canonical
     // /api/v2/sec/api-keys surface, registered in
-    // src/supra/suprasec/doors/iaaaRoutes.ts (spec completeness
+    // src/supra/suprasec/gateway/iaaaRoutes.ts (spec completeness
     // holds there; legacy literal + outside-home sec registration
     // would break the suprasec_home_7666 census).
     { method: "post", path: "/api/telemetry/decisions/{id}/apply", summary: "Apply an approved calibration decision", handler: wrapTelemetry, requestParams: TelemetryDecisionIdParamsSchema, responseSchema: TelemetryDecideResponseSchema },

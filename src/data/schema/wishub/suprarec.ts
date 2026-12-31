@@ -1,4 +1,4 @@
-/** suprarec schema — wishub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** suprarec schema — wishub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { desc, relations } from "drizzle-orm";
 import {
   foreignKey,

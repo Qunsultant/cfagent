@@ -812,7 +812,7 @@ export function IaaaAdminPanel() {
           <CardHeader title="Recent audit events" />
           {/* Issue #4839 G12: scope, legend, and the taxonomy link. The window is
         the overview cap (IAAA_ADMIN_OVERVIEW_LIMIT = 100, newest first, this
-        tenant only) — verified in src/supra/suprasec/doors/iaaaAdminOverview.ts. Decision
+        tenant only) — verified in src/supra/suprasec/gateway/iaaaAdminOverview.ts. Decision
         and Outcome values are the catalog's own (allow/deny; succeeded/failed/
         unknown). The "Audit events are read-only" sentence moved here from
         Access requests (G9). A Notice, not a new bespoke note paragraph

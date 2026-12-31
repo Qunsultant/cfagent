@@ -1,4 +1,4 @@
-/** supraque schema — tekhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** supraque schema — tekhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**

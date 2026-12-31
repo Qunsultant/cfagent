@@ -71,7 +71,7 @@ export type JobStageEventInsert = z.infer<typeof jobStageEventInsertSchema>;
 // reads with the select projection; the ledger core validates
 // domain records with researchTaskRecordSchema, itself derived
 // from the select projection (JSON columns projected to their
-// parsed shapes). Door/API/MCP shapes for the ledger derive from
+// parsed shapes). Gateway/API/MCP shapes for the ledger derive from
 // these projections, never from hand-written copies.
 
 export const researchTaskStatusSchema = z.enum([

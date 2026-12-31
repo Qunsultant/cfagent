@@ -1,4 +1,4 @@
-/** supratik schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** supratik schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { asc, desc } from "drizzle-orm";
 import { foreignKey, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants, users } from "../sechub/suprawho";
@@ -95,7 +95,7 @@ export const unifiedSchedules = sqliteTable(
  * store was per-login-instance, so a shared key would collide
  * across logins. D1 starts empty (NO-COPY): pre-cutover DO rows
  * are not copied; owners re-enter their settings through the
- * `/api/copilot-channels/config` door after cutover. There are no
+ * `/api/copilot-channels/config` gateway after cutover. There are no
  * code defaults: absent, malformed, or unreadable settings fail
  * closed, exactly as the DO home behaved.
  */

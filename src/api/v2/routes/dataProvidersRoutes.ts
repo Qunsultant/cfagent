@@ -729,7 +729,7 @@ export function registerDataProvidersRoutes(app: OpenAPIHono<DomainHonoEnv>): vo
     tag: TAG,
     summary: "Run one provider's feed job now",
     description:
-      'Dispatches the provider\'s feed job through the pipeline host door and returns the settled run outcome + the fresh status block. A run that fails at the provider still answers 200 with run.status "failed" + codedError.',
+      'Dispatches the provider\'s feed job through the pipeline host gateway and returns the settled run outcome + the fresh status block. A run that fails at the provider still answers 200 with run.status "failed" + codedError.',
     requestParams: ProviderIdParamsSchema,
     responseSchema: FeedRunResponseSchema,
     handler: wrapDataProviders,
@@ -766,7 +766,7 @@ export function registerDataProvidersRoutes(app: OpenAPIHono<DomainHonoEnv>): vo
       tags: [TAG],
       summary: "Trigger a re-seed of providers, routes, and feed job definitions",
       description:
-        "Runs the one SupraFlo seeding job on demand (providers + capability routes + the 13 parameterized feed definitions + the seeding job's own definition, idempotent D1 writes, one SupraRec ledger row per run). Platform admins and tenant admins only; the dispatch carries the caller's authenticated identity. The run dispatches through the one pipeline door (runPipelineJob) — file-first when the D1 definition is absent, DB-first otherwise.",
+        "Runs the one SupraFlo seeding job on demand (providers + capability routes + the 13 parameterized feed definitions + the seeding job's own definition, idempotent D1 writes, one SupraRec ledger row per run). Platform admins and tenant admins only; the dispatch carries the caller's authenticated identity. The run dispatches through the one pipeline gateway (runPipelineJob) — file-first when the D1 definition is absent, DB-first otherwise.",
       responses: {
         200: {
           description: "Seeding run settled",
@@ -823,11 +823,11 @@ export function registerDataProvidersRoutes(app: OpenAPIHono<DomainHonoEnv>): vo
       ) {
         return c.json({ error: seedingAccessRefusal() }, 403);
       }
-      // #7523 (one dispatch door, 2026-12-11) — the deploy-time
-      // seed trigger dispatches through THE door (runPipelineJob
-      // via the pipeline dispatcher), the same door the Workflows
+      // #7523 (one dispatch gateway, 2026-12-11) — the deploy-time
+      // seed trigger dispatches through THE gateway (runPipelineJob
+      // via the pipeline dispatcher), the same gateway the Workflows
       // catalogue, MCP/chat, and SupraTik use; the direct
-      // sync-host control.runJob beside it is gone. The door's
+      // sync-host control.runJob beside it is gone. The gateway's
       // outcome carries no step descriptor — the counts live on
       // the run's ledger row, read on Workflow Runs.
       const outcome = await getPipelineDispatcher(env).runPipelineJob(SEEDING_JOB_ID, {

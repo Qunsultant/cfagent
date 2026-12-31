@@ -20,11 +20,11 @@ import { getV2FoundationConfig, type V2FoundationConfig } from "../../config/v2C
 import { COOKIE_NAME } from "@supra/sec";
 import { buildUnifiedV2McpCatalog, handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
-import { attachV2CallerMiddleware, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import { attachV2CallerMiddleware, type V2HonoEnv } from "@supra/sec/gateway/callerMiddleware";
 import { createUnifiedOpenApiHono, mountUnifiedScalarDocs } from "./openApiFactory";
-import { registerV2IdentityRoutes } from "@supra/sec/doors/identityRoutes";
+import { registerV2IdentityRoutes } from "@supra/sec/gateway/identityRoutes";
 import { registerV2JobRoutes } from "./routes/jobsRoutes";
-import { registerV2OAuthRoutes } from "@supra/sec/doors/oauthRoutes";
+import { registerV2OAuthRoutes } from "@supra/sec/gateway/oauthRoutes";
 import { registerV2SystemRoutes } from "./routes/systemRoutes";
 import { registerV2SupraViaRoutes } from "./routes/supraviaRoutes";
 import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
@@ -36,7 +36,7 @@ import { registerV2SupraDocRoutes } from "@supra/doc";
 import { registerV2SupraSocRoutes } from "@supra/soc";
 import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
 import { registerV2SupraSetRoutes as registerV2SupraSetSettingsRoutes } from "./routes/settingsRoutes";
-import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";
+import { registerV2SupraSecRoutes } from "@supra/sec/gateway/securitySettingsRoutes";
 import { registerV2SupraLinRoutes } from "./routes/supralinRoutes";
 import { registerV2PlatformRoutes } from "./routes/platformRoutes";
 import { V2ErrorSchema } from "./schemas";
@@ -191,7 +191,7 @@ const v2App = createV2App();
 
 /**
  * Issue #7387 — the ONE CSRF mechanism, applied once at the Worker
- * ingress (the front door). Hono's built-in `csrf` middleware is the
+ * ingress (the front gateway). Hono's built-in `csrf` middleware is the
  * only gate: the retired custom #3113 double-submit gate
  * (`archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts`) is gone, and the v2 app carries
  * no second copy of this middleware.
@@ -284,7 +284,7 @@ export type LegacyDispatch = (
 ) => Promise<Response>;
 
 /**
- * The Worker front door: one Hono app that runs the one CSRF gate,
+ * The Worker front gateway: one Hono app that runs the one CSRF gate,
  * then delegates every request to the legacy dispatcher. v2 routes
  * are reached through it (ingress → legacy chain →
  * `handleV2HttpRequest` → v2 app), so the gate covers the v2 app
@@ -338,7 +338,7 @@ export async function handleV2HttpRequest(
     return v2App.fetch(request, env, ctx);
   }
   if (path.startsWith(`${cfg.apiPrefix}/`) || path === cfg.apiPrefix) {
-    // Domain doors also live under /api/v2/* but are registered by
+    // Domain gateway also live under /api/v2/* but are registered by
     // the unified domain apps, not the v2 foundation app
     // (/api/v2/sec/* #7780, /api/v2/screener/* #7838,
     // /api/v2/broker/positions in tradingRoutes). One mechanism,

@@ -32,7 +32,7 @@
  * Evidence discipline (ADR 0011, S18 precedent): evidence refs
  * carry codes, ids, counts, and booleans only — run ids, trace
  * ids, failure names from the harness's own expectation checks.
- * Never payloads, never free text from a door response.
+ * Never payloads, never free text from a gateway response.
  */
 
 /** Pipeline lifecycle states. */

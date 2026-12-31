@@ -15,9 +15,9 @@
  *   are GENERATED from registry + config, so the surfaces cannot drift;
  *   adding a service is one module + one registry line.
  * - FLEXIBLE invocation — one execution path (executeTradingService)
- *   behind three doors: Think tools, A2A structured operations
+ *   behind three gateway: Think tools, A2A structured operations
  *   (handleA2A), and typed RPC (executeService). A service cannot tell
- *   which door it was called through.
+ *   which gateway it was called through.
  *
  * Safety: trading keeps the platform HITL discipline. Screening services
  * are read-only. Order placement (arriving in later slices) flows only
@@ -154,7 +154,7 @@ export function classifyTradingError(err: unknown): { code: TradingErrorToken; m
 /** Aspects-lite dispatch log (#291 A6): one structured line per execution. */
 export function logTradingDispatch(entry: {
   correlationId: string;
-  door: string;
+  gateway: string;
   service: string;
   provider?: string;
   access?: string;
@@ -300,7 +300,7 @@ const stockTradingService: TradingServiceDef = {
   description:
     "Propose a stock order (preview only): validates the intent against the provider " +
     "and returns the broker preview as a pending-approval proposal. This surface NEVER " +
-    "places an order — placement happens only through the agent's approval door " +
+    "places an order — placement happens only through the agent's approval gateway " +
     "(executeApprovedOrder) with an explicit authorizer identity and decision, " +
     "the cfpay proposal -> approval -> verify -> execute shape.",
   inputSchema: z.object({
@@ -335,7 +335,7 @@ const stockTradingService: TradingServiceDef = {
       proposal: draft,
       note:
         "Preview only — no order was placed. Placement requires an approved " +
-        "decision via the TradingAgent approval door (executeApprovedOrder).",
+        "decision via the TradingAgent approval gateway (executeApprovedOrder).",
     };
   },
 };
@@ -349,7 +349,7 @@ const optionsTradingService: TradingServiceDef = {
     "Propose an options order (preview only): single-leg or multi-leg (spreads) via " +
     "optionLegs, priced from the strategy net debit when given. Returns the broker " +
     "preview as a pending-approval proposal. This surface NEVER places an order — " +
-    "placement happens only through the agent's approval door (executeApprovedOrder), " +
+    "placement happens only through the agent's approval gateway (executeApprovedOrder), " +
     "shared with stock trading.",
   inputSchema: z.object({
     provider: providerField,
@@ -399,7 +399,7 @@ const optionsTradingService: TradingServiceDef = {
       proposal: draft,
       note:
         "Preview only — no order was placed. Placement requires an approved " +
-        "decision via the TradingAgent approval door (executeApprovedOrder).",
+        "decision via the TradingAgent approval gateway (executeApprovedOrder).",
     };
   },
 };
@@ -480,18 +480,18 @@ export interface TradingServiceCall {
   serviceId: string;
   input?: Record<string, unknown>;
   /**
-   * The caller's login, threaded by the door (issue #1185): the
+   * The caller's login, threaded by the gateway (issue #1185): the
    * TradingAgent DO passes its own instance-derived login; external
    * dispatchers pass the authenticated session login. `input.userLogin`
    * takes precedence. Without either, execution fails closed.
    */
   userLogin?: string;
-  /** Which door the call came through ("tool" | "a2a" | "rpc") — logging only. */
-  door?: string;
+  /** Which gateway the call came through ("tool" | "a2a" | "rpc") — logging only. */
+  gateway?: string;
   /** Correlation id for the dispatch log; generated when absent. */
   traceId?: string;
   /**
-   * #1686: optional ORM + DO blob handle, supplied by the door when the
+   * #1686: optional ORM + DO blob handle, supplied by the gateway when the
    * caller runs inside a DO (Think tools, typed RPC, A2A handler). Unset
    * → today's missing-seam error result for the listings-screen leg.
    */
@@ -500,7 +500,7 @@ export interface TradingServiceCall {
 }
 
 /**
- * The single execution path behind every door (tool / A2A / RPC).
+ * The single execution path behind every gateway (tool / A2A / RPC).
  * Validates the service exists and is enabled, parses the input against
  * the service schema, then executes. Failures throw TradingServiceError
  * with a stable token; adapters shape them per surface. Every execution —
@@ -517,7 +517,7 @@ export async function executeTradingService(
   const log = (ok: boolean, code?: string) =>
     logTradingDispatch({
       correlationId,
-      door: call.door ?? "rpc",
+      gateway: call.gateway ?? "rpc",
       service: call.serviceId,
       provider:
         typeof call.input?.provider === "string"
@@ -543,7 +543,7 @@ export async function executeTradingService(
     }
     const input = service.inputSchema.parse(call.input ?? {});
     // Issue #1185: services execute under an explicit login — the
-    // input's, or the door-threaded caller's (call.userLogin). A missing
+    // input's, or the gateway-threaded caller's (call.userLogin). A missing
     // one fails closed instead of resolving to a synthetic user.
     const userLogin =
       typeof input.userLogin === "string" && input.userLogin.length > 0
@@ -585,7 +585,7 @@ export async function executeTradingService(
 }
 
 // ---------------------------------------------------------------------------
-// Door 1: Think tools (agent-as-a-tool), generated from the registry
+// Gateway 1: Think tools (agent-as-a-tool), generated from the registry
 // ---------------------------------------------------------------------------
 
 export function buildTradingTools(env: Env, config: TradingAgentConfig, userLogin?: string, deps?: { orm?: DatabaseORM; storage?: import("../trading").NasdaqUniverseRouteBundleInput["storage"] }): ToolSet {
@@ -600,7 +600,7 @@ export function buildTradingTools(env: Env, config: TradingAgentConfig, userLogi
             serviceId: service.id,
             input,
             userLogin,
-            door: "tool",
+            gateway: "tool",
             orm: deps?.orm,
             storage: deps?.storage,
           });
@@ -616,7 +616,7 @@ export function buildTradingTools(env: Env, config: TradingAgentConfig, userLogi
 }
 
 // ---------------------------------------------------------------------------
-// Door 2: A2A structured operations
+// Gateway 2: A2A structured operations
 // ---------------------------------------------------------------------------
 
 /**
@@ -701,7 +701,7 @@ export async function dispatchTradingA2A(
       serviceId: service.id,
       input: extracted.args,
       userLogin,
-      door: "a2a",
+      gateway: "a2a",
       traceId: correlationId,
       orm: deps?.orm,
       storage: deps?.storage,
@@ -766,7 +766,7 @@ export function a2aReplyFromOutcome(outcome: unknown): { text: string; data?: un
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Order settlement — the shared core behind the approval door (T3) and the
+// Order settlement — the shared core behind the approval gateway (T3) and the
 // durable trade workflow (T3b)
 // ---------------------------------------------------------------------------
 
@@ -781,7 +781,7 @@ export interface TradeApprovalParams {
   /**
    * Issue #2730 — W3C traceparent for the run (#1743's field,
    * the WorkflowJobCommand contract): the start_trade_approval
-   * door stamps it from the turn's traceparent resolver,
+   * gateway stamps it from the turn's traceparent resolver,
    * server-side only — never a tool argument. The workflow's
    * step hops record under it (the S17 mechanism); absent →
    * the run's steps record nothing, never minted mid-flight.
@@ -817,13 +817,13 @@ export interface SettleTradingOrderInput {
  * validates the decision triple, resolves the platform through the
  * registry, and calls its executeOrder — which re-validates the draft
  * state and records the authorizer (claim-then-execute at the platform).
- * Shared by the synchronous approval door and the durable workflow, so
+ * Shared by the synchronous approval gateway and the durable workflow, so
  * both paths enforce identical rules. Emits the A6 dispatch log line
- * under the caller's door name.
+ * under the caller's gateway name.
  *
  * #2375: the optional `orm` is the draft store the platform resolves
  * against. Drafts are written at preview time through the ORM of
- * whichever surface previewed them — for door previews, the order
+ * whichever surface previewed them — for gateway previews, the order
  * owner's TradingAgent instance store — so an agent-side settle must
  * thread its own instance ORM in, or the platform cannot find the
  * draft. Callers without an instance store (the channel-email settle,
@@ -834,7 +834,7 @@ export async function settleTradingOrder(
   env: Env,
   config: TradingAgentConfig,
   input: SettleTradingOrderInput,
-  door: string,
+  gateway: string,
   orm?: DatabaseORM,
 ): Promise<unknown> {
   const started = Date.now();
@@ -879,7 +879,7 @@ export async function settleTradingOrder(
     const result = await platform.executeOrder(input.orderId, input.authorizerDid, input.decision, input.expectedTerms);
     logTradingDispatch({
       correlationId,
-      door,
+      gateway,
       service: "stock_trading",
       provider: platform.platformId,
       access: "action",
@@ -891,7 +891,7 @@ export async function settleTradingOrder(
     const { code, message } = classifyTradingError(err);
     logTradingDispatch({
       correlationId,
-      door,
+      gateway,
       service: "stock_trading",
       access: "action",
       ok: false,
@@ -907,7 +907,7 @@ export async function settleTradingOrder(
 // Drafts are D1 mas_trades, audit D1 mas_events, approval wait is
 // TradingTradeWorkflow; no DO state remains. Approval start/decide go
 // through the TRADE_WORKFLOW binding via the one workflowInstanceSeam
-// (previously SDK host doors: agent-origin stamp/tracking/retry are
+// (previously SDK host gateway: agent-origin stamp/tracking/retry are
 // NOT reproduced — remainder #8472). Money fail-closed preserved:
 // blocking D1 audit before decide/settle, anonymous refused.
 // ---------------------------------------------------------------------------
@@ -938,7 +938,7 @@ export function buildTradingToolsForUser(env: Env, userLogin: string): ToolSet {
 export async function executeTradingServiceForUser(env: Env, userLogin: string, call: TradingServiceCall): Promise<unknown> {
   if (!userLogin) throw new TradingServiceError("invalid_input", "executeTradingServiceForUser requires an explicit userLogin.");
   return executeTradingService(env, tradingConfig(env), {
-    ...call, userLogin: call.userLogin ?? userLogin, door: call.door ?? "rpc",
+    ...call, userLogin: call.userLogin ?? userLogin, gateway: call.gateway ?? "rpc",
     orm: call.orm ?? tradingOrm(env), storage: call.storage ?? tradingCaptureStorage(env),
   });
 }
@@ -972,7 +972,7 @@ function tradeWorkflowBinding(env: Env): ManagedWorkflowBinding {
   }
   return binding;
 }
-/** Approval door — ONLY path that can place an order. Blocking audit before settle. */
+/** Approval gateway — ONLY path that can place an order. Blocking audit before settle. */
 export async function executeApprovedOrder(env: Env, input: { provider?: string; userLogin?: string; orderId: string; authorizerDid: string; decision: "approved" | "rejected"; expectedTerms?: ExpectedTradeTerms }): Promise<unknown> {
   const userLogin = input.userLogin;
   if (!input?.orderId || typeof input.orderId !== "string") throw new TradingServiceError("invalid_input", "settleTradingOrder requires an orderId.");
@@ -981,14 +981,14 @@ export async function executeApprovedOrder(env: Env, input: { provider?: string;
   if (!userLogin) throw new TradingServiceError("invalid_input", "settleTradingOrder requires an explicit userLogin.");
   await recordBlockingAuditAsync(await auditEventPort(env as unknown as { AGENT_DB?: unknown }), {
     id: crypto.randomUUID(), sessionId: userLogin, type: "trade.approval_decision", agent: "trading",
-    payload: { orderId: input.orderId, authorizerDid: input.authorizerDid, decision: input.decision, door: "rpc-approval" },
+    payload: { orderId: input.orderId, authorizerDid: input.authorizerDid, decision: input.decision, gateway: "rpc-approval" },
     createdAt: new Date().toISOString(),
   });
   const result = await settleTradingOrder(env, tradingConfig(env), { ...input, userLogin }, "rpc-approval", tradingOrm(env));
   try {
     await recordBlockingAuditAsync(await auditEventPort(env as unknown as { AGENT_DB?: unknown }), {
       id: crypto.randomUUID(), sessionId: userLogin, type: "trade.order_executed", agent: "trading",
-      payload: { orderId: input.orderId, authorizerDid: input.authorizerDid, decision: input.decision, door: "rpc-approval" },
+      payload: { orderId: input.orderId, authorizerDid: input.authorizerDid, decision: input.decision, gateway: "rpc-approval" },
       createdAt: new Date().toISOString(),
     });
   } catch (err) {

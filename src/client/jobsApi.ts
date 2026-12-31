@@ -452,7 +452,7 @@ export function triggerGoal(id: string) {
 
 /**
  * Issue #6157 — start the OODA research run from the ledger. Reuses the
- * existing manual door (`POST /api/research/run`): one trigger path, and
+ * existing manual gateway (`POST /api/research/run`): one trigger path, and
  * the run lands in this ledger like any other. The response is the run's
  * identity, never a fabricated one.
  */

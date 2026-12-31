@@ -7,7 +7,7 @@
 import type { Context, Next } from "hono";
 import { z } from "zod";
 import type { Env } from "../types";
-import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/gateway/resolveApiCaller";
 import {
   ApiError,
   type ApiAuthContext,

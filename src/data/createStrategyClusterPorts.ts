@@ -20,7 +20,7 @@ import {
 } from "../supra/suprares/adapters";
 import { D1ChallengerPromotion } from "../supra/suprares/core/challengerPromotionD1";
 // Direct file, not the core barrel: the barrel also re-exports the
-// screener service/doors, whose import graph cycles back here
+// screener service/gateway, whose import graph cycles back here
 // (verified: optionsProviderContext undefined at load).
 import { D1AdaptationAuditStore } from "@supra/lin";
 import { BusinessError } from "../outcomes/outcomeAspects";

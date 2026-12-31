@@ -1,4 +1,4 @@
-/** supraset schema — tekhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** supraset schema — tekhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants } from "../sechub/suprawho";
 

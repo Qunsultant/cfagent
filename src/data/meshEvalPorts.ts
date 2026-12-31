@@ -16,7 +16,7 @@
  *
  * Evidence discipline: a result carries codes, ids, counts, and
  * booleans only — refusal codes, trace ids, hop kinds, and the
- * task's declared facts. Never free text from a door response,
+ * task's declared facts. Never free text from a gateway response,
  * never payloads: the store is an outcome ledger, not a transcript.
  *
  * Recording is idempotent on (runId, taskId): the first record
@@ -53,7 +53,7 @@ export interface MeshEvalExpectation {
 /** One drive's observation of a golden task run. */
 export interface GoldenObservation {
   outcome: GoldenObservationOutcome;
-  /** The refusal's code, when the door refused (codes only). */
+  /** The refusal's code, when the gateway refused (codes only). */
   refusalCode?: string;
   /** The W3C trace id the run joined, where the path emits one. */
   traceId?: string;
@@ -67,7 +67,7 @@ export interface GoldenObservation {
 export interface MeshEvalTaskResult {
   runId: string;
   taskId: string;
-  door: string;
+  gateway: string;
   className: string;
   /** Position within the run: the deterministic read-back order. */
   seq: number;

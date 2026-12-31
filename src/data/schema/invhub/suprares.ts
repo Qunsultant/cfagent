@@ -1,4 +1,4 @@
-/** suprares schema — invhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** suprares schema — invhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { asc, desc, sql } from "drizzle-orm";
 import {
   foreignKey,

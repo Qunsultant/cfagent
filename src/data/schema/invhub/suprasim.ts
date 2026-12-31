@@ -1,4 +1,4 @@
-/** suprasim schema — invhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** suprasim schema — invhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { foreignKey, index, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { masGoals } from "./suprares";
 import { tenants, users } from "../sechub/suprawho";

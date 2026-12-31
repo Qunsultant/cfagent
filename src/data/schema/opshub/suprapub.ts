@@ -1,4 +1,4 @@
-/** suprapub schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** suprapub schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { desc } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { tenants } from "../sechub/suprawho";
@@ -115,7 +115,7 @@ export const jobDeliveryDatasets = sqliteTable(
 /**
  * Issue #6699 (migration 0097) — delivery claims on D1: the
  * first-wins suppression ledger workflow-resident delivery uses
- * instead of the Orchestrator DO claims door. Grain: one row per
+ * instead of the Orchestrator DO claims gateway. Grain: one row per
  * (run_id, destination) claim (#6117 key atomization — the
  * encoded `<runId>::<destination>` key is gone); claimed_at is
  * the claim instant.

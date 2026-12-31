@@ -215,7 +215,7 @@ export interface FeedJobView {
      */
     runStartedAt?: string | null;
     /**
-     * Issue #6722 — display derivation from the mesh-door join:
+     * Issue #6722 — display derivation from the mesh-gateway join:
      * true when a running dispatch async-job row for this job is
      * stuck (sweep claim or past the stuck-alert threshold). The
      * state stays "running" — stuck is a flag, never a state — so
@@ -284,7 +284,7 @@ export interface FeedRunResultView {
 /**
  * Run one provider's feed job now through the S1 route
  * (issue #3530), which dispatches the job through the pipeline
- * host door (#3578) and returns the settled run outcome + the
+ * host gateway (#3578) and returns the settled run outcome + the
  * fresh status block. A run that fails at the provider still
  * resolves (the route answers 200 with run.status "failed" +
  * codedError); wiring/session refusals reject with the server's

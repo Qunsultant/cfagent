@@ -8,7 +8,7 @@
  * the G-7 ruling (user, 2026-10-29): a NEW dedicated settings
  * port owns mas_settings — this family now carries the write
  * contract too, its DO adapter owns the table's DDL, and all
- * four former writers (reportDispatch's doors, screeningFlags'
+ * four former writers (reportDispatch's gateway, screeningFlags'
  * factories, governedHalt's DO kill-switch write, the
  * enrichment adapter's killswitch write) are callers. Domains
  * keep owning their keys' semantics; the port owns the table.

@@ -1,4 +1,4 @@
-/** supradoc schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** supradoc schema — opshub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { desc } from "drizzle-orm";
 import {
   foreignKey,

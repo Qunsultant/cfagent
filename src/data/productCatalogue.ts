@@ -58,7 +58,7 @@
  *
  * Product → serving mapping (the one join this module owns, with
  * rationale): each family names its serving surface, serving
- * capability, and door operations as registry data
+ * capability, and gateway operations as registry data
  * (PRODUCT_SERVING_CAPABILITIES); the listing check verifies the
  * surface is registered dispatchable in the mesh registry
  * (getSurface), never that a card or class exists.
@@ -151,11 +151,11 @@ export const PRODUCT_SERVING_AGENTS: Record<PriceFamily, string | null> = {
   strategy: null,
 };
 
-/** One family's serving capability: capability identity + door operations. */
+/** One family's serving capability: capability identity + gateway operations. */
 export interface ProductServingCapability {
   /** Serving capability identity (SupraHub capability name). */
   capability: string;
-  /** Door operations that serve the family. */
+  /** Gateway operations that serve the family. */
   operations: readonly string[];
 }
 

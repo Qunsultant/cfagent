@@ -1,10 +1,10 @@
 /**
  * SecHub consumption mode (#7781): how SupraHub consumes the
- * security capability — `in-process` (the doors dispatch inside
+ * security capability — `in-process` (the gateway dispatch inside
  * the SupraHub Worker, the default) or `standalone` (the same
- * doors served by the independently deployable SecHub service,
+ * gateway served by the independently deployable SecHub service,
  * consumed over its API through the client port in
- * `src/supra/suprasec/doors/sechubClient.ts`).
+ * `src/supra/suprasec/gateway/sechubClient.ts`).
  *
  * Never either/or: both paths stay, behind this one switch.
  * Resolution: env SECHUB_MODE wins over the file default
@@ -88,7 +88,7 @@ export function sechubConfig(
 /**
  * Standalone without a usable base URL + internal token is
  * unconfigured: the client port refuses (503), never falls back
- * to in-process doors.
+ * to in-process gateway.
  */
 export function sechubUnconfigured(c: SechubConfig): boolean {
   if (c.mode !== "standalone") return false;

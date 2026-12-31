@@ -14,14 +14,14 @@ import { createOtelTracing } from "../../observability/otelTracesProvider";
 import type { Tracer } from "@opentelemetry/api";
 
 /**
- * #5828 — @hono/otel at the shared door layer, platform-wide:
- * automatic HTTP spans on every OpenAPIHono door app this factory
+ * #5828 — @hono/otel at the shared gateway layer, platform-wide:
+ * automatic HTTP spans on every OpenAPIHono gateway app this factory
  * builds, feeding the ONE existing OTel pipeline (Grafana + R2
  * archive) through createOtelTracing. No second pipeline/exporter;
  * hand-written span creation in handlers is replaced by this.
  */
 const tracerByEnv = new WeakMap<object, { tracer: Tracer; flush: () => Promise<void> }>();
-function doorTracer(env: Env): { tracer: Tracer; flush: () => Promise<void> } {
+function gatewayTracer(env: Env): { tracer: Tracer; flush: () => Promise<void> } {
   const key = (env ?? {}) as object;
   let hit = tracerByEnv.get(key);
   if (!hit) {
@@ -71,7 +71,7 @@ export function createUnifiedOpenApiHono<
   });
 
   app.use(async (c, next) => {
-    const { tracer, flush } = doorTracer(c.env as Env);
+    const { tracer, flush } = gatewayTracer(c.env as Env);
     await httpInstrumentationMiddleware({ tracer })(c as never, next);
     // Export failure is catalog-logged inside the pipeline; it must
     // never fail the request or surface as an unhandled rejection.

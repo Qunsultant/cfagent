@@ -10,7 +10,7 @@
  * definition rows, and an operator schedule patch
  * (configurePipelineJob) must land in D1, never in the read-only
  * file overlay. `listDefinitions` merges both: a primary row wins
- * on conflict, a fallback row fills a gap — so the door, the
+ * on conflict, a fallback row fills a gap — so the gateway, the
  * dropdowns, and `registerSchedules` all read the SAME merged
  * list, never a second catalogue shape.
  *

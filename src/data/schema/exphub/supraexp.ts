@@ -1,4 +1,4 @@
-/** supraexp schema — exphub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** supraexp schema — exphub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { desc } from "drizzle-orm";
 import {
   index,

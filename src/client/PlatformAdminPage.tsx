@@ -35,7 +35,7 @@ import { NavIcons } from "./components/NavigationMenu";
  * and token-only styling per docs/architecture/domains/UX/ux-architecture.md §20.
  *
  * Issue #7858 adds the `suprapub` section (SupraPubGeneratedSurface:
- * SupraExp generated sections over the registered doors) beside `channels`,
+ * SupraExp generated sections over the registered gateway) beside `channels`,
  * the delivery-channel enablement surface it links back to.
  *
  * Issue #4575 removed the last two duplicate sections: `free-runs` and
@@ -273,7 +273,7 @@ export function PlatformAdminPage({
                 title="SupraPub"
                 meta={
                   <span className="ui-meta-sm">
-                    Delivery doors, channel descriptors &amp; send test
+                    Delivery gateway, channel descriptors &amp; send test
                   </span>
                 }
               />

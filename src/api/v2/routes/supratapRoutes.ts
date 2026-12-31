@@ -1,11 +1,11 @@
 /**
  * #8045 / #8599 — SupraTap REST surface on the v2 Hono API,
- * generated from the one operations registry (@supra/tap/doors)
+ * generated from the one operations registry (@supra/tap/gateway)
  * through the one SupraVia gateway registrar (@supra/via/gateway):
  * the operation's strict Zod schemas generate its route + OpenAPI
  * here and its MCP tool in registerSupraTapMcpTools, so the
  * surfaces cannot drift. Route construction, caller-presence
- * authentication, door-input reading, error shaping, and
+ * authentication, gateway-input reading, error shaping, and
  * input/output parsing are owned once by the registrar (#8575,
  * SupraTik first consumer); this module keeps only the registry
  * plus its transport/error ports. The registry handler is typed
@@ -16,8 +16,8 @@
  * No hand-written tap route in this file.
  */
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
-import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import { SUPRATAP_OPERATIONS } from "@supra/tap/gateway";
+import type { V2HonoEnv } from "@supra/sec/gateway/callerMiddleware";
 import { readGatewayInput, registerApiOperations } from "@supra/via/gateway";
 import { V2ErrorSchema } from "../schemas";
 

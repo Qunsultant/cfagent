@@ -6,14 +6,14 @@
  * silent DO fallback.
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
-import { isV2PlatformAdmin } from "@supra/sec/doors/callerMiddleware";
+import type { V2HonoEnv } from "@supra/sec/gateway/callerMiddleware";
+import { isV2PlatformAdmin } from "@supra/sec/gateway/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 import type { Env } from "../../../types";
 import {
   SupraLinAuditEventRecordSchema,
   SupraLinAuditEventWriteSchema,
-  SupraLinDoorCatalogueSchema,
+  SupraLinGatewayCatalogueSchema,
   SupraLinShardReconcileReportSchema,
   SupraLinShardReconcileWriteSchema,
   SupraLinUsageReconcileResultSchema,
@@ -21,7 +21,7 @@ import {
   recordSupraLinAudit,
   reconcileUsageEventsFromD1Source,
   runShardJobReconcile,
-  supraLinDoorCatalogue,
+  supraLinGatewayCatalogue,
   supraLinOperation,
 } from "@supra/lin";
 
@@ -40,14 +40,14 @@ const UNAUTHENTICATED_BODY = {
 export function registerV2SupraLinRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   app.openapi(
     createRoute({
-      method: supraLinOperation("lin_door_catalogue").method,
-      path: supraLinOperation("lin_door_catalogue").path,
+      method: supraLinOperation("lin_gateway_catalogue").method,
+      path: supraLinOperation("lin_gateway_catalogue").path,
       tags: ["SupraLin"],
-      summary: supraLinOperation("lin_door_catalogue").summary,
+      summary: supraLinOperation("lin_gateway_catalogue").summary,
       responses: {
         200: {
-          description: "SupraLin door catalogue",
-          content: { "application/json": { schema: SupraLinDoorCatalogueSchema } },
+          description: "SupraLin gateway catalogue",
+          content: { "application/json": { schema: SupraLinGatewayCatalogueSchema } },
         },
         401: {
           description: "Authentication required",
@@ -57,7 +57,7 @@ export function registerV2SupraLinRoutes(app: OpenAPIHono<V2HonoEnv>): void {
     }),
     (c) => {
       if (!c.get("caller")) return c.json(UNAUTHENTICATED_BODY, 401);
-      return c.json(supraLinDoorCatalogue(), 200);
+      return c.json(supraLinGatewayCatalogue(), 200);
     },
   );
 

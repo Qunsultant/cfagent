@@ -1,4 +1,4 @@
-/** supraivv schema — grchub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** supraivv schema — grchub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const agentConformanceCells = sqliteTable(
@@ -19,14 +19,14 @@ export const agentConformanceCells = sqliteTable(
  * recording idempotency rule (the first record of a run wins).
  * Facts and failures are JSON text: scalar evidence only (codes,
  * ids, counts, booleans) — never payloads or free text from a
- * door response. DDL lives in MIGRATION_0024.
+ * gateway response. DDL lives in MIGRATION_0024.
  */
 export const agentMeshEvalResults = sqliteTable(
   "agent_mesh_eval_results",
   {
     runId: text("run_id").notNull(),
     taskId: text("task_id").notNull(),
-    door: text("door").notNull(),
+    gateway: text("gateway").notNull(),
     className: text("class_name").notNull(),
     seq: integer("seq").notNull(),
     passed: integer("passed").notNull(),

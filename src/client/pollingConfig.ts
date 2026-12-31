@@ -33,11 +33,11 @@ export interface PollingConfig {
   /** Goal staged-run tracking poll cadence. */
   goalTrackPollMs: number;
   /**
-   * Issue #4782 S3 — the screen-door parent's poll cadence: how
-   * often the screen door checks whether the parent workflow
-   * step finished (was `SCREEN_DOOR_PARENT_POLL_INTERVAL_MS`).
+   * Issue #4782 S3 — the screen-gateway parent's poll cadence: how
+   * often the screen gateway checks whether the parent workflow
+   * step finished (was `SCREEN_GATEWAY_PARENT_POLL_INTERVAL_MS`).
    */
-  screenDoorParentPollMs: number;
+  screenGatewayParentPollMs: number;
   /**
    * Issue #4782 S3 — the NLQ chat-screen parent's poll cadence:
    * how often the chat screen checks whether the parent
@@ -64,7 +64,7 @@ export const POLLING_CONFIG_DEFAULTS: PollingConfig = {
   optionsLatestPollMs: 60_000,
   chatAutoRefreshFloorS: 5,
   goalTrackPollMs: 2_000,
-  screenDoorParentPollMs: 5_000,
+  screenGatewayParentPollMs: 5_000,
   chatScreenParentPollMs: 5_000,
   goalTrackDeadlineMs: 600_000,
   autoRefreshIntervalOptionsS: [10, 15, 30, 60, 120, 300],
@@ -84,7 +84,7 @@ const ENV_KEYS: Record<
   optionsLatestPollMs: "OPTIONS_LATEST_POLL_MS",
   chatAutoRefreshFloorS: "CHAT_AUTO_REFRESH_FLOOR_S",
   goalTrackPollMs: "GOAL_TRACK_POLL_MS",
-  screenDoorParentPollMs: "SCREEN_DOOR_PARENT_POLL_MS",
+  screenGatewayParentPollMs: "SCREEN_GATEWAY_PARENT_POLL_MS",
   chatScreenParentPollMs: "CHAT_SCREEN_PARENT_POLL_MS",
   goalTrackDeadlineMs: "GOAL_TRACK_DEADLINE_MS",
   autoRefreshDefaultS: "AUTO_REFRESH_DEFAULT_S",
@@ -101,7 +101,7 @@ export interface PollingEnvVars {
   OPTIONS_LATEST_POLL_MS?: unknown;
   CHAT_AUTO_REFRESH_FLOOR_S?: unknown;
   GOAL_TRACK_POLL_MS?: unknown;
-  SCREEN_DOOR_PARENT_POLL_MS?: unknown;
+  SCREEN_GATEWAY_PARENT_POLL_MS?: unknown;
   CHAT_SCREEN_PARENT_POLL_MS?: unknown;
   GOAL_TRACK_DEADLINE_MS?: unknown;
   /** Comma-separated seconds, e.g. "10,15,30,60,120,300". */
@@ -157,7 +157,7 @@ export function resolvePollingConfig(raw?: Record<string, unknown> | null): Poll
  * environment.config.json (defaults.polling); the server caller passes
  * the resolved section as `fileValues`. A usable env value still wins;
  * the file value fills the gaps the env leaves, and the builtin
- * defaults fill the rest. The 6 env-only keys (screen-door / chat-screen
+ * defaults fill the rest. The 6 env-only keys (screen-gateway / chat-screen
  * parent polls, auto-refresh options/default/min/max) have no file home
  * and keep reading env only.
  */

@@ -261,11 +261,11 @@ export function PipelinePolicyPanel() {
         </small>
       </div>
       <TextInput
-        label="Screen-door parent poll (ms)"
-        hint="SCREEN_DOOR_PARENT_POLL_MS"
-        value={String(polling.screenDoorParentPollMs)}
+        label="Screen-gateway parent poll (ms)"
+        hint="SCREEN_GATEWAY_PARENT_POLL_MS"
+        value={String(polling.screenGatewayParentPollMs)}
         disabled
-        aria-label="Screen-door parent poll (ms)"
+        aria-label="Screen-gateway parent poll (ms)"
       />
       <TextInput
         label="Chat-screen parent poll (ms)"

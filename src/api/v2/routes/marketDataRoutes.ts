@@ -1,5 +1,5 @@
 /**
- * Unified OpenAPIHono Market Data, Reports & Retrieval routes (stock-screener operations: SupraRes doors, #7835)
+ * Unified OpenAPIHono Market Data, Reports & Retrieval routes (stock-screener operations: SupraRes gateway, #7835)
  * (Domain #1 of docs/architecture/domains/application/api-domains.md; #7347 / #7352 Wave 3B).
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
@@ -77,8 +77,8 @@ import {
   type DomainHonoEnv,
 } from "./domainBridge";
 import type { Env } from "../../../types";
-import { registerScreenerRoutes } from "../../../supra/suprares/doors/screenerRoutes";
-import { registerOptionsRoutes } from "../../../supra/suprares/doors/optionsRoutes";
+import { registerScreenerRoutes } from "../../../supra/suprares/gateway/screenerRoutes";
+import { registerOptionsRoutes } from "../../../supra/suprares/gateway/optionsRoutes";
 
 const TAG = "Market data & screens";
 
@@ -427,10 +427,10 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
   ];
 
   // #7835: the 12 stock-screener operations are defined once in
-  // SupraRes doors and registered from that definition — no
+  // SupraRes gateway and registered from that definition — no
   // bridged wrapper or prefix dispatch serves them here.
   registerScreenerRoutes(app);
-  // #8031: options operations defined once in SupraRes doors.
+  // #8031: options operations defined once in SupraRes gateway.
   registerOptionsRoutes(app);
   for (const r of routes) {
     registerBridgedDomainRoute(app, { ...r, tag: TAG });

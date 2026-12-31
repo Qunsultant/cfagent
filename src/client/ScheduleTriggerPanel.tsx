@@ -90,7 +90,7 @@ export function ScheduleTriggerPanel({
     // #7523 hard rule: no feed job is runnable from UX except
     // Workflows — feed schedules never appear on trigger-now
     // (their schedule still fires; manual runs go through the
-    // Workflows door).
+    // Workflows gateway).
     const schedules = rows.filter(
       (s) => s.kind !== "ticker-push" && classifyScheduleKind(s) !== "feeds",
     );

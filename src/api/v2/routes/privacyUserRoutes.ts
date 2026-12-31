@@ -18,8 +18,8 @@
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { getAllFeatureFlags } from "../../../config/featureFlags";
 import { createIngressThrottle } from "../../ingress";
-import { requireAuth } from "@supra/sec/doors/auth";
-import { handleAuthMeRoutes } from "@supra/sec/doors/authHandlers";
+import { requireAuth } from "@supra/sec/gateway/auth";
+import { handleAuthMeRoutes } from "@supra/sec/gateway/authHandlers";
 import { handleMessagingSagaRoutes } from "../../../server/routes/messaging";
 import { handleOpsAuditWorkerRoutes } from "../../../server/routes/opsAuditWorkerApi";
 import { handlePrivacyRoutes } from "../../../server/routes/privacy";
@@ -96,7 +96,7 @@ export function registerPrivacyUserRoutes(app: OpenAPIHono<DomainHonoEnv>): void
       summary: "Update email delivery destination",
       handler: wrapUserEmail,
       // Auth-first: the handler 400s an invalid/missing email with
-      // its own message (src/supra/suprasec/doors/authHandlers.ts).
+      // its own message (src/supra/suprasec/gateway/authHandlers.ts).
       requestBody: EmailDestinationBodySchema.partial(),
       responseSchema: EmailDestinationResponseSchema,
     },

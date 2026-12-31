@@ -166,7 +166,7 @@ export async function invokeDomainHandler(
 }
 
 /**
- * Response projection (SupraVia Phase B, #7388): a door returns only
+ * Response projection (SupraVia Phase B, #7388): a gateway returns only
  * the fields its response schema declares. Undeclared top-level
  * fields are stripped; declared fields keep the handler's values
  * verbatim (projection, not validation — handler semantics stay
@@ -215,10 +215,10 @@ export interface BridgeRouteSpec {
   requestBody?: z.ZodTypeAny;
   responseSchema: z.ZodTypeAny;
   handler: DomainHandlerFn;
-  /** Phase B (#7388): strip undeclared response fields at the door. */
+  /** Phase B (#7388): strip undeclared response fields at the gateway. */
   projectResponse?: boolean;
   security?: Array<Record<string, string[]>>;
-  /** OpenAPI operationId (registry-derived door name, #7877). */
+  /** OpenAPI operationId (registry-derived gateway name, #7877). */
   operationId?: string;
 }
 
@@ -292,8 +292,8 @@ export function registerBridgedDomainRoute(
   }) as never);
 }
 
-/** One catalog entry a capability door registers (commercial/platform catalog shape). */
-export interface CatalogDoorEntry {
+/** One catalog entry a capability gateway registers (commercial/platform catalog shape). */
+export interface CatalogGatewayEntry {
   id: string;
   methods: readonly string[];
   bare: string;
@@ -302,18 +302,18 @@ export interface CatalogDoorEntry {
 
 /**
  * Register one capability's slice of a route catalog as projected
- * doors (SupraVia Phase B, #7388): operations categorized under the
+ * gateway (SupraVia Phase B, #7388): operations categorized under the
  * owning capability's tag, response projection enforced, schemas
  * from the one registry the caller names — never a second schema set.
- * The catalog stays the single source of paths; the door names only
+ * The catalog stays the single source of paths; the gateway names only
  * the ids it owns.
  */
-export function registerCatalogDoorRoutes(
+export function registerCatalogGatewayRoutes(
   app: OpenAPIHono<DomainHonoEnv>,
   opts: {
     tag: string;
     kind: string;
-    entries: readonly CatalogDoorEntry[];
+    entries: readonly CatalogGatewayEntry[];
     schemasFor: (
       id: string,
       method: string,

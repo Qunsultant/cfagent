@@ -32,7 +32,7 @@ import { isAutoRefreshEnabled } from "./autoRefresh";
  * keeps the previous result visible until the new one
  * lands, and fetches the stored run from /api/reports/:id
  * once the shard's analysis row carries a report id
- * (surfaced by the goal door through the shard row
+ * (surfaced by the goal gateway through the shard row
  * result). Leg failures stay visible through the stored
  * result's PARTIAL rendering (failed classes + reasons),
  * never dressed up as complete. On tracking timeout the

@@ -100,7 +100,7 @@ export class D1RunLedgerAdapter {
 
   /**
    * Issue #7146 — one async job by id, tenant-scoped. The status
-   * URL the MCP door returns (GET /api/jobs/{jobId}) reads through
+   * URL the MCP gateway returns (GET /api/jobs/{jobId}) reads through
    * this, never the DO. Returns null when no such job exists in
    * this tenant (the caller answers 404).
    */

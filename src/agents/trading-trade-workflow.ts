@@ -10,9 +10,9 @@
  *
  * Params carry ids only — never credentials (cfpay rule). The workflow
  * holds no broker state of its own; settling delegates to the order
- * owner's TradingAgent approval door (executeApprovedOrder), which
+ * owner's TradingAgent approval gateway (executeApprovedOrder), which
  * settles through settleTradingOrder — the same core the synchronous
- * approval door uses — inside the Durable Object that holds the draft
+ * approval gateway uses — inside the Durable Object that holds the draft
  * store the proposal was previewed into (#2375: before this, the
  * settle ran workflow-side ORM-less and could not see any real
  * draft), so both paths enforce identical validation.
@@ -64,15 +64,15 @@ export type TradeApprovalOutcome =
   | { status: "expired"; orderId: string };
 
 /**
- * Settle through the order owner's TradingAgent approval door
- * (#2375). The door method is the synchronous settle
+ * Settle through the order owner's TradingAgent approval gateway
+ * (#2375). The gateway method is the synchronous settle
  * (executeApprovedOrder) — the workflow supplies the decision, the
  * agent supplies its own draft store. Fails closed when the DO
  * binding is not configured: there is no workflow-side fallback,
  * because a fallback would settle against a store that does not
  * hold the draft.
  */
-async function settleThroughApprovalDoor(
+async function settleThroughApprovalGateway(
   env: Env,
   params: TradeApprovalParams,
   decision: TradeApprovalDecision,
@@ -179,7 +179,7 @@ export async function runTradeApprovalFlow(
   let settleAttempt = 1;
   const result = await step.do("settle-trade", async (ctx) => {
     settleAttempt = ctx?.attempt ?? 1;
-    return settleThroughApprovalDoor(env, params, decision);
+    return settleThroughApprovalGateway(env, params, decision);
   });
   // The completed settlement step is the durable artifact the message
   // references; publish only after it returns.
@@ -194,7 +194,7 @@ export class TradingTradeWorkflow extends PortThinkWorkflow<
   // SupraFlo host decoupling the port base is plain
   // WorkflowEntrypoint and the argument is an inert signature
   // carrier. Since #2375 the workflow settles through the agent's
-  // approval door over the DO binding (not an agent-class method
+  // approval gateway over the DO binding (not an agent-class method
   // call), so the `any` stands.
   any,
   TradeApprovalParams,

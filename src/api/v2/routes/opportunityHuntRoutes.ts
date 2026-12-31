@@ -7,7 +7,7 @@
 import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import type { MiddlewareHandler } from "hono";
 import type { Env } from "../../../types";
-import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/gateway/resolveApiCaller";
 import { loadHuntHoldings } from "../../../server/routes/handlers/opportunityHunt";
 import {
   buildHuntRunRecordInput,
@@ -16,7 +16,7 @@ import {
   type HuntBarsMeta,
   type OpportunityHuntResult,
 } from "../../../services/opportunityHunt";
-import { huntPlatformContextFor } from "@supra/res/doors";
+import { huntPlatformContextFor } from "@supra/res/gateway";
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";

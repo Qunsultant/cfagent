@@ -38,7 +38,7 @@
  * `validateRequestShape` + documented-shape acceptance checks.
  */
 import { z } from "zod";
-import { accountProfileResponseSchema } from "../supra/suprasec/doors/profileSchemas";
+import { accountProfileResponseSchema } from "../supra/suprasec/gateway/profileSchemas";
 import {
   accountLookupQuerySchema,
   channelPatchBodySchema,
@@ -95,7 +95,7 @@ function entry(request: z.ZodType, response: z.ZodType, successStatus?: number):
 }
 
 /** #8569: one referral-rules view, reused by balance + rules GET/POST.
- * Door projection strips undeclared fields, so every handler field
+ * Gateway projection strips undeclared fields, so every handler field
  * must be declared here or the client parser fails generic. */
 const referralRulesView = z.object({
   earnAmountUSD: z.number(),
@@ -184,7 +184,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
   },
   identity: {
     // #8261: declare the full identity view the handler returns
-    // (toPlatformIdentityView + code, in handler order) — door
+    // (toPlatformIdentityView + code, in handler order) — gateway
     // projection strips undeclared fields, so { code } alone made
     // the /api spelling lose the identity the bare spelling keeps.
     GET: entry(
@@ -514,7 +514,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         prices: unknown,
         // #8261: handler returns topUpLimits (null when the policy
         // store is unavailable) between prices and network; declare
-        // it in handler order or door projection strips it.
+        // it in handler order or gateway projection strips it.
         topUpLimits: z.object({ minUSD: z.number(), maxUSD: z.number() }).nullable(),
         network: z.object({
           stripeMode: z.string(),

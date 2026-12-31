@@ -1,8 +1,8 @@
 /**
- * #7627 — SupraSet settings doors on the v2 Hono API
+ * #7627 — SupraSet settings gateway on the v2 Hono API
  * (supravia-SW-2: one strict per-field Zod schema per operation,
  * shared with the MCP set_settings_* tools — one implementation
- * in src/supra/supraset/doors/settingsDoor.ts).
+ * in src/supra/supraset/gateway/settingsGateway.ts).
  *
  * GET  /api/v2/set/settings/{family} — stored values + recorded
  *      defaults + the family's one key list.
@@ -13,7 +13,7 @@
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
-  SupraSetDoorRefusal,
+  SupraSetGatewayRefusal,
   SupraSetSettingsFamilySchema,
   SupraSetSettingsReadSchema,
   SupraSetSettingsWriteSchema,
@@ -22,7 +22,7 @@ import {
   writeSupraSetSettings,
   supraSetOperation,
 } from "@supra/set";
-import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import type { V2HonoEnv } from "@supra/sec/gateway/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 
 const FamilyParamsSchema = z.object({
@@ -140,7 +140,7 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
           200,
         );
       } catch (err) {
-        if (err instanceof SupraSetDoorRefusal) {
+        if (err instanceof SupraSetGatewayRefusal) {
           return c.json({ ok: false as const, code: err.code, error: err.message }, 400);
         }
         throw err;

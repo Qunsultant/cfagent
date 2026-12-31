@@ -4,9 +4,9 @@
  *
  * Consumption contract: SupraPub operations are registered in
  * SupraReg (SUPRAPUB_REGISTRY_ENTRY + the derived
- * SUPRAPUB_OPERATION_REGISTRATIONS in the doors registry), and
+ * SUPRAPUB_OPERATION_REGISTRATIONS in the gateway registry), and
  * the one SupraExp generated section renders them. This file is
- * composition only — it fetches the door catalogue (each
+ * composition only — it fetches the gateway catalogue (each
  * operation carries the input JSON Schema derived from its
  * registry Zod schema) and renders one GeneratedFormSection
  * (@supra/exp, the sole Fluent/RJSF importer) per operation.
@@ -14,9 +14,9 @@
  * SupraPub: the parallel SchemaOperationForm/SupraPubPanel were
  * deleted in this change.
  *
- * Submitting a generated form is a real invocation of that door;
+ * Submitting a generated form is a real invocation of that gateway;
  * the server-confirmed result or refusal is shown verbatim.
- * Doors keep their own auth (scope, feature gates, webhook
+ * Gateways keep their own auth (scope, feature gates, webhook
  * HMAC) server-side. This surface owns no store and no
  * settings — channel enablement and social posting keep their
  * existing homes, linked below.
@@ -35,11 +35,11 @@ import {
 } from "./components/ui";
 import { navigateToTab } from "./router";
 import {
-  fetchSupraPubDoorCatalogue,
+  fetchSupraPubGatewayCatalogue,
   invokeSupraPubOperation,
   isSupraPubUnauthenticated,
   type SupraPubCatalogueOperation,
-  type SupraPubDoorCatalogue,
+  type SupraPubGatewayCatalogue,
 } from "./suprapubApi";
 
 type OperationOutcome =
@@ -47,7 +47,7 @@ type OperationOutcome =
   | { kind: "error"; message: string };
 
 export function SupraPubGeneratedSurface() {
-  const [catalogue, setCatalogue] = useState<SupraPubDoorCatalogue | null>(null);
+  const [catalogue, setCatalogue] = useState<SupraPubGatewayCatalogue | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [unauthenticated, setUnauthenticated] = useState(false);
@@ -59,14 +59,14 @@ export function SupraPubGeneratedSurface() {
     setLoadError("");
     setUnauthenticated(false);
     try {
-      setCatalogue(await fetchSupraPubDoorCatalogue());
+      setCatalogue(await fetchSupraPubGatewayCatalogue());
     } catch (err) {
       setCatalogue(null);
       if (isSupraPubUnauthenticated(err)) {
         setUnauthenticated(true);
       } else {
         setLoadError(
-          err instanceof Error ? err.message : "Failed to load the SupraPub doors.",
+          err instanceof Error ? err.message : "Failed to load the SupraPub gateway.",
         );
       }
     } finally {
@@ -104,25 +104,25 @@ export function SupraPubGeneratedSurface() {
       <Stack gap="2">
         <CardHeader
           title="SupraPub"
-          subtitle="The one delivery capability — every operation, rendered by the SupraExp generated section from its registered door schema"
+          subtitle="The one delivery capability — every operation, rendered by the SupraExp generated section from its registered gateway schema"
         />
         <Notice tone="info">
           Each form below is the SupraExp generated section for a SupraReg-registered
-          SupraPub operation; submitting invokes the real door and shows the
+          SupraPub operation; submitting invokes the real gateway and shows the
           server-confirmed result or refusal. Scope, feature gates, and webhook HMAC
           are enforced server-side. Channel enablement and social posting keep their
           existing homes — this surface links to them and stores nothing of its own.
         </Notice>
 
         {loading ? (
-          <Spinner label="Loading SupraPub doors" />
+          <Spinner label="Loading SupraPub gateway" />
         ) : unauthenticated ? (
           <Notice tone="warning" title="Sign-in required">
-            The SupraPub doors need an authenticated session. Sign in, then reload this surface.
+            The SupraPub gateway need an authenticated session. Sign in, then reload this surface.
           </Notice>
         ) : loadError || catalogue === null ? (
           <Stack gap="2">
-            <Notice tone="danger">{loadError || "The SupraPub doors could not be loaded."}</Notice>
+            <Notice tone="danger">{loadError || "The SupraPub gateway could not be loaded."}</Notice>
             <div>
               <Button type="button" variant="secondary" onClick={() => void load()}>
                 Try again
@@ -132,7 +132,7 @@ export function SupraPubGeneratedSurface() {
         ) : catalogue.operations.length === 0 ? (
           <EmptyState
             title="No operations registered"
-            description="The door catalogue answered with no operations."
+            description="The gateway catalogue answered with no operations."
           />
         ) : (
           <SupraExpThemeProvider theme="light">

@@ -6,11 +6,11 @@
  * renders only what the registry (src/agents/registry.ts) records:
  * every Durable Object class with its bindings, its recorded
  * status and — where degraded — the recorded reason; the S15
- * capability × door census with each door's gate (or the recorded
- * reason a door does not serve the class); each class's S16
+ * capability × gateway census with each gateway's gate (or the recorded
+ * reason a gateway does not serve the class); each class's S16
  * identity and credential posture (env names only, never values);
  * the workflows, channels, and tool families with their recorded
- * statuses; the S19 per-door cost budgets; and the programme
+ * statuses; the S19 per-gateway cost budgets; and the programme
  * records (S18's G12 proof, S17's trace spine with its recorded
  * breaks, S19's Skills assessment).
  *
@@ -41,14 +41,14 @@ import {
 } from "./components/ui";
 import type {
   MeshAgentView,
-  MeshDoorView,
+  MeshGatewayView,
   MeshRegistryView,
 } from "../services/meshRegistryView";
 
 type WorkflowRow = MeshRegistryView["workflows"][number];
 type ChannelRow = MeshRegistryView["channels"][number];
 type ToolFamilyRow = MeshRegistryView["toolFamilies"][number];
-type CensusRow = MeshAgentView["doors"][number];
+type CensusRow = MeshAgentView["gateway"][number];
 
 function statusTone(status: string): "success" | "warning" | "danger" | "neutral" {
   if (status === "live" || status === "exposed") return "success";
@@ -93,8 +93,8 @@ export function AgentsPanel() {
   }, []);
 
   const selected = view?.agents.find((a) => a.className === selectedClass) ?? null;
-  const doorName = (id: string) =>
-    view?.doors.find((d) => d.id === id)?.name ?? id;
+  const gatewayName = (id: string) =>
+    view?.gateway.find((d) => d.id === id)?.name ?? id;
 
   const fleetColumns: TableColumn<MeshAgentView>[] = [
     {
@@ -129,17 +129,17 @@ export function AgentsPanel() {
       ),
     },
     {
-      key: "doors",
-      header: "Doors",
+      key: "gateway",
+      header: "Gateways",
       render: (agent) => {
-        const exposed = agent.doors.filter((d) => d.status === "exposed");
+        const exposed = agent.gateway.filter((d) => d.status === "exposed");
         return (
           <Stack gap="1">
             <span>
-              {exposed.length} of {agent.doors.length} exposed
+              {exposed.length} of {agent.gateway.length} exposed
             </span>
             <span className="ui-meta-sm">
-              {exposed.map((d) => doorName(d.door)).join(", ") || "none"}
+              {exposed.map((d) => gatewayName(d.gateway)).join(", ") || "none"}
             </span>
           </Stack>
         );
@@ -161,9 +161,9 @@ export function AgentsPanel() {
 
   const censusColumns: TableColumn<CensusRow>[] = [
     {
-      key: "door",
-      header: "Door",
-      render: (cell) => doorName(cell.door),
+      key: "gateway",
+      header: "Gateway",
+      render: (cell) => gatewayName(cell.gateway),
     },
     {
       key: "status",
@@ -189,23 +189,23 @@ export function AgentsPanel() {
     },
   ];
 
-  const doorColumns: TableColumn<MeshDoorView>[] = [
-    { key: "door", header: "Door", render: (door) => door.name },
-    { key: "entry", header: "Entry point", render: (door) => door.entryPoint },
-    { key: "gate", header: "Gate", render: (door) => door.gate },
+  const gatewayColumns: TableColumn<MeshGatewayView>[] = [
+    { key: "gateway", header: "Gateway", render: (gateway) => gateway.name },
+    { key: "entry", header: "Entry point", render: (gateway) => gateway.entryPoint },
+    { key: "gate", header: "Gate", render: (gateway) => gateway.gate },
     {
       key: "budget",
       header: "Cost budget (S19)",
-      render: (door) => (
+      render: (gateway) => (
         <Stack gap="1">
-          <span>{door.budget.unit}</span>
+          <span>{gateway.budget.unit}</span>
           <span className="ui-meta-sm">
-            {door.budget.caps
-              ? `Caps: ${door.budget.caps.perCall ?? "—"} per call · ${door.budget.caps.perDay ?? "—"} per day`
+            {gateway.budget.caps
+              ? `Caps: ${gateway.budget.caps.perCall ?? "—"} per call · ${gateway.budget.caps.perDay ?? "—"} per day`
               : "No cap recorded"}
             {" · "}
-            <Badge tone={door.budget.enforcement === "enforced" ? "success" : "neutral"}>
-              {door.budget.enforcement}
+            <Badge tone={gateway.budget.enforcement === "enforced" ? "success" : "neutral"}>
+              {gateway.budget.enforcement}
             </Badge>
           </span>
         </Stack>
@@ -268,7 +268,7 @@ export function AgentsPanel() {
     <div className="ui-page-frame">
       <PageTemplate
         title="Agents"
-        scopeNote="The agent fleet exactly as the G0 registry (src/agents/registry.ts) records it — classes, doors and gates, identity and credential posture, and the honest degraded/absent records. Read-only; the registry is the source of truth."
+        scopeNote="The agent fleet exactly as the G0 registry (src/agents/registry.ts) records it — classes, gateway and gates, identity and credential posture, and the honest degraded/absent records. Read-only; the registry is the source of truth."
         loading={loading}
         loadingLabel="Loading the agent registry"
         error={error}
@@ -277,7 +277,7 @@ export function AgentsPanel() {
           <>
             <PageSection
               title="Fleet"
-              description={`${view.counts.agents} classes · ${view.counts.surfaces} A2A surfaces · ${view.counts.censusCells} capability × door census cells (${view.counts.censusExposed} exposed). Select a class for its doors and identity record.`}
+              description={`${view.counts.agents} classes · ${view.counts.surfaces} A2A surfaces · ${view.counts.censusCells} capability × gateway census cells (${view.counts.censusExposed} exposed). Select a class for its gateway and identity record.`}
             >
               <Table
                 columns={fleetColumns}
@@ -314,9 +314,9 @@ export function AgentsPanel() {
                   </Card>
                   <Table
                     columns={censusColumns}
-                    rows={selected.doors}
-                    rowKey={(cell) => `${selected.className}:${cell.door}`}
-                    caption={`${selected.className} — capability × door census`}
+                    rows={selected.gateway}
+                    rowKey={(cell) => `${selected.className}:${cell.gateway}`}
+                    caption={`${selected.className} — capability × gateway census`}
                   />
                   <Card>
                     <Stack gap="1">
@@ -362,10 +362,10 @@ export function AgentsPanel() {
             </PageSection>
 
             <PageSection
-              title="Doors & cost budgets"
-              description="The five invocation surfaces, their enforcement points, and the per-door cost budgets recorded by S19 — a cap appears only where a real enforcing surface charges a real ledger."
+              title="Gateways & cost budgets"
+              description="The five invocation surfaces, their enforcement points, and the per-gateway cost budgets recorded by S19 — a cap appears only where a real enforcing surface charges a real ledger."
             >
-              <Table columns={doorColumns} rows={view.doors} rowKey={(d) => d.id} />
+              <Table columns={gatewayColumns} rows={view.gateway} rowKey={(d) => d.id} />
             </PageSection>
 
             <PageSection title="Workflows">
@@ -400,7 +400,7 @@ export function AgentsPanel() {
                 <Card>
                   <Stack gap="1">
                     <span className="ui-label">
-                      G12 — every capability, every door
+                      G12 — every capability, every gateway
                     </span>
                     <Badge tone="success">{view.programme.g12Proof.status}</Badge>
                     <span className="ui-meta-sm">

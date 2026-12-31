@@ -671,7 +671,7 @@ CREATE TABLE IF NOT EXISTS `agent_mcp_settings` (
 CREATE TABLE IF NOT EXISTS `agent_mesh_eval_results` (
 	`run_id` text NOT NULL,
 	`task_id` text NOT NULL,
-	`door` text NOT NULL,
+	`gateway` text NOT NULL,
 	`class_name` text NOT NULL,
 	`seq` integer NOT NULL,
 	`passed` integer NOT NULL,

@@ -1,4 +1,4 @@
-/** suprawho schema — sechub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** suprawho schema — sechub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import {
   index,
   integer,

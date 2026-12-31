@@ -12,10 +12,10 @@
  * a narrower composition at or below the role ceiling, session
  * only; it can never widen beyond the caller's roles. Until the
  * role profile resolves, the full composition shows (view only;
- * server doors enforce) so existing menus never vanish for an
+ * server gateway enforce) so existing menus never vanish for an
  * admin whose profile is still loading. Nav, sub-menus, Ctrl+K and the
  * direct-URL guard all filter through here — one definition,
- * consumed everywhere. Server doors enforce independently
+ * consumed everywhere. Server gateway enforce independently
  * (screenerPersona.ts); this filter is the view, not the gate.
  */
 import {

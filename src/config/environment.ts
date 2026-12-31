@@ -5,7 +5,7 @@ import { resolvePlatformId } from "./platformId";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "./tenantDefaults";
 import { getBrandPort } from "./brand";
 import type { OtelResolutionSource } from "./otelModes";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 import type { UniversalModes } from "./universalModes";
 
 export interface EnvironmentETradeConfig {

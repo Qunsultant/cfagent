@@ -1,9 +1,9 @@
 /**
- * Client for the SupraPub doors (#7889, program #7579 slice D;
+ * Client for the SupraPub gateway (#7889, program #7579 slice D;
  * originally #7858 slice 6).
  *
- * The generated surface is schema-driven: it reads the door catalogue
- * (GET /api/v2/pub/door), whose operations each carry the
+ * The generated surface is schema-driven: it reads the gateway catalogue
+ * (GET /api/v2/pub/gateway), whose operations each carry the
  * input JSON Schema derived server-side from the registry Zod
  * schema, renders the SupraExp generated section per operation
  * (@supra/exp GeneratedFormSection), and invokes it through its
@@ -15,7 +15,7 @@
  * (#7390) and its shape derives from the generated OpenAPI
  * paths. Invocation is necessarily dynamic (the path comes
  * from the catalogue), so it uses same-origin fetch with the
- * session cookie; the door re-validates input with its strict
+ * session cookie; the gateway re-validates input with its strict
  * schema and enforces caller auth/scope/feature gates — a
  * refusal is shown verbatim, never masked as success.
  */
@@ -28,12 +28,12 @@ type Json200<Path extends keyof GeneratedPlatformPaths> =
     ? Body
     : never;
 
-export type SupraPubDoorCatalogue = Json200<"/api/v2/pub/door">;
-export type SupraPubDoor = SupraPubDoorCatalogue["doors"][number];
+export type SupraPubGatewayCatalogue = Json200<"/api/v2/pub/gateway">;
+export type SupraPubGateway = SupraPubGatewayCatalogue["gateway"][number];
 export type SupraPubCatalogueOperation =
-  SupraPubDoorCatalogue["operations"][number];
+  SupraPubGatewayCatalogue["operations"][number];
 
-/** A failed door call, carrying the HTTP status so callers can
+/** A failed gateway call, carrying the HTTP status so callers can
  *  tell unauthenticated (401) from every other failure. */
 export class SupraPubApiError extends Error {
   readonly status: number;
@@ -48,8 +48,8 @@ export function isSupraPubUnauthenticated(err: unknown): boolean {
   return err instanceof SupraPubApiError && err.status === 401;
 }
 
-export async function fetchSupraPubDoorCatalogue(): Promise<SupraPubDoorCatalogue> {
-  const { data, error, response } = await platformApiClient.GET("/api/v2/pub/door");
+export async function fetchSupraPubGatewayCatalogue(): Promise<SupraPubGatewayCatalogue> {
+  const { data, error, response } = await platformApiClient.GET("/api/v2/pub/gateway");
   if (!response.ok) {
     const failure = error as { error?: string } | undefined;
     throw new SupraPubApiError(
@@ -63,10 +63,10 @@ export async function fetchSupraPubDoorCatalogue(): Promise<SupraPubDoorCatalogu
   if (
     !data ||
     !Array.isArray(data.channels) ||
-    !Array.isArray(data.doors) ||
+    !Array.isArray(data.gateway) ||
     !Array.isArray(data.operations)
   ) {
-    throw new SupraPubApiError(0, "Unexpected SupraPub door catalogue response.");
+    throw new SupraPubApiError(0, "Unexpected SupraPub gateway catalogue response.");
   }
   return data;
 }

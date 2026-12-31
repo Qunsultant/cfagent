@@ -8,7 +8,7 @@
  * Absence of the binding is a normal, non-error state:
  * `createJobRunRecordAdapter` returns null and callers keep their
  * fail direction — run recording is fail-closed (a bound D1 is
- * required; an unbound env throws at the write door, never
+ * required; an unbound env throws at the write gateway, never
  * silently drops the run), reads return empty per their own
  * contract. Never fall back to the DO job_run_records table: after
  * cutover the DO table is frozen pre-cutover history, and the only
@@ -33,7 +33,7 @@ import {
 import { buildJobRunRecord, type JobRunRecordInput } from "../supra/supraflo/core/jobRunRecords";
 import type { JobRunRecord } from "./jobRunRecordPorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
 /** Build the run-record adapter from Worker env, or null if unbound. */

@@ -1,13 +1,13 @@
 /**
- * #7579 — SupraPub REST doors on the v2 Hono API, generated
- * from the one operations registry (@supra/pub/doors): each
+ * #7579 — SupraPub REST gateway on the v2 Hono API, generated
+ * from the one operations registry (@supra/pub/gateway): each
  * operation's strict Zod schemas generate its route + OpenAPI
  * here and its MCP tool in registerSupraPubMcpTools, so the
  * surfaces cannot drift. No hand-written pub route in this file.
  *
  * #7884: query-input operations, the per-operation feature
  * gate (legacy route gate preserved, checked before auth as
- * the legacy chain did), and coded door errors rendered with
+ * the legacy chain did), and coded gateway errors rendered with
  * their HTTP status. `registerSupraPubRegistryRoutes` is the
  * one registrar — the v2 app registers every operation, the
  * tekhub worker registers the catalogue operation only
@@ -16,19 +16,19 @@
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
-  SUPRAPUB_DOOR_OPERATIONS,
-  SupraPubDoorError,
+  SUPRAPUB_GATEWAY_OPERATIONS,
+  SupraPubGatewayError,
   supraPubFeatureEnabled,
   type SupraPubOperationCaller,
-  type SupraPubDoorOperation,
-} from "@supra/pub/doors";
-import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
-import { requestExecutionContext } from "@supra/sec/doors/apiRequestContext";
+  type SupraPubGatewayOperation,
+} from "@supra/pub/gateway";
+import type { V2HonoEnv } from "@supra/sec/gateway/callerMiddleware";
+import { requestExecutionContext } from "@supra/sec/gateway/apiRequestContext";
 import { V2ErrorSchema } from "../schemas";
 
 export interface SupraPubRegistryRouteOptions {
   /** Operations to register (default: the whole registry). */
-  operations?: readonly SupraPubDoorOperation[];
+  operations?: readonly SupraPubGatewayOperation[];
   /**
    * Caller resolution. Default: the v2 caller middleware
    * state; absent caller answers 401 before the handler.
@@ -42,7 +42,7 @@ export function registerSupraPubRegistryRoutes(
   app: OpenAPIHono<V2HonoEnv>,
   options: SupraPubRegistryRouteOptions = {},
 ): void {
-  const operations = options.operations ?? SUPRAPUB_DOOR_OPERATIONS;
+  const operations = options.operations ?? SUPRAPUB_GATEWAY_OPERATIONS;
   for (const op of operations) {
     app.openapi(
       createRoute({
@@ -87,7 +87,7 @@ export function registerSupraPubRegistryRoutes(
             content: { "application/json": { schema: V2ErrorSchema } },
           },
           500: {
-            description: "Door unavailable",
+            description: "Gateway unavailable",
             content: { "application/json": { schema: V2ErrorSchema } },
           },
         },
@@ -138,7 +138,7 @@ export function registerSupraPubRegistryRoutes(
                 ? c.req.valid("query" as never)
                 : op.inputSchema.parse({});
           // #7890: thread the validated ExecutionContext carried
-          // on the request into the door handler.
+          // on the request into the gateway handler.
           const carried = requestExecutionContext(c.req.raw);
           const executionContext = carried?.outcome === "resolved" ? carried.context : undefined;
           const output = op.outputSchema.parse(
@@ -150,7 +150,7 @@ export function registerSupraPubRegistryRoutes(
           );
           return c.json(output, 200);
         } catch (err) {
-          if (err instanceof SupraPubDoorError) {
+          if (err instanceof SupraPubGatewayError) {
             return c.json(
               { ok: false as const, code: err.code, error: err.message },
               err.status as never,

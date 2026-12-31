@@ -2,7 +2,7 @@
  * Issue #5604 — hardening slice 3 (G-4 validation): ONE shared
  * request-validation helper on zod schemas.
  *
- * Placement: the SHARED validation layer (door/service layer per
+ * Placement: the SHARED validation layer (gateway/service layer per
  * #5386: "REST, MCP, and chat all validate through the same shared
  * validators"), in `src/api/` alongside `ingressSchemas.ts` — the
  * #1768 zod-schema precedent. The CDO survey (#5387/#5386) has

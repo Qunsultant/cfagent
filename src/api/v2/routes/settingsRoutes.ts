@@ -10,8 +10,8 @@
  * named reason, never a TypeError, never a silent DO fallback.
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
-import { isV2PlatformAdmin } from "@supra/sec/doors/callerMiddleware";
+import type { V2HonoEnv } from "@supra/sec/gateway/callerMiddleware";
+import { isV2PlatformAdmin } from "@supra/sec/gateway/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 import type { Env } from "../../../types";
 import {
@@ -34,7 +34,7 @@ import {
 } from "@supra/set";
 import { ResearchConfigPatchSchema, ResearchConfigSchema } from "@supra/set";
 import { SettingsChangeNotificationSchema, SettingsChangedAcceptedSchema } from "@supra/set";
-import { supraSetDoorCatalogue, supraSetOperation, SupraSetDoorCatalogueSchema } from "@supra/set";
+import { supraSetGatewayCatalogue, supraSetOperation, SupraSetGatewayCatalogueSchema } from "@supra/set";
 import { resolveSupraSet } from "@supra/set";
 import type { Context } from "hono";
 
@@ -67,14 +67,14 @@ async function mayActForLogin(c: Context<V2HonoEnv>, login: string): Promise<boo
 export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   app.openapi(
     createRoute({
-      method: supraSetOperation("set_door_catalogue").method,
-      path: supraSetOperation("set_door_catalogue").path,
+      method: supraSetOperation("set_gateway_catalogue").method,
+      path: supraSetOperation("set_gateway_catalogue").path,
       tags: ["SupraSet"],
-      summary: "SupraSet door catalogue (settings estate, API + MCP surfaces)",
+      summary: "SupraSet gateway catalogue (settings estate, API + MCP surfaces)",
       responses: {
         200: {
-          description: "SupraSet door catalogue",
-          content: { "application/json": { schema: SupraSetDoorCatalogueSchema } },
+          description: "SupraSet gateway catalogue",
+          content: { "application/json": { schema: SupraSetGatewayCatalogueSchema } },
         },
         401: {
           description: "Authentication required",
@@ -84,7 +84,7 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
     }),
     (c) => {
       if (!c.get("caller")) return c.json(UNAUTHENTICATED_BODY, 401);
-      return c.json(supraSetDoorCatalogue(), 200);
+      return c.json(supraSetGatewayCatalogue(), 200);
     },
   );
 

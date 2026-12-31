@@ -141,11 +141,11 @@ type ProfileCallResult = { status: number; data: unknown };
  * (409 duplicate refetch, coded errors, fallbacks).
  *
  * #3309 note (#7390 slice 3): the old comment claimed the
- * profile POST is queued by the HTTP-entry door, so a raw fetch
+ * profile POST is queued by the HTTP-entry gateway, so a raw fetch
  * "deterministically throws on every load". That is stale: the
  * production path executes directly in the Worker — POST
  * /api/platform/accounts/setup and /profile answer 200/503 with
- * zero DO forwards (the immediate-flow Worker-direct pin, #6855/#3309). The #3309 test pins the door mechanism, not the
+ * zero DO forwards (the immediate-flow Worker-direct pin, #6855/#3309). The #3309 test pins the gateway mechanism, not the
  * production path for these routes, and the Nov 6 live proof
  * predates the #6853/#6855 Worker+D1 migration. The typed client
  * returns the response body as data; a 202 (never produced on

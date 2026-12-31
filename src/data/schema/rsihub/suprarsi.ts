@@ -1,4 +1,4 @@
-/** suprarsi schema — rsihub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** suprarsi schema — rsihub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
@@ -96,7 +96,7 @@ export const agentCalibrationFalsifyingOutcomes = sqliteTable(
  * evidence-bar verdict are JSON text: scalar evidence only (run
  * ids, trace ids, counts, codes) — never payloads. The proposal
  * text fields are the pipeline's own drafted prose (problem,
- * change, expected effect, falsification criterion), not door
+ * change, expected effect, falsification criterion), not gateway
  * output. DDL lives in MIGRATION_0025.
  */
 export const agentMeshProposals = sqliteTable(

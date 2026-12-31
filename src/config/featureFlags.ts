@@ -208,7 +208,7 @@ export function matchFeatureForRoute(pathname: string): FeatureFlag | null {
     return "autopilot";
   }
 
-  // Social publishing (panel surface; SupraPub registry doors
+  // Social publishing (panel surface; SupraPub registry gateway
   // under /api/v2/pub/social-* are caller-gated and readable
   // while posting is disabled — #7884)
   if (p.startsWith("/social")) {

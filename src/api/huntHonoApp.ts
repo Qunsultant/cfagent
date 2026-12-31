@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import type { Env } from "../types";
-import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/gateway/resolveApiCaller";
 import { createUnifiedOpenApiHono } from "./v2/openApiFactory";
 import {
   huntJsonError,

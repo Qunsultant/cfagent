@@ -57,7 +57,7 @@ function toResult(record: typeof agentMeshEvalResults.$inferSelect): MeshEvalTas
   return {
     runId: record.runId,
     taskId: record.taskId,
-    door: record.door,
+    gateway: record.gateway,
     className: record.className,
     seq: record.seq,
     passed: record.passed === 1,
@@ -86,7 +86,7 @@ export class D1MeshEvalAdapter implements MeshEvalResultStore {
       .values({
         runId: result.runId,
         taskId: result.taskId,
-        door: result.door,
+        gateway: result.gateway,
         className: result.className,
         seq: result.seq,
         passed: result.passed ? 1 : 0,

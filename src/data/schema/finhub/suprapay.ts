@@ -1,4 +1,4 @@
-/** suprapay schema — finhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via doors. */
+/** suprapay schema — finhub capability tables (split from drizzleSchema.ts, #7895). One owner per table; non-owners consume via gateway. */
 import {
   foreignKey,
   index,

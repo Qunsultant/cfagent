@@ -7,7 +7,7 @@
  * process-local, which the caller can see from the store class).
  * Never throws on an unbound or malformed store: the pipeline
  * is an improvement-loop component, and its storage failing to
- * bind must degrade the loop, never a door's runtime path.
+ * bind must degrade the loop, never a gateway's runtime path.
  */
 import { D1MeshProposalAdapter, createD1MeshProposalDb } from "./d1MeshProposalAdapter";
 import { InMemoryMeshProposalStore } from "./inMemoryMeshProposalAdapter";

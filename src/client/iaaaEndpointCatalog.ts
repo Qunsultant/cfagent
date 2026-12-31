@@ -210,7 +210,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     authNote:
       "No session returns authenticated false, not a 401. Live callers use GET (ProviderConnectivityDashboard, firstRunApi); the handler does not restrict the method, so GET is the documented contract (issue #7056).",
     source:
-      "src/supra/suprasec/doors/authHandlers.ts branch: path === /api/v2/sec/etrade/oauth/status",
+      "src/supra/suprasec/gateway/authHandlers.ts branch: path === /api/v2/sec/etrade/oauth/status",
   },
   {
     id: "etrade-diagnostics",
@@ -262,7 +262,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     auth: "session",
     authNote:
       "Platform-admin (resolveCaller) + Q4 step-up (integration-credential-management, 5-min) + PDP integration:connect; returns the E*TRADE authorize URL for the service login. #4988.",
-    source: "src/supra/suprasec/doors/serviceUser.ts: POST /admin/service-user/etrade/start",
+    source: "src/supra/suprasec/gateway/serviceUser.ts: POST /admin/service-user/etrade/start",
   },
   {
     id: "service-user-etrade-verifier",
@@ -273,7 +273,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     auth: "session",
     authNote:
       "Platform-admin (resolveCaller) + PDP integration:connect; exchanges the verifier PIN for the service login's token only. #4988.",
-    source: "src/supra/suprasec/doors/serviceUser.ts: POST /admin/service-user/etrade/verifier",
+    source: "src/supra/suprasec/gateway/serviceUser.ts: POST /admin/service-user/etrade/verifier",
   },
   {
     id: "service-user-etrade-revoke",
@@ -283,7 +283,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     kind: "http",
     auth: "session",
     authNote: "Platform-admin (resolveCaller); deletes only the service login's token keys. #4988.",
-    source: "src/supra/suprasec/doors/serviceUser.ts: POST /admin/service-user/etrade/revoke",
+    source: "src/supra/suprasec/gateway/serviceUser.ts: POST /admin/service-user/etrade/revoke",
   },
   {
     id: "public-client-metadata",
@@ -615,7 +615,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     auth: "session-optional",
     authNote:
       "No session returns authenticated false; internalUserId is present only for wired sessions. Provider {id, name, issuer} is present only for wired sessions with a known issuer (#1274).",
-    source: "src/supra/suprasec/doors/identityRoutes.ts: GET /api/v2/me",
+    source: "src/supra/suprasec/gateway/identityRoutes.ts: GET /api/v2/me",
   },
   {
     id: "user-email-destination-get",
@@ -1087,7 +1087,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     kind: "http",
     auth: "session",
     authNote:
-      "401 unauthenticated; 405 non-GET. Read-only rendering of the G0 agent-mesh registry (src/agents/registry.ts): fleet classes with recorded status, the S15 door census, workflows, channels, tool families, S19 door budgets, and the programme records (G12 proof, trace spine). Credential posture carries env names only — never secret values.",
+      "401 unauthenticated; 405 non-GET. Read-only rendering of the G0 agent-mesh registry (src/agents/registry.ts): fleet classes with recorded status, the S15 gateway census, workflows, channels, tool families, S19 gateway budgets, and the programme records (G12 proof, trace spine). Credential posture carries env names only — never secret values.",
     source: "src/server.ts branch: path === /api/agents/registry",
   },
   {
@@ -2230,7 +2230,7 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildAliasRecordedAuditEventInput",
     emitter:
-      "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when an alias row is recorded during a wired login",
+      "src/supra/suprasec/gateway/iaaaGithubEndToEnd.ts runWiredPostLogin, when an alias row is recorded during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.alias.record)",
@@ -2253,7 +2253,7 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildBootstrapGrantAuditEventInput",
     emitter:
-      "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when an ordinary bootstrap grant (tenant-admin, including genesis-closed) lands during a wired login",
+      "src/supra/suprasec/gateway/iaaaGithubEndToEnd.ts runWiredPostLogin, when an ordinary bootstrap grant (tenant-admin, including genesis-closed) lands during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.bootstrap.grant)",
@@ -2276,7 +2276,7 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     emitted: true,
     builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildBootstrapGrantAuditEventInput",
     emitter:
-      "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when the genesis grant (platform-admin + marker set) lands during a wired login",
+      "src/supra/suprasec/gateway/iaaaGithubEndToEnd.ts runWiredPostLogin, when the genesis grant (platform-admin + marker set) lands during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.genesis.grant)",
@@ -2403,7 +2403,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa.alias.record",
     right: "auth-callback-provider",
     relation: "emits",
-    source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin",
+    source: "src/supra/suprasec/gateway/iaaaGithubEndToEnd.ts runWiredPostLogin",
     note: "Emitted (issue 1760) when an alias row is recorded during a wired login; non-occurrences (conflict, invalid, error) emit nothing.",
   },
   {
@@ -2411,7 +2411,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa.bootstrap.grant",
     right: "auth-callback-provider",
     relation: "emits",
-    source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin",
+    source: "src/supra/suprasec/gateway/iaaaGithubEndToEnd.ts runWiredPostLogin",
     note: "Emitted (issue 1760) when an ordinary bootstrap grant lands during a wired login, including the genesis-closed tenant-admin path.",
   },
   {
@@ -2419,7 +2419,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa.genesis.grant",
     right: "auth-callback-provider",
     relation: "emits",
-    source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin",
+    source: "src/supra/suprasec/gateway/iaaaGithubEndToEnd.ts runWiredPostLogin",
     note: "Emitted (issue 1760) when the genesis grant (platform-admin + marker set) lands during a wired login.",
   },
   // Gap rows: occurrences with no audit event. The left side names the

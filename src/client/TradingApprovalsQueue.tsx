@@ -1,7 +1,7 @@
 /**
  * Issue #1327: the approvals queue for TradingAgent order proposals.
  * Order placement is approval-gated by design (preview -> proposal ->
- * wait -> executeApprovedOrder) but the door had no UI, so the trading
+ * wait -> executeApprovedOrder) but the gateway had no UI, so the trading
  * capability was API-only. This queue lists proposed orders with
  * proposer, expiry, and approve/reject actions wired to the EXISTING
  * approval path — POST /etrade/order/execute — with no new backend
@@ -21,7 +21,7 @@
  * wait (startTradeApproval/decideTradeApproval) has no listable store
  * (workflow instances are not enumerable through the app API), so the
  * queue covers the draft-backed proposals, which are the ones the
- * execute door acts on.
+ * execute gateway acts on.
  *
  * Compliance (docs/architecture/domains/UX/ux-architecture.md): built only from
  * src/client/components/ui/ primitives; approval dialogs show the exact
@@ -198,7 +198,7 @@ export function TradingApprovalsQueue() {
     <>
       <p style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", margin: "0 0 1rem" }}>
         Proposed orders awaiting human authorization. Approving places the order through the existing
-        approval door; rejecting closes the proposal without placing it. Proposals expire 15 minutes
+        approval gateway; rejecting closes the proposal without placing it. Proposals expire 15 minutes
         after preview — expired proposals cannot execute.
       </p>
       {error && (
@@ -337,7 +337,7 @@ export function TradingApprovalsQueue() {
               <p>
                 Approve and place this order at {brokerLabelForTrade(confirm.trade)}? {confirm.trade.action} {confirm.trade.quantity} ×{" "}
                 {confirm.trade.symbol} ({confirm.trade.orderType}) at ${confirm.trade.price}, total $
-                {confirm.trade.totalValue}. This places a real order through the approval door.
+                {confirm.trade.totalValue}. This places a real order through the approval gateway.
               </p>
             ) : (
               <p>

@@ -3,7 +3,7 @@
  * mounted on the one Hono adapter (`src/api/honoAdapter.ts`).
  *
  * #7780: the sole entry (the duplicate GET /api/me proof route) is
- * removed — GET /api/v2/me (SupraSec doors/identityRoutes) is the
+ * removed — GET /api/v2/me (SupraSec gateway/identityRoutes) is the
  * one caller-status route. The table stays as the adapter's mount
  * point; it is empty until a family lane adds a contract route.
  */

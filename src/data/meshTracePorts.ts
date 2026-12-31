@@ -1,12 +1,12 @@
 /**
  * Issue #2428 (Agent Mesh S17, programme #2225 G13a) — the mesh
- * trace hop PORT. One trace spine across doors, workflows, and
+ * trace hop PORT. One trace spine across gateway, workflows, and
  * agents: the trace id is the W3C trace id (#1743,
  * src/observability/observabilityPorts.ts `TraceContext.traceId`),
  * and a hop is one recorded span on that spine.
  *
  * Per-hop identity (what the trace id IS at each hop type):
- *  - ingress / turn / door / job-queue / job-execute / a2a: the
+ *  - ingress / turn / gateway / job-queue / job-execute / a2a: the
  *    W3C trace id carried by the traceparent the hop was reached
  *    under; the span is a child span of that context.
  *  - workflow-start / workflow-step / projection: the same trace
@@ -38,7 +38,7 @@
 export const MESH_TRACE_HOP_KINDS = [
   "ingress",
   "turn",
-  "door",
+  "gateway",
   "job-queue",
   "job-execute",
   "workflow-start",
@@ -66,13 +66,13 @@ export interface MeshTraceHop {
   tenantId?: string | null;
   /**
    * Attribution part 1 (S16, #2426): who acted — the acting
-   * user's login on turn/door hops, the edge-authenticated
+   * user's login on turn/gateway hops, the edge-authenticated
    * `a2a-credential:<surface>` caller on A2A hops.
    */
   caller?: string;
   /**
    * Attribution part 2 (S16): the agent/surface serving the hop
-   * (door target class, A2A surface name).
+   * (gateway target class, A2A surface name).
    */
   agent?: string;
   /** The existing run identity this hop belongs to, where one serves (workflow jobId, async-job id) — the mapping, recorded. */

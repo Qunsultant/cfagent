@@ -4,7 +4,7 @@ import type { Context } from "hono";
 import type { Env } from "../../../types";
 import { handleWorkerScannerMcpRequest } from "../../../mcps/scanner/workerScannerHandler";
 import { bearerKeyFromRequest, verifyApiKey } from "@supra/sec/identity/apiKeys";
-import { requireAuth } from "@supra/sec/doors/auth";
+import { requireAuth } from "@supra/sec/gateway/auth";
 import {
   createDomainOpenApiApp,
   dispatchOpenApiDomainApp,
