@@ -94,7 +94,7 @@ import {
 import { FakeD1Database } from "./helpers/fakeD1";
 import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import { recordLedgerRun, mergeLedgerRuns } from "../src/services/unifiedLedger";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   goalToRecord,

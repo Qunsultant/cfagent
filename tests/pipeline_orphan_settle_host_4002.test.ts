@@ -21,7 +21,7 @@ import {
   settleOrphanedPipelineRuns,
   type ScheduledTasksPipelineDeps,
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
 import type { Env } from "../src/types";
 
 /** The node:sqlite DO-storage double (tests/feed_pipeline_host_3543 idiom). */

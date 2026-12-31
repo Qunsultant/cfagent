@@ -85,8 +85,7 @@ import { createD1UnifiedScheduleDb, D1UnifiedScheduleAdapter } from "../src/supr
 import { FakeD1Database } from "./helpers/fakeD1";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
@@ -592,7 +591,7 @@ describe("3124-P06 index coverage (#2280 pattern)", () => {
     expect(source("src/supra/supratik/adapters/unifiedScheduleIndexSchema.ts")).toContain(
       "unified_schedules_created_idx",
     );
-    expect(source("src/data/jobRunRecordIndexSchema.ts")).toContain("job_run_records_recent_idx");
+    expect(source("src/supra/supraflo/core/jobRunRecordIndexSchema.ts")).toContain("job_run_records_recent_idx");
   });
 });
 

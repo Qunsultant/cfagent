@@ -610,7 +610,7 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // async-job ports (createAsyncJobPorts) instead of holding the
     // INSERT statements — the same ports pattern as the #2359 pin
     // updates below; the statements live in
-    // src/data/d1AsyncJobAdapter.ts. This is an exception
+    // src/supra/supraflo/adapters/d1AsyncJobAdapter.ts. This is an exception
     // change to a #992 shared-gate expectation, not slice work.
     expect(src("supra/supraflo/core/asyncJobs.ts")).toContain("createAsyncJobPorts");
     // #2359 (#1976 step 4d) pin update: the extracted modules

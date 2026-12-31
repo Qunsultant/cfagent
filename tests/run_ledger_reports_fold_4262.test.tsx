@@ -20,7 +20,7 @@ import { attachReportRuns } from "../src/client/runLedgerReportRuns";
 import { legacySchedulesRedirect } from "../src/client/schedulesHomeView";
 import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
 import { workflowReportFixture } from "./helpers/workflowRunFixture";
-import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

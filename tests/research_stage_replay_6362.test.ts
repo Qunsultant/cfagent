@@ -23,8 +23,8 @@ import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
 } from "../src/workflows/researchScreenEngine";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 
 const RUN_ID = "run-6362-replay";

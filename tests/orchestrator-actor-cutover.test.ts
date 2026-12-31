@@ -278,7 +278,7 @@ import {
   D1AuditEventStore,
 } from "@supra/aud";
 import judgeGolden from "./fixtures/judge-golden.json";
-import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
+import { createD1MessageDb, listMessagesBySessionD1   } from "@supra/que/data/adapters/d1MessageAdapter";
 
 /**
  * Issue #686 (Think migration step 4 — CUTOVER), re-pointed by

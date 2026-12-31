@@ -24,8 +24,8 @@ import {
   AUTOPILOT_JOBS_LEDGER_SYSTEM,
 } from "../src/client/runLedgerAutopilotOutcomes";
 import { classifyRunKind, countRunsByKind } from "../src/services/runLedgerKinds";
-import type { JobOutcomeRow } from "../src/data/jobOutcomePorts";
-import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
+import type { JobOutcomeRow   } from "@supra/flo/data/ports/jobOutcomePorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 function outcome(overrides: Partial<JobOutcomeRow> = {}): JobOutcomeRow {
   return {

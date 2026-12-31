@@ -770,7 +770,7 @@ describe("S4-P08 the recordJobOutcome sink check — trigger only, no chain path
     // The sink contract is trigger-only by design: no scheduleId /
     // workflowId / asyncJobId fields exist to stamp into. The chain's
     // linkage rides the async-job rows (payload/result), not this sink.
-    const portsSrc = readFileSync("src/data/jobOutcomePorts.ts", "utf8");
+    const portsSrc = readFileSync("src/supra/supraflo/ports/jobOutcomePorts.ts", "utf8");
     expect(portsSrc).toContain("trigger: JobOutcomeTrigger;");
     expect(portsSrc).not.toContain("scheduleId");
     expect(portsSrc).not.toContain("workflowId");

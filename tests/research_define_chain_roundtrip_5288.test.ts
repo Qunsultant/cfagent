@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 suite's double). */
 class MockD1Database {
@@ -60,8 +60,8 @@ class MockD1Database {
 }
 
 const sharedStores = createInMemoryJobPipelineStores();
-vi.mock("../src/data/createJobPipelinePorts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/data/createJobPipelinePorts")>();
+vi.mock("@supra/flo", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@supra/flo")>();
   return {
     ...actual,
     createJobPipelineStoresFromD1: vi.fn(() => sharedStores),

@@ -45,8 +45,8 @@ import {
 } from "../src/supra/supraflo/adapters/researchWorkflowHost";
 import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import { RESEARCH_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

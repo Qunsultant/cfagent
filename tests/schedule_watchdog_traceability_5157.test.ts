@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 import { watchdogMissedSchedules } from "../src/supra/supratik/core/scheduleWatchdog";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { MockD1Database } from "./mock-d1";
 import { SCHEDULE_WATCHDOG_FIRST_SEEN_KEY } from "../src/services/scheduleWatchdog";
 

@@ -34,7 +34,7 @@ import {
   resolveScheduleRunJobId,
   resolveScheduleRunTrigger,
 } from "../src/supra/supraflo/core/jobRunRecords";
-import { JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_RECORDS_TABLE } from "../src/data/jobRunRecordPorts";
+import { JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_RECORDS_TABLE   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { externalTableSql } from "../src/data/externalDdl";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
 import {
@@ -628,7 +628,7 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
   it("pins job_run_records as carrying the four §4 linkage columns (B-L-01 closed by S1)", () => {
     // Issue #6101 — the DO adapter is deleted; the linkage columns
     // live on the D1 writer now.
-    const adapter = read("src/data/d1JobRunRecordAdapter.ts");
+    const adapter = read("src/supra/supraflo/adapters/d1JobRunRecordAdapter.ts");
     for (const mapping of [
       "triggerText: record.trigger ?? null",
       "scheduleId: record.scheduleId ?? null",

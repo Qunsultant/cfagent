@@ -24,7 +24,7 @@ import {
 import { classifyRunKind } from "../src/services/runLedgerKinds";
 import { legacySchedulesRedirect } from "../src/client/schedulesHomeView";
 import type { WorkflowRun } from "../src/supra/supraflo/core/workflowRuns";
-import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 function run(overrides: Partial<WorkflowRun> = {}): WorkflowRun {
   return {

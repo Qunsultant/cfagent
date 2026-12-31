@@ -14,8 +14,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { executeResearchStageControl } from "../src/workflows/researchScreenEngine";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 
 function base(op: string) {

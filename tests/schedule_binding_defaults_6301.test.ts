@@ -66,8 +66,7 @@ import { TradingPlatformRegistry } from "../src/trading";
 import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { MockD1Database } from "./mock-d1";
 import type { SqlStorage } from "../src/orm";
 

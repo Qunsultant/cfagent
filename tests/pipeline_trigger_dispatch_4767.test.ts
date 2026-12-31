@@ -24,11 +24,10 @@
 import { describe, it, expect } from "vitest";
 import {
   JOB_RUN_TRIGGERS,
-  normalizeJobRunTrigger,
-} from "../src/data/jobRunRecordPorts";
+  normalizeJobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

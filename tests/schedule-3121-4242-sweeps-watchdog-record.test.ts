@@ -62,9 +62,8 @@ import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/cre
 import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
-import { recordLedgerRunD1 } from "../src/data/createJobRunRecordPorts";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import { recordLedgerRunD1   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { scheduleIdToLedgerJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDetail";

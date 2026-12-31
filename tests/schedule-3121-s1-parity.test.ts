@@ -110,8 +110,7 @@ import {
 } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { JOB_RUN_RECORD_FIELDS } from "../src/services/scheduleSystems";
 import {
   LEDGER_TRIGGERS,
@@ -587,7 +586,7 @@ describe("S1-P07 O1 — hung-timeout mechanism located (#3121, #2366)", () => {
   });
 
   it("the framework queue index covers the hung-timeout column", () => {
-    expect(source("src/data/frameworkQueueIndexSchema.ts")).toContain(
+    expect(source("src/supra/supraque/core/frameworkQueueIndexSchema.ts")).toContain(
       "hung_timeout_seconds",
     );
   });

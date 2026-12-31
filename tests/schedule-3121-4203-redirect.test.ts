@@ -54,9 +54,9 @@ vi.mock("agents/x402", () => {
 });
 
 const ledgerHalfState = vi.hoisted(() => ({ ok: true, calls: 0, runs: [] as unknown[] }));
-vi.mock("../src/data/createJobRunRecordPorts", async (importOriginal) => {
+vi.mock("@supra/flo", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../src/data/createJobRunRecordPorts")>();
+    await importOriginal<typeof import("@supra/flo")>();
   return {
     ...actual,
     createJobRunRecordAdapter: () => {

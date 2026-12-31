@@ -138,7 +138,7 @@ import {
 } from "../src/services/stockCopilotLedger";
 import { copilotCycleLedgerOutcome } from "../src/services/scheduleWatchdog";
 import { OBS_LEDGER_WRITE_FAILED } from "../src/observability/otelMessages";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   getStockCopilotStatusViaGateway,

@@ -41,12 +41,10 @@ import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
 import { applyMigrations } from "../src/data/migrationRunner";
 import {
   createProviderConfigAdapter,
-  ensureProviderConfigTables,
-} from "../src/data/createProviderConfigPorts";
+  ensureProviderConfigTables } from "@supra/tap/data/adapters/createProviderConfigPorts";
 import {
   createProviderCaptureAdapter,
-  ensureProviderCaptureTables,
-} from "../src/data/createProviderCapturePorts";
+  ensureProviderCaptureTables } from "@supra/tap/data/adapters/createProviderCapturePorts";
 import { RESEARCH_SETTING_PREFIX } from "../src/services/researchConfig";
 import { createWorkflowResearchStageServices } from "../src/services/researchWorkflowStageServices";
 import { createResearchTaskLedgerFromD1 } from "../src/data/createResearchTaskLedger";
