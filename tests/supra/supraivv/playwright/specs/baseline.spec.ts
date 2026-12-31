@@ -189,6 +189,7 @@ for (const state of states) {
                   network: { nodes: [], edges: [] },
                   referral: { codes: [], balance: 0 },
                   balance: 0,
+userId: "local_analyst",
                   tenantId: "baseline",
                   email: "baseline@example.com",
                   displayName: "Institutional Analyst",
