@@ -95,8 +95,8 @@ import {
   resolveUserClass,
   type UserClass,
 } from "../../data/commercialPorts";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
 import { authenticateRequest } from "@supra/sec/doors/auth";
 import { resolvePlatformContext } from "@supra/sec/doors/platformContext";
 import { wiredMembershipStore } from "@supra/sec";

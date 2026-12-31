@@ -46,11 +46,11 @@ import {
   sanitizeScheduledJobErrorCode,
   scheduledJobOutcomeStoreFromAuditEvents,
   type ScheduledJobOutcomeInput,
-} from "../../../observability/scheduledJobOutcomes";
-import { parseTraceparent } from "../../../observability/observabilityPorts";
+} from "../../../supra/supraobs/core/scheduledJobOutcomes";
+import { parseTraceparent } from "../../../supra/supraobs/ports/observabilityPorts";
 import { auditEventPort } from "@supra/aud";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -32,7 +32,7 @@ import {
   type ResourceBucketTotal,
   type ResourceUsageEvent,
   type ResourceUsagePort,
-} from "../telemetry/resourceUsagePorts";
+} from "../supra/supraobs/ports/resourceUsagePorts";
 import {
   resourceAlertState,
   resourceComparisonReports,
@@ -45,11 +45,11 @@ import { executeDml } from "./schemaComponent/dmlExecutor";
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../observability/structuredLogger";
+} from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 /** Drizzle D1 database object carrying the resource schemas. */
 export type ResourceD1Db = DrizzleD1Database<{

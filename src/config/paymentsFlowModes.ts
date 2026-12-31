@@ -68,8 +68,8 @@
  * silent. String semantics are byte-identical to #1711.
  */
 
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import {
   levelsForSwitch,
   normalizeSwitchString,

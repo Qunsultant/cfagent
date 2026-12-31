@@ -23,7 +23,7 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeRow,
   type ScheduledJobOutcomeStore,
-} from "../../../observability/scheduledJobOutcomes";
+} from "../../../supra/supraobs/core/scheduledJobOutcomes";
 import { resourceSlackPost } from "../../../agents/resourceGoals";
 import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";

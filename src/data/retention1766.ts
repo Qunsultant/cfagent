@@ -1,6 +1,6 @@
 /**
  * Issue #1766 (parent #1717, F-38 / F-58) — the pure companions to
- * the SHARED retention registry (src/privacy/privacyDsar.ts):
+ * the SHARED retention registry (src/supra/suprapri/core/privacyDsar.ts):
  * orphan sweep planning, DO SQLite snapshot export manifests,
  * and purge-run audit events.
  *

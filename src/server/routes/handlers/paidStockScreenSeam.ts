@@ -50,9 +50,9 @@ import { paymentWorkflowBinding } from "../../../config/envBindings";
 import type { Env } from "../../../types";
 import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { withProvenanceTuple } from "../../../observability/provenanceTuple";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { withProvenanceTuple } from "../../../supra/supraobs/core/provenanceTuple";
 import { probePaidScreenCoverage } from "../../../services/paidScreenCoverageProbe";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

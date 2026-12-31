@@ -23,11 +23,11 @@
  * beyond the caller-supplied writer, zero routes, zero activation.
  */
 
-import { createStructuredLogger } from "../observability/structuredLogger";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 export type RolloutRead = (key: string) => string | null;
 export type RolloutWrite = (key: string, value: string) => void;

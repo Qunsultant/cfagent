@@ -28,8 +28,8 @@ import { resourceSlackPost } from "../../../agents/resourceGoals";
 import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 import { resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";

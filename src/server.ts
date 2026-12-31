@@ -9,7 +9,7 @@ import {
   requestExecutionContext,
 } from "@supra/sec/doors/apiRequestContext";
 
-import { withRequestObservability } from "./observability/aspects";
+import { withRequestObservability } from "./supra/supraobs/core/aspects";
 
 import { serveStaticAsset } from "@supra/sec/doors/staticAssets";
 import { withErrorBoundary } from "@supra/sec/doors/workerErrorBoundary";
@@ -31,7 +31,7 @@ import { acceptMarketQuotesWebSocket } from "./services/marketStream";
 import { registerServerPortBuilders } from "./data/registerServerPortBuilders";
 import { aspectTransactionRunner } from "./data/transactionRunner";
 import { registerTransactionRunner } from "./data/transactionRunnerProvider";
-import { resolveJobPipelineControlObservers } from "./observability/otelJobPipelineObservers";
+import { resolveJobPipelineControlObservers } from "./supra/supraobs/core/otelJobPipelineObservers";
 import { setJobPipelineControlOtelResolver } from "./supra/supraflo/core/jobPipelineControlFactory";
 
 registerServerPortBuilders();
@@ -90,9 +90,9 @@ import {
   handleScheduledEvent,
   handleQueueBatch,
 } from "./server/routes/queue";
-import { createStructuredLogger } from "./observability/structuredLogger";
-import { createObservabilitySink } from "./observability/createObservabilityPorts";
-import { recordServerApiRequest } from "./observability/serverMetrics";
+import { createStructuredLogger } from "./supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "./supra/supraobs/ports/createObservabilityPorts";
+import { recordServerApiRequest } from "./supra/supraobs/core/serverMetrics";
 import {
   startupGateResponse,
   startupJobsTriggerResponse,

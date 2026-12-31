@@ -428,7 +428,7 @@ export async function registerLegacyMcpToolsOnV2Server(
     import("../openaimp/index"),
     import("@supra/sec"),
     import("@supra/sec/authz/mcpPermissionPorts"),
-    import("../../observability/createObservabilityPorts"),
+    import("../../supra/supraobs/ports/createObservabilityPorts"),
     import("@supra/sec"),
     import("../../services/executionTreeIds"),
     import("../../supra/supraflo/doors/supraFloJobs"),

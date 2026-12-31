@@ -42,8 +42,8 @@ import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../.
 import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
 import {
   executeNaturalLanguageQuery,
   type NLQSchedulingPort,

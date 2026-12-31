@@ -118,8 +118,8 @@ import {
 } from "../../../api/requestValidation";
 import type { AgentName, Env } from "../../../types";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { wiredAliasKv } from "@supra/sec";

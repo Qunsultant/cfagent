@@ -76,9 +76,9 @@ import {
   createManualOptionsScreenDelivery,
 } from "../../../workflows/manualOptionsScreen";
 import { createD1StageClaimStore } from "../../../data/stageClaimsStore";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { getOtelJobPipelineObservers } from "../../../supra/supraobs/core/otelJobPipelineObservers";
 import { generationId, newRunId } from "../../../services/executionTreeIds";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 

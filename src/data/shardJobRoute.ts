@@ -23,11 +23,11 @@
 import type { ShardJobRow } from "./shardJobPorts";
 import type { ReconcileShardJobsReport } from "./shardJobProjection";
 
-import { createStructuredLogger } from "../observability/structuredLogger";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 export interface JobHistoryRouteInput {
   /** Wired session, or null when unauthenticated. */

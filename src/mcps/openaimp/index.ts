@@ -31,8 +31,8 @@ import {
   listD1CatalogueTableMetadata,
 } from "../../services/workerMcpResources";
 import { auditEventPort } from "@supra/aud";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { ObservabilitySink } from "../../observability/observabilityPorts";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import type { ObservabilitySink } from "../../supra/supraobs/ports/observabilityPorts";
 import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,
@@ -87,7 +87,7 @@ import {
   memoryConfigErrorEvent,
   resolveMemoryReadMode,
 } from "../../config/knowledgeMemoryModes";
-import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

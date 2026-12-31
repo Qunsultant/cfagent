@@ -3,7 +3,7 @@
  * resource rollup store port.
  *
  * The statements are the legacy module's, verbatim
- * (src/telemetry/resourceRollupStore.ts before this slice;
+ * (src/supra/supraobs/core/resourceRollupStore.ts before this slice;
  * the module is now a delegate over this adapter). The
  * CREATE statements are migration 0022's DDL, so
  * `ensureSchema()` is a no-op where the runner has applied
@@ -35,7 +35,7 @@
  */
 import type { ResourceD1Db } from "./d1ResourceUsageAdapter";
 import type { AlertState, ResourceRollupStorePort } from "./resourceRollupPorts";
-import type { DailyRollupRow } from "../telemetry/resourceRollup";
+import type { DailyRollupRow } from "../supra/supraobs/core/resourceRollup";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 

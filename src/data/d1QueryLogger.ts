@@ -45,9 +45,9 @@ import {
   type DrizzleD1Database,
 } from "drizzle-orm/d1";
 import type { DrizzleConfig } from "drizzle-orm";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import type { ObservabilitySink } from "../observability/observabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
+import type { ObservabilitySink } from "../supra/supraobs/ports/observabilityPorts";
 import { parseIntClamped } from "./d1RetryPolicy";
 import {
   ensureD1ForeignKeys,

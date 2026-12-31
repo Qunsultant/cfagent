@@ -120,14 +120,14 @@ import {
   readTurnStepTimeoutMs,
   TurnStepTimeoutUnconfiguredError,
 } from "../../../config/turnStepTimeout";
-import { createAlertingPort } from "../../../observability/otelAlerting";
-import { OBS_ALERTING_STUCK_RUN } from "../../../observability/otelMessages";
+import { createAlertingPort } from "../../../supra/supraobs/core/otelAlerting";
+import { OBS_ALERTING_STUCK_RUN } from "../../../supra/supraobs/core/otelMessages";
 import { BusinessError, renderChannelText } from "../../../outcomes/outcomeAspects";
 import { agentDb } from "../../../config/agentDb";
 import { createCloudflareWsUpgradePort } from "../../../supra/supravia/wsUpgradeCloudflareAdapter";
 import type { WsUpgradePort } from "../../../supra/supravia/wsUpgradePort";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 
 export interface WorkerChatContextOptions {
   /** Test seam: stub the model turn (production: generateTextModelTurn). */

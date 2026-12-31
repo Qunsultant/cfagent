@@ -41,7 +41,7 @@ import {
   readProvenanceTuple,
   withProvenanceTuple,
   type ProvenanceRecordKind,
-} from "../observability/provenanceTuple";
+} from "../supra/supraobs/core/provenanceTuple";
 
 /** Cap on any single capped text field (chars, before the marker). */
 export const AUDIT_REPORT_TEXT_MAX = 8000;

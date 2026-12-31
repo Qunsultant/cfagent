@@ -38,10 +38,10 @@ import {
   createDeadLetterRecord,
   type DeadLetterSink,
 } from "./deadLetter";
-import { createStructuredLogger } from "../observability/structuredLogger";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import type { JobStageEventRecord } from "../data/jobStageEventPorts";
 import { stageEventFromEnvelope } from "../supra/supraflo/core/jobStageEvents";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import {
   isWebhookNoHandlerError,
   parseWebhookDelivery,

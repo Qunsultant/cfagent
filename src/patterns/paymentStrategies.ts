@@ -33,8 +33,8 @@ import type {
 import { RemoteMcpClient } from "../mcps/client/mcpClient";
 import { computeHmacSha256Hex } from "../services/cryptoUtils";
 import { resolveEnvironmentConfig } from "../config/environment";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
