@@ -5,7 +5,7 @@
  *
  * The one GenerationRunner (#8612/#8631) derives the generated
  * operation-contract artifact from the one operation definition
- * (src/supra/supraops/generation/operationContractDefinitions.ts —
+ * (src/supra/suprakit/generators/operationContractDefinitions.ts —
  * the same context the generated suite consumes). This script is
  * only its file door: regenerate, or --check fail closed on drift
  * (hand-edited generated artifact included). Wired into
@@ -20,7 +20,7 @@ import { build } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { generatedOutputMatches } from "./generated-output-compare.mjs";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
@@ -39,7 +39,7 @@ try {
     stdin: {
       contents: [
         'import { SUPRATAP_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
-        'import { operationContractArtifacts } from "./src/supra/supraops/generation/operationContractDefinitions.ts";',
+        'import { operationContractArtifacts } from "./src/supra/suprakit/generators/operationContractDefinitions.ts";',
         'import { PANEL_CONTRACTS } from "./src/supra/supraexp/hubs/exphub/security/panelContracts.contractDefinition.ts";',
         "export const artifacts = operationContractArtifacts(SUPRATAP_OPERATIONS, PANEL_CONTRACTS);",
       ].join("\n"),

@@ -7,7 +7,7 @@ import {
   evaluateEnrollmentVerdict,
 } from "../../../scripts/ci/enrollment/verdict.mjs";
 import { enrollDecision, isRetryableEnqueueError } from "../../../scripts/ci/enrollment/queue.mjs";
-import { eligibleDrafts } from "../../../scripts/ci/enrollment/auto-ready.mjs";
+import { eligibleDrafts, verdictFor } from "../../../scripts/ci/enrollment/auto-ready.mjs";
 import { conflictDecision } from "../../../scripts/ci/enrollment/conflict-label.mjs";
 import { generateAutoMergeWorkflow } from "../../../scripts/ci/enrollment/generate.mjs";
 import { isDocsOnly, anchorMatches } from "../../../scripts/ci/security/codeql-gate.mjs";
@@ -28,7 +28,18 @@ assert.equal(
   "SUCCESS",
 );
 assert.equal(evaluateEnrollmentVerdict([], cfg.requiredChecks, cfg.enrollment).verdict, "MISSING");
-assert.equal(enrollDecision(green, cfg).action, "enroll");
+const HEAD = "head-sha-1";
+const passReview = {
+  author: { login: "reviewer" },
+  state: cfg.enrollment.reviewGate.passReviewState,
+  submittedAt: "2026-12-31T00:00:00Z",
+  commit: { oid: HEAD },
+};
+const reviewInput = (reviews) => ({
+  reviews,
+  pr: { headRefOid: HEAD, author: { login: "author" } },
+});
+assert.equal(enrollDecision(green, cfg, reviewInput([passReview])).action, "enroll");
 assert.equal(isRetryableEnqueueError("UNPROCESSABLE in progress"), true);
 assert.equal(
   eligibleDrafts(
@@ -82,15 +93,21 @@ assert.equal(
   true,
 );
 assert.equal(
-  verifyAnchorJobs({ jobs: [{ name: "Fast gates (typecheck + build)", conclusion: "success" }] }),
+  verifyAnchorJobs({
+    jobs: [{ name: "Fast gates (typecheck + build)", conclusion: "success" }],
+  }),
   false,
 );
 assert.equal(prNumberFromRef("gh-readonly-queue/main/pr-123-abc"), "123");
 const qg = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8"));
 assert.equal(ciOutputs(qg).ci_runner, qg.ci.runner);
 assert.equal(
-  playwrightOutputs({ needed: true, routes: ["a", "b"], shardList: [1], shards: 1 })
-    .playwright_routes,
+  playwrightOutputs({
+    needed: true,
+    routes: ["a", "b"],
+    shardList: [1],
+    shards: 1,
+  }).playwright_routes,
   "a,b",
 );
 // Planted (#9080): advisory checks through enrollDecision never block.
@@ -98,12 +115,24 @@ assert.equal(
 // required checks still enroll, named only as advisoryIgnored.
 const advisoryPlanted = [
   ...green,
-  { name: "Playwright rendered-page tracking (1)", status: "COMPLETED", conclusion: "FAILURE" },
-  { name: "Aggregated coverage ratchet", status: "IN_PROGRESS", conclusion: null },
+  {
+    name: "Playwright rendered-page tracking (1)",
+    status: "COMPLETED",
+    conclusion: "FAILURE",
+  },
+  {
+    name: "Aggregated coverage ratchet",
+    status: "IN_PROGRESS",
+    conclusion: null,
+  },
   { name: "auto-merge: enroll", status: "COMPLETED", conclusion: "CANCELLED" },
-  { name: "Label PRs with merge conflicts", status: "COMPLETED", conclusion: "FAILURE" },
+  {
+    name: "Label PRs with merge conflicts",
+    status: "COMPLETED",
+    conclusion: "FAILURE",
+  },
 ];
-const advisoryDecision = enrollDecision(advisoryPlanted, cfg);
+const advisoryDecision = enrollDecision(advisoryPlanted, cfg, reviewInput([passReview]));
 assert.equal(advisoryDecision.action, "enroll");
 assert.equal(advisoryDecision.verdict, "SUCCESS");
 assert.deepEqual(advisoryDecision.failing, []);
@@ -123,20 +152,26 @@ const pages = new Map([
   ["cursor-1", { nodes: green, pageInfo: { hasNextPage: false, endCursor: "cursor-2" } }],
 ]);
 const collected = collectContexts(
-  { nodes: advisoryPage, pageInfo: { hasNextPage: true, endCursor: "cursor-1" } },
+  {
+    nodes: advisoryPage,
+    pageInfo: { hasNextPage: true, endCursor: "cursor-1" },
+  },
   (cursor) => pages.get(cursor),
 );
 assert.equal(collected.length, pageSize + green.length);
-assert.equal(enrollDecision(collected, cfg).action, "enroll");
+assert.equal(enrollDecision(collected, cfg, reviewInput([passReview])).action, "enroll");
 // A required failure on page two still blocks, by name.
 const redSecondPage = collectContexts(
-  { nodes: advisoryPage, pageInfo: { hasNextPage: true, endCursor: "cursor-1" } },
+  {
+    nodes: advisoryPage,
+    pageInfo: { hasNextPage: true, endCursor: "cursor-1" },
+  },
   () => ({
     nodes: green.map((c, i) => (i === 0 ? { ...c, conclusion: "FAILURE" } : c)),
     pageInfo: { hasNextPage: false, endCursor: null },
   }),
 );
-const redDecision = enrollDecision(redSecondPage, cfg);
+const redDecision = enrollDecision(redSecondPage, cfg, reviewInput([passReview]));
 assert.equal(redDecision.action, "skip-not-green");
 assert.deepEqual(redDecision.failing, [cfg.requiredChecks[0]]);
 // A cursor that does not advance fails closed, never truncates.
@@ -147,5 +182,67 @@ assert.throws(
       pageInfo: { hasNextPage: true, endCursor: "stuck" },
     })),
   /did not advance/,
+);
+// Planted gate escapes (owner 2026-12-31): green + label alone must
+// never enroll and never flip a draft. Only non-author PASS on the
+// exact head, with no standing changes-requested, enrolls.
+const blocking = cfg.enrollment.reviewGate.blockingStates[0];
+assert.equal(enrollDecision(green, cfg, reviewInput([])).action, "skip-no-pass");
+assert.equal(enrollDecision(green, cfg).action, "skip-no-pass");
+assert.equal(
+  enrollDecision(green, cfg, reviewInput([{ ...passReview, commit: { oid: "stale" } }])).action,
+  "skip-no-pass",
+);
+assert.equal(
+  enrollDecision(
+    green,
+    cfg,
+    reviewInput([
+      passReview,
+      { ...passReview, state: blocking, submittedAt: "2026-12-31T01:00:00Z" },
+    ]),
+  ).action,
+  "skip-no-pass",
+);
+assert.equal(
+  enrollDecision(green, cfg, reviewInput([{ ...passReview, author: { login: "author" } }])).action,
+  "skip-no-pass",
+);
+assert.equal(enrollDecision(green, cfg, reviewInput([passReview])).reviewGate.reason, "pass");
+// Draft flip shares the core: green, no PASS -> no flip; PASS -> flip.
+const draftState = (reviews) => () => ({
+  data: {
+    node: {
+      headRefOid: HEAD,
+      author: { login: "author" },
+      reviews: {
+        nodes: reviews,
+        pageInfo: { hasPreviousPage: false, startCursor: null },
+      },
+      commits: {
+        nodes: [
+          {
+            commit: {
+              statusCheckRollup: {
+                contexts: {
+                  nodes: green,
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                },
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
+});
+const draftPr = { id: "PR_1", headRefOid: HEAD, author: { login: "author" } };
+assert.equal(
+  verdictFor(draftPr, cfg.requiredChecks, cfg.enrollment, draftState([])).action,
+  "skip-no-pass",
+);
+assert.equal(
+  verdictFor(draftPr, cfg.requiredChecks, cfg.enrollment, draftState([passReview])).action,
+  "enroll",
 );
 console.log("enrollment/security/load replay: all assertions passed");

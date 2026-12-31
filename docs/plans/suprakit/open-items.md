@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.12.0 |
-| Date | 2026-12-30 |
-| Status | v1.10.0 — OI-037 classification defaults/migration targets; v1.9.0 — OI-036 all-generated completeness proof/sequence; v1.8.0 — product/feature/capability ownership metadata (Venus correction 2026-12-29, OI-035); v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Version | 1.13.0 |
+| Date | 2026-12-31 |
+| Status | v1.13.0 — OI-039/040/041 registered, summary/detail statuses reconciled, docs-only serial after #9168, consumed #9172/#9170 subset named |
 | Owner | CTO-mbshr |
 | Home | `docs/plans/suprakit/open-items.md` |
 | Versioning | Semantic Versioning (SemVer): MAJOR breaking, MINOR additive, PATCH correction |
@@ -100,6 +100,9 @@ Blocking relationships are named per item so sequence is explicit.
 | OI-036 | All-generated completeness (§2.7) generator sequence and proof per row | Venus | decided — sequence definition→validator→generator→reference; proof per row in slices (Venus 2026-12-30) | Definition slices; residue census |
 | OI-037 | Classification (§2.8) defaults, terminal-manual set, migration targets per aspect | Venus | decided — classification standard §2.8 (Venus 2026-12-30) | Definition slices; classification census |
 | OI-038 | Exact SupraKit extraction boundary per capability: what moves, what stays, no overlap | Venus | decided — extraction mechanism only, solution §16.3 (Venus 2026-12-30) | Kit build slices; generator/definition ownership |
+| OI-039 | Fleet feedback incorporation (CAIO/CLO/COO/CDO/CPO/CFO/CISO) | CTO-mbshr | decided — incorporated solution §16.13, plan §2.9 (2026-12-31) | This docs PR, serial after #9168; #9172 consumed |
+| OI-040 | CIO feedback (SupraRes/seeding) deferred | CIO / CTO-mbshr | open — deferred, registered 2026-12-31 | CIO conformance claims |
+| OI-041 | Doors alias removal + handDoor census movement + 11 entrypoints (code) | CTO-mbshr | open — residue after merged #9172/#9170, successor slice under #8116, not docs | Generated-doors conformance |
 
 ## 3. Open items in detail
 
@@ -116,7 +119,7 @@ Blocking relationships are named per item so sequence is explicit.
   cannot be a sub-part of something built on it (suprakit.md §3.4).
 - **Evidence needed:** Venus confirmation; artifact test remains quality
   gate (suprakit.md §3.3).
-- **Owner:** Venus. **Status:** open.
+- **Owner:** Venus. **Status:** decided — foundation confirmed (Venus 2026-12-30), solution §16.1.
 
 ### OI-002 — Creator interface form
 
@@ -129,7 +132,7 @@ Blocking relationships are named per item so sequence is explicit.
 - **Evidence needed:** §4.7 spike criteria executed on the reference
   capability (OI-024): authoring time, error quality, agent authoring
   success, generated-output determinism, migration cost.
-- **Owner:** Venus. **Status:** open.
+- **Owner:** Venus. **Status:** decided — hybrid creator (Venus 2026-12-30), solution §16.8.
 
 ### OI-003 — Typed-client generator
 
@@ -143,7 +146,7 @@ Blocking relationships are named per item so sequence is explicit.
   adopt challenger only on recorded evidence.
 - **Evidence needed:** spike on reference capability — determinism,
   drift proof, bundle/runtime cost, type quality, licence verification.
-- **Owner:** Venus. **Status:** open.
+- **Owner:** Venus. **Status:** decided — hey-api spike approved (Venus 2026-12-30); adoption only on spike verdict evidence (solution §16.13.1/§16.13.7).
 
 ### OI-004 — CopilotKit / agentic UI
 
@@ -156,7 +159,7 @@ Blocking relationships are named per item so sequence is explicit.
   recorded results.
 - **Evidence needed:** spike criteria solution §8 — MCP through one
   gateway, Cloudflare fit, definition-declared auth/approval, licence.
-- **Owner:** Venus. **Status:** open.
+- **Owner:** Venus. **Status:** decided — CopilotKit spike approved (Venus 2026-12-30); adoption only on generated/MCP-only verdict evidence (solution §16.13.1/§16.13.5).
 
 ### OI-005 — Census/traceability precondition
 
@@ -384,7 +387,7 @@ Blocking relationships are named per item so sequence is explicit.
 - **Provisional recommendation:** confirm in discussion; reference must
   exercise deterministic + agent-consumable operations.
 - **Evidence needed:** Venus choice; slice definition with proof gates.
-- **Owner:** Venus. **Status:** open.
+- **Owner:** Venus. **Status:** decided — Stock Screener v2 reference (Venus 2026-12-30), full ScreenerResultsView (solution §16.13.5).
 
 ### OI-025 — Independence proof concern choice
 
@@ -572,7 +575,7 @@ with Extend, or six-plus? Options and analysis solution §12. Provisional:
 three families Author/Operate/Consume + cross-cutting conformance, seven-plus
 contracts, promotion trigger to Extend. Evidence: contract census, journey/
 privilege/validator tests, audience count. Owner Venus/CTO. Blocks package
-entry-point design. Status open.
+entry-point design. **Status:** open.
 
 ### OI-027 Multi-language external SDK generation
 
@@ -580,7 +583,7 @@ Question: Kiota + OpenAPI Generator + hey-api hybrid, OpenAPI Generator
 all non-TS, or defer external SDK? Analysis solution §13. Provisional hybrid.
 Evidence: spike criteria solution §13.4 per language, named external
 consumer per language, licence/dependency audit, publish dry-run. Owner
-Venus/CTO. Blocks external SDK promise. Status open. Supersedes/extends
+Venus/CTO. Blocks external SDK promise. **Status:** open. Supersedes/extends
 OI-020.
 
 ### OI-028 ADD runtime placement as binding norms
@@ -588,14 +591,14 @@ OI-020.
 Question: D1/Worker/DO/Queue/Workflow placement, SoR policy, 19-dimension
 declarations — binding-layer norms vs core? Provisional binding only,
 technology-independent core preserved. Evidence: binding slices + TCK.
-Owner Venus/CTO/CISO. Status open.
+Owner Venus/CTO/CISO. **Status:** open.
 
 ### OI-029 Config cascade and tenant override
 
 Question: 7-level config cascade from ADD-guidelines changelog normative?
 Tenant override rule? Provisional adopt cascade in standard §4.1, tenant
 override explicit decision. Evidence: operator journey, security review.
-Owner Venus/CTO/CISO. Status open.
+Owner Venus/CTO/CISO. **Status:** open.
 
 ### OI-030 ADD owner decisions, pending homes, guidelines duplicate
 
@@ -603,7 +606,7 @@ Question: ADD §13 ten owner decisions, pending homes #7250/#1449/#1450/
 #1451/#1454, guidelines duplicate copy point/archive, guideline-vs-standard
 classification. Provisional: foundations copy survives, duplicate points/
 archives with proof; owners named by Venus, never guessed. Evidence: census
-standard §9.6. Owner Venus. Status open.
+standard §9.6. Owner Venus. **Status:** open.
 
 ### OI-031 SupraGate name, owner, and home
 
@@ -623,7 +626,7 @@ programme + real sub-issue + definition first. Provisional: (a) until
 in-flight work or Venus ruling names otherwise; nothing built under the
 name before ruling. Evidence: fleet in-flight census answer, Venus
 ruling. Owner Venus. Blocks naming only; Policy Gate/gateway work
-continues. Status open.
+continues. **Status:** open.
 
 
 ### OI-032 Agentic SDLC — automatic verification, manual approval only sensitive
@@ -645,7 +648,7 @@ approval entirely incl. sensitive — rejected provisional: violates
 different-approver sensitive rule and OWASP excessive-agency control.
 Provisional: (a). Evidence: planted cases §15.8 in CI, approval-wait
 metric before/after, document PRs auto-verify. Owner Venus decision,
-CTO builds, CISO invariants. Blocks check (ab) rework. Status open
+CTO builds, CISO invariants. Blocks check (ab) rework. **Status:** open
 (decision recording pending; direction given 2026-12-29).
 
 ### OI-033 FOSS policy/attestation tooling inside the one Policy Gate
@@ -660,7 +663,7 @@ in-repo attestation; (c) OPA + Sigstore/in-toto full provenance
 consumers must verify provenance; licence-verify every candidate,
 commercial policy platforms rejected on cost (§9.5). Evidence: spike
 on §15.8 planted cases, determinism local=CI, performance. Owner
-CTO-mbshr. Blocks OI-032 implementation detail only. Status open.
+CTO-mbshr. Blocks OI-032 implementation detail only. **Status:** open.
 
 ### OI-034 Paid standards disposition — map only, SAFe/commercial rejected
 
@@ -673,7 +676,7 @@ platforms listed and rejected on cost? Options: (a) confirm map-only;
 (b) buy ISO texts for clause-level mapping; (c) pursue ISO/IEC 42001
 certification. Provisional: (a) — FOSS-only rule, no conformance claim
 beyond mechanism proof. Evidence: any named external requirement.
-Owner Venus. Blocks conformance claims only. Status open.
+Owner Venus. Blocks conformance claims only. **Status:** open.
 
 
 ## 5. Adding new open items
@@ -708,7 +711,7 @@ the item row remains for traceability, status `decided`.
   (complete/total per product/feature/capability, baseline 33 slugs
   without metadata); planted-invalid validator proof; CODEOWNERS/
   owner-reviews regeneration drift proof.
-- **Owner:** Venus. **Status:** open. Blocks OI-032 routing precision;
+- **Owner:** Venus. **Status:** decided — ownership metadata required, standard §2.6 (Venus 2026-12-30); reviewOwners consistency and the named SupraPub conflict reconcile in the generated census (solution §16.13.3). Blocks OI-032 routing precision until generated.
   code after pr-closure correction (OI-006).
 
 ### OI-036 All-generated completeness — generator sequence and proof
@@ -729,7 +732,7 @@ the item row remains for traceability, status `decided`.
 - **Evidence needed:** per-row declared/generated/residue census;
   planted-drift CI failure per generator; A2A card generator spike
   (no A2A generation claimed today).
-- **Owner:** Venus. **Status:** open. Code after pr-closure (OI-006).
+- **Owner:** Venus. **Status:** decided — sequence definition→validator→generator→reference (Venus 2026-12-30); proof per row in slices. Code after pr-closure (OI-006).
 
 ### OI-037 Classification defaults and migration targets
 
@@ -750,7 +753,7 @@ the item row remains for traceability, status `decided`.
   (unclassified zero, proven vs residue, hybrid split); validator
   planted-invalid proof per §2.8.6 code; one custom→hybrid and one
   hybrid→generated migration proven end to end.
-- **Owner:** Venus. **Status:** open. Code after pr-closure (OI-006);
+- **Owner:** Venus. **Status:** decided — classification standard §2.8 (Venus 2026-12-30). Code after pr-closure (OI-006);
   joins OI-036 generator sequence.
 
 ### OI-038 Exact extraction boundary — what moves to SupraKit, what stays
@@ -822,6 +825,51 @@ the item row remains for traceability, status `decided`.
   archive.
 - **Owner:** Venus. **Status:** decided 2026-12-30 22:51 EST — extract mechanism only (solution §16.3); equivalence + planted-drift proof per extracted generator; zero-caller census before old paths archive.
 
+### OI-039 Fleet feedback incorporation
+
+- **Question:** what does each fleet lane require changed in the
+  capability, solution, and plan before adoption?
+- **Disposition:** CAIO, CLO, COO, CDO, CPO, CFO, and CISO items are
+  incorporated in solution §16.13.1–§16.13.7 with slice acceptance in
+  plan §2.9; CIO is deferred as OI-040; CEO successor-fix code residue
+  is OI-041. Shared-UI duplicate inventory and extraction conditions
+  are solution §16.13.1.
+- **Owner:** CTO-mbshr. **Status:** decided — incorporated 2026-12-31;
+  evidence per slice remains owed in plan §2.9 and is not claimed by
+  this docs change.
+
+### OI-040 CIO feedback deferred
+
+- **Question:** CIO (SupraRes/seeding) requirements on the SupraKit
+  definition, catalogue, and seeding contract.
+- **Disposition:** deferred by registration 2026-12-31. No CIO surface
+  is claimed conforming, and no seeding behaviour is decided here,
+  until CIO feedback lands and is incorporated in solution §16.13 with
+  a version/changelog update in the same change.
+- **Evidence owed:** CIO feedback record mapped to exact sections;
+  seeding acceptance (seedable, idempotent, explicit tenant) per
+  solution §16.13.4.
+- **Owner:** CIO / CTO-mbshr. **Status:** open.
+
+### OI-041 Doors alias removal and handDoor census (code slice)
+
+- **Question:** removal of `@supra/*/doors` tsconfig aliases and
+  hand-door imports, movement of the handDoor census from its
+  generated baseline of 134 (`config/archive-census-baseline.json`),
+  extraction of the 11 remaining `scripts/generate/` entrypoints, and
+  the one generated capability denominator artifact.
+- **Disposition:** residue code work after merged #9172/#9170 (which
+  landed 14/25 kit generator files and the catalogue projection, but
+  none of the items above), successor slice under #8116, not this
+  docs-only change. Exact slice: migrate imports such as
+  `@supra/exp/doors` to generated/definition doors, delete the aliases,
+  extract the 11 entrypoints, regenerate the census/denominator
+  artifact, and report the census delta with exact-head evidence.
+  Fake generation is named residue until CI drift proof exists for
+  each remaining surface (solution §16.13.9).
+- **Owner:** CTO-mbshr. **Status:** open.
+
+
 ## Decisions owed by Venus
 
 Decided: OI-006 (2026-12-29, Venus) documents now, code after pr-closure correction; and 2026-12-30 22:51 EST (Venus) OI-001 foundation, OI-002 hybrid creator, OI-003 hey-api spike, OI-004 CopilotKit spike, OI-024 Stock Screener v2 reference, OI-035 ownership §2.6, OI-036 sequence, OI-037 classification §2.8, OI-038 extraction mechanism only — recorded in solution §16. Remaining items stay open, discussed one by one. This register is the list.
@@ -830,6 +878,7 @@ Decided: OI-006 (2026-12-29, Venus) documents now, code after pr-closure correct
 
 | Version | Date | Change |
 |---|---|---|
+| 1.13.0 | 2026-12-31 | OI-039 fleet feedback incorporated, OI-040 CIO deferred, OI-041 doors-alias/handDoor/11-entrypoint residue after consumed #9172/#9170; detail statuses OI-001–004/024/035–037 reconciled to summary (decided/spike-approved 2026-12-30); summary = detail. |
 | 1.12.0 | 2026-12-30 | Venus decisions 2026-12-30 22:51 EST recorded: OI-001/002/024/035/036/037/038 decided, OI-003 hey-api spike and OI-004 CopilotKit spike approved; solution §16 is the decision home. |
 | 1.11.0 | 2026-12-30 | OI-038 added and corrected: generation engine is scripts/SupraOps, capabilities generate nothing of their own; exact extract-vs-none table all 35 capabilities, origin/main 331601a6f (Venus 2026-12-30). |
 | 1.10.0 | 2026-12-30 | OI-037 added: classification §2.8 defaults/terminal-manual/migration targets (Venus 2026-12-30). |

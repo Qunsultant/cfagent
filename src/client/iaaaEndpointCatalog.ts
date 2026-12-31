@@ -2548,7 +2548,7 @@ export const IAAA_CATALOG_GAPS: CatalogGap[] = [
     area: "api",
     item: "REST_APIS_CATALOG drift",
     detail:
-      "RESOLVED by G2 (issue 7056): REST_APIS_CATALOG is now generated from the served OpenAPI spec (buildOpenApiSpec) joined with a presentation overlay (src/client/restCatalogGenerator.ts) — the explorer and the API tab read the same routes, and tests/rest_catalog_generated_7056.test.ts fails the build on any disagreement. Four stale explorer entries (GET /api/jobs, GET /api/jobs/{jobId}, POST /api/options/strategy, GET /api/environment) were retired with the hand-written catalogue: they name routes the Worker does not serve.",
+      "RESOLVED by G2 (issue 7056): REST_APIS_CATALOG is now generated from the served OpenAPI spec (buildOpenApiSpec) joined with a presentation overlay (src/supra/supraexp/restCatalogGenerator.ts) — the explorer and the API tab read the same routes, and tests/supra/supraexp/component/rest-catalog-generated.generated.contract.small.i2.test.ts fails the build on any disagreement. Four stale explorer entries (GET /api/jobs, GET /api/jobs/{jobId}, POST /api/options/strategy, GET /api/environment) were retired with the hand-written catalogue: they name routes the Worker does not serve.",
     source: "src/client/restEndpointsData.ts REST_APIS_CATALOG",
   },
 ];

@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error script module has no types
 import {
   buildGraphqlArgs,
-  STATE_QUERY,
+  stateQuery,
   enrollDecision,
   isRetryableEnqueueError,
   nextPendingAction,
@@ -31,6 +31,10 @@ import { generateAutoMergeWorkflow } from "../../../../scripts/ci/enrollment/gen
 const config = JSON.parse(
   readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
 );
+const QUERY = stateQuery(
+  config.enrollment.contextsPageSize,
+  config.enrollment.reviewGate.reviewsPageSize,
+);
 const workflow = readFileSync(
   new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url),
   "utf-8",
@@ -40,6 +44,17 @@ const green = config.requiredChecks.map((name: string) => ({
   status: "COMPLETED",
   conclusion: "SUCCESS",
 }));
+const HEAD = "head-sha-1";
+const passReview = {
+  author: { login: "reviewer" },
+  state: config.enrollment.reviewGate.passReviewState,
+  submittedAt: "2026-12-31T00:00:00Z",
+  commit: { oid: HEAD },
+};
+const reviewInput = (reviews: unknown[]) => ({
+  reviews,
+  pr: { headRefOid: HEAD, author: { login: "author" } },
+});
 
 describe("enrollment automation (#8618)", () => {
   it("policy declared once: no watchdog grace, retry declared", () => {
@@ -49,11 +64,39 @@ describe("enrollment automation (#8618)", () => {
     expect(config.enrollment.checkRunScope).toBe("single-pr");
   });
 
-  it("green required checks enroll; pending never green no-op", () => {
-    expect(enrollDecision(green, config).action).toBe("enroll");
-    const pending = enrollDecision(green.slice(1), config);
+  it("green required checks + PASS exact head enroll; pending never green no-op", () => {
+    expect(enrollDecision(green, config, reviewInput([passReview])).action).toBe("enroll");
+    const pending = enrollDecision(green.slice(1), config, reviewInput([passReview]));
     expect(pending.action).toBe("wait-pending");
     expect(pending.pending).toBe(true);
+  });
+
+  it("green without PASS never enrolls: no-pass, stale, self, changes-requested", () => {
+    expect(enrollDecision(green, config, reviewInput([])).action).toBe("skip-no-pass");
+    expect(enrollDecision(green, config).action).toBe("skip-no-pass");
+    expect(
+      enrollDecision(green, config, reviewInput([{ ...passReview, commit: { oid: "stale" } }]))
+        .action,
+    ).toBe("skip-no-pass");
+    expect(
+      enrollDecision(green, config, reviewInput([{ ...passReview, author: { login: "author" } }]))
+        .action,
+    ).toBe("skip-no-pass");
+    expect(
+      enrollDecision(
+        green,
+        config,
+        reviewInput([
+          passReview,
+          {
+            ...passReview,
+            state: config.enrollment.reviewGate.blockingStates[0],
+            submittedAt: "2026-12-31T01:00:00Z",
+          },
+        ]),
+      ).action,
+    ).toBe("skip-no-pass");
+    expect(workflow).toContain(config.enrollment.reviewGate.reviewTriggerEvent);
   });
 
   it("pending wait is declared, bounded by job timeout, exits neutral (#8837)", () => {
@@ -121,14 +164,14 @@ describe("enrollment automation (#8618)", () => {
   });
 
   it("state query is brace-balanced and $id survives argv verbatim (#8619)", () => {
-    // Regression: STATE_QUERY was missing one closing brace, so GraphQL
+    // Regression: state query was missing one closing brace, so GraphQL
     // failed "Expected NAME, actual: (none)" at end of query. gh is invoked
     // via execFileSync argv (no shell), so $id must reach gh unexpanded.
-    const opens = (STATE_QUERY.match(/\\{/g) ?? []).length;
-    const closes = (STATE_QUERY.match(/\\}/g) ?? []).length;
+    const opens = (QUERY.match(/\\{/g) ?? []).length;
+    const closes = (QUERY.match(/\\}/g) ?? []).length;
     expect(closes).toBe(opens);
-    const args = buildGraphqlArgs(STATE_QUERY, { id: "PR_kwDOexample" });
-    expect(args).toContain(\`query=\${STATE_QUERY}\`);
+    const args = buildGraphqlArgs(QUERY, { id: "PR_kwDOexample" });
+    expect(args).toContain(\`query=\${QUERY}\`);
     expect(args.join(" ")).toContain("query($id: ID!)");
     expect(args.join(" ")).toContain("node(id: $id)");
     expect(args).not.toContain("-F");
