@@ -70,11 +70,31 @@ paginated to exhaustion (advisory planted through `enrollDecision`
 never blocks), the format check is line-scoped with baseline debt
 named, and full verification annotates each failing sub-step by
 name with the planted CI suites as its `ci-planted` step (#9080).
+Automatic pre-merge gate checks (ae)-(ak) (owner direction
+2026-12-30, CEO-aimp sole owner — lanes do not build the gate;
+CEO reviews every PR before merge first, PASS is reviewer
+agreement on exact head with 30-minute duty-roster routing
+(process one home docs/supra/supraops/verify.md), automation
+leveraged maximally with CEO review on top) extend this same Policy Gate in place, no new workflow and
+no parallel gate: (ae) identity/scope recomputed — SupraHub
+title, capability in the SupraReg list, lane label equals builder
+hashtag, never skipped for pure-docs; (af) census claims
+recomputed from the baseline diff, baseline shrink-only;
+(ag) doors ban outright for new live paths/aliases/categories;
+(ah) near-duplicate diff vs recently merged commits;
+(ai) generated files name an existing generator, hand-renamed
+generated output fails; (aj) wired consumer named and existing,
+Fixes/Closes requires acceptance proof; (ak) no new Durable
+Object, no SupraRes adapters, provider/broker homes by source.
+Thresholds and lists are externalized in the `premerge` block of
+`config/ci/policy-gate.json`; every check ships a planted bypass
+fixture in `tests/ci/policy_gate/check_ae_ak_premerge_test.py`.
+Process stages/risks: `docs/supra/supraops/verify.md` "Pre-merge review gate" (pointer only).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
 SupraOps owns delivery automation: CI/CD machinery (#8758 slice 3,
-behavior-identical — Policy Gate one module per check (a-aa) under
+behavior-identical — Policy Gate one module per check (a-ak) under
 `scripts/supraops/verify/policy_gate/checks/` with `registry.py` preserving
 evaluation order and thresholds in `config/ci/policy-gate.json`;
 test/route selection under `scripts/ci/selection/`; summaries,
@@ -1713,7 +1733,7 @@ Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) addi
 
 Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/ci/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
 
-Docker leg execution (#9152): the same required job gains named step `proof:live (Docker leg execution)` via staged delta `docs/ci-staged/ci-9152-docker-proof-live.yml` (GitHub App workflows 403; owner/parent GUI-or-Codespace apply on the PR branch, then delete staged file; no CI execution claimed until applied and green by name) — `scripts/ci/docker-proof.mjs` compose-up the rebuilt service (`--no-deps`, config-declared in `ci.docker.proof`; ollama sidecar unnecessary for proof suites), health wait (`ci.ivv` path/timeouts), the one SupraIVV live-proof harness (Scalar/MCP/journeys/counts, suites from `ci.ivv`), evidence artifact `docker-proof-evidence` from `tests/supra/supraivv/playwright/proof/`, `down -v` always, fail-closed with no `continue-on-error`. Signed-in leg via `LIVE_PROOF_COOKIE` secret; absent is named gap #8549 in evidence, never silent skip. Production deploy remains held; this Docker leg is the live surface.
+Docker leg execution (#9152): the same required job carries named step `proof:live (Docker leg execution)` in `.github/workflows/ci.yml` — `scripts/ci/docker-proof.mjs` compose-up the rebuilt service (`--no-deps`, config-declared in `ci.docker.proof`; ollama sidecar unnecessary for proof suites), health wait (`ci.ivv` path/timeouts), the one SupraIVV live-proof harness (Scalar/MCP/journeys/counts, suites from `ci.ivv`), evidence artifact `docker-proof-evidence` from `tests/supra/supraivv/playwright/proof/`, `down -v` always, fail-closed with no `continue-on-error`. Signed-in leg via `LIVE_PROOF_COOKIE` secret; absent is named gap #8549 in evidence, never silent skip. Production deploy remains held; this Docker leg is the live surface. Contract test generation follows the existing CI-config-to-generated-contract mechanism (enrollment precedent `scripts/ci/enrollment/generate-enrollment-automation-test.ts` from `config/ci/enrollment.json`): `scripts/ci/generate-docker-proof-test.mjs` generates the docker-proof contract from `config/ci/quality-gates.json` (`ci.docker.proof` + `ci.ivv`), drift fails `gen:check`; the SupraKit operation/component generators cannot own it because its definition is CI config, not a capability/operation definition. Census: manualTest falls by exactly the one archived manual test; handDoor category retained in the ratchet while live `/doors/` files remain (removing the category would hide that debt; doors abolition is CEO #8523/#9163, coordinated, not this PR).
 
 Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also proves `main-absorbed` when every substantive old added line was present at the same path in current main ancestor history (first-parent merge diffs) or is covered in current main (exact/import/census), and current main evolved to a different blob. Never-on-main added lines, deletion-only delta, absent current main, unknown history, and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
 

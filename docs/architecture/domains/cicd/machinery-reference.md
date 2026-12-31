@@ -29,7 +29,9 @@ not from reading 13 YAML files.
 
 ## PR-closure package (#8758 slice 1)
 
-`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module ≤300 lines), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Closure-proof determinism (#8843): the generated-source proof compares generator blobs at `old_head_sha`/`old_base_sha` (a generated-only watchdog leg reads change-dict paths, never crashes), duplicate conflicting absorption/old-delta/generated records fail closed named instead of last-wins shadowing (identical duplicates pass), and the bundle builder emits canonical order with an order-insensitive `bundle_hash`, so successor-order permutation cannot change the verdict or hash. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
+`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module within the config module-line bound), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Closure-proof determinism (#8843): the generated-source proof compares generator blobs at `old_head_sha`/`old_base_sha` (a generated-only watchdog leg reads change-dict paths, never crashes), duplicate conflicting absorption/old-delta/generated records fail closed named instead of last-wins shadowing (identical duplicates pass), and the bundle builder emits canonical order with an order-insensitive `bundle_hash`, so successor-order permutation cannot change the verdict or hash. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
+
+Mechanism completion (#8843) is defined once in [`docs/supra/supraops/verify.md`](../../../supra/supraops/verify.md) (Mechanism completion section); this reference points there and does not restate it.
 
 ## Workflow census
 
@@ -79,6 +81,18 @@ Consolidated away by #7712 (functions preserved, files removed):
 
 CI machinery layout (#8758 slice 3): see the sole home,
 [docs/supra/supraops.md](../../../supra/supraops.md).
+
+## Definition validator step (#9162)
+
+The SupraOps QA workflow "definition validator" step runs
+`node scripts/ci/validate-definitions.mjs`: legacy blueprint
+definitions keep their shape checks, SupraKit
+`suprakit-capability` definitions dispatch to the coded fail-closed
+validator in `src/supra/suprakit/validator/` (vocabulary externalized
+in `config/definition-validator.json`), and the committed canonical
+JSON Schema is drift-checked against the Zod-generated schema in
+the same step. Planted-invalid definitions fail the step with exact
+codes; no parallel validator workflow exists.
 
 ## Parameters
 
@@ -318,17 +332,9 @@ the pending SupraTap and documentation slices merge.
 
 ## Docker/deploy relationship
 
-Docker proof leg (#9152, supersedes the 2026-12-13 evidence below):
-required `Docker image build (compose)` job in `ci.yml` builds the
-image (#8548); named step `proof:live (Docker leg execution)` is staged at `docs/ci-staged/ci-9152-docker-proof-live.yml` for GUI/Codespace apply (GitHub App workflows 403, verified 2026-12-30) and then runs `scripts/ci/docker-proof.mjs` — compose up rebuilt `suprahub
---no-deps`, health wait, SupraIVV live-proof harness
-(Scalar/MCP/journeys/counts), evidence artifact
-`docker-proof-evidence` from
-`tests/supra/supraivv/playwright/proof/`, `down -v`, fail-closed.
-Knobs `ci.docker.proof` + health/suites `ci.ivv` in
-`config/ci/quality-gates.json`. Signed-in leg via
-`LIVE_PROOF_COOKIE`; absent named gap #8549. Production deploy
-remains held/disabled; Docker leg is the live surface.
+Docker proof leg (#9152): pointer only — one home
+`docs/supra/supraops.md` (Docker leg execution); required
+`Docker image build (compose)` job, named `proof:live` step.
 
 **None — the delivery-machinery changes do not touch Docker or deploy.**
 Evidence (verified 2026-12-13):
@@ -460,7 +466,7 @@ pipeline, CISO SupraIVV verdict; see `docs/supra/supraivv.md`.
 
 Generated operation-contract tests (#8612): since #8645
 `npm run gen:check` is the CI drift gate for the one generation
-component (`src/supra/supraops/generation/`, pipeline #8163) —
+component (`src/supra/suprakit/generators/`, pipeline #8163, extracted #9170) —
 `gen:all` and `gen:check` name exactly the same generators
 (operations/REST+MCP parity, client, OpenAPI, REST + deep-link
 
@@ -671,7 +677,7 @@ Naming: one normative home `docs/architecture/standards/naming-standard.md` (Equ
 
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
 
-- Generator machinery: `scripts/generate/operations/generate-operations.mjs` scans `*_DOOR_DEFINITIONS` under `src/supra/**`, enforces view-operation route parity, and clones frozen definitions; `gen:check` fails closed on drift between definitions and generated client/manifest/census. Policy Gate check (r) named-retirement parsing accepts `.tsx` manual paths (#8157).
+- Generator machinery: `src/supra/suprakit/generators/operations/generate-operations.mjs` (extracted #9170) scans `*_DOOR_DEFINITIONS` under `src/supra/**`, enforces view-operation route parity, and clones frozen definitions; `gen:check` fails closed on drift between definitions and generated client/manifest/census. Policy Gate check (r) named-retirement parsing accepts `.tsx` manual paths (#8157).
 
 SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift.
 
