@@ -25,7 +25,7 @@
 import type { Env } from "../../../types";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
@@ -34,7 +34,7 @@ import {
   TENANT_MISMATCH_HTTP_STATUS,
   type PaidScreenStorePorts,
 } from "../../../services/paidScreenSubmission";
-import type { NativeCommercialAccount } from "../../../services/nativeMonetization";
+import type { NativeCommercialAccount } from "@supra/rev";
 import { sagaCompensationDisclosure } from "../../../workflows/sagaCompensation";
 import { newRunId } from "../../../services/executionTreeIds";
 import { sagaWorkflowInstanceId } from "../../../workflows/sagaJourneyGate";

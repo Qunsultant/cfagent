@@ -5,7 +5,7 @@
  * (issue #6935, slice 6, D9): the D1 post is the meter record
  * and the gate, and the usage port below is cache maintenance
  * only. The workflow reaches this handler in-process in the
- * Worker (recordMeterUsageEvent in src/services/cfpayLedger.ts,
+ * Worker (recordMeterUsageEvent in src/supra/suprapay/core/cfpayLedger.ts,
  * #8482), presenting the configured service identity.
  *
  * Trust model: server.ts does NOT route this path publicly, so
@@ -20,7 +20,7 @@
  * here; absent stamps NULL.
  *
  * Payload shape follows buildMeteredCallEvent
- * (src/services/meteredPaymentGate.ts) exactly — id
+ * (src/supra/suprapay/core/meteredPaymentGate.ts) exactly — id
  * use_<receiptId>, runId = receiptId, detailJson
  * {receiptId, priceUSD, tier, protocol} — but the row is built
  * directly rather than through that function: detailJson.protocol
@@ -43,10 +43,10 @@
 import { createCanonicalReportStorePorts } from "@supra/doc/storage";
 import { DuplicateUsageEventError } from "@supra/doc/storage";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
+import { resolveEffectiveTier } from "@supra/sub";
 import type { StoreTier } from "../../../data/commercialPorts";
-import { resolveMeteredTier } from "../../../services/meteredPaymentGate";
+import { resolveMeteredTier } from "@supra/pay";
 import { postUsageEventBestEffort } from "../../../services/usageEventProjectionPosting";
 import type { Env } from "../../../types";
 

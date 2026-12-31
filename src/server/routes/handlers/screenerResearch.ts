@@ -1672,7 +1672,7 @@ export async function handleScreenerResearchRoutes(
           const { createCommercialAdapter, ensureCommercialSchema } =
             await import("../../../data/createCommercialPorts");
           const { createSubscriptionAdapter, ensureSubscriptionSchema } =
-            await import("../../../data/createSubscriptionPorts");
+            await import("@supra/sub");
           const { submitPaidScreen } = await import("../../../services/paidScreenSubmission");
           // The ONE submitPaidScreen door owns email presence →
           // stores → account → command → start; this adapter

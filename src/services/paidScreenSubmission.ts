@@ -49,7 +49,7 @@ import {
   type CommercialAccount,
   type ScheduleKind,
   type ScreenerFamily,
-} from "./cfpayMonetization";
+} from "@supra/rev";
 import {
   isAttendedTrigger,
   type JobRunTrigger,
@@ -62,7 +62,7 @@ import {
 import {
   resolveEffectiveTier,
   type SubscriptionStore,
-} from "../data/subscriptionPorts";
+} from "@supra/sub";
 import {
   buildPaymentWorkflowParams,
   startPaymentWorkflowViaBinding,

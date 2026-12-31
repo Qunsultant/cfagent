@@ -18,8 +18,8 @@
  * workflow's own check() remains the single consuming decision.
  */
 import type { Env } from "../types";
-import type { CommercialAccount } from "./cfpayMonetization";
-import type { CoverageProbeResult } from "./nativeMonetization";
+import type { CommercialAccount } from "@supra/rev";
+import type { CoverageProbeResult } from "@supra/rev";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -43,7 +43,7 @@ export async function probePaidScreenCoverage(
   env: Env,
   account: CommercialAccount,
 ): Promise<CoverageProbeResult> {
-  const { NativeMonetizationGate } = await import("./nativeMonetization");
+  const { NativeMonetizationGate } = await import("@supra/rev");
   const { createPriceCatalogueAdapter, ensurePriceCatalogueSchema } =
     await import("../data/createPriceCataloguePorts");
   const { createFreeRunCounterAdapter, ensureFreeRunCounterSchema } =

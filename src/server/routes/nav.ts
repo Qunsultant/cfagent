@@ -70,13 +70,13 @@
  * without any re-apply.
  */
 import { createCommercialAdapter } from "../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
 import { createNavPresetAdapter } from "../../data/createNavPresetPorts";
 import { createNavAdminConfigAdapter } from "../../data/createNavAdminConfigPorts";
 import { listSessionFamilyEntries } from "@supra/sec";
 import { listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
 import type { CommercialStore } from "../../data/commercialPorts";
-import type { SubscriptionStore } from "../../data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { NavPresetStore } from "../../data/navPresetPorts";
 import type { NavAdminConfigStore } from "../../data/navAdminConfigPorts";
 import {

@@ -27,7 +27,7 @@
  * money). They are NOT the simulated local-ledger path: the agent
  * wallet's simulated proofs are rejected by verifyPayment (#122) and
  * are labeled simulated wherever a price is shown (see
- * src/services/x402PaymentPath.ts). The 402 body carries the path
+ * src/supra/suprapay/adapters/x402PaymentPath.ts). The 402 body carries the path
  * label in `paymentPath`; prices are operator data in the price
  * catalogue (#5609) — the approved catalogue price for the premium
  * family, resolved per request, never a pinned code constant. With
@@ -43,7 +43,7 @@ import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
   payerScopeId,
-} from "../../../services/agenticPayments";
+} from "@supra/pay";
 import { MarketDataResearchService } from "../../../services/marketDataResearch";
 import { UnifiedOptionsService } from "../../../trading";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
@@ -77,25 +77,24 @@ import {
   type PaymentsModeScopeLevels,
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
-  type ResolvedPaymentsSwitch,
-} from "../../../config/agenticPaymentsModes";
+  type ResolvedPaymentsSwitch } from "@supra/pay/modes";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { createCanonicalReportStorePorts } from "@supra/doc/storage";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
 import { resolveTenantDataProviderSelection } from "../../../services/tenantProviders";
 import type { StoreTier } from "../../../data/commercialPorts";
 import { isUnlimitedFreeGrantActive } from "../../../data/commercialPorts";
-import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
-import type { MeteredGateOptions } from "../../../services/meteredPaymentGate";
-import { meteredGateRefusal } from "../../../services/meteredPaymentGate";
+import { resolveEffectiveTier } from "@supra/sub";
+import type { MeteredGateOptions } from "@supra/pay";
+import { meteredGateRefusal } from "@supra/pay";
 import { getApprovedPremiumPrice } from "../../../data/createPriceCataloguePorts";
 import type { PremiumPriceFamily } from "../../../data/priceCataloguePorts";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import { generationId, newRunId } from "../../../services/executionTreeIds";
-import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../../services/premiumQuota";
+import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody  } from "@supra/sub/premium-quota";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

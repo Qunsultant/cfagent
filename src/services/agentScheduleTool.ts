@@ -18,7 +18,7 @@ import {
   isAgentSchedulableGoalOperation,
   resolveAgentScheduleTenant,
 } from "./agentScheduleCapability";
-import { AGENTIC_SPEND_AGENT_ID } from "../payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 import type { Env } from "../types";
 
 export interface AgentScheduleToolOptions {

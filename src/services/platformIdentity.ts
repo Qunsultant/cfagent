@@ -41,7 +41,7 @@ import {
 import {
   resolveEffectiveTier,
   type SubscriptionStore,
-} from "../data/subscriptionPorts";
+} from "@supra/sub";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 /** Paid-path failure message for a user with no resolved account. */

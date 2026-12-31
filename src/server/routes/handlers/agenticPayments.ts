@@ -61,7 +61,7 @@
  * funneled through the single-owner audit() via the context.
  */
 
-import { ETradeAgenticPaymentService } from "../../../services/agenticPayments";
+import { ETradeAgenticPaymentService } from "@supra/pay";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { deterministicSpanId } from "../../../observability/meshTrace";
 import {
@@ -70,14 +70,14 @@ import {
   buildCfpayCreditTransaction,
   cfpayLedgerSessionId,
   isCfpayLedgerRow,
-} from "../../../services/cfpayLedger";
+} from "@supra/pay";
 import {
   buildLedgerTransaction,
   deriveBudgetGuardState,
   findPaymentsAgentRowByKey,
   isPaymentsAgentRow,
   toPaymentRecord,
-} from "../../../payments/ledger";
+} from "@supra/pay";
 import { AGENT_DIDS } from "../../../agents/did";
 import { DatabaseORM } from "../../../orm";
 import type { AgentName, Env } from "../../../types";
@@ -98,8 +98,7 @@ import {
   type PaymentsModeScopeLevels,
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
-  type ResolvedPaymentsSwitch,
-} from "../../../config/agenticPaymentsModes";
+  type ResolvedPaymentsSwitch } from "@supra/pay/modes";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import {
@@ -112,18 +111,18 @@ import {
 } from "../../../supra/supraflo/ports/paymentWorkflowSubmission";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { auditEventPort } from "@supra/aud";
-import { cfpayA2AOperation, getCfpayConfig } from "../../../services/cfpayA2A";
-import { NATIVE_PAYMENT_DISCLOSURE } from "../../../services/nativeMonetization";
+import { cfpayA2AOperation, getCfpayConfig } from "@supra/pay";
+import { NATIVE_PAYMENT_DISCLOSURE } from "@supra/rev";
 import {
   deriveNetworkMarker,
   resolveBrowserPaymentScope,
   type StripeDisplayMode,
-} from "../../../services/checkoutDisplay";
-import { createCheckoutPorts, type CheckoutEnv } from "../../../services/createCheckoutPorts";
-import { isCheckoutPortGuardError } from "../../../services/checkoutPortErrors";
-import { createBillingCheckoutPorts, type BillingCheckoutEnv } from "../../../services/createBillingCheckoutPorts";
-import { createBillingPorts, type BillingEnv } from "../../../services/createBillingPorts";
-import { StripePaymentStrategy } from "../../../patterns/paymentStrategies";
+} from "@supra/pay";
+import { createCheckoutPorts, type CheckoutEnv } from "@supra/pay";
+import { isCheckoutPortGuardError } from "@supra/pay";
+import { createBillingCheckoutPorts, type BillingCheckoutEnv } from "@supra/pay";
+import { createBillingPorts, type BillingEnv } from "@supra/sub";
+import { StripePaymentStrategy } from "@supra/pay";
 
 import { PRICE_FAMILIES, PROPOSED_SEED_PRICES, assertCataloguePriceFamily, assertPriceFamily, type PriceEntry, type PriceFamily } from "../../../data/priceCataloguePorts";
 import {
@@ -202,18 +201,18 @@ import {
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
+} from "@supra/sub";
 import {
   createBillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../../../data/createBillingPolicyPorts";
-import type { D1BillingPolicyAdapter } from "../../../data/d1BillingPolicyAdapter";
+} from "@supra/sub";
+import type { D1BillingPolicyAdapter } from "@supra/sub";
 import {
   createBillingCustomerAdapter,
   ensureBillingCustomerSchema,
-} from "../../../data/createBillingCustomerPorts";
-import type { D1BillingCustomerAdapter } from "../../../data/d1BillingCustomerAdapter";
-import { annualPriceUSD, assertBillingPolicyPartial } from "../../../data/billingPolicyPorts";
+} from "@supra/sub";
+import type { D1BillingCustomerAdapter } from "@supra/sub";
+import { annualPriceUSD, assertBillingPolicyPartial } from "@supra/sub";
 import {
   applyBillingWebhookEvent,
   cancelBillingAtPeriodEnd,
@@ -222,7 +221,7 @@ import {
   isBillingManaged,
   recordBillingSubscription,
   type BillingWebhookEvent,
-} from "../../../services/billingService";
+} from "@supra/sub";
 import {
   createRefundPorts,
   ensureRefundSchema,
@@ -235,8 +234,8 @@ import {
   executeRefund,
   requestRefund,
 } from "../../../services/refundService";
-import { createPayPerRunPaymentResolver, createBundlePaymentResolver } from "../../../services/refundPaymentIntent";
-import { PaymentGatewayService } from "../../../services/payments";
+import { createPayPerRunPaymentResolver, createBundlePaymentResolver } from "@supra/pay";
+import { PaymentGatewayService } from "@supra/pay";
 import {
   codedMessage,
   resolveOutcome,
@@ -248,7 +247,7 @@ import {
   mintChannelPurchase,
   reconcileChannel,
   type CfpayChannelClient,
-} from "../../../services/cfpayChannel";
+} from "@supra/pay";
 import {
   createTopUpDraftAdapter,
   ensureTopUpSchema,
@@ -271,10 +270,10 @@ import {
 import {
   createChannelDraftAdapter,
   ensureChannelSchema,
-} from "../../../data/createCfpayChannelPorts";
-import type { ChannelDraft } from "../../../data/cfpayChannelPorts";
-import type { D1SubscriptionAdapter } from "../../../data/d1SubscriptionAdapter";
-import { isPlanPriceApproved, resolveEffectiveTier, resolveTierTransition, type SubscriptionPlanRecord } from "../../../data/subscriptionPorts";
+} from "@supra/pay";
+import type { ChannelDraft } from "@supra/pay";
+import type { D1SubscriptionAdapter } from "@supra/sub";
+import { isPlanPriceApproved, resolveEffectiveTier, resolveTierTransition, type SubscriptionPlanRecord } from "@supra/sub";
 import {
   NO_ACCOUNT_PAID_MESSAGE,
   resolveEffectiveTenantId,
@@ -284,10 +283,10 @@ import {
 import {
   readUsageBilling,
   USAGE_BILLING_DEFAULT_LIMIT,
-} from "../../../services/usageBillingSurface";
+} from "@supra/sub";
 import { ensureUsageEventsTable } from "../../../services/scheduledReports";
-import { activateSubscription, grantSubscription, assertPlanEffectiveAndApprovedForSegment } from "../../../services/subscriptionActivation";
-import { activateTrialSubscription, trialStartedMessage } from "../../../services/trialSubscriptionActivation";
+import { activateSubscription, grantSubscription, assertPlanEffectiveAndApprovedForSegment } from "@supra/sub";
+import { activateTrialSubscription, trialStartedMessage } from "@supra/sub";
 import {
   createProductAdapter,
   ensureProductSchema,
@@ -358,7 +357,7 @@ import {
 import {
   convertReferralCreditsForRunPartial,
   recordFirstPaidRunEarning,
-} from "../../../services/referralCredits";
+} from "@supra/pay";
 import {
   applyBankedExtensions,
   grantTrialExtension,
