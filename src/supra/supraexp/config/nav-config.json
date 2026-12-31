@@ -1,4 +1,5 @@
 {
+  "$schema": "./nav-config.schema.json",
   "routes": [
     {
       "id": "ads",
@@ -12,7 +13,11 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/chat/tabs/AdsTab.tsx",
       "surfaceWave": "S-U4",
-      "audience": "tenant"
+      "audience": "tenant",
+      "hub": "BizHub",
+      "product": "SupraHub",
+      "feature": "ads",
+      "capability": "SupraMkt"
     },
     {
       "id": "agents",
@@ -33,7 +38,11 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
       "surfaceFile": "src/client/AgentsPanel.tsx",
-      "audience": "platform"
+      "audience": "platform",
+      "hub": "RSIHub",
+      "product": "SupraHub",
+      "feature": "agents",
+      "capability": "SupraRSI"
     },
     {
       "id": "approvals",
@@ -47,7 +56,11 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U5.",
       "surfaceFile": "archive/src/client/ApprovalsPanel.deprecated.tsx",
       "surfaceWave": "S-U5",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "approvals",
+      "capability": "SupraExe"
     },
     {
       "id": "assets-hub",
@@ -71,7 +84,11 @@
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
       "defaultView": "forex",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "assets-hub",
+      "capability": "SupraRes"
     },
     {
       "id": "audit-vault",
@@ -93,7 +110,11 @@
       "surfaceReason": "Renders PageTemplate; the Audit & Vault page with its two views (#4575).",
       "surfaceFile": "src/client/AuditVaultPage.tsx",
       "defaultView": "audit",
-      "audience": "tenant"
+      "audience": "tenant",
+      "hub": "GRCHub",
+      "product": "SupraHub",
+      "feature": "audit-vault",
+      "capability": "SupraAud"
     },
     {
       "id": "autopilot",
@@ -116,7 +137,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in #3140 (Wave 1).",
       "surfaceFile": "src/client/components/AutopilotControlCenter.tsx",
       "defaultView": "performance",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "TekHub",
+      "product": "SupraHub",
+      "feature": "autopilot",
+      "capability": "SupraFlo"
     },
     {
       "id": "billing",
@@ -139,7 +164,11 @@
       "surfaceFile": "src/client/BillingServicingPanel.tsx",
       "surfaceWave": "S-U4",
       "defaultView": "overview",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "FinHub",
+      "product": "SupraHub",
+      "feature": "billing",
+      "capability": "SupraSub"
     },
     {
       "id": "chat",
@@ -159,7 +188,11 @@
       "url": "?tab=chat",
       "surface": "exception",
       "surfaceReason": "Conversation UI, not a page \u2014 PageTemplate chrome does not apply.",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "RSIHub",
+      "product": "SupraHub",
+      "feature": "chat",
+      "capability": "SupraRSI"
     },
     {
       "id": "checkout",
@@ -181,7 +214,11 @@
       "surfaceReason": "Renders PageShell; no slice owns this surface yet \u2014 wave assigned when a migration slice is filed.",
       "surfaceFile": "src/client/CheckoutPanel.tsx",
       "surfaceWave": "unassigned",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "FinHub",
+      "product": "SupraHub",
+      "feature": "checkout",
+      "capability": "SupraPay"
     },
     {
       "id": "data-hub",
@@ -203,7 +240,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in #6501.",
       "surfaceFile": "src/client/DataHubHome.tsx",
       "defaultView": "data-providers",
-      "audience": "tenant"
+      "audience": "tenant",
+      "hub": "WisHub",
+      "product": "SupraHub",
+      "feature": "data-hub",
+      "capability": "SupraTap"
     },
     {
       "id": "docs",
@@ -224,7 +265,11 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
       "surfaceFile": "src/client/DocsAndReportsPanel.tsx",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "docs",
+      "capability": "SupraDoc"
     },
     {
       "id": "endpoints",
@@ -245,7 +290,11 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
       "surfaceFile": "src/client/chat/tabs/EndpointsTab.tsx",
-      "audience": "admin"
+      "audience": "admin",
+      "hub": "TekHub",
+      "product": "SupraHub",
+      "feature": "endpoints",
+      "capability": "SupraVia"
     },
     {
       "id": "goal-screen",
@@ -260,7 +309,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the goal-screen sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "goal-screen",
+      "capability": "SupraRes"
     },
     {
       "id": "ledger",
@@ -283,7 +336,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the ledger sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "WisHub",
+      "product": "SupraHub",
+      "feature": "ledger",
+      "capability": "SupraRec"
     },
     {
       "id": "marketing-hub",
@@ -307,7 +364,11 @@
       "surfaceFile": "src/client/MarketingHubHome.tsx",
       "surfaceWave": "S-U5",
       "defaultView": "referrals",
-      "audience": "tenant"
+      "audience": "tenant",
+      "hub": "BizHub",
+      "product": "SupraHub",
+      "feature": "marketing-hub",
+      "capability": "SupraMkt"
     },
     {
       "id": "nav-settings",
@@ -321,7 +382,11 @@
       "surfaceReason": "Renders PageTemplate; the navigation presets + visible-tabs settings page (issues 3696 and 3697).",
       "surfaceFile": "src/client/NavSettingsPage.tsx",
       "defaultView": "broker",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "ExpHub",
+      "product": "SupraHub",
+      "feature": "nav-settings",
+      "capability": "SupraExp"
     },
     {
       "id": "observability",
@@ -343,7 +408,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-1 (7294).",
       "surfaceFile": "src/client/ObservabilityHome.tsx",
       "defaultView": "archive",
-      "audience": "admin"
+      "audience": "admin",
+      "hub": "WisHub",
+      "product": "SupraHub",
+      "feature": "observability",
+      "capability": "SupraLin"
     },
     {
       "id": "omnichannel",
@@ -366,7 +435,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the omnichannel sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "tenant"
+      "audience": "tenant",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "omnichannel",
+      "capability": "SupraPub"
     },
     {
       "id": "options",
@@ -381,7 +454,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in #3139 (Wave 1).",
       "surfaceFile": "src/client/OptionsHub.tsx",
       "defaultView": "strategy-scanner",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "options",
+      "capability": "SupraRes"
     },
     {
       "id": "options-flows",
@@ -395,7 +472,11 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U8.",
       "surfaceFile": "src/client/options/flows/OptionsFlowsHub.tsx",
       "surfaceWave": "S-U8",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "options-flows",
+      "capability": "SupraRes"
     },
     {
       "id": "options-screener",
@@ -417,7 +498,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in #5185 (S-U8).",
       "surfaceFile": "src/client/OptionsScreenerPage.tsx",
       "defaultView": "strategy-scanner",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "options-screener",
+      "capability": "SupraRes"
     },
     {
       "id": "order",
@@ -439,7 +524,11 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #3138 (Wave 1).",
       "surfaceFile": "src/client/OrderTicketPanel.tsx",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "order",
+      "capability": "SupraExe"
     },
     {
       "id": "orders",
@@ -454,7 +543,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the orders sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "orders",
+      "capability": "SupraExe"
     },
     {
       "id": "payment-assurance",
@@ -477,7 +570,11 @@
       "surfaceFile": "src/client/PaymentWorkflowAssurance.tsx",
       "surfaceWave": "unassigned",
       "defaultView": "simulation",
-      "audience": "admin"
+      "audience": "admin",
+      "hub": "FinHub",
+      "product": "SupraHub",
+      "feature": "payment-assurance",
+      "capability": "SupraPay"
     },
     {
       "id": "payments",
@@ -501,7 +598,11 @@
       "surfaceFile": "src/client/PaymentsPage.tsx",
       "surfaceWave": "S-U4",
       "defaultView": "gateways",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "FinHub",
+      "product": "SupraHub",
+      "feature": "payments",
+      "capability": "SupraPay"
     },
     {
       "id": "platform-admin",
@@ -523,7 +624,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
       "surfaceFile": "src/client/PlatformAdminPage.tsx",
       "defaultView": "ads",
-      "audience": "admin"
+      "audience": "admin",
+      "hub": "TekHub",
+      "product": "SupraHub",
+      "feature": "platform-admin",
+      "capability": "SupraOps"
     },
     {
       "id": "portfolio",
@@ -546,7 +651,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the portfolio sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "portfolio",
+      "capability": "SupraCap"
     },
     {
       "id": "product-hub",
@@ -568,7 +677,11 @@
       "surfaceReason": "Renders PageTemplate; the Product Hub page (#4530).",
       "surfaceFile": "src/client/ProductHub.tsx",
       "defaultView": "products",
-      "audience": "tenant"
+      "audience": "tenant",
+      "hub": "BizHub",
+      "product": "SupraHub",
+      "feature": "product-hub",
+      "capability": "SupraSku"
     },
     {
       "id": "referrals",
@@ -582,7 +695,11 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/chat/tabs/ReferralsTab.tsx",
       "surfaceWave": "S-U4",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "BizHub",
+      "product": "SupraHub",
+      "feature": "referrals",
+      "capability": "SupraSoc"
     },
     {
       "id": "reports",
@@ -597,7 +714,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the reports sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "reports",
+      "capability": "SupraDoc"
     },
     {
       "id": "research",
@@ -611,7 +732,11 @@
       "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=stock-hub&view=research; MarketDataResearchHub renders inside EquityHub / the trading hub without a nested PageShell (#5185 S-U8).",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "research",
+      "capability": "SupraRes"
     },
     {
       "id": "revenue",
@@ -635,7 +760,11 @@
       "surfaceFile": "src/client/chat/tabs/RevenueTab.tsx",
       "surfaceWave": "S-U4",
       "defaultView": "metrics",
-      "audience": "admin"
+      "audience": "admin",
+      "hub": "FinHub",
+      "product": "SupraHub",
+      "feature": "revenue",
+      "capability": "SupraRev"
     },
     {
       "id": "review",
@@ -650,7 +779,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the review sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "platform"
+      "audience": "platform",
+      "hub": "GRCHub",
+      "product": "SupraHub",
+      "feature": "review",
+      "capability": "SupraIVV"
     },
     {
       "id": "risk-analysis",
@@ -663,7 +796,11 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; the conforming reference page.",
       "surfaceFile": "src/client/RiskAnalysisPanel.tsx",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "GRCHub",
+      "product": "SupraHub",
+      "feature": "risk-analysis",
+      "capability": "SupraPre"
     },
     {
       "id": "scanner",
@@ -678,7 +815,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the scanner sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "scanner",
+      "capability": "SupraRes"
     },
     {
       "id": "schedules",
@@ -692,7 +833,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-1 (7294).",
       "surfaceFile": "src/client/SchedulesHome.tsx",
       "defaultView": "list",
-      "audience": "tenant"
+      "audience": "tenant",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "schedules",
+      "capability": "SupraTik"
     },
     {
       "id": "screeners",
@@ -707,7 +852,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the screeners sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "screeners",
+      "capability": "SupraRes"
     },
     {
       "id": "search",
@@ -730,7 +879,11 @@
       "surfaceFile": "src/client/search/SearchHub.tsx",
       "surfaceWave": "unassigned",
       "defaultView": "nlq",
-      "audience": "platform"
+      "audience": "platform",
+      "hub": "WisHub",
+      "product": "SupraHub",
+      "feature": "search",
+      "capability": "SupraKno"
     },
     {
       "id": "security-hub",
@@ -752,7 +905,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in #6164.",
       "surfaceFile": "src/client/SecurityHubHome.tsx",
       "defaultView": "iaaa-admin",
-      "audience": "admin"
+      "audience": "admin",
+      "hub": "SecHub",
+      "product": "SupraHub",
+      "feature": "security-hub",
+      "capability": "SupraSec"
     },
     {
       "id": "social",
@@ -766,7 +923,11 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/supra/suprapub/client/SocialPostingPanel.tsx",
       "surfaceWave": "S-U4",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "BizHub",
+      "product": "SupraHub",
+      "feature": "social",
+      "capability": "SupraSoc"
     },
     {
       "id": "stock-hub",
@@ -790,7 +951,11 @@
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
       "defaultView": "stocks",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "stock-hub",
+      "capability": "SupraRes"
     },
     {
       "id": "stock-screener-v2",
@@ -814,7 +979,11 @@
       "surfaceFile": "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx",
       "surfaceWave": "S-U6",
       "defaultView": "screener",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "stock-screener-v2",
+      "capability": "SupraRes"
     },
     {
       "id": "track-record",
@@ -829,7 +998,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the track-record sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "WisHub",
+      "product": "SupraHub",
+      "feature": "track-record",
+      "capability": "SupraRec"
     },
     {
       "id": "trading",
@@ -844,7 +1017,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the trading sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "trading",
+      "capability": "SupraExe"
     },
     {
       "id": "voice",
@@ -867,7 +1044,11 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the voice sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "audience": "consumer"
+      "audience": "consumer",
+      "hub": "RSIHub",
+      "product": "SupraHub",
+      "feature": "voice",
+      "capability": "SupraRSI"
     },
     {
       "id": "workflow-catalog",
@@ -881,7 +1062,11 @@
       "surfaceReason": "Renders PageTemplate; migrated in #4575 together with its two sub-tabs.",
       "surfaceFile": "src/client/WorkflowCatalogPage.tsx",
       "defaultView": "workflows",
-      "audience": "platform"
+      "audience": "platform",
+      "hub": "TekHub",
+      "product": "SupraHub",
+      "feature": "workflow-catalog",
+      "capability": "SupraFlo"
     },
     {
       "id": "workflow-runs",
@@ -904,7 +1089,11 @@
       "surfaceFile": "src/client/WorkflowRunsPanel.tsx",
       "surfaceWave": "S-U4",
       "defaultView": "faq",
-      "audience": "platform"
+      "audience": "platform",
+      "hub": "TekHub",
+      "product": "SupraHub",
+      "feature": "workflow-runs",
+      "capability": "SupraFlo"
     },
     {
       "id": "workflows",
@@ -927,7 +1116,11 @@
       "surfaceFile": "src/client/WorkflowsHub.tsx",
       "surfaceWave": "S-U4",
       "defaultView": "faq",
-      "audience": "platform"
+      "audience": "platform",
+      "hub": "TekHub",
+      "product": "SupraHub",
+      "feature": "workflows",
+      "capability": "SupraFlo"
     }
   ],
   "sections": [
@@ -2106,103 +2299,12 @@
   },
   "deepLinkSurfaces": [
     {
-      "surface": "screeners-hub",
-      "page": "assets-hub",
-      "param": "view",
-      "values": ["forex", "futures", "commodities", "bonds"],
-      "audience": "consumer"
-    },
-    {
-      "surface": "stock-hub",
-      "page": "stock-hub",
-      "param": "view",
-      "values": [
-        "stocks",
-        "new-screen",
-        "run-screen",
-        "research",
-        "patterns",
-        "opportunity-hunt",
-        "presets"
-      ],
-      "audience": "consumer"
-    },
-    {
-      "surface": "stock-screener-v2",
-      "page": "stock-screener-v2",
-      "param": "view",
-      "values": ["screener", "runs"],
-      "audience": "consumer"
-    },
-    {
-      "surface": "options-hub",
-      "page": "options",
-      "param": "view",
-      "values": [
-        "strategy-scanner",
-        "options-runs",
-        "strategy-discovery",
-        "contracts-screener",
-        "custom-thesis",
-        "nlq-options",
-        "ai-strategy-ideas",
-        "iv-history",
-        "options-flows"
-      ],
-      "audience": "consumer"
-    },
-    {
-      "surface": "platform-admin",
-      "page": "platform-admin",
-      "param": "view",
-      "values": [
-        "ads",
-        "provenance",
-        "api-keys",
-        "tenants",
-        "channels",
-        "suprapub",
-        "accounts",
-        "engine-tuning",
-        "nav-config"
-      ],
+      "surface": "admin-products",
+      "page": "product-hub",
+      "pageView": "admin-products",
+      "param": "adminTab",
+      "values": ["products", "create-product", "create-version"],
       "audience": "admin"
-    },
-    {
-      "surface": "data-hub",
-      "page": "data-hub",
-      "param": "view",
-      "values": ["data-providers", "data-lifecycle", "downloads", "pipeline-policy"],
-      "audience": "tenant"
-    },
-    {
-      "surface": "security-hub",
-      "page": "security-hub",
-      "param": "view",
-      "values": ["iaaa-admin", "users", "admin-access", "profile", "pdp", "pep", "pip", "pap"],
-      "audience": "admin"
-    },
-    {
-      "surface": "observability",
-      "page": "observability",
-      "param": "view",
-      "values": ["archive"],
-      "audience": "admin"
-    },
-    {
-      "surface": "payments",
-      "page": "payments",
-      "param": "view",
-      "values": ["create", "gateways", "ledger", "stats", "wallet"],
-      "audience": "consumer"
-    },
-    {
-      "surface": "social",
-      "page": "marketing-hub",
-      "pageView": "social",
-      "param": "socialTab",
-      "values": ["approvals", "brief", "goal", "posts", "tokens"],
-      "audience": "consumer"
     },
     {
       "surface": "ads",
@@ -2213,33 +2315,37 @@
       "audience": "tenant"
     },
     {
-      "surface": "referrals",
-      "page": "marketing-hub",
-      "pageView": "referrals",
-      "param": "referralsTab",
-      "values": ["activity", "community", "links", "share"],
-      "audience": "consumer"
-    },
-    {
-      "surface": "marketing-hub",
-      "page": "marketing-hub",
+      "surface": "audit-vault",
+      "page": "audit-vault",
       "param": "view",
-      "values": ["referrals", "ads", "social"],
+      "values": ["audit", "nlq"],
       "audience": "tenant"
     },
     {
-      "surface": "revenue",
-      "page": "revenue",
+      "surface": "autopilot",
+      "page": "autopilot",
       "param": "view",
-      "values": ["ads", "categories", "metrics", "placements", "schemas"],
-      "audience": "admin"
+      "values": ["performance", "status", "limits", "job-outcomes", "actions", "policy-decisions"],
+      "audience": "consumer"
     },
     {
-      "surface": "workflows",
-      "page": "workflows",
+      "surface": "billing",
+      "page": "billing",
       "param": "view",
-      "values": ["faq", "workflows", "decisioning", "matrix", "improvements", "capabilities"],
-      "audience": "platform"
+      "values": [
+        "overview",
+        "usage-billing",
+        "billing-policy",
+        "offer-rules",
+        "approved-free-quota",
+        "plan-stripe-price",
+        "referral-codes",
+        "refund-flow",
+        "refund-policy",
+        "support-snapshot",
+        "top-up-limits"
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "checkout",
@@ -2247,6 +2353,20 @@
       "param": "checkoutTab",
       "values": ["pay", "subscriptions", "topup"],
       "audience": "consumer"
+    },
+    {
+      "surface": "command-palette",
+      "page": "chat",
+      "param": "palette",
+      "values": ["open"],
+      "audience": "consumer"
+    },
+    {
+      "surface": "data-hub",
+      "page": "data-hub",
+      "param": "view",
+      "values": ["data-providers", "data-lifecycle", "downloads", "pipeline-policy"],
+      "audience": "tenant"
     },
     {
       "surface": "iaaa-admin",
@@ -2275,6 +2395,104 @@
       "audience": "admin"
     },
     {
+      "surface": "marketing-hub",
+      "page": "marketing-hub",
+      "param": "view",
+      "values": ["referrals", "ads", "social"],
+      "audience": "tenant"
+    },
+    {
+      "surface": "observability",
+      "page": "observability",
+      "param": "view",
+      "values": ["archive"],
+      "audience": "admin"
+    },
+    {
+      "surface": "options-flows",
+      "page": "options",
+      "pageView": "options-flows",
+      "param": "flowsTab",
+      "values": ["summary", "live", "historical", "news", "congress", "insider"],
+      "audience": "consumer"
+    },
+    {
+      "surface": "options-hub",
+      "page": "options",
+      "param": "view",
+      "values": [
+        "strategy-scanner",
+        "options-runs",
+        "strategy-discovery",
+        "contracts-screener",
+        "custom-thesis",
+        "nlq-options",
+        "ai-strategy-ideas",
+        "iv-history",
+        "options-flows"
+      ],
+      "audience": "consumer"
+    },
+    {
+      "surface": "order",
+      "page": "order",
+      "param": "orderTab",
+      "values": ["stock", "options", "risk", "approvals", "nlq-guarantee"],
+      "audience": "consumer"
+    },
+    {
+      "surface": "payment-assurance",
+      "page": "payment-assurance",
+      "param": "view",
+      "values": ["simulation", "live", "prices", "operators"],
+      "audience": "admin"
+    },
+    {
+      "surface": "payments",
+      "page": "payments",
+      "param": "view",
+      "values": ["create", "gateways", "ledger", "stats", "wallet"],
+      "audience": "consumer"
+    },
+    {
+      "surface": "platform-admin",
+      "page": "platform-admin",
+      "param": "view",
+      "values": [
+        "ads",
+        "provenance",
+        "api-keys",
+        "tenants",
+        "channels",
+        "suprapub",
+        "accounts",
+        "engine-tuning",
+        "nav-config"
+      ],
+      "audience": "admin"
+    },
+    {
+      "surface": "product-hub",
+      "page": "product-hub",
+      "param": "view",
+      "values": [
+        "products",
+        "admin-products",
+        "free-runs",
+        "selling-options",
+        "marketing-draft-preview"
+      ],
+      "audience": "consumer"
+    },
+    {
+      "surface": "referrals",
+      "page": "marketing-hub",
+      "pageView": "referrals",
+      "param": "referralsTab",
+      "values": ["activity", "community", "links", "share"],
+      "audience": "consumer"
+    },
+    {
       "surface": "reports-panel",
       "page": "reports",
       "param": "reportsTab",
@@ -2282,17 +2500,25 @@
       "audience": "consumer"
     },
     {
-      "surface": "risk-analysis",
-      "page": null,
-      "param": "riskTab",
-      "values": ["anatomy", "playbook", "scenarios", "ai"],
+      "surface": "research-panel",
+      "page": "stock-hub",
+      "pageView": "research",
+      "param": "researchTab",
+      "values": ["screener", "report", "quoting", "fundamentals", "bars", "snapshot", "compare"],
       "audience": "consumer"
     },
     {
-      "surface": "autopilot",
-      "page": "autopilot",
+      "surface": "revenue",
+      "page": "revenue",
       "param": "view",
-      "values": ["performance", "status", "limits", "job-outcomes", "actions", "policy-decisions"],
+      "values": ["ads", "categories", "metrics", "placements", "schemas"],
+      "audience": "admin"
+    },
+    {
+      "surface": "risk-analysis",
+      "page": "risk-analysis",
+      "param": "riskTab",
+      "values": ["anatomy", "playbook", "scenarios", "ai"],
       "audience": "consumer"
     },
     {
@@ -2312,49 +2538,27 @@
       "audience": "tenant"
     },
     {
-      "surface": "workflow-catalog",
-      "page": "workflow-catalog",
-      "param": "view",
-      "values": ["workflows", "define"],
-      "audience": "platform"
-    },
-    {
-      "surface": "audit-vault",
-      "page": "audit-vault",
-      "param": "view",
-      "values": ["audit", "nlq"],
+      "surface": "schedules-goals",
+      "page": "schedules",
+      "pageView": "goals",
+      "param": "section",
+      "values": ["goals", "add", "resources", "seed", "ticks", "runs"],
       "audience": "tenant"
     },
     {
-      "surface": "options-flows",
-      "page": "options",
-      "pageView": "options-flows",
-      "param": "flowsTab",
-      "values": ["summary", "live", "historical", "news", "congress", "insider"],
-      "audience": "consumer"
-    },
-    {
-      "surface": "research-panel",
-      "page": "stock-hub",
-      "pageView": "research",
-      "param": "researchTab",
-      "values": ["screener", "report", "quoting", "fundamentals", "bars", "snapshot", "compare"],
-      "audience": "consumer"
-    },
-    {
-      "surface": "order",
-      "page": "order",
-      "param": "orderTab",
-      "values": ["stock", "options", "risk", "approvals", "nlq-guarantee"],
-      "audience": "consumer"
-    },
-    {
-      "surface": "admin-products",
-      "page": "product-hub",
-      "pageView": "admin-products",
-      "param": "adminTab",
-      "values": ["products", "create-product", "create-version"],
+      "surface": "schedules-queue",
+      "page": "schedules",
+      "pageView": "queue",
+      "param": "section",
+      "values": ["queue", "cancel", "wipe", "recreate"],
       "audience": "admin"
+    },
+    {
+      "surface": "screeners-hub",
+      "page": "assets-hub",
+      "param": "view",
+      "values": ["forex", "futures", "commodities", "bonds"],
+      "audience": "consumer"
     },
     {
       "surface": "search",
@@ -2374,33 +2578,40 @@
       "audience": "platform"
     },
     {
-      "surface": "payment-assurance",
-      "page": "payment-assurance",
+      "surface": "security-hub",
+      "page": "security-hub",
       "param": "view",
-      "values": ["simulation", "live", "prices", "operators"],
+      "values": ["iaaa-admin", "users", "admin-access", "profile", "pdp", "pep", "pip", "pap"],
       "audience": "admin"
     },
     {
-      "surface": "schedules-goals",
-      "page": "schedules",
-      "pageView": "goals",
-      "param": "section",
-      "values": ["goals", "add", "resources", "seed", "ticks", "runs"],
-      "audience": "tenant"
+      "surface": "social",
+      "page": "marketing-hub",
+      "pageView": "social",
+      "param": "socialTab",
+      "values": ["approvals", "brief", "goal", "posts", "tokens"],
+      "audience": "consumer"
     },
     {
-      "surface": "schedules-queue",
-      "page": "schedules",
-      "pageView": "queue",
-      "param": "section",
-      "values": ["queue", "cancel", "wipe", "recreate"],
-      "audience": "admin"
+      "surface": "stock-hub",
+      "page": "stock-hub",
+      "param": "view",
+      "values": [
+        "stocks",
+        "new-screen",
+        "run-screen",
+        "research",
+        "patterns",
+        "opportunity-hunt",
+        "presets"
+      ],
+      "audience": "consumer"
     },
     {
-      "surface": "command-palette",
-      "page": "chat",
-      "param": "palette",
-      "values": ["open"],
+      "surface": "stock-screener-v2",
+      "page": "stock-screener-v2",
+      "param": "view",
+      "values": ["screener", "runs"],
       "audience": "consumer"
     },
     {
@@ -2409,6 +2620,20 @@
       "param": "section",
       "values": ["stocks", "new-screen", "research", "patterns", "opportunity-hunt", "presets"],
       "audience": "consumer"
+    },
+    {
+      "surface": "workflow-catalog",
+      "page": "workflow-catalog",
+      "param": "view",
+      "values": ["workflows", "define"],
+      "audience": "platform"
+    },
+    {
+      "surface": "workflows",
+      "page": "workflows",
+      "param": "view",
+      "values": ["faq", "workflows", "decisioning", "matrix", "improvements", "capabilities"],
+      "audience": "platform"
     }
   ],
   "hostedIds": [
@@ -2531,7 +2756,11 @@
       "placement": {
         "section": "section-intelligence",
         "insertBefore": "chat"
-      }
+      },
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "goal-screen",
+      "capability": "SupraRes"
     },
     {
       "id": "ooda",
@@ -2546,7 +2775,11 @@
       "placement": {
         "section": "section-intelligence",
         "insertBefore": "chat"
-      }
+      },
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "ooda",
+      "capability": "SupraRes"
     },
     {
       "id": "platform-admin",
@@ -2562,7 +2795,11 @@
         "section": "section-platform",
         "insertAtStart": true
       },
-      "subItemsFrom": "platformAdminSections"
+      "subItemsFrom": "platformAdminSections",
+      "hub": "TekHub",
+      "product": "SupraHub",
+      "feature": "platform-admin",
+      "capability": "SupraOps"
     },
     {
       "id": "schedules",
@@ -2578,7 +2815,11 @@
         "section": "section-platform",
         "insertBefore": "workflow-runs"
       },
-      "subItemsFrom": "schedules"
+      "subItemsFrom": "schedules",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "schedules",
+      "capability": "SupraTik"
     },
     {
       "id": "orders",
@@ -2592,7 +2833,11 @@
         "section": "section-billing",
         "replaceSection": true
       },
-      "subItemsFrom": "orders"
+      "subItemsFrom": "orders",
+      "hub": "OpsHub",
+      "product": "SupraHub",
+      "feature": "orders",
+      "capability": "SupraExe"
     },
     {
       "id": "billing",
@@ -2606,7 +2851,11 @@
         "section": "section-billing",
         "replaceSection": true
       },
-      "subItemsFrom": "billing"
+      "subItemsFrom": "billing",
+      "hub": "FinHub",
+      "product": "SupraHub",
+      "feature": "billing",
+      "capability": "SupraSub"
     },
     {
       "id": "payments",
@@ -2620,7 +2869,11 @@
         "section": "section-billing",
         "replaceSection": true
       },
-      "subItemsFrom": "payments"
+      "subItemsFrom": "payments",
+      "hub": "FinHub",
+      "product": "SupraHub",
+      "feature": "payments",
+      "capability": "SupraPay"
     },
     {
       "id": "sandbox",
@@ -2635,7 +2888,11 @@
         "sectionTitle": "SANDBOX",
         "pushSection": true
       },
-      "subItemsFrom": "sandbox"
+      "subItemsFrom": "sandbox",
+      "hub": "InvHub",
+      "product": "SupraHub",
+      "feature": "sandbox",
+      "capability": "SupraRes"
     }
   ]
 }
