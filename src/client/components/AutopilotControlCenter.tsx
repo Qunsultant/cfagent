@@ -34,7 +34,7 @@ import {
   type AutopilotPolicyLimits,
 } from "../../services/riskPolicyEngine";
 import type { TradeRecord } from "../../types";
-import { normalizeJobRunTrigger, type JobRunTrigger } from "../../data/jobRunRecordPorts";
+import { normalizeJobRunTrigger, type JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { RunDetail } from "../../services/runDetails";
 import type { RunSummary } from "../../services/runSummaries";
 import { RunDetailsModal } from "./RunDetailsModal";

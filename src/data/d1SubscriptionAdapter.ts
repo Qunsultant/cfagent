@@ -24,7 +24,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq, gt } from "drizzle-orm";
-import { bufferD1Statement } from "./transactionRunnerProvider";
+import { bufferD1Statement   } from "@supra/tap/data/core/transactionRunnerProvider";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   agentSubscriptionPlanFeatures,

@@ -50,11 +50,11 @@ import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces"
 import type { Env } from "../../types";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { readChainStatus, type ChainRow, type ScheduleRow } from "@supra/tik";
-import { readJobHistory } from "../../data/createShardJobPorts";
+import { readJobHistory   } from "@supra/flo/data/ports/createShardJobPorts";
 import { readAuditHistory, readReports } from "../../data/createAuditReportPorts";
 import { readTraceHops } from "../../data/createMeshTracePorts";
 import { assembleMeshTrace } from "../../observability/meshTrace";
-import type { ShardJobRow } from "../../data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import type { AuditEventRow, CanonicalReportRow } from "../../data/auditReportPorts";
 
 /* ------------------------------------------------------------------ */

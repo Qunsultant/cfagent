@@ -32,8 +32,7 @@ import { parseCronDispatchRecordPayload } from "../../../services/consolidatedCr
 import { recordCronDispatchRun } from "../../../supra/supratik/core/scheduleCallbackRunRecords";
 import {
   createJobRunRecordAdapter,
-  resolveLedgerAttribution,
-} from "../../../data/createJobRunRecordPorts";
+  resolveLedgerAttribution  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

@@ -247,3 +247,6 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+## Data residency (#7665 slice 3)
+
+SupraTap feed-snapshot and provider data contracts/composition formerly reached through `src/data/` delegate files are resident under `src/supra/supratap/{ports,adapters,core}/`; provider capture/config delegate forwards whose resident equivalents already existed were archived rather than copied. Consumers use cycle-safe per-file `@supra/tap/data/...` surfaces where aggregate-barrel loading would change module-initialisation order; originals are archived path-mirrored `.deprecated.ts` with `superseded-by:` markers. Remaining provider/data files outside the curated unambiguous set are named residue in the slice PR.

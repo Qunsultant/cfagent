@@ -30,7 +30,7 @@ import { acceptMarketQuotesWebSocket } from "./services/marketStream";
 
 import { registerServerPortBuilders } from "./data/registerServerPortBuilders";
 import { aspectTransactionRunner } from "./data/transactionRunner";
-import { registerTransactionRunner } from "./data/transactionRunnerProvider";
+import { registerTransactionRunner   } from "@supra/tap/data/core/transactionRunnerProvider";
 import { resolveJobPipelineControlObservers } from "./observability/otelJobPipelineObservers";
 import { setJobPipelineControlOtelResolver } from "./supra/supraflo/core/jobPipelineControlFactory";
 

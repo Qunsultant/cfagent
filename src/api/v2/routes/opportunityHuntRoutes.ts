@@ -17,7 +17,7 @@ import {
   type OpportunityHuntResult,
 } from "../../../services/opportunityHunt";
 import { huntPlatformContextFor } from "@supra/res/doors";
-import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
+import { jobRunRecorderFromEnv   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { getReportPdf } from "@supra/doc/storage";

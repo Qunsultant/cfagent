@@ -13,7 +13,7 @@
  *
  * Record vs resolve are roles over one store in one instance, so
  * the composition root hands the same store out twice (the
- * async-job trio's shape: src/data/createAsyncJobPorts.ts).
+ * async-job trio's shape: src/supra/supraflo/ports/createAsyncJobPorts.ts).
  *
  * This module carries the record types and the port interfaces
  * ONLY (ADR 0002 R1/R2). Adapters: src/supra/suprarec/adapters/d1RunRegistryAdapter.ts

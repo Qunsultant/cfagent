@@ -23,8 +23,8 @@
  * The rows are projections: they are never written back to
  * `job_run_records`, so the writer's system domain is untouched.
  */
-import type { JobOutcomeRow } from "../data/jobOutcomePorts";
-import type { JobRunRecord } from "../data/jobRunRecordPorts";
+import type { JobOutcomeRow   } from "@supra/flo/data/ports/jobOutcomePorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { RunLedgerKind } from "@supra/tik/config";
 
 /** The system stamp for rows adapted from the Autopilot outcome read. */

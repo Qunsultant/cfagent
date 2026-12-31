@@ -253,7 +253,7 @@ export function createChainLegExecutor(
   //
   // #2358 (#1976 step 4a): the base rows for the chain-rows
   // SELECT now come through the async-job READ PORT over the
-  // real runtime (chainRows in src/data/asyncJobPorts.ts owns
+  // real runtime (chainRows in src/supra/supraflo/ports/asyncJobPorts.ts owns
   // the statement); the overlay still appends this run's
   // in-memory rows, which exist nowhere durable. Any other
   // statement forwards the runtime's exec unchanged — the

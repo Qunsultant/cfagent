@@ -67,7 +67,7 @@ import { buildAllChainPipelineJobDefinitions } from "../../src/supra/supraflo/ad
 import { buildSeedingJobDefinition } from "../../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "../../src/supra/supraset/core/seedingConfig";
 import { getBuiltinScheduledGoals } from "@supra/tik/config";
-import type { JobDefinition } from "../../src/data/jobPipelinePorts";
+import type { JobDefinition } from "@supra/flo";
 
 /**
  * The seed's fixed updated_at. A constant, not the generation time, so

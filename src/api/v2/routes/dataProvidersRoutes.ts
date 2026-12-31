@@ -21,7 +21,7 @@
  * pipeline control so one SupraRec ledger row carries the run.
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,

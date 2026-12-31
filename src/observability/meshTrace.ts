@@ -26,7 +26,7 @@ import type {
   MeshTraceHopKind,
   MeshTraceStore,
 } from "../data/meshTracePorts";
-import type { ShardJobRow } from "../data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import {
   childSpan,
   parseTraceparent,

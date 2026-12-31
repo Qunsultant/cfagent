@@ -1,6 +1,6 @@
 /**
  * Issue #1701 ([AGENTIC] Slice 6) — composition root for
- * retention purge (mirrors src/data/createShardJobPorts.ts).
+ * retention purge (mirrors src/supra/supraflo/ports/createShardJobPorts.ts).
  *
  * This is the ONLY module besides the adapters that may
  * touch the AGENT_DB binding, and it never lets a missing
@@ -16,8 +16,7 @@
 import {
   createD1ShardJobDb,
   D1ShardJobAdapter,
-  ensureShardJobSchema,
-} from "./d1ShardJobAdapter";
+  ensureShardJobSchema  } from "@supra/flo/data/adapters/d1ShardJobAdapter";
 import { runRetentionPurge } from "./retentionPurge";
 import type {
   RetentionPurgeOptions,

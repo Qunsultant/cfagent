@@ -223,3 +223,7 @@ port, no new table). SupraPub records through the port; the queue
 retry consumer reads the claim-check record back by id.
 
 **DO-exit D1 adapters (#7530):** `src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts`, `src/supra/suprarec/adapters/d1RunRegistryAdapter.ts`, `src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts`, `src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+
+## Data residency (#7665 slice 3)
+
+SupraRec trace-record data port, D1 adapter and composition root formerly in `src/data/` are resident under `src/supra/suprarec/{ports,adapters}/` (3 files). Consumers use cycle-safe per-file `@supra/rec/data/...` surfaces where aggregate-barrel loading would change module-initialisation order; originals are archived path-mirrored `.deprecated.ts` with `superseded-by:` markers. Run/transaction ledger and other record data outside this curated set remain named residue in the slice PR, not claimed resident here.

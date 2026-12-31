@@ -39,7 +39,7 @@ import {
   type DeadLetterSink,
 } from "./deadLetter";
 import { createStructuredLogger } from "../observability/structuredLogger";
-import type { JobStageEventRecord } from "../data/jobStageEventPorts";
+import type { JobStageEventRecord   } from "@supra/flo/data/ports/jobStageEventPorts";
 import { stageEventFromEnvelope } from "../supra/supraflo/core/jobStageEvents";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import {

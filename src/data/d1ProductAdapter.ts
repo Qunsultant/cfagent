@@ -21,7 +21,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { bufferD1Statement } from "./transactionRunnerProvider";
+import { bufferD1Statement   } from "@supra/tap/data/core/transactionRunnerProvider";
 import { agentBulkMoveTargets, agentBulkMoves, agentProducts, agentVersionMoves } from "./drizzleSchema";
 import {
   assertBulkMoveStatus,
