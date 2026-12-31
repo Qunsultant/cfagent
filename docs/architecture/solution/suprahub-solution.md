@@ -647,9 +647,14 @@ home, never in a new scattered folder. The pattern is
 `tests/supra/supraivv/<executor>/{specs,fixtures,proof}/<hub>/<capability>/`
 for playwright, api, mcp, docker, security, data, performance and
 accessibility, grouped by owning hub then capability (ownership:
-`docs/supra/suprahub.md` section 3B), indexed machine-readably in
-`tests/supra/supraivv/executors.json` and enforced by a generated
-contract test. An empty hub/capability folder is structure, not
+`docs/supra/suprahub.md` section 3B), derived from the folders on
+disk with no hand registry (`executors.json` retired) and enforced
+by a generated contract test
+(`scripts/generate/generate-supraivv-contract.mjs`, gen/gen:check).
+Playwright baseline enforcement is advisory by owner decision
+2026-12-31 (complete recording, no CI/PR failure) until the config
+enforcement mode is flipped; definition here, operation in
+`docs/supra/supraivv.md`. An empty hub/capability folder is structure, not
 coverage; coverage is claimed only from generated proof.
 
 Signed-in journeys require a session; a journey that cannot run

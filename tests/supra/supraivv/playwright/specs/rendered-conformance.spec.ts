@@ -1,11 +1,12 @@
 /**
  * Rendered-page tracking (issues #3837, #8168).
  *
- * Fail-closed baseline: every run records each selected route's
+ * Advisory baseline (owner 2026-12-31): every run records each selected route's
  * rendered geometry and a full-page screenshot and reports what
- * changed — an intentional UI improvement updates the reviewed
- * fixture in the same PR. Missing fixture, diff, capture failure or
- * failed geometry check fails this spec, and
+ * changed — an intentional UI improvement is recorded, not
+ * merge-blocking. Missing fixture, diff, capture failure or failed
+ * geometry is recorded in proof; it fails only when config
+ * ci.playwright.baseline.enforcement=enforcing (later), and
  * fail-fast (config durationBudget.maxFailures) stops a broken run
  * instead of burning the budget route by route.
  *
@@ -55,7 +56,7 @@ const stateByRoute = new Map(
   stateUniverse(undefined, cfg).states.flatMap((state: any) =>
     state.mentions
       .filter((m: any) => m.kind === "route")
-      .map((m: any) => [m.id, `${state.capability}/${state.id}`]),
+      .map((m: any) => [m.id, `${state.hub}/${state.capability}/${state.id}`]),
   ),
 );
 
@@ -165,8 +166,9 @@ for (const route of routes) {
       });
       return;
     }
-    // Capture is fail-closed: navigation, readiness, geometry and
-    // screenshot failures fail the route test.
+    // Capture is advisory: navigation, readiness, geometry and
+    // screenshot failures are recorded, never a test failure while
+    // enforcement=advisory (the pre-#9166 tracked behaviour).
     try {
       // domcontentloaded, not load: the dev server's module graph /
       // HMR socket can hold the load event past the test timeout on a
@@ -323,18 +325,20 @@ for (const route of routes) {
         if (name in allChecks) checks[name] = allChecks[name];
       }
       const shot = await captureScreenshot(page, stateByRoute.get(route.id) ?? route.id);
-      expect(
-        Object.entries(checks)
-          .filter(([, ok]) => !ok)
-          .map(([name]) => name),
-        `BASELINE_GEOMETRY_FAILED: ${route.id}`,
-      ).toEqual([]);
+      const failedChecks = Object.entries(checks)
+        .filter(([, ok]) => !ok)
+        .map(([name]) => name);
+      if (failedChecks.length && cfg.baseline.enforcement === "enforcing") {
+        throw new Error(`BASELINE_GEOMETRY_FAILED: ${route.id} ${failedChecks.join(",")}`);
+      }
       done({
         outcome: "rendered",
         checks,
         geometry: g,
         screenshot: shot.state,
-        detail: shot.detail,
+        detail: failedChecks.length
+          ? `BASELINE_GEOMETRY_FAILED: ${failedChecks.join(",")} ${shot.detail}`.trim()
+          : shot.detail,
       });
     } catch (err) {
       done({
@@ -344,21 +348,21 @@ for (const route of routes) {
         screenshot: "not-captured",
         detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 200) : String(err),
       });
-      throw err;
+      if (cfg.baseline.enforcement === "enforcing") throw err;
     }
   });
 }
 
 /**
- * Screenshot: every captured route must have a committed baseline;
- * missing fixture or diff fails. Fixtures are updated only by an
- * explicit reviewed --update-snapshots run.
+ * Screenshot: diff/missing fixture is recorded advisory (owner
+ * 2026-12-31) and fails only when enforcement=enforcing. Fixtures
+ * update only by an explicit reviewed --update-snapshots run.
  */
 async function captureScreenshot(
   page: import("@playwright/test").Page,
   id: string,
 ): Promise<{
-  state: "match" | "diff" | "captured" | "not-captured";
+  state: "match" | "diff" | "captured" | "missing" | "not-captured";
   detail: string;
 }> {
   const baseline = join(cfg.screenshot.baselineDir, `${id}-${cfg.projectName}-linux.png`);
@@ -369,10 +373,12 @@ async function captureScreenshot(
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const ratio = message.match(/ratio ([0-9.]+)/)?.[1];
-      throw new Error(
-        `BASELINE_DIFF: ${id} ${ratio ? `ratio ${ratio}` : message.split("\n")[0].slice(0, 160)}`,
-      );
+      const detail = `BASELINE_DIFF: ${id} ${ratio ? `ratio ${ratio}` : message.split("\n")[0].slice(0, 160)}`;
+      if (cfg.baseline.enforcement === "enforcing") throw new Error(detail);
+      return { state: "diff", detail };
     }
   }
-  throw new Error(`BASELINE_FIXTURE_MISSING: ${baseline}`);
+  const detail = `BASELINE_FIXTURE_MISSING: ${baseline}`;
+  if (cfg.baseline.enforcement === "enforcing") throw new Error(detail);
+  return { state: "missing", detail };
 }

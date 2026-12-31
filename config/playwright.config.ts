@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 /**
  * Rendered-page tracking (issues #3837, #8168).
  *
- * Fail-closed baseline: missing fixture, diff, unsigned session,
- * runtime error or undispositioned action fails.
+ * Complete advisory baseline (owner 2026-12-31): missing fixture,
+ * diff, unsigned session, runtime error or undispositioned action
+ * is recorded in proof and does not fail CI/PRs; enforcement is
+ * config ci.playwright.baseline.enforcement, flipped later.
  *
  * Every parameter — workers, waits, timeouts, retries, fail-fast,
  * screenshot threshold, server mode/host/port — is externalized in

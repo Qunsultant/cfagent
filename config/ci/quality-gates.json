@@ -48,7 +48,7 @@
     "nightlyShardCount": 4,
     "nightlyShards": [1, 2, 3, 4],
     "playwright": {
-      "_comment": "One CI config home for Playwright (#8168/#3837/#7772): generated route/state universe, signed-in deterministic baseline, fail-closed fixtures/actions/proof. No repository variables, no hardcoded waits/workers/timeouts in config/spec.",
+      "_comment": "One CI config home for Playwright (#8168/#3837/#7772): generated route/state universe, signed-in deterministic baseline, complete advisory fixtures/actions/proof (owner 2026-12-31: enforcement later). No repository variables, no hardcoded waits/workers/timeouts in config/spec.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
       "routeSourceKey": "routes",
       "states": ["template", "hub", "shell", "exception"],
@@ -182,7 +182,8 @@
       "matrixFailFast": false,
       "baseline": {
         "required": true,
-        "failClosed": true,
+        "enforcement": "advisory",
+        "failClosed": false,
         "generatedFrom": "src/supra/supraexp/config/nav-config.json",
         "fixtureDir": "tests/supra/supraivv/playwright/fixtures",
         "proofDir": "tests/supra/supraivv/playwright/proof",
@@ -253,7 +254,7 @@
           "someStates": []
         },
         "timeBudget": {
-          "_comment": "Config only: per-state and whole-run baseline time budget; exceeding either fails the run by name (BASELINE_TIME_BUDGET_EXCEEDED).",
+          "_comment": "Config only: per-state and whole-run baseline time budget; exceeding either is recorded by name (BASELINE_TIME_BUDGET_EXCEEDED); advisory now, fails only when enforcement=enforcing.",
           "totalMs": 1800000,
           "perStateMs": 90000,
           "failOnExceed": true
