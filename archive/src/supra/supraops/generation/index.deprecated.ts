@@ -1,4 +1,14 @@
 /**
+ * superseded-by: src/supra/suprakit/generators/index.ts
+ *
+ * DEPRECATED — archived under #9170 (generator extraction,
+ * solution 16.12 step 3). Successor consumed in the same PR;
+ * zero callers both ways verified by grep. Frozen archive
+ * copy — never imported, never built.
+ *
+ * @deprecated Superseded by src/supra/suprakit/generators/index.ts.
+ */
+/**
  * SupraOps generation — the one generation pipeline module home
  * (#8163; CTO-mbshr single owner, CDO-mha7 pipeline, collaborators
  * build modules). Consumers import this barrel only.

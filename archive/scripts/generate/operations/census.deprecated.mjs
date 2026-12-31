@@ -1,3 +1,13 @@
+/**
+ * superseded-by: src/supra/suprakit/generators/operations/census.mjs
+ *
+ * DEPRECATED — archived under #9170 (generator extraction,
+ * solution 16.12 step 3). Successor consumed in the same PR;
+ * zero callers both ways verified by grep. Frozen archive
+ * copy — never imported, never built.
+ *
+ * @deprecated Superseded by src/supra/suprakit/generators/operations/census.mjs.
+ */
 // Legacy census check (#7793, #8758 slice 5): extracted from generate-operations.mjs.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

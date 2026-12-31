@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generatedOutputMatches } from "./generated-output-compare.mjs";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const root = join(REPO_ROOT, "src/supra");
 const entries = [];

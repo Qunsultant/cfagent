@@ -11,7 +11,7 @@ import { compareSnapshots, validateChecklist } from "../../../scripts/qa/parity/
 import {
   buildManifestSource,
   buildClientFns,
-} from "../../../scripts/generate/operations/sources.mjs";
+} from "../../../src/supra/suprakit/generators/operations/sources.mjs";
 import { loadContainerDevConfig, buildMigrateArgs } from "../../../scripts/docker/config.mjs";
 import { parseArgs, toComponent } from "../../../scripts/scaffold/edits.mjs";
 

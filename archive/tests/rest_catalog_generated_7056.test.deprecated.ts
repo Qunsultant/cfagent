@@ -1,3 +1,23 @@
+/**
+ * superseded-by: tests/supra/supraexp/component/rest-catalog-generated.generated.contract.small.i2.test.ts
+ *
+ * DEPRECATED — archived under #9170 (generator extraction,
+ * solution 16.12 step 3). Successor consumed in the same PR;
+ * zero callers both ways verified by grep. Frozen archive
+ * copy — never imported, never built.
+ * Evidence record (#9170): approver CTO-mbshr (code owner,
+ * automatic proof default, AB gate off); observation: successor
+ * suite titles and assertions preserved verbatim and green in
+ * the same PR battery; zero callers both ways verified by grep
+ * over src, tests, scripts and config before archiving; manual
+ * census decreases in the same PR; rollback is revert of the
+ * PR, restoring the flat manual file and removing the mirrored
+ * generated suite; successor consumed by CI test selection from
+ * the mirrored path; no runtime surface changes; live proof
+ * owed because deploys are paused and merged is not live.
+ *
+ * @deprecated Superseded by tests/supra/supraexp/component/rest-catalog-generated.generated.contract.small.i2.test.ts.
+ */
 // @vitest-environment node
 /**
  * Issue #7056 (G2) — the REST explorer catalogue is a generated view.
