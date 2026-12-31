@@ -70,7 +70,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - **No second anything.** A second registry, config path, ledger, door, context carrier, or payment path is drift even when it works (suprahub.md §4 Principle 4).
 - **Capability code home.** Capability code lives under `src/supra/<capability>/` behind one barrel per capability; suprahub.md owns placement (§4).
 - **Module resolution (Principle 6).** One barrel per capability, one alias map, one registry in SupraReg, lint-enforced. Enforcement does not exist yet (#7188); this skill points at it, it does not build it.
-- **R2 is the default residency.** SupraFlo's workflow residency is the target; R2 first, to parity (supraflo-r2-parity.md).
+- **R2 is the default residency.** SupraFlo's workflow residency is the target; R2 first, to parity (docs/supra/supraflo.md, R2 parity programme section).
 - **Broker/provider neutrality.** No broker or provider is ever assumed; the tenant's brokerId and dataProviderId are two independent selections used everywhere (user governing goal 2026-11-07; SupraHub grounding: REQ-1, REQ-3).
 - **No DO execution except agent code.** All API/MCP endpoints live outside the DO; everything is extracted from DO storage into D1 (user ruling 2026-11-28).
 
