@@ -10,7 +10,7 @@ import subprocess
 from typing import Any, Dict, List, Optional, Set
 
 from ..context import PolicyContext
-from .check_r_helpers import _MIRRORED_GRAMMAR_RE, _TEST_FILE_RE, _generated_capability, _is_flat_manual_test, _is_generated_test, _is_test_file, _manual_census, _mirrored_capability
+from .check_r_helpers import _MIRRORED_GRAMMAR_RE, _TEST_FILE_RE, _generated_capability, _is_classified_playwright_test, _is_flat_manual_test, _is_generated_test, _is_test_file, _manual_census, _mirrored_capability
 
 def _test_structure_failures(
     merge_base: str, head: str, touched: List[str], body: str = ""
