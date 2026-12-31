@@ -1750,3 +1750,5 @@ Registered distinct: CISO @bdhmrs73, CDO @mha786sh-droid, CIO
 CPO, CTO, CFO, CBO, CAIO, CLO, CEO. The gate re-runs on `pull_request_review`
 submitted/dismissed so approvals and their loss move the
 verdict; with no PR context (local, replay) the check skips.
+
+Check (r) classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.
