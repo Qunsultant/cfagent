@@ -162,13 +162,20 @@ describe("#7654 provider x dataset ids + routes in SupraReg", () => {
 });
 
 describe("#7654 SupraFlo §4 structure", () => {
-  it("core/ports/adapters/doors/seeds + barrel only at root (#8208 directed shape)", () => {
+  it("core/ports/adapters/doors/seeds + barrel/client/operations at root (#8208 directed shape)", () => {
     expect(existsSync("src/supra/supraflo/config")).toBe(false);
     for (const d of ["core", "ports", "adapters", "doors", "seeds"]) {
       expect(existsSync(`src/supra/supraflo/${d}`), d).toBe(true);
     }
-    const rootFiles = readdirSync("src/supra/supraflo").filter((f) => f.endsWith(".ts"));
-    expect(rootFiles).toEqual(["index.ts"]);
+    // Root surfaces beyond the barrel, each directed: client.ts is
+    // the browser-safe surface (#8518 client bundle boundary, same
+    // shape as supraset/supratap) and operations.ts is the
+    // one-definition JOB operations home (#7793, same shape as
+    // suprapay). No other root .ts file may appear.
+    const rootFiles = readdirSync("src/supra/supraflo")
+      .filter((f) => f.endsWith(".ts"))
+      .sort();
+    expect(rootFiles).toEqual(["client.ts", "index.ts", "operations.ts"]);
   });
 });
 

@@ -81,7 +81,10 @@ try {
   const introduced = [...head.tuples].filter((t) => !baseViolations.tuples.has(t)).sort();
   if (introduced.length) {
     console.error(`NEW architecture violations introduced by this change (${introduced.length}):`);
-    for (const t of introduced) console.error(`  ${t.replaceAll("\t", "  ")}`);
+    for (const t of introduced) {
+      console.error(`  ${t.replaceAll("\t", "  ")}`);
+      console.log(`::error title=ARCHITECTURE_FAIL introduced::${t.replaceAll("\t", " -> ")}`);
+    }
     process.exit(1);
   }
   console.log("architecture: no new violations vs base");

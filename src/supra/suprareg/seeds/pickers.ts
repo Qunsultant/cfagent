@@ -76,12 +76,6 @@ export const SESSION_DEFINITIONS: readonly PickerSeedDefinition[] = [
   d("after-hours", "After-hours (EXTO)", "Extended-hours trading.", "session"),
   d("overnight", "Overnight 24h", "Round-the-clock session.", "session"),
 ];
-export const TIER_PLAN_DEFINITIONS: readonly PickerSeedDefinition[] = [
-  d("free", "Free", "Free plan.", "plan"),
-  d("pay-per-use", "PayPerUse", "Pay per use / credits.", "plan"),
-  d("subscribed", "Subscribed", "Subscription plan.", "plan"),
-];
-
 /** #8016 — typed mode axes, defined once here (SupraReg seed home).
  * MODES above is the platform mode-family picker; the axes below are
  * the values a run actually selects. Catalogue/modes.ts derives the
