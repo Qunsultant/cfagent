@@ -15,6 +15,7 @@ describe("e2e classification (#7772)", () => {
   it("classifies tests/e2e specs as Playwright acceptance, not flat manual", () => {
     expect(helpers).toContain("_is_classified_playwright_test");
     expect(helpers).toContain('path.startswith("tests/e2e/")');
+    expect(helpers).toContain('path.startswith("tests/supra/supraivv/playwright/")');
   });
 });
 
@@ -49,3 +50,4 @@ describe("codeql.yml — runner pin and v4 action bump (#1312)", () => {
     expect(workflow).toContain("steps.docs.outputs.docs_only != 'true'");
   });
 });
+

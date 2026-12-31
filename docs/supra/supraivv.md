@@ -259,3 +259,5 @@ versioned (`supraivv-live-proof/1` until a breaking change earns
 named gaps close, manual proof shrinks to zero, and the trend on
 the OrgHub dashboard shows it — measured by census and verdict,
 not asserted.
+
+Playwright classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` is the classified Playwright acceptance/journey family in check (r), alongside legacy `tests/e2e/` until the rename lands.
