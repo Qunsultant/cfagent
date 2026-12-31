@@ -85,3 +85,5 @@ here instead of restating it.
   operation client and catalogue entries derive from that definition,
   and the nine retired command files are archived path-mirrored with
   zero live callers.
+
+Residency example (#8141): a hand route outside the capability home retires into the generated operation inside the home; served path preserved, archive path-mirrored.

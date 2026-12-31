@@ -228,3 +228,9 @@ describe("in-memory adapter (#1744)", () => {
     expect(allowed.allowed).toBe(true);
   });
 });
+
+describe("supraflo catalogue scope (#8141)", () => {
+  it("mcp_flo_async_jobs_catalogue declares mcp:read", () => {
+    expect(MCP_TOOL_SCOPES["mcp_flo_async_jobs_catalogue"]).toBe("mcp:read");
+  });
+});
