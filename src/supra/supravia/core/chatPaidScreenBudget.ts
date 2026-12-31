@@ -11,7 +11,7 @@ import {
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
+} from "@supra/sub";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec";
 import {

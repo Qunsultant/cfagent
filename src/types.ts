@@ -575,7 +575,7 @@ export interface Env {
   // values are an owner action. #1735 re-scopes the RESOLUTION to
   // run > session > user > global env > built-in hitl (the env var
   // stays the global fallback): resolved by
-  // resolvePaymentsFlowModeScoped in src/config/paymentsFlowModes.ts
+  // resolvePaymentsFlowModeScoped in src/supra/suprapay/config/paymentsFlowModes.ts
   // via the payments route context; the legacy env-only
   // resolvePaymentsFlowMode in src/server/routes/handlers/payments.ts is kept
   // unchanged. The run value is execution-owner-set, never request
@@ -594,7 +594,7 @@ export interface Env {
   // code change. This slice deliberately does NOT set a production
   // value: production values are an owner action. Resolution order
   // (run > session > user > global env > built-in) lives in
-  // src/config/adsRevenueModes.ts.
+  // src/supra/suprarev/config/adsRevenueModes.ts.
   CATEGORIES_MODE?: string;
   REFERRALS_MODE?: string;
   EXTERNAL_ADS_MODE?: string;
@@ -816,13 +816,13 @@ export interface Env {
   // PREMIUM_SCREENER_MODE: "mcp" | "rest" (P-6a envelope only).
   // PREMIUM_RESEARCH_MODE: "mcp" | "rest" (P-6b envelope only).
   // Built-in defaults are per surface (MCP legacy "mcp", REST legacy
-  // "rest"), recorded in src/config/agenticPaymentsModes.ts — unset
+  // "rest"), recorded in src/supra/suprapay/config/agenticPaymentsModes.ts — unset
   // switches change nothing on either surface. Any other value FAILS
   // CLOSED to the surface legacy, console-logged + audited as
   // payment.config_error (premium routes log only: their context has
   // no audit writer). Resolution order (run > session > user >
   // global env > built-in) lives in
-  // src/config/agenticPaymentsModes.ts. This slice deliberately does
+  // src/supra/suprapay/config/agenticPaymentsModes.ts. This slice deliberately does
   // NOT set production values: production values are an owner action.
   // Rollback is unsetting the var and redeploying. The switches do
   // NOT govern: the route gateway 400, HITL, PAYMENTS_FLOW_MODE, the
@@ -1085,7 +1085,7 @@ export interface Env {
   /** Bearer token required on A2A dispatch POSTs (#291 A5). Unset = dispatch disabled (fail closed). Since S16 (#2426) this is the TRANSITIONAL shared fallback: it authenticates only surfaces whose per-agent credential (below) is unset, and is removed once every surface carries its own. */
   // #6720 unread (kept for reference): A2A_API_TOKEN?: string;
   /** Outbound cfpay A2A bearer token (#2053): cfagent as A2A client to
-   * cfpay, read by `getCfpayConfig` in src/services/cfpayA2A.ts.
+   * cfpay, read by `getCfpayConfig` in src/supra/suprapay/core/cfpayA2A.ts.
    * Direction-explicit: this name cannot be read as the inbound
    * dispatch token, and it never enables inbound dispatch. */
   // #6720 unread (kept for reference): CFPAY_OUTBOUND_TOKEN?: string;

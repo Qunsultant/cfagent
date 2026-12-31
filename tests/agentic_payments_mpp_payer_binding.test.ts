@@ -130,7 +130,7 @@ vi.mock("mppx", () => ({
 
 // On-chain x402 verification is covered in x402_verifier.test.ts; here
 // the verifier accepts any claim (same stub as the sibling suites).
-vi.mock("../src/services/x402Verifier", () => ({
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,
@@ -179,7 +179,7 @@ import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
   payerScopeId,
-} from "../src/services/agenticPayments";
+} from "@supra/pay";
 import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";

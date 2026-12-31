@@ -29,7 +29,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1JournalDb,
   D1JournalAdapter,
@@ -39,18 +39,18 @@ import {
   createD1BillingPolicyDb,
   D1BillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+} from "@supra/sub";
 import {
   createD1BillingCustomerDb,
   D1BillingCustomerAdapter,
   ensureBillingCustomerSchema,
-} from "../src/data/d1BillingCustomerAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { InMemoryBillingCustomerAdapter } from "../src/data/inMemoryBillingCustomerAdapter";
-import { recordBillingSubscription } from "../src/services/billingService";
-import type { ProviderSubscription } from "../src/services/billingPorts";
-import { StripeBillingCheckoutAdapter } from "../src/services/stripeBillingCheckoutAdapter";
-import { StripePaymentStrategy } from "../src/patterns/paymentStrategies";
+} from "@supra/sub";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
+import { InMemoryBillingCustomerAdapter } from "@supra/sub";
+import { recordBillingSubscription } from "@supra/sub";
+import type { ProviderSubscription } from "@supra/sub";
+import { StripeBillingCheckoutAdapter } from "@supra/pay";
+import { StripePaymentStrategy } from "@supra/pay";
 import { DatabaseORM } from "../src/orm";
 import { resolveOutcome } from "../src/outcomes/outcomeAspects";
 

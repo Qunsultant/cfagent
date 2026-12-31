@@ -21,7 +21,7 @@ import type {
   CardSessionEvidence,
   CheckoutPort,
   CheckoutPorts,
-} from "../src/services/checkoutPorts";
+} from "@supra/pay";
 
 type Binding = {
   events: Array<{ id: string; event: unknown }>;

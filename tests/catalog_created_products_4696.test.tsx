@@ -17,7 +17,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { buildCreatedProductRows } from "../src/data/productCatalogue";
 import type { PriceEntry } from "../src/data/priceCataloguePorts";
-import type { SubscriptionPlanRecord } from "../src/data/subscriptionPorts";
+import type { SubscriptionPlanRecord } from "@supra/sub";
 import type { ProductRecord } from "../src/data/productPorts";
 import { buildCatalogDisplay, type CatalogDisplayEntry } from "../src/data/productMarketing";
 import { resolveProductAccess } from "../src/data/productAccess";

@@ -64,7 +64,7 @@ vi.mock("../src/data/createCommercialPorts", () => ({
   createCommercialAdapter: () => commercialStub,
   ensureCommercialSchema: async () => undefined,
 }));
-vi.mock("../src/data/createSubscriptionPorts", () => ({
+vi.mock("@supra/sub", async (importOriginal) => ({ ...(await importOriginal() as object),
   createSubscriptionAdapter: () => subscriptionStub,
   ensureSubscriptionSchema: async () => undefined,
 }));

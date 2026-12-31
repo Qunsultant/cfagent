@@ -9,7 +9,7 @@
  * MONETIZATION_NETWORK value.
  */
 import { describe, expect, it } from "vitest";
-import { CfPayMonetizationGate } from "../src/services/cfpayMonetization";
+import { CfPayMonetizationGate } from "@supra/rev";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 
 const stubCfpay = {

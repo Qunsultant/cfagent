@@ -19,7 +19,7 @@ import {
 import {
   createD1SubscriptionDb,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { toCommercialAccount, type CommercialStore } from "../src/data/commercialPorts";
 

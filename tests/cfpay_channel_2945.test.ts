@@ -20,7 +20,7 @@ import {
   type CfpayChannelClient,
   type ChannelDraft,
   type ChannelDraftStore,
-} from "../src/services/cfpayChannel";
+} from "@supra/pay";
 import { BusinessError } from "../src/outcomes/outcomeAspects";
 
 class MemoryDrafts implements ChannelDraftStore {

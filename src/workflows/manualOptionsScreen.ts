@@ -52,7 +52,7 @@ import {
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
   getCfpayConfig,
-} from "../services/cfpayA2A";
+} from "@supra/pay";
 import type { OptionsDeliverFn, OptionsShapeReportFn } from "./optionsScreenPortTypes";
 import type { OptionScreenerFilter } from "../types";
 

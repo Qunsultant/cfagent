@@ -44,7 +44,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 // On-chain verification is covered in x402_verifier.test.ts; here the
 // verifier accepts any claim except from a known-bad payer (the
 // agentic_payments.test.ts pattern).
-vi.mock("../src/services/x402Verifier", async (importOriginal) => ({
+vi.mock("@supra/pay", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) =>
     proof.payer === "0xBadPayer"
@@ -91,8 +91,8 @@ import { MCP_TOOLS } from "../src/mcps/openaimp";
 import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
-} from "../src/services/agenticPayments";
-import { SUPPORTED_GATEWAYS } from "../src/services/payments";
+} from "@supra/pay";
+import { SUPPORTED_GATEWAYS } from "@supra/pay";
 import {
   resolvePaymentsCreateMode,
   resolvePaymentsConfirmMode,
@@ -107,8 +107,7 @@ import {
   PAYMENTS_TRANSACTIONS_MODE_SWITCH,
   AGENTIC_WALLET_MODE_SWITCH,
   PREMIUM_SCREENER_MODE_SWITCH,
-  PREMIUM_RESEARCH_MODE_SWITCH,
-} from "../src/config/agenticPaymentsModes";
+  PREMIUM_RESEARCH_MODE_SWITCH } from "@supra/pay/modes";
 import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import { handlePremiumRoutes } from "../src/server/routes/handlers/premium";

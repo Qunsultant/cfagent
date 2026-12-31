@@ -24,7 +24,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1JournalDb,
   D1JournalAdapter,
@@ -34,21 +34,21 @@ import {
   createD1BillingPolicyDb,
   D1BillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+} from "@supra/sub";
 import {
   createD1BillingCustomerDb,
   D1BillingCustomerAdapter,
   ensureBillingCustomerSchema,
-} from "../src/data/d1BillingCustomerAdapter";
+} from "@supra/sub";
 import {
   createD1RefundDb,
   D1RefundAdapter,
   ensureRefundSchema,
 } from "../src/data/d1RefundAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { InMemoryProductAdapter } from "../src/data/inMemoryProductAdapter";
-import { InMemoryBillingAdapter } from "../src/services/inMemoryBillingAdapter";
+import { InMemoryBillingAdapter } from "@supra/sub";
 import { InMemoryRefundPolicyAdapter } from "../src/data/inMemoryRefundAdapter";
 import { InMemoryUsageEventStore } from "@supra/doc/storage";
 import { D1UsageEventStore } from "../src/supra/supralin/adapters/d1UsageEventAdapter";
@@ -56,8 +56,8 @@ import {
   DuplicateUsageEventError,
   type CanonicalReportStoreSqlExecutor,
 } from "@supra/doc/storage";
-import { activateSubscription } from "../src/services/subscriptionActivation";
-import { activateTrialSubscription } from "../src/services/trialSubscriptionActivation";
+import { activateSubscription } from "@supra/sub";
+import { activateTrialSubscription } from "@supra/sub";
 import { moveSubscriptionToVersion } from "../src/services/versionMoves";
 import { validateRefundRequest } from "../src/data/refundPorts";
 import { assertPriceFamily } from "../src/data/priceCataloguePorts";

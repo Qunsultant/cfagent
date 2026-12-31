@@ -64,7 +64,7 @@ import {
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
   getCfpayConfig,
-} from "../services/cfpayA2A";
+} from "@supra/pay";
 import { JobPipelineError } from "../supra/supraflo/core/jobPipelineConfig";
 import type { CanonicalReportStoreSeam } from "@supra/doc";
 import type { Env, OptionScreenerFilter } from "../types";

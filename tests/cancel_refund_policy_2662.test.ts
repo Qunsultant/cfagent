@@ -42,7 +42,7 @@ import {
   executeRefund,
   requestRefund,
 } from "../src/services/refundService";
-import { hasUnexpiredSubscription } from "../src/data/subscriptionPorts";
+import { hasUnexpiredSubscription } from "@supra/sub";
 
 /** Minimal D1Database stand-in over node:sqlite (mirrors slice 2.1). */
 class MockD1Database {

@@ -97,32 +97,32 @@ const PATTERNS: Record<string, PatternDef> = {
   // (service metadata, not prices); the one challengeCall hit is
   // the generic client fallback, not a premium price.
   tradingPrice: {
-    files: ["src/services/agenticPayments.ts"],
+    files: ["src/supra/suprapay/core/agenticPayments.ts"],
     regex: /priceUSD:\s*0\.(02|05|10)\b/,
     note: "Externalized by #5609: TRADING_PAID_SERVICES carries no price — premium prices live in the price catalogue (getApprovedPrice).",
   },
   tradingRateLimit: {
-    files: ["src/services/agenticPayments.ts"],
+    files: ["src/supra/suprapay/core/agenticPayments.ts"],
     regex: /rateLimitPerMin:\s*\d+/,
     note: "#5609 decision: rate limits stay in the price-less premium service descriptor (service metadata, not prices).",
   },
   walletStartingCredit: {
-    files: ["src/services/agenticPayments.ts"],
+    files: ["src/supra/suprapay/core/agenticPayments.ts"],
     regex: /AGENTIC_WALLET_STARTING_CREDIT_USD\s*=\s*[\d.]+/,
     note: "FOLLOW-UP (2.26's file): simulated wallet starting credit — belongs in config/commercial-defaults.json.",
   },
   challengeDefaultParam: {
-    files: ["src/services/agenticPayments.ts"],
+    files: ["src/supra/suprapay/core/agenticPayments.ts"],
     regex: /priceUSD[^=]*=\s*0\.05/,
     note: "Externalized by #5609: x402/MPP challenge price params are required — no default price exists.",
   },
   challengeCall: {
-    files: ["src/services/agenticPayments.ts"],
+    files: ["src/supra/suprapay/core/agenticPayments.ts"],
     regex: /createX402Challenge\([^,]+,\s*0\.05/,
     note: "#5609: the one remaining hit is the generic client-side fallback in requestWithAgenticPayment (a header-less 402 for an arbitrary URL), not a premium price.",
   },
   autoApproveFallback: {
-    files: ["src/services/agenticPayments.ts"],
+    files: ["src/supra/suprapay/core/agenticPayments.ts"],
     regex: /X402_AUTO_APPROVE_LIMIT \|\| 0\.05/,
     note: "FOLLOW-UP (2.26's file): env fallback default for the x402 auto-approve limit.",
   },
@@ -144,12 +144,12 @@ const PATTERNS: Record<string, PatternDef> = {
     note: "Allowed: the single PROPOSED_SEED_POLICY window (30d). A second windowDays literal trips the pin.",
   },
   billingTopUpMinSeed: {
-    files: ["src/data/billingPolicyPorts.ts"],
+    files: ["src/supra/suprasub/ports/billingPolicyPorts.ts"],
     regex: /topUpMinUSD:\s*\d+/,
     note: "Allowed: the single PROPOSED_SEED_BILLING_POLICY top-up min ($1).",
   },
   billingTopUpMaxSeed: {
-    files: ["src/data/billingPolicyPorts.ts"],
+    files: ["src/supra/suprasub/ports/billingPolicyPorts.ts"],
     regex: /topUpMaxUSD:\s*\d+/,
     note: "Allowed: the single PROPOSED_SEED_BILLING_POLICY top-up max ($500).",
   },
@@ -159,22 +159,22 @@ const PATTERNS: Record<string, PatternDef> = {
     note: "Allowed: the single PROPOSED_SEED_PRICES object (stock 0.02, goal 0.10, options 0.05, strategy 0.10; options-scan 5, market-research 10, stock-signals 2 — #5609).",
   },
   offerCooldownSeed: {
-    files: ["src/data/billingPolicyPorts.ts"],
+    files: ["src/supra/suprasub/ports/billingPolicyPorts.ts"],
     regex: /dismissCooldownDays:\s*\d+/,
     note: "Allowed: the single PROPOSED_SEED_OFFER_RULES cooldown (7d).",
   },
   gracePeriodSeed: {
-    files: ["src/data/billingPolicyPorts.ts"],
+    files: ["src/supra/suprasub/ports/billingPolicyPorts.ts"],
     regex: /gracePeriodDays:\s*\d+/,
     note: "Allowed: the single PROPOSED_SEED_BILLING_POLICY grace period (7d).",
   },
   dunningSeed: {
-    files: ["src/data/billingPolicyPorts.ts"],
+    files: ["src/supra/suprasub/ports/billingPolicyPorts.ts"],
     regex: /dunningRetryDelayDays:\s*\[[0-9, ]+\]/,
     note: "Allowed: the single PROPOSED_SEED_BILLING_POLICY dunning schedule ([1, 3, 7]).",
   },
   annualDiscountSeed: {
-    files: ["src/data/billingPolicyPorts.ts"],
+    files: ["src/supra/suprasub/ports/billingPolicyPorts.ts"],
     regex: /annualDiscountPct:\s*\d+/,
     note: "Allowed: the single PROPOSED_SEED_BILLING_POLICY annual discount (15%).",
   },

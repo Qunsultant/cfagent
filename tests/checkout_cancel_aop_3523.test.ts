@@ -29,7 +29,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1JournalDb,
   D1JournalAdapter,
@@ -39,12 +39,12 @@ import {
   createD1BillingPolicyDb,
   D1BillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+} from "@supra/sub";
 import {
   createD1BillingCustomerDb,
   D1BillingCustomerAdapter,
   ensureBillingCustomerSchema,
-} from "../src/data/d1BillingCustomerAdapter";
+} from "@supra/sub";
 import {
   createD1RefundDb,
   D1RefundAdapter,

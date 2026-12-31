@@ -19,15 +19,15 @@ import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it, vi } from "vitest";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
-import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { MS_PER_DAY, type SubscriptionStore } from "../src/data/subscriptionPorts";
-import { createD1BillingPolicyDb, D1BillingPolicyAdapter, ensureBillingPolicySchema } from "../src/data/d1BillingPolicyAdapter";
-import { InMemoryBillingPolicyAdapter } from "../src/data/inMemoryBillingPolicyAdapter";
-import type { BillingPolicyStore } from "../src/data/billingPolicyPorts";
-import { StripeBillingAdapter } from "../src/services/stripeBillingAdapter";
-import { InMemoryBillingAdapter } from "../src/services/inMemoryBillingAdapter";
-import { createBillingPorts } from "../src/services/createBillingPorts";
+import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
+import { MS_PER_DAY, type SubscriptionStore } from "@supra/sub";
+import { createD1BillingPolicyDb, D1BillingPolicyAdapter, ensureBillingPolicySchema } from "@supra/sub";
+import { InMemoryBillingPolicyAdapter } from "@supra/sub";
+import type { BillingPolicyStore } from "@supra/sub";
+import { StripeBillingAdapter } from "@supra/sub";
+import { InMemoryBillingAdapter } from "@supra/sub";
+import { createBillingPorts } from "@supra/sub";
 import {
   applyBillingWebhookEvent,
   billingAccessFor,
@@ -36,12 +36,12 @@ import {
   createBillingSubscription,
   isBillingManaged,
   nextDunningNoticeMs,
-} from "../src/services/billingService";
-import type { BillingPort, ProviderSubscription } from "../src/services/billingPorts";
-import { StripePaymentStrategy } from "../src/patterns/paymentStrategies";
-import { PaymentGatewayService } from "../src/services/payments";
+} from "@supra/sub";
+import type { BillingPort, ProviderSubscription } from "@supra/sub";
+import { StripePaymentStrategy } from "@supra/pay";
+import { PaymentGatewayService } from "@supra/pay";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
-import { activateSubscription } from "../src/services/subscriptionActivation";
+import { activateSubscription } from "@supra/sub";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import type { Env } from "../src/types";
 

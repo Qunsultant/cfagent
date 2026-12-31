@@ -11,7 +11,7 @@
  * A2A edge — not here).
  */
 import { describe, it, expect } from "vitest";
-import { getCfpayConfig } from "../src/services/cfpayA2A";
+import { getCfpayConfig } from "@supra/pay";
 
 describe("getCfpayConfig outbound token names (#2053)", () => {
   it("reads the direction-explicit CFPAY_OUTBOUND_TOKEN", () => {

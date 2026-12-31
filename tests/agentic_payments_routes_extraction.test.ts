@@ -38,7 +38,7 @@ const hoisted = vi.hoisted(() => ({
   failWallet: false,
 }));
 
-vi.mock("../src/services/agenticPayments", () => ({
+vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
   ETradeAgenticPaymentService: class {
     args: unknown[];
     getWalletStatus = vi.fn(async () => {

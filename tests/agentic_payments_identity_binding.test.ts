@@ -84,7 +84,7 @@ vi.mock("agents/x402", () => {
 
 // On-chain verification is covered in x402_verifier.test.ts; here the
 // verifier accepts any claim (same stub as agentic_payments.test.ts).
-vi.mock("../src/services/x402Verifier", () => ({
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,
@@ -165,7 +165,7 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
 import {
   ETradeAgenticPaymentService,
   payerScopeId,
-} from "../src/services/agenticPayments";
+} from "@supra/pay";
 import { AGENT_DIDS } from "../src/agents/did";
 import {
   handlePremiumRoutes,

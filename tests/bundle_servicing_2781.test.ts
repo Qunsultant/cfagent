@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildBillingView,
   type BillingViewInput,
-} from "../src/data/billingServicing";
+} from "@supra/sub";
 
 const NOW = 1_800_000_000_000;
 

@@ -27,16 +27,16 @@ import {
 import {
   createD1SubscriptionDb,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1BillingPolicyDb,
   D1BillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+} from "@supra/sub";
 import {
   createD1BillingCustomerDb,
   ensureBillingCustomerSchema,
-} from "../src/data/d1BillingCustomerAdapter";
+} from "@supra/sub";
 import {
   createD1JournalDb,
   ensureJournalSchema,

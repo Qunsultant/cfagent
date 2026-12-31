@@ -23,12 +23,12 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1BillingPolicyDb,
   D1BillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+} from "@supra/sub";
 import {
   createD1PriceCatalogueDb,
   D1PriceCatalogueAdapter,
@@ -38,7 +38,7 @@ import {
   createD1ChannelDb,
   D1ChannelDraftAdapter,
   ensureChannelSchema,
-} from "../src/data/d1CfpayChannelAdapter";
+} from "@supra/pay";
 import {
   createD1RefundDb,
   D1RefundAdapter,

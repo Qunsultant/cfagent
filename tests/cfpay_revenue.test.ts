@@ -12,7 +12,7 @@ import {
   aggregateCfpayRevenue,
   buildCfpayChargeTransaction,
   buildCfpayCreditTransaction,
-} from "../src/services/cfpayLedger";
+} from "@supra/pay";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,

@@ -32,7 +32,7 @@ import {
   handleReferralsAdsRoutes,
   type AdsRevenueReferralsRouteDeps,
 } from "../src/server/routes/handlers/adsRevenueReferrals";
-import { resolveAdsRevenueMode, type AdsRevenueScopedModes } from "../src/config/adsRevenueModes";
+import { resolveAdsRevenueMode, type AdsRevenueScopedModes } from "@supra/rev";
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -242,7 +242,7 @@ describe("referrals command: both modes", () => {
     // millisecond resolution would make a live-list order assertion
     // flaky); the live list pins the mcp clicks order, which is
     // deterministic, and the route cap.
-    const { referralListOptions } = await import("../src/config/adsRevenueModes");
+    const { referralListOptions } = await import("@supra/rev");
     expect(referralListOptions("rest")).toEqual({ orderBy: "created_at DESC", limit: 100 });
     expect(referralListOptions("mcp")).toEqual({ orderBy: "clicks DESC" });
 
