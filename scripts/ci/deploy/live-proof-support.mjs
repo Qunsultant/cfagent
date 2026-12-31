@@ -44,7 +44,10 @@ export const LIVE_PROOF_CODES = {
  * classification i1|i2|i3}; filename stem must equal id. Duplicate,
  * missing meta, unclassified, empty/missing dir fail closed coded.
  */
-export function discoverJourneys(root = process.cwd(), journeyDir = "tests/supra/supraivv/playwright/journeys") {
+export function discoverJourneys(
+  root = process.cwd(),
+  journeyDir = "tests/supra/supraivv/playwright/journeys",
+) {
   let entries;
   try {
     entries = readdirSync(join(root, journeyDir), { withFileTypes: true });
