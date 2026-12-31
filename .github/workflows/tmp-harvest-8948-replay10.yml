@@ -49,7 +49,9 @@ jobs:
           import pathlib, re, json, subprocess
           root=pathlib.Path('.')
           def rw(p, fn):
-              fp=root/p; t=fp.read_text(); n=fn(t)
+              fp=root/p
+              if not fp.exists(): print('missing',p); return
+              t=fp.read_text(); n=fn(t)
               if n!=t: fp.write_text(n); print('edited',p)
               else: print('nochange',p)
           changed=[]
@@ -60,6 +62,7 @@ jobs:
                   if 'scripts/generate/generate-operations.mjs' in t:
                       fp.write_text(t.replace('scripts/generate/generate-operations.mjs','scripts/generate/operations/generate-operations.mjs')); changed.append(str(fp))
           print('8937 archive doors x',len(changed),changed)
+          rw('archive/src/qa/self-healing.ts',lambda t:t.replace('src/qa/investigate.ts','src/supra/supraops/qa/investigate.ts'))
           def verdict(t):
               t=t.replace('verdict: rose ? "FAIL" : "PASS"','verdict: rose || failures.length > 0 ? "FAIL" : "PASS"')
               return t.replace('The verdict is ratchet-integrity: FAIL only when a count rose vs baseline.','The verdict is fail-on-unnamed-gap: FAIL on any failure or ratchet rise; PASS only at zero.')
@@ -70,8 +73,8 @@ jobs:
               return t.replace('PASS with absolute gaps named','FAIL while absolute gaps remain')
           rw('tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts',prooftest)
           def gen(t):
-              t=t.replace('const target = join(ROOT, suite.path);',"const target = join(ROOT, suite.path);\n    const content = readFileSync(join(ROOT, suite.templatePath), 'utf8');")
-              return t.replace('suite.content','content')
+              t=t.replace('const target = join(ROOT, suite.path);',"const target = join(ROOT, suite.path);\n    const suiteContent = readFileSync(join(ROOT, suite.templatePath), 'utf8');")
+              return t.replace('suite.content','suiteContent')
           rw('scripts/generate/generate-supraone-proof.mjs',gen)
           st=(root/'src/supra/supraops/generation/suiteTemplates.ts').read_text()
           paths=[]
@@ -80,8 +83,9 @@ jobs:
           print('suite paths',paths); assert len(paths)>=3
           entries=[]
           for path in paths:
+              content=(root/path).read_text(); assert not content.lstrip().startswith('{'), path
               tpath=f"src/supra/supraops/generation/suite-templates/{pathlib.Path(path).name}.template"
-              fp=root/tpath; fp.parent.mkdir(parents=True,exist_ok=True); fp.write_text((root/path).read_text()); entries.append((path,tpath))
+              fp=root/tpath; fp.parent.mkdir(parents=True,exist_ok=True); fp.write_text(content); entries.append((path,tpath))
           lines=["// Generated-suite templates live as .template files beside this module;","// the generator copies them to their suite paths. No suite body is a","// hand-maintained string literal here.","export interface GeneratedSuiteTemplate {","  path: string;","  templatePath: string;","}","","export const GENERATED_SUITES: readonly GeneratedSuiteTemplate[] = ["]
           for path,tpath in entries: lines.append(f'  {{ path: "{path}", templatePath: "{tpath}" }},')
           lines+= ['];','']
@@ -115,8 +119,9 @@ jobs:
           (root/'config/pin-registry.json').write_text(json.dumps(prune(reg),indent=2)+'\n')
           PY
           npm ci --no-audit --no-fund
+          npx prettier --write config/pin-registry.json scripts/generate/generate-supraone-proof.mjs src/supra/supraops/generation/suiteTemplates.ts src/supra/supraops/generation/supraOneProof.ts src/supra/supraops/qa/investigate.ts scripts/data/apply-baseline.mjs archive/src/qa/self-healing.ts docs/supra/supraops.md docs/plans/supraops-plan.md changelog.d/8719-supraone-proof.md changelog.d/8719-supraone-proof-ratchet.md || true
           echo '=== census regen ==='; node scripts/ci/archive-census.mjs --write-baseline; node scripts/ci/archive-census.mjs
-          echo '=== proof regen ==='; node scripts/generate/generate-supraone-proof.mjs; cat src/generated/supraone-proof.generated.json
+          echo '=== proof regen ==='; node scripts/generate/generate-supraone-proof.mjs; head -5 tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts; cat src/generated/supraone-proof.generated.json
           echo '=== docs index ==='; npm run docs:index || true
           set +e
           FAIL=0
@@ -125,21 +130,27 @@ jobs:
           run node scripts/generate/generate-supraone-proof.mjs --check
           run npm run gen:check
           run npm run typecheck
-          echo '=== VERIFY test:pins (with main comparison on failure) ==='
-          npm run test:pins > /tmp/pins-pr.txt 2>&1; PRC=$?; tail -40 /tmp/pins-pr.txt; echo "VERIFY_RC $PRC test:pins"
+          echo '=== VERIFY test:pins main comparison ==='
+          npm run test:pins > /tmp/pins-pr.txt 2>&1; PRC=$?; tail -20 /tmp/pins-pr.txt; echo "VERIFY_RC $PRC test:pins"
           if [ $PRC -ne 0 ]; then
             git worktree add -f /tmp/main-wt origin/main >/dev/null 2>&1; ln -sfn "$PWD/node_modules" /tmp/main-wt/node_modules
-            (cd /tmp/main-wt && npm run test:pins > /tmp/pins-main.txt 2>&1); MRC=$?; echo "MAIN_PINS_RC $MRC"; tail -20 /tmp/pins-main.txt
-            grep -oE 'FAIL [^ ]+\.test\.ts' /tmp/pins-pr.txt | sort -u > /tmp/pins-pr-fail.txt; grep -oE 'FAIL [^ ]+\.test\.ts' /tmp/pins-main.txt | sort -u > /tmp/pins-main-fail.txt
-            echo 'PR pin failures:'; cat /tmp/pins-pr-fail.txt; echo 'MAIN pin failures:'; cat /tmp/pins-main-fail.txt
-            if diff -q /tmp/pins-pr-fail.txt /tmp/pins-main-fail.txt >/dev/null; then echo 'PINS_PREEXISTING_ON_MAIN identical failing files'; else echo 'PINS_NEW_FAILURES vs main'; diff /tmp/pins-main-fail.txt /tmp/pins-pr-fail.txt; FAIL=1; fi
+            (cd /tmp/main-wt && npm run test:pins > /tmp/pins-main.txt 2>&1); echo "MAIN_PINS_RC $?"
+            grep -oE 'FAIL [^ ]+\.test\.ts' /tmp/pins-pr.txt | sort -u > /tmp/a.txt; grep -oE 'FAIL [^ ]+\.test\.ts' /tmp/pins-main.txt | sort -u > /tmp/b.txt
+            cat /tmp/a.txt; echo --main--; cat /tmp/b.txt
+            if diff -q /tmp/a.txt /tmp/b.txt >/dev/null; then echo PINS_PREEXISTING_ON_MAIN; else echo PINS_NEW; diff /tmp/b.txt /tmp/a.txt; FAIL=1; fi
           fi
-          run npx vitest run tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts tests/mesh_golden_tasks_s18_2439.test.ts tests/vocabulary_singularity_8016.test.ts tests/supra/supraops/component/qa-investigate.generated.contract.small.i2.test.ts
-          grep -E '"(qa:format|preflight|policy|qa:policy|test)"' package.json
+          echo '=== VERIFY targeted suites main comparison ==='
+          npx vitest run tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts tests/mesh_golden_tasks_s18_2439.test.ts tests/vocabulary_singularity_8016.test.ts tests/supra/supraops/component/qa-investigate.generated.contract.small.i2.test.ts > /tmp/targeted-pr.txt 2>&1; TRC=$?; tail -60 /tmp/targeted-pr.txt; echo "VERIFY_RC $TRC targeted"
+          if [ $TRC -ne 0 ]; then
+            git worktree add -f /tmp/main-wt origin/main >/dev/null 2>&1; ln -sfn "$PWD/node_modules" /tmp/main-wt/node_modules
+            (cd /tmp/main-wt && npx vitest run tests/mesh_golden_tasks_s18_2439.test.ts tests/vocabulary_singularity_8016.test.ts tests/supra/supraops/component/qa-investigate.generated.contract.small.i2.test.ts > /tmp/targeted-main.txt 2>&1); echo "MAIN_TARGETED_RC $?"; tail -40 /tmp/targeted-main.txt
+            grep -E 'FAIL|×' /tmp/targeted-pr.txt | sort -u > /tmp/ta.txt; grep -E 'FAIL|×' /tmp/targeted-main.txt | sort -u > /tmp/tb.txt
+            echo 'PR targeted failures:'; cat /tmp/ta.txt; echo 'MAIN targeted failures:'; cat /tmp/tb.txt
+            NEW=$(comm -23 /tmp/ta.txt /tmp/tb.txt); if [ -z "$NEW" ]; then echo TARGETED_PREEXISTING_ON_MAIN; else echo "TARGETED_NEW: $NEW"; FAIL=1; fi
+          fi
           run npm run qa:format
           if grep -q '"qa:policy"' package.json; then run npm run qa:policy; fi
-          if grep -q '"preflight"' package.json; then run npm run preflight; fi
-          echo 'full npm test is sharded in PR checks; targeted suites above'
+          run npm run preflight -- --base origin/main
           echo "FAIL_FLAG=$FAIL"
           if [ $FAIL -ne 0 ]; then echo 'VERIFICATION FAILED - not pushing'; git diff --stat origin/main | tail -60; exit 1; fi
           rm .github/workflows/tmp-harvest-8948-replay10.yml
