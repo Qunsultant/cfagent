@@ -29,7 +29,7 @@ import {
   stockScreenerFilterFields,
 } from "../../../trading/screeningSchemas";
 import { UNIVERSES, type UniverseId } from "../../../trading/universes";
-import { STOCK_SCREEN_PROVIDERS } from "../../suprareg/client/stockScreenProviders";
+import { STOCK_SCREEN_PROVIDERS } from "@supra/reg/providers";
 
 /** Generic coded error envelope every screener operation can answer. */
 export const ScreenerErrorResponseSchema = z.object({

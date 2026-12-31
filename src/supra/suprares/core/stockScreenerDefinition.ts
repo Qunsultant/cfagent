@@ -305,7 +305,7 @@ export const STOCK_SCREENER_DEFINITION = defineCapability({
   },
   schedules: {
     summary:
-      "Scheduled stock screens ride the one platform scheduler; Yahoo fallback only for scheduled screens when broker auth is dead, clearly labelled.",
+      "Scheduled stock screens ride the one platform scheduler; Fallback-provider data only for scheduled screens when broker auth is dead, clearly labelled, never presented as live.",
     refs: ["src/supra/suprares/core/scheduledMarketScreen.ts"],
   },
   events: {
