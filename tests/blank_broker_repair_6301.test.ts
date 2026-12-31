@@ -48,7 +48,7 @@ vi.mock("agents", () => {
 });
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { repairBlankBrokerSchedules } from "../src/agents/orchestrator/scheduleMaintenance";
+import { repairBlankBrokerSchedules } from "../src/supra/suprares/core/screenerBaselineBinding";
 import { MockSqlStorage } from "./mock-sql";
 import { resolveScreenSelection } from "../src/services/providerConnections";
 import { resolveTenantProviders } from "../src/services/tenantProviders";
@@ -149,7 +149,12 @@ beforeEach(() => {
   agent.listSchedules = async () => existing;
   agent.schedule = async (when: any, callback: string, payload: any, options: any) => {
     scheduleCalls.push([when, callback, payload, options]);
-    const created = { id: "scan-1", callback, payload, cron: typeof when === "string" ? when : undefined };
+    const created = {
+      id: "scan-1",
+      callback,
+      payload,
+      cron: typeof when === "string" ? when : undefined,
+    };
     existing.push(created);
     return created;
   };
@@ -200,7 +205,10 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
 
     const stamped = (await unifiedStore().list()).find(
-      (r) => r.state === "active" && r.id !== "TTvDxrpaP" && (r.definition.payload as any)?.brokerId === "alpaca",
+      (r) =>
+        r.state === "active" &&
+        r.id !== "TTvDxrpaP" &&
+        (r.definition.payload as any)?.brokerId === "alpaca",
     );
     expect(stamped).toBeDefined();
     const payload = stamped?.definition.payload as any;
@@ -214,7 +222,12 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
     expect(audits).toContainEqual([
       "schedule.blank_broker_repaired",
       "orchestrator",
-      expect.objectContaining({ scheduleId: "TTvDxrpaP", newScheduleId: stamped?.id, brokerId: "alpaca", mode: "paper" }),
+      expect.objectContaining({
+        scheduleId: "TTvDxrpaP",
+        newScheduleId: stamped?.id,
+        brokerId: "alpaca",
+        mode: "paper",
+      }),
     ]);
     expect((await unifiedStore().get("TTvDxrpaP"))?.state).not.toBe("active");
     const newRecord = await unifiedStore().get(stamped?.id as string);
@@ -228,7 +241,13 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
       {
         id: "stamped-1",
         callback: "autonomousOptionsAnalysis",
-        payload: { userLogin: "venus", brokerId: "alpaca", mode: "paper", accountType: "options", accountId: "acct-venus-1" },
+        payload: {
+          userLogin: "venus",
+          brokerId: "alpaca",
+          mode: "paper",
+          accountType: "options",
+          accountId: "acct-venus-1",
+        },
         cron: "35 * * * *",
       },
     ];
@@ -254,7 +273,13 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
         cron: "0 9 * * 1-5",
       },
     ];
-    await repairBlankBrokerSchedules(undefined, undefined, maintenanceCtx(), { userLogin: "venus" }, existing);
+    await repairBlankBrokerSchedules(
+      undefined,
+      undefined,
+      maintenanceCtx(),
+      { userLogin: "venus" },
+      existing,
+    );
 
     expect(scheduleCalls).toHaveLength(0);
     expect(cancelCalls).toHaveLength(0);
@@ -273,7 +298,13 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
       status: 404,
     } as never);
     existing = [blankBaseline()];
-    await repairBlankBrokerSchedules(undefined, undefined, maintenanceCtx(), { userLogin: "venus" }, existing);
+    await repairBlankBrokerSchedules(
+      undefined,
+      undefined,
+      maintenanceCtx(),
+      { userLogin: "venus" },
+      existing,
+    );
 
     expect(scheduleCalls).toHaveLength(0);
     expect(cancelCalls).toHaveLength(0);
@@ -292,7 +323,13 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
       new Date().toISOString(),
     );
     await unifiedStore().save({ ...record, state: "paused" });
-    await repairBlankBrokerSchedules(undefined, undefined, maintenanceCtx(), { userLogin: "venus" }, existing);
+    await repairBlankBrokerSchedules(
+      undefined,
+      undefined,
+      maintenanceCtx(),
+      { userLogin: "venus" },
+      existing,
+    );
 
     expect(scheduleCalls).toHaveLength(0);
     expect(cancelCalls).toHaveLength(0);
@@ -304,8 +341,16 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
   });
 
   it("leaves a blank baseline without a cron alone (cannot re-arm without its cadence)", async () => {
-    existing = [{ id: "TTvDxrpaP", callback: "autonomousOptionsAnalysis", payload: { userLogin: "venus" } }];
-    await repairBlankBrokerSchedules(undefined, undefined, maintenanceCtx(), { userLogin: "venus" }, existing);
+    existing = [
+      { id: "TTvDxrpaP", callback: "autonomousOptionsAnalysis", payload: { userLogin: "venus" } },
+    ];
+    await repairBlankBrokerSchedules(
+      undefined,
+      undefined,
+      maintenanceCtx(),
+      { userLogin: "venus" },
+      existing,
+    );
 
     expect(scheduleCalls).toHaveLength(0);
     expect(cancelCalls).toHaveLength(0);

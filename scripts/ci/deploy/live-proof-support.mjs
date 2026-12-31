@@ -3,30 +3,51 @@
  * Live-proof suite selection, journeys dry-run, arg parsing and
  * failure-issue formatting (#8758 slice 4 split
  * from live-proof.mjs, behavior-identical): --dry-run validates the
- * suite selection and discovers journey specs (e2e/*.spec.ts) without
+ * suite selection and discovers journey specs (tests/supra/supraivv/playwright/specs/*.spec.ts) without
  * a base URL or network; zero journeys or an unknown suite fails
  * closed named. --suite is an alias of --suites.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const LIVE_PROOF_SUITES = ["docker", "api", "mcp", "ux", "journeys"];
+export const LIVE_PROOF_SUITES = ["docker", "api", "mcp", "ux", "journeys", "counts"];
+/** Evidence legs (#9061 P0): same proof, existing volume and wipe volume. */
+export const LIVE_PROOF_LEGS = ["existing-volume", "wipe-volume"];
+/** Config-externalized expected-count keys (quality-gates.json ci.ivv.expectedCounts). */
+export const LIVE_PROOF_COUNT_KEYS = [
+  "legacyTables",
+  "journal",
+  "seedAreas",
+  "definitions",
+  "providers",
+  "routes",
+  "foreignKeyViolations",
+  "startupRunCount",
+];
 export const DRY_RUN_SUITES = LIVE_PROOF_SUITES;
 export const LIVE_PROOF_CODES = {
   selection: "LIVE_PROOF_SUITE_SELECTION_INVALID",
   journeyDiscovery: "LIVE_PROOF_JOURNEY_DISCOVERY_FAILED",
   journeyRunner: "LIVE_PROOF_JOURNEY_RUNNER_MISSING",
   journeyFailed: "LIVE_PROOF_JOURNEY_FAILED",
+  countsMismatch: "LIVE_PROOF_COUNTS_MISMATCH",
+  countsNotRecorded: "LIVE_PROOF_COUNTS_NOT_RECORDED",
+  legInvalid: "LIVE_PROOF_LEG_INVALID",
+  paidScreener: "LIVE_PROOF_PAID_SCREENER_FAILED",
+  referrals: "LIVE_PROOF_REFERRALS_FAILED",
   dockerHealth: "LIVE_PROOF_DOCKER_HEALTH_FAILED",
 };
 
 /**
- * Journey specs discovered from e2e/journeys (derived, never a hand
+ * Journey specs discovered from tests/supra/supraivv/playwright/specs/journeys (derived, never a hand
  * registry, #8800). Each spec declares journeyMeta {id,surface,
  * classification i1|i2|i3}; filename stem must equal id. Duplicate,
  * missing meta, unclassified, empty/missing dir fail closed coded.
  */
-export function discoverJourneys(root = process.cwd(), journeyDir = "e2e/journeys") {
+export function discoverJourneys(
+  root = process.cwd(),
+  journeyDir = "tests/supra/supraivv/playwright/specs/journeys",
+) {
   let entries;
   try {
     entries = readdirSync(join(root, journeyDir), { withFileTypes: true });
@@ -132,4 +153,55 @@ export function formatFailureIssue(evidence) {
     "Loop: fix, merge, proof re-runs automatically; close only on a passing verdict (SupraIVV #7770, harness #8614).",
   ];
   return lines.join("\n");
+}
+
+/**
+ * Derive P0 proof counts from the recorded readiness state (#9061).
+ * Readiness only reads recorded state (zero coupling); a count the
+ * state does not record derives as null and fails closed named in
+ * the runner — never estimated, never a banner pass.
+ */
+export function deriveProofCounts(readiness) {
+  const areas = Array.isArray(readiness?.areas) ? readiness.areas : [];
+  const stages = Array.isArray(readiness?.stages) ? readiness.stages : [];
+  const stageCounts = Object.assign({}, ...stages.map((s) => s?.counts ?? {}));
+  const areaAfter = (pattern) => {
+    const area = areas.find(
+      (a) => pattern.test(String(a?.name ?? "")) || pattern.test(String(a?.table ?? "")),
+    );
+    return typeof area?.after === "number" ? area.after : null;
+  };
+  const stageRuns = stages.map((s) => stages.filter((other) => other?.stage === s?.stage).length);
+  const migrationStages = stages.filter((s) => s?.stage === "migration").length;
+  return {
+    legacyTables:
+      typeof stageCounts.legacyTables === "number"
+        ? stageCounts.legacyTables
+        : areas.filter((a) => /_legacy($|_)/.test(String(a?.table ?? ""))).length,
+    // Journal 1=1: exactly one migration stage recorded for the one
+    // journal, applied migrations recorded with it.
+    journal: migrationStages === 1 && Array.isArray(readiness?.appliedMigrations) ? 1 : 0,
+    seedAreas: areas.length > 0 ? areas.length : null,
+    definitions:
+      typeof readiness?.definitionsTotal === "number"
+        ? readiness.definitionsTotal
+        : typeof stageCounts.definitions === "number"
+          ? stageCounts.definitions
+          : null,
+    providers: areaAfter(/^providers$/),
+    routes: areaAfter(/^capabilityRoutes$/),
+    foreignKeyViolations:
+      typeof stageCounts.foreignKeyViolations === "number"
+        ? stageCounts.foreignKeyViolations
+        : null,
+    startupRunCount: stages.length > 0 ? Math.max(...stageRuns) : null,
+    referralRules: areaAfter(/referral/i),
+  };
+}
+
+/** Missing/non-numeric expected counts fail closed by key name. */
+export function validateExpectedCounts(expected) {
+  return LIVE_PROOF_COUNT_KEYS.filter((key) => typeof expected?.[key] !== "number").map(
+    (key) => `${LIVE_PROOF_CODES.countsNotRecorded}: expectedCounts.${key} not configured`,
+  );
 }

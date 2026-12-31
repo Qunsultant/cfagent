@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 // @deprecated superseded-by: scripts/qa/parity/parity.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/qa/parity/parity.mjs. No bridge; do not import or run.
+#!/usr/bin/env node
 /**
  * scripts/qa/parity.mjs — test-parity harness (issue #1746, program #1736 item 10).
  *
@@ -61,7 +61,10 @@ export const CHECKLIST_GROUPS = [
   },
   {
     key: "pins",
-    alternatives: ["Pin updates in the same PR", "No pin updates in this PR"],
+    alternatives: [
+      "Pin updates in the same PR",
+      "No pin updates in this PR",
+    ],
   },
   {
     key: "gate",
@@ -157,7 +160,11 @@ export function buildSnapshot({ label, commit, branch, typecheck, build, tests }
 }
 
 function isGreen(snapshot) {
-  return snapshot.typecheck === "pass" && snapshot.build === "pass" && snapshot.tests.failed === 0;
+  return (
+    snapshot.typecheck === "pass" &&
+    snapshot.build === "pass" &&
+    snapshot.tests.failed === 0
+  );
 }
 
 /**
@@ -208,7 +215,9 @@ export function compareSnapshots(baseline, current, options = {}) {
     }
     const now = currentFiles[file];
     if (now.failed > 0) {
-      const names = (current.tests.failedTests ?? []).filter((t) => t.startsWith(`${file} > `));
+      const names = (current.tests.failedTests ?? []).filter((t) =>
+        t.startsWith(`${file} > `),
+      );
       failures.push(
         `test file ${file} now has ${now.failed} failure(s)` +
           (names.length ? `: ${names.join(", ")}` : ""),
@@ -305,10 +314,11 @@ function captureCurrent(label) {
   try {
     // A failing suite exits non-zero; the JSON file is still written and
     // is the measurement. Only a missing/unparseable file is a harness error.
-    execFileSync("npx", ["vitest", "run", "--reporter=json", `--outputFile=${vitestOut}`], {
-      cwd: REPO_ROOT,
-      stdio: "ignore",
-    });
+    execFileSync(
+      "npx",
+      ["vitest", "run", "--reporter=json", `--outputFile=${vitestOut}`],
+      { cwd: REPO_ROOT, stdio: "ignore" },
+    );
   } catch {
     // Non-zero vitest exit = suite failures, not a harness failure.
   }
@@ -385,7 +395,9 @@ function main(argv) {
       const current = flags.current
         ? loadJson(flags.current, "current")
         : captureCurrent("current");
-      const acceptedRemovals = flags.removals ? loadJson(flags.removals, "accepted removals") : {};
+      const acceptedRemovals = flags.removals
+        ? loadJson(flags.removals, "accepted removals")
+        : {};
       const comparison = compareSnapshots(baseline, current, { acceptedRemovals });
       if (flags.out) {
         fs.writeFileSync(flags.out, `${JSON.stringify(comparison, null, 2)}\n`);
@@ -433,7 +445,8 @@ function main(argv) {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH;
+const isMain =
+  process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH;
 if (isMain) {
   process.exit(main(process.argv.slice(2)));
 }

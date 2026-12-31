@@ -1,11 +1,7 @@
 import { asyncJobTestDb } from "./async-job-test-db";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { describe, expect, it, vi } from "vitest";
-import {
-  executeAsyncJob,
-  submitAsyncJob,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { executeAsyncJob, submitAsyncJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
 import { createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
 import { MockSqlStorage } from "./mock-sql";
@@ -18,20 +14,36 @@ class FakeJobSql {
   columns: string[] = [];
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
     const done = (rows: Array<Record<string, unknown>> = [], rowsWritten = 0) =>
       Object.assign([...rows], { rowsWritten });
     if (/^CREATE TABLE/i.test(q)) {
       this.columns = [
-        "job_id", "session_id", "capability", "display_name", "status",
-        "payload_json", "result_json", "response_status", "error",
-        "created_at", "updated_at", "started_at", "completed_at",
+        "job_id",
+        "session_id",
+        "capability",
+        "display_name",
+        "status",
+        "payload_json",
+        "result_json",
+        "response_status",
+        "error",
+        "created_at",
+        "updated_at",
+        "started_at",
+        "completed_at",
       ];
       return done();
     }
     if (/^PRAGMA table_info/i.test(q)) {
-      return Object.assign(this.columns.map((name) => ({ name })), { rowsWritten: 0 });
+      return Object.assign(
+        this.columns.map((name) => ({ name })),
+        { rowsWritten: 0 },
+      );
     }
     const alter = q.match(/^ALTER TABLE mas_async_jobs ADD COLUMN (\w+)/i);
     if (alter) {
@@ -41,8 +53,14 @@ class FakeJobSql {
     if (/^CREATE INDEX/i.test(q)) return done();
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return done([], 0);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const valuesPart = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const valuesPart = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let argIndex = 0;
       cols.forEach((col, i) => {
@@ -92,13 +110,20 @@ class FakeJobSql {
 function makeExecutorCtx(
   sql: FakeJobSql,
   opts: { sessionKey?: string; store?: MembershipStore } = {},
-): { ctx: AsyncJobsDeps; audit: ReturnType<typeof vi.fn>; routeRequest: ReturnType<typeof vi.fn> } {
+): {
+  ctx: AsyncJobsDeps;
+  audit: ReturnType<typeof vi.fn>;
+  routeRequest: ReturnType<typeof vi.fn>;
+} {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const orm = new DatabaseORM(new MockSqlStorage() as any);
   const audit = vi.fn();
   const routeRequest = vi.fn(async () => new Response("{}"));
   const ctx = {
-    env: { SERVICE_USER_LOGIN: "svc-background", AGENT_DB: asyncJobTestDb(storage) },
+    env: {
+      SERVICE_USER_LOGIN: "svc-background",
+      AGENT_DB: asyncJobTestDb(storage),
+    },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => {
       sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
@@ -110,7 +135,7 @@ function makeExecutorCtx(
     getOrm: () => orm,
     routeRequest,
     nlqSchedulingPort: () => ({}),
-    nlqStockScreenPort: () => ({}),
+    copilotStockScreenPort: () => ({}),
     followupReportPort: () => ({
       getStockPdf: async () => null,
       getOptionsPdf: async () => null,
@@ -141,9 +166,14 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
     const { ctx, audit } = makeExecutorCtx(sql);
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
-      payload: { title: "unprovisioned service work", userLogin: "svc-background" },
+      payload: {
+        title: "unprovisioned service work",
+        userLogin: "svc-background",
+      },
     } as any);
-    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, {
+      jobId: submitted.jobId,
+    });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/SERVICE_NOT_PROVISIONED/);
@@ -160,9 +190,14 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
     const { ctx } = makeExecutorCtx(sql, { store });
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
-      payload: { title: "provisioned service work", userLogin: "svc-background" },
+      payload: {
+        title: "provisioned service work",
+        userLogin: "svc-background",
+      },
     } as any);
-    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, {
+      jobId: submitted.jobId,
+    });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("completed");
   });
@@ -174,19 +209,25 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
       capability: "task.draft",
       payload: { title: "owner work", userLogin: "alice" },
     } as any);
-    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, {
+      jobId: submitted.jobId,
+    });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("completed");
   });
 
   it("denies a job with no identity whose instance is the shared address", async () => {
     const sql = new FakeJobSql();
-    const { ctx, audit } = makeExecutorCtx(sql, { sessionKey: "default_trader" });
+    const { ctx, audit } = makeExecutorCtx(sql, {
+      sessionKey: "default_trader",
+    });
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "task.draft",
       payload: { title: "address, not identity" },
     } as any);
-    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, {
+      jobId: submitted.jobId,
+    });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/SHARED_ADDRESS/);
@@ -198,9 +239,15 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
     const { ctx } = makeExecutorCtx(sql);
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
-      payload: { toolName: "list_scheduled_goals", arguments: {}, actingLogin: "svc-background" },
+      payload: {
+        toolName: "mcp_flo_list_scheduled_goals",
+        arguments: {},
+        actingLogin: "svc-background",
+      },
     } as any);
-    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, {
+      jobId: submitted.jobId,
+    });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/SERVICE_NOT_PROVISIONED/);
@@ -217,7 +264,9 @@ describe("executeAsyncJob dispatch enforcement (#2331 slice 2)", () => {
         headers: { "x-user-login": "svc-background" },
       },
     } as any);
-    await executeAsyncJob(undefined, undefined, ctx, { jobId: submitted.jobId });
+    await executeAsyncJob(undefined, undefined, ctx, {
+      jobId: submitted.jobId,
+    });
     const row = sql.rows.find((r) => r.job_id === submitted.jobId);
     expect(row?.status).toBe("failed");
     expect(String(row?.error)).toMatch(/SERVICE_NOT_PROVISIONED/);

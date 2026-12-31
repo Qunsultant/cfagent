@@ -1,6 +1,6 @@
 /**
  * SupraRSI Browser tool door family — moved from
- * src/agents/orchestrator/meshDoors.ts Batch C (#2351) into its
+ * src/supra/supraflo/core/pipelineGatewayOperations.ts Batch C (#2351) into its
  * SupraRSI home (#8388; RSIHub/CAIO-owned, CBO extraction
  * coordinated). Mars ruling 2026-12-23: agent tools belong to
  * SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape
@@ -11,20 +11,13 @@
  * webhookUrl, no humanApproved flag. Identity first, fail
  * closed; results verbatim, placeholder labels included.
  */
-import type {
-  Env,
-  BrowserAgentSnapResult,
-  BrowserInspectResult,
-} from "../../../types";
+import type { Env, BrowserAgentSnapResult, BrowserInspectResult } from "../../../types";
 import { requireActingLogin } from "@supra/via/door-identity";
-import {
-  buildTransactionSnap,
-  type TransactionSnapDoorInput,
-} from "../../suprapub/doors/snapDoor";
+import { buildTransactionSnap, type TransactionSnapDoorInput } from "../../suprapub/doors/snapDoor";
 
 export type { TransactionSnapDoorInput };
 
-export interface BrowserAgentDoorStub {
+export interface BrowserAgentGatewayStub {
   sendTransactionSnapToSlack(
     tx: ReturnType<typeof buildTransactionSnap>,
     options: { channel?: string; caption?: string },
@@ -36,19 +29,20 @@ export interface BrowserAgentDoorStub {
   scrapeTables(url: string): Promise<BrowserInspectResult>;
 }
 
-export function getBrowserAgentDoor(env: Env): BrowserAgentDoorStub {
+export function getBrowserAgentDoor(env: Env): BrowserAgentGatewayStub {
   // #8143: Worker executor — BrowserAgent DO retired, no binding.
   // Lazy import avoids the pipeline-catalogue import cycle.
   const load = async () =>
     (await import("../../../agents/browserA2aDispatch")).createBrowserWorkerExecutor(env);
   return {
-    sendTransactionSnapToSlack: async (tx, options) => (await load()).sendTransactionSnapToSlack(tx, options),
+    sendTransactionSnapToSlack: async (tx, options) =>
+      (await load()).sendTransactionSnapToSlack(tx, options),
     capturePageSnapshot: async (url, options) => (await load()).capturePageSnapshot(url, options),
     scrapeTables: async (url) => (await load()).scrapeTables(url),
   };
 }
 
-export async function sendTransactionSnapViaDoor(
+export async function sendTransactionSnapViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },
@@ -61,7 +55,7 @@ export async function sendTransactionSnapViaDoor(
   return door.sendTransactionSnapToSlack(buildTransactionSnap(input.transaction), options);
 }
 
-export async function capturePageSnapshotViaDoor(
+export async function capturePageSnapshotViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { url: string; caption?: string; channel?: string },
@@ -74,7 +68,7 @@ export async function capturePageSnapshotViaDoor(
   return door.capturePageSnapshot(input.url, options);
 }
 
-export async function scrapePageTablesViaDoor(
+export async function scrapePageTablesViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   url: string,

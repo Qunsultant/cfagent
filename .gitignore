@@ -14,6 +14,15 @@ scratch/
 startup-measurement.json
 .preflight-proof.json
 
+# Generated proof/output (#7793, owner 2026-12-27): regenerated in
+# CI, never committed as closure evidence — closure proof compares
+# source/generator, not generated artifacts.
+superseded-bundle.json
+disposition-bundle.json
+superseded-proof.md
+superseded-alert.md
+vitest-results.json
+coverage/
 # Generated outputs (owner 2026-12-27): CI generates, proof on source/generator
 src/generated/
 src/client/*.generated.ts
@@ -22,3 +31,7 @@ src/supra/suprareg/*.generated.ts
 src/supra/suprareg/**/*.generated.ts
 __pycache__/
 *.pyc
+# Playwright proof artifacts (#7772): automated run output, never committed
+tests/supra/supraivv/playwright/proof/*
+!tests/supra/supraivv/playwright/proof/.gitkeep
+!tests/supra/supraivv/playwright/proof/README.md

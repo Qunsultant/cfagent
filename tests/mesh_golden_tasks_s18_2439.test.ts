@@ -198,7 +198,11 @@ describe("golden harness: evaluator (#2439)", () => {
 
     const partial = evaluateGoldenObservation(
       tracedTask,
-      { outcome: "completed", facts: { workflowStarts: 1 }, traceId: "a".repeat(32) },
+      {
+        outcome: "completed",
+        facts: { workflowStarts: 1 },
+        traceId: "a".repeat(32),
+      },
       { kinds: ["workflow-start"], complete: false },
     );
     expect(partial.passed).toBe(false);
@@ -206,8 +210,15 @@ describe("golden harness: evaluator (#2439)", () => {
 
     const full = evaluateGoldenObservation(
       tracedTask,
-      { outcome: "completed", facts: { workflowStarts: 1 }, traceId: "a".repeat(32) },
-      { kinds: ["workflow-start", "workflow-step", "projection"], complete: true },
+      {
+        outcome: "completed",
+        facts: { workflowStarts: 1 },
+        traceId: "a".repeat(32),
+      },
+      {
+        kinds: ["workflow-start", "workflow-step", "projection"],
+        complete: true,
+      },
     );
     expect(full.passed).toBe(true);
   });
@@ -219,7 +230,10 @@ describe("golden harness: runner + store (#2439)", () => {
     const executions: GoldenTaskExecution[] = [
       {
         task: SYNTH_TASK,
-        drive: async () => ({ outcome: "completed", facts: { workflowStarts: 1 } }),
+        drive: async () => ({
+          outcome: "completed",
+          facts: { workflowStarts: 1 },
+        }),
       },
       {
         // The falsifiability pin: this expectation is WRONG on
@@ -230,7 +244,10 @@ describe("golden harness: runner + store (#2439)", () => {
           id: "synthetic-wrong-expectation",
           expectation: { outcome: "refused", refusalCode: "identity_required" },
         },
-        drive: async () => ({ outcome: "completed", facts: { workflowStarts: 1 } }),
+        drive: async () => ({
+          outcome: "completed",
+          facts: { workflowStarts: 1 },
+        }),
       },
       {
         task: { ...SYNTH_TASK, id: "synthetic-driver-throws" },
@@ -239,7 +256,10 @@ describe("golden harness: runner + store (#2439)", () => {
         },
       },
     ];
-    const results = await executeGoldenTasks(executions, { store, runId: "run-selftest" });
+    const results = await executeGoldenTasks(executions, {
+      store,
+      runId: "run-selftest",
+    });
     expect(results.map((r) => [r.taskId, r.passed])).toEqual([
       ["synthetic", true],
       ["synthetic-wrong-expectation", false],
@@ -415,7 +435,10 @@ describe("handleQAFailure disposition (#2439)", () => {
 /* Golden drivers — chat screen (S8/S17 harness)                       */
 /* ------------------------------------------------------------------ */
 
-import { nlqStockScreenPort, type NlqPortsDeps } from "../src/agents/orchestrator/nlqPorts";
+import {
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../src/supra/supravia/core/copilotPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { runResearchAndPublish } from "@supra/res/research-publish";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
@@ -440,7 +463,12 @@ function screenFullResult(universe: string) {
     totalScanned: 100,
     matchedCount: 2,
     opportunities: [
-      { symbol: "NVDA", companyName: "NVIDIA", lastPrice: 190, changePercent: 2.1 },
+      {
+        symbol: "NVDA",
+        companyName: "NVIDIA",
+        lastPrice: 190,
+        changePercent: 2.1,
+      },
       { symbol: "AMD", companyName: "AMD", lastPrice: 160, changePercent: 1.2 },
     ],
     allStocks: [
@@ -527,7 +555,7 @@ function makeScreenHarness() {
   };
 
   const tenantRef = { tenantId: "" };
-  const ctx: NlqPortsDeps = {
+  const ctx: CopilotPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -542,7 +570,7 @@ function makeScreenHarness() {
     // this harness pins the free workflow-run path, not the paid branch —
     // so the paid gate stays off (the price stub in makePaidHarness serves
     // only the paid tasks, never this one).
-    env: { MONETIZATION_ENABLED: "0", AGENT_DB: d1 } as NlqPortsDeps["env"],
+    env: { MONETIZATION_ENABLED: "0", AGENT_DB: d1 } as CopilotPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingPort,
     readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
@@ -553,7 +581,14 @@ function makeScreenHarness() {
     traceparent: () => traceparent,
     traceStore,
   };
-  return { ctx, shardStore, traceStore, startedCommands, traceId: trace.traceId, tenantRef };
+  return {
+    ctx,
+    shardStore,
+    traceStore,
+    startedCommands,
+    traceId: trace.traceId,
+    tenantRef,
+  };
 }
 
 function identityRefusalCode(err: unknown): string {
@@ -581,7 +616,11 @@ interface FakeDraft {
   status: string;
 }
 const tradeLedger = new Map<string, FakeDraft>();
-const tradeExecutions: Array<{ orderId: string; authorizerDid: string; decision: string }> = [];
+const tradeExecutions: Array<{
+  orderId: string;
+  authorizerDid: string;
+  decision: string;
+}> = [];
 /** Evidence captured inside the approval drive (harness state is reset by later drives). */
 const approvalEvidence: Array<{ executions: number; authorizerDid?: string }> = [];
 let tradeDraftSeq = 0;
@@ -635,7 +674,13 @@ TradingPlatformRegistry.register("fakeg18" as never, () => {
         };
       }
       rec.status = "rejected";
-      return { success: false, status: "rejected", orderId, executionId: "", authorizerDid };
+      return {
+        success: false,
+        status: "rejected",
+        orderId,
+        executionId: "",
+        authorizerDid,
+      };
     },
   } as never;
 });
@@ -669,7 +714,12 @@ function makeTradeHarness() {
   agent.name = `trading:${LOGIN}`;
   agent.ctx = {
     id: { toString: () => `trading:${LOGIN}` },
-    storage: { sql, get: async () => undefined, put: async () => {}, delete: async () => {} },
+    storage: {
+      sql,
+      get: async () => undefined,
+      put: async () => {},
+      delete: async () => {},
+    },
   };
 
   const runWorkflowCalls: Array<{ binding: string; params: unknown }> = [];
@@ -684,7 +734,11 @@ function makeTradeHarness() {
       waitForEvent: async () => ({ payload: await eventPromise }),
       do: async (_name: string, fn: () => Promise<unknown>) => fn(),
     };
-    const run: TradeRuntimeRun = { params, state: "awaiting", done: Promise.resolve() };
+    const run: TradeRuntimeRun = {
+      params,
+      state: "awaiting",
+      done: Promise.resolve(),
+    };
     run.done = runTradeApprovalFlow(env as Env, params, step as never).then(
       (outcome) => {
         run.state = "complete";
@@ -764,8 +818,15 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
   const shardStore = new InMemoryShardJobAdapter();
   const screenerStarts: WorkflowJobCommand[] = [];
   const budgetCalls: Array<{ operation: string; amountCents: number }> = [];
-  const paymentCreates: Array<{ id: string; params: PaymentWorkflowEventParams }> = [];
-  const coverageConsumed: Array<{ userId: string; paidVia: string; priceUSD: number }> = [];
+  const paymentCreates: Array<{
+    id: string;
+    params: PaymentWorkflowEventParams;
+  }> = [];
+  const coverageConsumed: Array<{
+    userId: string;
+    paidVia: string;
+    priceUSD: number;
+  }> = [];
 
   const d1 = new MockD1Database();
   const reportCtx = {
@@ -873,8 +934,13 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
 
   const paymentBinding = {
     create: async ({ id, params }: { id: string; params: PaymentWorkflowEventParams }) => {
-      paymentCreates.push({ id, params: { ...params, account: { ...params.account } } });
-      const inst: { status: string; output?: PaymentWorkflowOutcome } = { status: "running" };
+      paymentCreates.push({
+        id,
+        params: { ...params, account: { ...params.account } },
+      });
+      const inst: { status: string; output?: PaymentWorkflowOutcome } = {
+        status: "running",
+      };
       instances.set(id, inst);
       void runRealPaymentFlow(params).then(
         (outcome) => {
@@ -906,7 +972,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
   } as unknown as SubscriptionStore;
   const stores: PaidScreenStorePorts = { commercial, subscriptions };
 
-  const ctx: NlqPortsDeps = {
+  const ctx: CopilotPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -919,7 +985,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
       } as never;
     },
     getSocialBriefStore: () => null,
-    env: { AGENT_DB: d1 } as NlqPortsDeps["env"],
+    env: { AGENT_DB: d1 } as CopilotPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingScreenerPort,
     readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
@@ -952,10 +1018,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
 /* Golden drivers — mesh doors (S5 binding-seam fakes)                 */
 /* ------------------------------------------------------------------ */
 
-import {
-  ListScheduledGoalsCommand,
-  TriggerScheduledGoalCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+import { listScheduledGoalsOperation, triggerScheduledGoalOperation } from "@supra/flo/operations";
 import type { ScheduledGoal, ScheduleTick } from "../src/schedule";
 import type { PaymentRecord } from "../src/payments/ledger";
 
@@ -1091,7 +1154,10 @@ async function a2aErrorCode(res: Response): Promise<number | undefined> {
 
 function makeResearchDriver() {
   const sql = new MockSqlStorage();
-  const facetCalls: Array<{ cls: unknown; input: { trigger: string; userLogin: string } }> = [];
+  const facetCalls: Array<{
+    cls: unknown;
+    input: { trigger: string; userLogin: string };
+  }> = [];
   const reportFixture = (runId: string) =>
     ({
       runId,
@@ -1125,7 +1191,10 @@ function makeResearchDriver() {
     async failResearchTask() {},
     async runResearch() {
       this.runResearchCalls++;
-      return { success: false, error: "fallback must not run on the agent path" };
+      return {
+        success: false,
+        error: "fallback must not run on the agent path",
+      };
     },
     async generateAndStoreResearchArtifacts() {
       return {
@@ -1144,7 +1213,9 @@ function makeResearchDriver() {
     getResearchExecutor: (_userLogin?: string) => agentFacade,
     runAgentTool: async (
       cls: unknown,
-      options: { input: { trigger: "manual" | "scheduled"; userLogin: string } },
+      options: {
+        input: { trigger: "manual" | "scheduled"; userLogin: string };
+      },
     ) => {
       facetCalls.push({ cls, input: options.input });
       // The child turn's own work: it persists its typed report
@@ -1172,7 +1243,7 @@ function screenExecution(): GoldenTaskExecution {
   return {
     task: goldenTask("chat-screen-run")!,
     drive: async () => {
-      const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+      const port = copilotStockScreenPort(undefined, undefined, h.ctx);
       const result = await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
       h.tenantRef.tenantId = h.startedCommands[0]?.tenantId ?? "";
       return {
@@ -1206,7 +1277,7 @@ function remainingExecutions(): GoldenTaskExecution[] {
       task: goldenTask("chat-screen-identity-refusal")!,
       drive: async () => {
         const h = makeScreenHarness();
-        const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+        const port = copilotStockScreenPort(undefined, undefined, h.ctx);
         try {
           await port.runScreen({ filters: FILTERS, userLogin: "" });
           return {
@@ -1246,7 +1317,9 @@ function remainingExecutions(): GoldenTaskExecution[] {
           { workflowId: started.workflowId, decision: "approved" },
           ctx,
         );
-        const outcome = (await h.runs.get(started.workflowId)!.done) as { status: string };
+        const outcome = (await h.runs.get(started.workflowId)!.done) as {
+          status: string;
+        };
         approvalEvidence.push({
           executions: tradeExecutions.length,
           authorizerDid: tradeExecutions[0]?.authorizerDid,
@@ -1297,7 +1370,7 @@ function remainingExecutions(): GoldenTaskExecution[] {
       task: goldenTask("chat-paid-screen")!,
       drive: async () => {
         const h = makePaidHarness();
-        const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+        const port = copilotStockScreenPort(undefined, undefined, h.ctx);
         const result = await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
         return {
           outcome: result.success ? "completed" : "error",
@@ -1314,9 +1387,12 @@ function remainingExecutions(): GoldenTaskExecution[] {
       task: goldenTask("chat-paid-budget-refusal")!,
       drive: async () => {
         const h = makePaidHarness({
-          budgetVerdict: { allowed: false, reason: "daily spend cap reached for this operation" },
+          budgetVerdict: {
+            allowed: false,
+            reason: "daily spend cap reached for this operation",
+          },
         });
-        const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+        const port = copilotStockScreenPort(undefined, undefined, h.ctx);
         try {
           await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
           return {
@@ -1357,8 +1433,10 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const { env } = makeDoorEnv();
         const ctx = makeCommandContext(env, () => LOGIN);
-        const result: { tick: { jobsCreated: number } } =
-          await new TriggerScheduledGoalCommand().execute({ goalId: "opportunity-hunt" }, ctx);
+        const result: { tick: { jobsCreated: number } } = await triggerScheduledGoalOperation.run(
+          { goalId: "opportunity-hunt" },
+          ctx,
+        );
         return {
           outcome: "completed",
           facts: { jobsCreated: result.tick.jobsCreated },
@@ -1379,8 +1457,18 @@ function remainingExecutions(): GoldenTaskExecution[] {
           path: "namespace" as const,
           correlationId: "corr-s18",
           results: [
-            { title: "NVDA data center revenue", snippet: "...", source: "k/doc-1", score: 0.9 },
-            { title: "PDT margin rules", snippet: "...", source: "k/doc-2", score: 0.8 },
+            {
+              title: "NVDA data center revenue",
+              snippet: "...",
+              source: "k/doc-1",
+              score: 0.9,
+            },
+            {
+              title: "PDT margin rules",
+              snippet: "...",
+              source: "k/doc-2",
+              score: 0.8,
+            },
           ],
         });
         const ctx = {
@@ -1412,7 +1500,7 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const { env, scheduled } = makeDoorEnv();
         try {
-          await new ListScheduledGoalsCommand().execute({}, makeCommandContext(env));
+          await listScheduledGoalsOperation.run({}, makeCommandContext(env));
           return {
             outcome: "error",
             facts: {},
@@ -1437,7 +1525,10 @@ function remainingExecutions(): GoldenTaskExecution[] {
             artifacts?: Array<{
               parts?: Array<{
                 kind: string;
-                data?: { ok?: boolean; result?: { backendConfigured?: boolean } };
+                data?: {
+                  ok?: boolean;
+                  result?: { backendConfigured?: boolean };
+                };
               }>;
             }>;
           };
@@ -1521,7 +1612,10 @@ describe("golden set: G12 proof run (#2439)", () => {
     );
 
     const store = new InMemoryMeshEvalStore();
-    const results = await executeGoldenTasks(executions, { store, runId: RUN_ID });
+    const results = await executeGoldenTasks(executions, {
+      store,
+      runId: RUN_ID,
+    });
     for (const result of results) {
       expect(result.passed, `${result.taskId}: ${result.failures.join("; ")}`).toBe(true);
     }

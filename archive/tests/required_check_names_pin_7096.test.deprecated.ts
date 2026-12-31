@@ -1,4 +1,4 @@
-// superseded-by: tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts (titles preserved, manual census -1)
+// superseded-by: tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts (titles preserved, manual census -1)
 /**
  * Pin the required-check names (issue #7096, ruleset 25543527).
  *

@@ -115,7 +115,7 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
     freeForm: {
       command: "mcp_res_run_options_strategy_screen",
       doorService:
-        "runOptionsStrategyScreenViaDoor (src/supra/suprares/doors/optionsStrategyDoor.ts, #2581)",
+        "runOptionsStrategyScreenViaGateway (src/supra/suprares/doors/optionsStrategyDoor.ts, #2581)",
       durable: false,
       note: "inline scan via the runOptionsStrategyAction seam; no workflow/job",
     },

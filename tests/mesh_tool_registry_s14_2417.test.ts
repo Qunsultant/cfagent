@@ -131,6 +131,7 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "cloudflare-agent-mcp-commands": "live",
   "etrade-mcp-commands": "live",
   "suprapay-gateway-doors": "live",
+  "supraflo-gateway-doors": "live",
   "goal-chain-mcp-commands": "live",
   "market-data-mcp-commands": "live",
   "agentdb-read-mcp-commands": "live",
@@ -316,7 +317,7 @@ describe("absent status evidence (#2417)", () => {
       .sort();
     expect(withHook).toEqual([
       "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
-      "src/agents/orchestrator/skillPacks.ts",
+      "src/supra/suprakno/core/skillPacks.ts",
     ]);
   });
 

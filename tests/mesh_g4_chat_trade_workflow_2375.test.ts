@@ -82,9 +82,9 @@ import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { getUserDid } from "../src/agents/did";
 import {
-  startTradeApprovalViaDoor,
-  decideTradeApprovalViaDoor,
-  getTradeApprovalStatusViaDoor,
+  startTradeApprovalViaGateway,
+  decideTradeApprovalViaGateway,
+  getTradeApprovalStatusViaGateway,
 } from "../src/supra/supraexe/doors/tradingDoor";
 import { MeshDoorError } from "@supra/via/door-identity";
 import { TRADING_OPERATIONS } from "../src/supra/supraexe/doors/tradingMcpTools";
@@ -412,7 +412,7 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
     expect(err1.code).toBe("identity_required");
 
     for (const bad of [undefined, "", "   ", "default"]) {
-      const err: any = await startTradeApprovalViaDoor(env, bad as any, { orderId }).catch(
+      const err: any = await startTradeApprovalViaGateway(env, bad as any, { orderId }).catch(
         (e) => e,
       );
       expect(err).toBeInstanceOf(MeshDoorError);
@@ -426,7 +426,7 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
       .catch((e) => e);
     expect(err2).toBeInstanceOf(MeshDoorError);
     expect(err2.code).toBe("identity_required");
-    const err3: any = await decideTradeApprovalViaDoor(env, "default", {
+    const err3: any = await decideTradeApprovalViaGateway(env, "default", {
       workflowId: "wf-g4-1",
       decision: "approved",
     }).catch((e) => e);
@@ -460,14 +460,14 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
     const { env } = makeChatHarness();
     const bare = { SERVICE_USER_LOGIN: "svc-background" } as unknown as Env;
     void env;
-    const err: any = await getTradeApprovalStatusViaDoor(bare, "alice", {
+    const err: any = await getTradeApprovalStatusViaGateway(bare, "alice", {
       workflowId: "wf-g4-1",
     }).catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("door_unavailable");
     // And identity still gates first: no identity + no binding is an
     // identity failure, not an availability leak.
-    const err2: any = await getTradeApprovalStatusViaDoor(bare, undefined, {
+    const err2: any = await getTradeApprovalStatusViaGateway(bare, undefined, {
       workflowId: "wf-g4-1",
     }).catch((e) => e);
     expect(err2.code).toBe("identity_required");

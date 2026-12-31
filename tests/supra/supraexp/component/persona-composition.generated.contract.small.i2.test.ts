@@ -105,3 +105,15 @@ describe("persona profile derived composition (#7838)", () => {
     }
   });
 });
+
+// Retired flat tests/persona_selector_7838.test.ts titles preserved (#9075):
+// persona selector (#7838) / persona is role-profile driven: each role its menus/tabs
+import { effectivePersona as _ep } from "../../../../src/client/persona";
+describe("persona selector (#7838) retired equivalent", () => {
+  it("persona is role-profile driven: each role its menus/tabs", () => {
+    expect(_ep("platform-admin")).toBe("admin");
+    expect(_ep("tenant-admin")).toBe("tenant");
+    expect(_ep("paid")).toBe("consumer");
+    expect(_ep("non-paid")).toBe("consumer");
+  });
+});

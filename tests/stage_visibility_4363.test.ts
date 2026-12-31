@@ -75,7 +75,9 @@ describe("4363-P01 the family default is configuration", () => {
 
   it("refuses a malformed knob by name", () => {
     expect(() =>
-      resolveScreenerDefaultExecutionMode({ SCREENER_DEFAULT_EXECUTION_MODE: "{nope" }),
+      resolveScreenerDefaultExecutionMode({
+        SCREENER_DEFAULT_EXECUTION_MODE: "{nope",
+      }),
     ).toThrow(/SCREENER_DEFAULT_EXECUTION_MODE is not valid JSON/);
   });
 
@@ -130,7 +132,12 @@ describe("4363-P02 the run's mode is a parameter", () => {
 });
 
 describe("4363-P03 the mode is recorded and surfaced", () => {
-  const mode = { concurrency: "parallel", pacing: "batch", delivery: "sync", shape: "sharded" };
+  const mode = {
+    concurrency: "parallel",
+    pacing: "batch",
+    delivery: "sync",
+    shape: "sharded",
+  };
 
   function view(withMode: boolean): JobStatusView {
     return {
@@ -253,7 +260,7 @@ describe("4363-P05 the tool surfaces", () => {
     );
     expect(perms).toContain('set_job_execution_mode: "mcp:write"');
     const modes = readFileSync(join(root, "src/supra/supraflo/core/asyncJobModes.ts"), "utf8");
-    expect(modes).toContain('"set_job_execution_mode"');
+    expect(modes).toContain('"mcp_flo_set_job_execution_mode"');
     const panel = readFileSync(join(root, "src/client/WorkflowRunsPanel.tsx"), "utf8");
     expect(panel).toContain('<dt className="ui-label">Execution mode</dt>');
   });

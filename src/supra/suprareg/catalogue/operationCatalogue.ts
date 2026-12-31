@@ -51,6 +51,8 @@ import {
 import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
 import { SUPRASOC_BIZCOPILOT_OPERATIONS, SUPRASOC_DOOR_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_OPERATIONS } from "@supra/tik";
+import { SUPRAFLO_OPERATIONS } from "@supra/flo/operations";
+import { SUPRAPAY_CATALOGUE } from "@supra/pay";
 import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
@@ -74,6 +76,24 @@ export {
 // declaration restating identity/schema/scope.
 const tikOperations = (): OperationDeclaration[] =>
   SUPRATIK_OPERATIONS.map((op) =>
+    projectOperation({
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
+    }),
+  );
+
+const floOperations = (): OperationDeclaration[] =>
+  // Uniform fields live on the one definition in the SupraFlo
+  // home (#7793); this catalogue reads them, never restates them.
+  SUPRAFLO_OPERATIONS.map((op) =>
     projectOperation({
       capability: op.capability,
       slug: op.slug,
@@ -290,6 +310,7 @@ const optionsOperations = (): OperationDeclaration[] =>
  */
 export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
+  ...floOperations(),
   ...tapOperations(),
   ...pubOperations(),
   ...SUPRARSI_BROWSER_OPERATIONS.map((op) =>
@@ -320,6 +341,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...stockCopilotOperations(),
   ...tradingOperations(),
   ...optionsOperations(),
+  ...SUPRAPAY_CATALOGUE.map((op) => projectOperation(op)),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */

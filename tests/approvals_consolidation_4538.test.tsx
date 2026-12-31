@@ -25,7 +25,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { TradeHub } from "../src/client/TradeHub";
 import { ToastProvider } from "../src/client/components/ui/Toast";
-import { ApprovalsPanel } from "../src/client/ApprovalsPanel";
+import { ApprovalsPanel } from "../archive/src/client/ApprovalsPanel.deprecated";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,7 +60,13 @@ function mockFetch() {
       return okJson({ authenticated: true, environment: "TEST", renewable: true });
     }
     if (url.startsWith("/api/etrade/status")) {
-      return okJson({ oauthAuthenticated: true, activeEnvironment: "TEST", environment: "TEST", configured: true, hasApiKey: true });
+      return okJson({
+        oauthAuthenticated: true,
+        activeEnvironment: "TEST",
+        environment: "TEST",
+        configured: true,
+        hasApiKey: true,
+      });
     }
     if (url.startsWith("/api/etrade/positions")) return okJson({ account: null, positions: [] });
     if (url.startsWith("/api/broker/orders")) return okJson({ trades: [DRAFT] });
@@ -168,7 +174,9 @@ describe("Approvals consolidation (issue #4538)", () => {
     await renderNode(<ApprovalsPanel />);
     const text = container.textContent ?? "";
     expect(text).toContain("BUY 10 × NVDA");
-    const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim());
+    const buttons = Array.from(container.querySelectorAll("button")).map((b) =>
+      b.textContent?.trim(),
+    );
     expect(buttons).toContain("↻ Refresh");
     expect(buttons).toContain("Approve");
     expect(buttons).toContain("Reject");
@@ -221,7 +229,7 @@ describe("Approvals consolidation (issue #4538)", () => {
     expect(queues).not.toContain('href="?tab=approvals"');
     const hub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(hub).not.toContain("TradingApprovalsQueue");
-    const panel = readFileSync("src/client/ApprovalsPanel.tsx", "utf8");
+    const panel = readFileSync("archive/src/client/ApprovalsPanel.deprecated.tsx", "utf8");
     expect(panel).toContain("<TradingApprovalsQueue />");
   });
 });

@@ -1211,7 +1211,11 @@
   transition: all 0.15s ease;
 }
 
-.options-autorefresh-select:hover,
+.options-autorefresh-select:hover {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-focus-ring);
+}
+
 .options-autorefresh-select:focus {
   border-color: var(--color-accent);
   box-shadow: var(--shadow-focus-ring);

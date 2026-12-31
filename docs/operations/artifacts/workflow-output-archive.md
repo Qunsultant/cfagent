@@ -9,19 +9,21 @@ operations documentation.
 
 | Workflow | Workflow file | Artifact name | Archived path | Trigger / verification |
 | --- | --- | --- | --- | --- |
-| Governance scorecard (COBIT) | `.github/workflows/cobit-scorecard.yml` | `org-dashboard-archive` | `reports/org/` | `workflow_dispatch` on `main`; scheduled weekly (Mon 06:00 UTC) |
+| Governance scorecard (COBIT) | `.github/workflows/cobit-scorecard.yml` | `workflow-output-archive` | `docs/operations/artifacts/workflow-output-archive/org-dashboard-YYYY-MM-DD.html`/`.json` (committed via pull request) | daily 13:00 UTC, monthly 1st 14:00 UTC, `workflow_dispatch` on `main`; verify the dated snapshot files in the folder after the snapshot pull request merges |
 | Workflow Output Archive | `.github/workflows/workflow-output-archive.yml` | dated output record (committed) | `docs/operations/artifacts/workflow-output-archive/` | `workflow_dispatch` on `main`; verify the dated record is in the folder |
 
 ## Notes
 
-- The COBIT scorecard workflow uploads `reports/org/` with
-  `actions/upload-artifact@v4` as `org-dashboard-archive` on every run,
-  including manual dispatch verification runs.
-- No `retention-days` is set in `cobit-scorecard.yml`, so the repository
-  default artifact retention applies.
+- The Governance scorecard workflow uploads the archive folder as the
+  `workflow-output-archive` artifact (90-day retention) and lands the dated
+  `org-dashboard-YYYY-MM-DD.html`/`.json` snapshot in
+  `docs/operations/artifacts/workflow-output-archive/` through a branch
+  pull request with auto-merge, because direct pushes to `main` are
+  rejected by the protectmain ruleset (GH013).
 - To verify the archive, dispatch the Governance scorecard workflow
-  (`cobit-scorecard`) from `main`, open the completed run, and confirm the
-  `org-dashboard-archive` artifact is listed and downloadable.
+  (`cobit-scorecard`) from `main`, confirm the run opens the snapshot pull
+  request, and after it merges confirm the dated HTML/JSON files are present
+  in `docs/operations/artifacts/workflow-output-archive/` on `main`.
 - Add a row to this registry whenever a workflow starts archiving output
   with `actions/upload-artifact`, recording the workflow file, artifact
   name, archived path, and how the archive is triggered and verified.
@@ -33,3 +35,5 @@ operations documentation.
   is present in that folder.
 - Delivery note: the Workflow Output Archive record lands via a pull request with auto-merge (direct pushes to `main` are rejected); verify after that PR merges.
 
+- The workflow also regenerates the docs index in its pull request.
+- Docs index regeneration uses the runner preinstalled Node.

@@ -189,7 +189,7 @@ describe("chain short ids (#4774)", () => {
     expect(jobs).not.toContain("where is the pipeline?");
     expect(jobs).toContain("where is the feedsrc chain?");
 
-    const commands = src("mcps/openaimp/chainJobCommands.ts");
+    const commands = src("supra/supraflo/core/jobOperations/pipelineJobs.ts");
     expect(commands).not.toContain("The pipeline chain's");
     expect(commands).not.toContain("Run a composed pipeline chain");
     expect(commands).not.toContain("Report one pipeline chain's");
@@ -231,7 +231,7 @@ describe("chain short ids (#4774)", () => {
     expect(door).toContain("resumePipelineChainStage");
     expect(door).toContain("cancelPipelineChainStage");
 
-    const doors = src("agents/orchestrator/meshDoors.ts");
+    const doors = src("supra/supraflo/core/pipelineGatewayOperations.ts");
     expect(doors).toContain("displayName: entry.label,");
     expect(doors).not.toContain("Pipeline chain — ${entry.label}");
 

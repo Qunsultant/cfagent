@@ -10,7 +10,7 @@ import subprocess
 from typing import Any, Dict, List, Optional, Set
 
 from ..context import PolicyContext
-from .check_r_helpers import _MIRRORED_GRAMMAR_RE, _TEST_FILE_RE, _generated_capability, _is_flat_manual_test, _is_generated_test, _is_test_file, _manual_census, _mirrored_capability
+from .check_r_helpers import _MIRRORED_GRAMMAR_RE, _TEST_FILE_RE, _generated_capability, _is_classified_playwright_test, _is_flat_manual_test, _is_generated_test, _is_test_file, _manual_census, _mirrored_capability
 
 def _test_structure_failures(
     merge_base: str, head: str, touched: List[str], body: str = ""
@@ -53,7 +53,7 @@ def _test_structure_failures(
     for path in added:
         if (
             _is_test_file(path)
-            and _mirrored_capability(path)
+            and _mirrored_capability(path) and not _is_classified_playwright_test(path)
             and not _MIRRORED_GRAMMAR_RE.match(path)
         ):
             failures.append(
@@ -65,7 +65,7 @@ def _test_structure_failures(
     for _old, new in renamed:
         if (
             _is_test_file(new)
-            and _mirrored_capability(new)
+            and _mirrored_capability(new) and not _is_classified_playwright_test(new)
             and not _MIRRORED_GRAMMAR_RE.match(new)
         ):
             failures.append(
@@ -200,7 +200,7 @@ def _test_structure_failures(
     retired += sum(
         1
         for old, new in renamed
-        if _is_flat_manual_test(old) and _mirrored_capability(new)
+        if _is_flat_manual_test(old) and _mirrored_capability(new) and not _is_classified_playwright_test(new)
     )
     if retired == 0:
         head_tests = subprocess.run(

@@ -44,12 +44,6 @@
       "home": "docs/changelog/fragments",
       "owner": "CDO-mha7 #8162",
       "path": "changelog.d"
-    },
-    {
-      "blocker": "spec + 17 binary baseline PNGs move together: PNGs cannot move via UTF-8 snapshot transport, and Policy Gate check (r) rejects rename to tests/e2e flat-manual path / mirrored family census growth \u2014 CISO #7772 real-git rename + Playwright-spec grammar/selector disposition",
-      "home": "tests/e2e",
-      "owner": "CISO-bhdm #7772",
-      "path": "e2e"
     }
   ],
   "residualRootFiles": [

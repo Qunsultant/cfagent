@@ -1,7 +1,7 @@
 /**
  * SupraTik-owned schedule-callback contract types (#7406 slice C).
  *
- * Split from `src/agents/orchestrator/scheduledCallbacks.ts`: the
+ * Split from `src/supra/supratik/core/scheduledCallbackHandlers.ts`: the
  * callback outcome/broker contract and the host dispatch stub
  * shapes are SupraTik's (it decides when a callback fires, records
  * the outcome, and owns the dispatch channel), while the callback
@@ -96,7 +96,9 @@ export interface ScheduledAgentScheduleCallbackStub {
     researchPruned: number;
     screenerPruned: number;
   }>;
-  sweepStaleAsyncJobs(payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }>;
+  sweepStaleAsyncJobs(
+    payload?: unknown,
+  ): Promise<{ examined: number; alerted: number; reaped: number }>;
 }
 
 export interface ScheduleCallbackExecutionResult {
@@ -106,7 +108,10 @@ export interface ScheduleCallbackExecutionResult {
 }
 
 export interface OrchestratorScheduleExecutionStub {
-  executeScheduleCallback(callback: string, payload?: unknown): Promise<ScheduleCallbackExecutionResult>;
+  executeScheduleCallback(
+    callback: string,
+    payload?: unknown,
+  ): Promise<ScheduleCallbackExecutionResult>;
 }
 
 /**
@@ -120,4 +125,3 @@ export interface OrchestratorScheduleExecutionStub {
 export interface ScheduledAgentWatchdogStub {
   watchdogMissedSchedules(): Promise<ScheduleWatchdogSweepResult>;
 }
-

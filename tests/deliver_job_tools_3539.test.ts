@@ -15,16 +15,19 @@
  * context, and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import {
-  RunDeliverJobCommand,
-  GetDeliverJobStatusCommand,
-  ListDeliverJobsCommand,
-  ManageDeliverJobCommand,
-} from "../src/mcps/openaimp/deliverJobCommands";
+  runDeliverJobOperation,
+  getDeliverJobStatusOperation,
+  listDeliverJobsOperation,
+  manageDeliverJobOperation,
+} from "@supra/flo/operations";
 import { MeshDoorError } from "@supra/via/door-identity";
 import type { McpToolContext } from "../src/patterns/interfaces";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -33,29 +36,24 @@ import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatase
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  type FeedStepDeps,
-} from "@supra/tap";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, type FeedStepDeps } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import {
-  ensureAnalyzePipelineJobs,
-} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
 
+import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import {
-  ensureGeneratePipelineJobs,
-} from "../src/supra/supraflo/adapters/generatePipelineJobs";
-import { buildDeliverJobRegistry, DELIVER_PIPELINE_CATALOG, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
+  buildDeliverJobRegistry,
+  DELIVER_PIPELINE_CATALOG,
+  buildDeliverJobSurfaceView,
+  ensureDeliverPipelineJobs,
+} from "@supra/pub/jobs";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
@@ -169,17 +167,31 @@ async function makeStub() {
       nowMs: Date.now(),
     });
   };
-  const runOutcome = async (dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> }, jobId: string) => {
+  const runOutcome = async (
+    dispatch: {
+      runId: string;
+      completion?: Promise<{ state: string; error?: string }>;
+    },
+    jobId: string,
+  ) => {
     const outcome = await dispatch.completion!;
-    return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
+    return {
+      jobId,
+      runId: dispatch.runId,
+      state: outcome.state,
+      error: outcome.error,
+    };
   };
   return {
     stub: {
-      runPipelineJob: async (jobId: string) => runOutcome(await control.runJob(jobId, { trigger: "manual" }), jobId),
+      runPipelineJob: async (jobId: string) =>
+        runOutcome(await control.runJob(jobId, { trigger: "manual" }), jobId),
       pausePipelineJob: async (jobId: string) => control.pauseJob(jobId),
-      resumePipelineJob: async (jobId: string) => runOutcome(await control.resumeJob(jobId, { trigger: "manual" }), jobId),
+      resumePipelineJob: async (jobId: string) =>
+        runOutcome(await control.resumeJob(jobId, { trigger: "manual" }), jobId),
       cancelPipelineJob: async (jobId: string) => control.cancelJob(jobId),
-      retryPipelineJob: async (jobId: string) => runOutcome(await control.retryJob(jobId, { trigger: "manual" }), jobId),
+      retryPipelineJob: async (jobId: string) =>
+        runOutcome(await control.retryJob(jobId, { trigger: "manual" }), jobId),
       getFeedJobSurfaceStatus: async () => {
         throw new Error("not exercised by this suite");
       },
@@ -209,7 +221,8 @@ async function makeStub() {
 }
 
 async function makeContext(withIdentity = true) {
-  const { stub, datasetStore, enrichedStore, analyzedStore, generatedStore, deliveryStore } = await makeStub();
+  const { stub, datasetStore, enrichedStore, analyzedStore, generatedStore, deliveryStore } =
+    await makeStub();
   const env = {
     // #6796 pin update (§7): the control plane is the Worker-side
     // dispatcher now — the in-memory harness is installed through
@@ -227,7 +240,16 @@ async function makeContext(withIdentity = true) {
       audits.push({ type });
     },
   } as unknown as McpToolContext;
-  return { context, audits, stub, datasetStore, enrichedStore, analyzedStore, generatedStore, deliveryStore };
+  return {
+    context,
+    audits,
+    stub,
+    datasetStore,
+    enrichedStore,
+    analyzedStore,
+    generatedStore,
+    deliveryStore,
+  };
 }
 
 async function runChainToGenerate(stub: { runPipelineJob: (jobId: string) => Promise<unknown> }) {
@@ -239,11 +261,16 @@ async function runChainToGenerate(stub: { runPipelineJob: (jobId: string) => Pro
 
 describe("deliver-job copilot tools (#3539)", () => {
   it("the catalog carries the four deliver-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = MCP_TOOLS.map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    for (const name of ["run_deliver_job", "get_deliver_job_status", "list_deliver_jobs", "manage_deliver_job"]) {
+    for (const name of [
+      "mcp_flo_run_deliver_job",
+      "mcp_flo_get_deliver_job_status",
+      "mcp_flo_list_deliver_jobs",
+      "mcp_flo_manage_deliver_job",
+    ]) {
       expect(names).toContain(name);
     }
   });
@@ -252,7 +279,7 @@ describe("deliver-job copilot tools (#3539)", () => {
     const { context, audits, stub } = await makeContext();
     // The chain runs first (feed → enriched → analyzed → generated copies are the inputs).
     await runChainToGenerate(stub);
-    const result = (await new RunDeliverJobCommand().execute({ source: "yahoo deliver" }, context)) as any;
+    const result = (await runDeliverJobOperation.run({ source: "yahoo deliver" }, context)) as any;
     expect(result.jobId).toBe(DELIVER_ID);
     expect(result.state).toBe("completed");
     expect(result.status.deliver.snapshot.channelsDelivered).toBe(3);
@@ -265,7 +292,7 @@ describe("deliver-job copilot tools (#3539)", () => {
 
   it("run_deliver_job with no persisted generated copy surfaces the refusal, never a fake success", async () => {
     const { context } = await makeContext();
-    const result = (await new RunDeliverJobCommand().execute({ source: "deliver alpaca" }, context)) as any;
+    const result = (await runDeliverJobOperation.run({ source: "deliver alpaca" }, context)) as any;
     expect(result.state).toBe("failed");
     expect(result.error).toContain("DELIVER_INPUT_MISSING");
     // #7523: no-input failure stores no artifact (input FK); the
@@ -277,11 +304,11 @@ describe("deliver-job copilot tools (#3539)", () => {
   it("get + list report the merged status the UX renders", async () => {
     const { context, stub } = await makeContext();
     await runChainToGenerate(stub);
-    await new RunDeliverJobCommand().execute({ source: "yahoo deliver" }, context);
-    const status = (await new GetDeliverJobStatusCommand().execute({ source: DELIVER_ID }, context)) as any;
+    await runDeliverJobOperation.run({ source: "yahoo deliver" }, context);
+    const status = (await getDeliverJobStatusOperation.run({ source: DELIVER_ID }, context)) as any;
     expect(status.jobId).toBe(DELIVER_ID);
     expect(status.deliver.snapshot.inputRunId).toBeTruthy();
-    const list = (await new ListDeliverJobsCommand().execute({}, context)) as any;
+    const list = (await listDeliverJobsOperation.run({}, context)) as any;
     expect(list.jobs).toHaveLength(4); // #7523: 19 → 4.
     expect(list.jobs.map((j: any) => j.jobId)).toContain(DELIVER_ID);
   });
@@ -289,8 +316,8 @@ describe("deliver-job copilot tools (#3539)", () => {
   it("manage_deliver_job retry re-runs through the control plane", async () => {
     const { context, stub } = await makeContext();
     await runChainToGenerate(stub);
-    await new RunDeliverJobCommand().execute({ source: "yahoo deliver" }, context);
-    const managed = (await new ManageDeliverJobCommand().execute(
+    await runDeliverJobOperation.run({ source: "yahoo deliver" }, context);
+    const managed = (await manageDeliverJobOperation.run(
       { source: "yahoo deliver", action: "retry" },
       context,
     )) as any;
@@ -301,14 +328,14 @@ describe("deliver-job copilot tools (#3539)", () => {
   it("the door refuses without an acting identity, and unknown names by code", async () => {
     const { context } = await makeContext(false);
     await expect(
-      new RunDeliverJobCommand().execute({ source: "yahoo deliver" }, context),
+      runDeliverJobOperation.run({ source: "yahoo deliver" }, context),
     ).rejects.toMatchObject({ code: "identity_required" });
     const identified = (await makeContext()).context;
     await expect(
-      new GetDeliverJobStatusCommand().execute({ source: "deliver bitcoin" }, identified),
+      getDeliverJobStatusOperation.run({ source: "deliver bitcoin" }, identified),
     ).rejects.toBeInstanceOf(MeshDoorError);
     await expect(
-      new GetDeliverJobStatusCommand().execute({ source: "deliver bitcoin" }, identified),
+      getDeliverJobStatusOperation.run({ source: "deliver bitcoin" }, identified),
     ).rejects.toMatchObject({ code: "deliver_job_not_found" });
   });
 });

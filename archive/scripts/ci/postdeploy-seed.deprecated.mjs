@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 // @deprecated superseded-by: scripts/ci/deploy/postdeploy-seed.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/deploy/postdeploy-seed.mjs. No bridge; do not import or run.
+#!/usr/bin/env node
 /**
  * scripts/ci/postdeploy-seed.mjs — Issue #7523.
  *

@@ -5,10 +5,9 @@
  * Four thin commands, registered in McpToolFactory alongside (never
  * instead of) the existing catalog, each declaring exactly one
  * scope in MCP_TOOL_SCOPES (#1744):
- *   - `list_scheduled_goals`  (mcp:read)     — list/inspect the
- *     scheduled-goal catalogue through the ScheduledAgent door.
- *   - `trigger_scheduled_goal` (mcp:write)   — trigger one goal;
- *     the returned tick is the agent's real outcome.
+ *   - Scheduled-goal tools are RETIRED as commands (#7793):
+ *     mcp_flo_list_scheduled_goals / mcp_flo_trigger_scheduled_goal
+ *     are generated SupraFlo JOB operations.
  *   - `mcp_pay_check_payment_budget`  (mcp:payments) — PaymentsAgent budget
  *     verdict for a proposed spend, against the orchestrator bucket.
  *   - `mcp_pay_get_payments_overview` (mcp:payments) — today's spend +
@@ -23,7 +22,7 @@
  * Without an identified chat turn the door refuses (fail-closed);
  * external MCP callers reach these agents through the A2A doors
  * (#2223) instead. All behavior lives in the door module
- * (src/agents/orchestrator/meshDoors.ts); these classes validate
+ * (src/supra/supraflo/core/pipelineGatewayOperations.ts); these classes validate
  * input shape, dispatch, and audit.
  *
  * Batch B (#2349) adds seven commands over the TradingAgent and
@@ -91,11 +90,11 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import {
-  checkPaymentBudgetViaDoor,
-  getPaymentsOverviewViaDoor,
-  type PaymentBudgetDoorResult,
-  type PaymentsOverviewDoorResult,
-} from "../../agents/orchestrator/meshDoors";
+  checkPaymentBudgetViaGateway,
+  getPaymentsOverviewViaGateway,
+  type PaymentBudgetGatewayResult,
+  type PaymentsOverviewGatewayResult,
+} from "../../supra/supraflo/core/pipelineGatewayOperations";
 // #8306 slice D: scheduled-goal doors live in SupraTik, consumed
 // through the @supra/tik barrel (capability-barrel-only). The
 // former direct-door import closed the scheduled-goal cycle:
@@ -103,10 +102,10 @@ import {
 // roots compose these commands instead of commands.ts importing
 // them at module evaluation.
 import {
-  listScheduledGoalsViaDoor,
-  triggerScheduledGoalViaDoor,
-  type ScheduledGoalsDoorResult,
-  type ScheduledGoalTriggerDoorResult,
+  listScheduledGoalsViaGateway,
+  triggerScheduledGoalViaGateway,
+  type ScheduledGoalsGatewayResult,
+  type ScheduledGoalTriggerGatewayResult,
 } from "@supra/tik";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
@@ -164,12 +163,12 @@ export class ListScheduledGoalsCommand implements IMcpToolCommand<{
   async execute(
     input: { goalId?: string },
     context: McpToolContext,
-  ): Promise<ScheduledGoalsDoorResult> {
+  ): Promise<ScheduledGoalsGatewayResult> {
     const actingLogin = context.actingLogin?.();
     // Issue #6935 slice 5 — the hop target is the D1 goal service,
     // not the ScheduledAgent door anymore (the list backend moved).
     await recordDoorHop(context, this.name, "D1GoalService");
-    const result = await listScheduledGoalsViaDoor(context.env, actingLogin, input.goalId);
+    const result = await listScheduledGoalsViaGateway(context.env, actingLogin, input.goalId);
     context.audit("list_scheduled_goals", "mcp", {
       actingLogin: actingLogin ?? null,
       goalId: input.goalId ?? null,
@@ -196,10 +195,10 @@ export class TriggerScheduledGoalCommand implements IMcpToolCommand<{
   async execute(
     input: { goalId: string },
     context: McpToolContext,
-  ): Promise<ScheduledGoalTriggerDoorResult> {
+  ): Promise<ScheduledGoalTriggerGatewayResult> {
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "ScheduledAgent");
-    const result = await triggerScheduledGoalViaDoor(context.env, actingLogin, input.goalId);
+    const result = await triggerScheduledGoalViaGateway(context.env, actingLogin, input.goalId);
     context.audit("trigger_scheduled_goal", "mcp", {
       actingLogin: actingLogin ?? null,
       goalId: input.goalId,
@@ -297,6 +296,5 @@ export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{
 export function registerMeshDoorCommands(
   register: (tools: readonly IMcpToolCommand[], afterToolName?: string) => void,
 ): void {
-  register([new ListScheduledGoalsCommand(), new TriggerScheduledGoalCommand()], "web_search");
-  register([new StockCopilotRemediateGapsCommand()], "manage_pipeline_chain");
+  register([new StockCopilotRemediateGapsCommand()], "web_search");
 }

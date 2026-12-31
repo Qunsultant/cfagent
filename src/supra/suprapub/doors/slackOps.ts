@@ -94,8 +94,8 @@ export async function supraPubSlackTransactionSnap(
   caller?: SupraPubOperationCaller | null,
 ) {
   const who = requireCaller(caller);
-  const { dispatchTransactionSnapViaDoor } = await import("./snapDoor");
-  const result = await dispatchTransactionSnapViaDoor(env as never, who.userLogin, input);
+  const { dispatchTransactionSnapViaGateway } = await import("./snapDoor");
+  const result = await dispatchTransactionSnapViaGateway(env as never, who.userLogin, input);
   // Projected: slackWebhookUrl and screenshotBase64 from the
   // agent result are never returned by this door.
   return {

@@ -8,14 +8,14 @@ import { readFileSync, existsSync } from "node:fs";
 import {
   SUPRAVIA_DISPATCH_GROUPS,
   SUPRAVIA_REGISTRY_ENTRY,
-  SupraViaDoorCatalogueSchema,
-  supraViaDoorCatalogue,
+  SupraViaGatewayCatalogueSchema,
+  supraViaGatewayCatalogue,
 } from "@supra/via";
 
 describe("supravia door (#7469)", () => {
   it("catalogue parses against the one schema, both surfaces", () => {
-    const cat = supraViaDoorCatalogue();
-    expect(SupraViaDoorCatalogueSchema.parse(cat)).toEqual(cat);
+    const cat = supraViaGatewayCatalogue();
+    expect(SupraViaGatewayCatalogueSchema.parse(cat)).toEqual(cat);
     expect(cat.surfaces).toEqual(["api", "mcp"]);
     expect(cat.dispatchGroupCount).toBe(SUPRAVIA_DISPATCH_GROUPS.length);
     expect(cat.dispatchGroupCount).toBeGreaterThan(40);

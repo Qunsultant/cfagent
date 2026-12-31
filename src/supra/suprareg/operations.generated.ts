@@ -111,6 +111,857 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
   },
   {
+    "id": "flo:async_jobs_catalogue",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "async_jobs_catalogue",
+    "operationId": "api_flo_async_jobs_catalogue",
+    "servedOperationId": "api_flo_async_jobs_catalogue",
+    "api": {
+      "name": "api_flo_async_jobs_catalogue",
+      "method": "GET",
+      "path": "/api/v2/flo/async-jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_async_jobs_catalogue",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_async_jobs_catalogue",
+    "canonicalMcpName": "mcp_flo_async_jobs_catalogue",
+    "clientFunction": "apiFloAsyncJobsCatalogue",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_analyze_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_analyze_job_status",
+    "operationId": "api_flo_get_analyze_job_status",
+    "servedOperationId": "api_flo_get_analyze_job_status",
+    "api": {
+      "name": "api_flo_get_analyze_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_analyze_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_analyze_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_analyze_job_status",
+    "canonicalMcpName": "mcp_flo_get_analyze_job_status",
+    "clientFunction": "apiFloGetAnalyzeJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_async_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_async_job",
+    "operationId": "api_flo_get_async_job",
+    "servedOperationId": "api_flo_get_async_job",
+    "api": {
+      "name": "api_flo_get_async_job",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_async_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_async_job",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_async_job",
+    "canonicalMcpName": "mcp_flo_get_async_job",
+    "clientFunction": "apiFloGetAsyncJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_deliver_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_deliver_job_status",
+    "operationId": "api_flo_get_deliver_job_status",
+    "servedOperationId": "api_flo_get_deliver_job_status",
+    "api": {
+      "name": "api_flo_get_deliver_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_deliver_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_deliver_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_deliver_job_status",
+    "canonicalMcpName": "mcp_flo_get_deliver_job_status",
+    "clientFunction": "apiFloGetDeliverJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_enrich_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_enrich_job_status",
+    "operationId": "api_flo_get_enrich_job_status",
+    "servedOperationId": "api_flo_get_enrich_job_status",
+    "api": {
+      "name": "api_flo_get_enrich_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_enrich_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_enrich_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_enrich_job_status",
+    "canonicalMcpName": "mcp_flo_get_enrich_job_status",
+    "clientFunction": "apiFloGetEnrichJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_feed_job_schedule",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_feed_job_schedule",
+    "operationId": "api_flo_get_feed_job_schedule",
+    "servedOperationId": "api_flo_get_feed_job_schedule",
+    "api": {
+      "name": "api_flo_get_feed_job_schedule",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_feed_job_schedule"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_feed_job_schedule",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_feed_job_schedule",
+    "canonicalMcpName": "mcp_flo_get_feed_job_schedule",
+    "clientFunction": "apiFloGetFeedJobSchedule",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_feed_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_feed_job_status",
+    "operationId": "api_flo_get_feed_job_status",
+    "servedOperationId": "api_flo_get_feed_job_status",
+    "api": {
+      "name": "api_flo_get_feed_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_feed_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_feed_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_feed_job_status",
+    "canonicalMcpName": "mcp_flo_get_feed_job_status",
+    "clientFunction": "apiFloGetFeedJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_generate_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_generate_job_status",
+    "operationId": "api_flo_get_generate_job_status",
+    "servedOperationId": "api_flo_get_generate_job_status",
+    "api": {
+      "name": "api_flo_get_generate_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_generate_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_generate_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_generate_job_status",
+    "canonicalMcpName": "mcp_flo_get_generate_job_status",
+    "clientFunction": "apiFloGetGenerateJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_job_stage_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_job_stage_status",
+    "operationId": "api_flo_get_job_stage_status",
+    "servedOperationId": "api_flo_get_job_stage_status",
+    "api": {
+      "name": "api_flo_get_job_stage_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_job_stage_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_job_stage_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_job_stage_status",
+    "canonicalMcpName": "mcp_flo_get_job_stage_status",
+    "clientFunction": "apiFloGetJobStageStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_job_status",
+    "operationId": "api_flo_get_job_status",
+    "servedOperationId": "api_flo_get_job_status",
+    "api": {
+      "name": "api_flo_get_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_job_status",
+    "canonicalMcpName": "mcp_flo_get_job_status",
+    "clientFunction": "apiFloGetJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_pipeline_chain_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_pipeline_chain_status",
+    "operationId": "api_flo_get_pipeline_chain_status",
+    "servedOperationId": "api_flo_get_pipeline_chain_status",
+    "api": {
+      "name": "api_flo_get_pipeline_chain_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_pipeline_chain_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_pipeline_chain_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_pipeline_chain_status",
+    "canonicalMcpName": "mcp_flo_get_pipeline_chain_status",
+    "clientFunction": "apiFloGetPipelineChainStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_analyze_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_analyze_jobs",
+    "operationId": "api_flo_list_analyze_jobs",
+    "servedOperationId": "api_flo_list_analyze_jobs",
+    "api": {
+      "name": "api_flo_list_analyze_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_analyze_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_analyze_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_analyze_jobs",
+    "canonicalMcpName": "mcp_flo_list_analyze_jobs",
+    "clientFunction": "apiFloListAnalyzeJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_async_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_async_jobs",
+    "operationId": "api_flo_list_async_jobs",
+    "servedOperationId": "api_flo_list_async_jobs",
+    "api": {
+      "name": "api_flo_list_async_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_async_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_async_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_async_jobs",
+    "canonicalMcpName": "mcp_flo_list_async_jobs",
+    "clientFunction": "apiFloListAsyncJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_deliver_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_deliver_jobs",
+    "operationId": "api_flo_list_deliver_jobs",
+    "servedOperationId": "api_flo_list_deliver_jobs",
+    "api": {
+      "name": "api_flo_list_deliver_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_deliver_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_deliver_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_deliver_jobs",
+    "canonicalMcpName": "mcp_flo_list_deliver_jobs",
+    "clientFunction": "apiFloListDeliverJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_enrich_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_enrich_jobs",
+    "operationId": "api_flo_list_enrich_jobs",
+    "servedOperationId": "api_flo_list_enrich_jobs",
+    "api": {
+      "name": "api_flo_list_enrich_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_enrich_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_enrich_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_enrich_jobs",
+    "canonicalMcpName": "mcp_flo_list_enrich_jobs",
+    "clientFunction": "apiFloListEnrichJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_feed_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_feed_jobs",
+    "operationId": "api_flo_list_feed_jobs",
+    "servedOperationId": "api_flo_list_feed_jobs",
+    "api": {
+      "name": "api_flo_list_feed_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_feed_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_feed_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_feed_jobs",
+    "canonicalMcpName": "mcp_flo_list_feed_jobs",
+    "clientFunction": "apiFloListFeedJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_generate_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_generate_jobs",
+    "operationId": "api_flo_list_generate_jobs",
+    "servedOperationId": "api_flo_list_generate_jobs",
+    "api": {
+      "name": "api_flo_list_generate_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_generate_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_generate_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_generate_jobs",
+    "canonicalMcpName": "mcp_flo_list_generate_jobs",
+    "clientFunction": "apiFloListGenerateJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_pipeline_chains",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_pipeline_chains",
+    "operationId": "api_flo_list_pipeline_chains",
+    "servedOperationId": "api_flo_list_pipeline_chains",
+    "api": {
+      "name": "api_flo_list_pipeline_chains",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_pipeline_chains"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_pipeline_chains",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_pipeline_chains",
+    "canonicalMcpName": "mcp_flo_list_pipeline_chains",
+    "clientFunction": "apiFloListPipelineChains",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_scheduled_goals",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_scheduled_goals",
+    "operationId": "api_flo_list_scheduled_goals",
+    "servedOperationId": "api_flo_list_scheduled_goals",
+    "api": {
+      "name": "api_flo_list_scheduled_goals",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_scheduled_goals"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_scheduled_goals",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_scheduled_goals",
+    "canonicalMcpName": "mcp_flo_list_scheduled_goals",
+    "clientFunction": "apiFloListScheduledGoals",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_analyze_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_analyze_job",
+    "operationId": "api_flo_manage_analyze_job",
+    "servedOperationId": "api_flo_manage_analyze_job",
+    "api": {
+      "name": "api_flo_manage_analyze_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_analyze_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_analyze_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_analyze_job",
+    "canonicalMcpName": "mcp_flo_manage_analyze_job",
+    "clientFunction": "apiFloManageAnalyzeJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_deliver_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_deliver_job",
+    "operationId": "api_flo_manage_deliver_job",
+    "servedOperationId": "api_flo_manage_deliver_job",
+    "api": {
+      "name": "api_flo_manage_deliver_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_deliver_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_deliver_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_deliver_job",
+    "canonicalMcpName": "mcp_flo_manage_deliver_job",
+    "clientFunction": "apiFloManageDeliverJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_enrich_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_enrich_job",
+    "operationId": "api_flo_manage_enrich_job",
+    "servedOperationId": "api_flo_manage_enrich_job",
+    "api": {
+      "name": "api_flo_manage_enrich_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_enrich_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_enrich_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_enrich_job",
+    "canonicalMcpName": "mcp_flo_manage_enrich_job",
+    "clientFunction": "apiFloManageEnrichJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_feed_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_feed_job",
+    "operationId": "api_flo_manage_feed_job",
+    "servedOperationId": "api_flo_manage_feed_job",
+    "api": {
+      "name": "api_flo_manage_feed_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_feed_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_feed_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_feed_job",
+    "canonicalMcpName": "mcp_flo_manage_feed_job",
+    "clientFunction": "apiFloManageFeedJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_generate_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_generate_job",
+    "operationId": "api_flo_manage_generate_job",
+    "servedOperationId": "api_flo_manage_generate_job",
+    "api": {
+      "name": "api_flo_manage_generate_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_generate_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_generate_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_generate_job",
+    "canonicalMcpName": "mcp_flo_manage_generate_job",
+    "clientFunction": "apiFloManageGenerateJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_pipeline_chain",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_pipeline_chain",
+    "operationId": "api_flo_manage_pipeline_chain",
+    "servedOperationId": "api_flo_manage_pipeline_chain",
+    "api": {
+      "name": "api_flo_manage_pipeline_chain",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_pipeline_chain"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_pipeline_chain",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_pipeline_chain",
+    "canonicalMcpName": "mcp_flo_manage_pipeline_chain",
+    "clientFunction": "apiFloManagePipelineChain",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:resolve_id",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "resolve_id",
+    "operationId": "api_flo_resolve_id",
+    "servedOperationId": "api_flo_resolve_id",
+    "api": {
+      "name": "api_flo_resolve_id",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_resolve_id"
+    },
+    "mcp": {
+      "name": "mcp_flo_resolve_id",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_resolve_id",
+    "canonicalMcpName": "mcp_flo_resolve_id",
+    "clientFunction": "apiFloResolveId",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_analyze_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_analyze_job",
+    "operationId": "api_flo_run_analyze_job",
+    "servedOperationId": "api_flo_run_analyze_job",
+    "api": {
+      "name": "api_flo_run_analyze_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_analyze_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_analyze_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_analyze_job",
+    "canonicalMcpName": "mcp_flo_run_analyze_job",
+    "clientFunction": "apiFloRunAnalyzeJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_deliver_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_deliver_job",
+    "operationId": "api_flo_run_deliver_job",
+    "servedOperationId": "api_flo_run_deliver_job",
+    "api": {
+      "name": "api_flo_run_deliver_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_deliver_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_deliver_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_deliver_job",
+    "canonicalMcpName": "mcp_flo_run_deliver_job",
+    "clientFunction": "apiFloRunDeliverJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_enrich_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_enrich_job",
+    "operationId": "api_flo_run_enrich_job",
+    "servedOperationId": "api_flo_run_enrich_job",
+    "api": {
+      "name": "api_flo_run_enrich_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_enrich_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_enrich_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_enrich_job",
+    "canonicalMcpName": "mcp_flo_run_enrich_job",
+    "clientFunction": "apiFloRunEnrichJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_feed_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_feed_job",
+    "operationId": "api_flo_run_feed_job",
+    "servedOperationId": "api_flo_run_feed_job",
+    "api": {
+      "name": "api_flo_run_feed_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_feed_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_feed_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_feed_job",
+    "canonicalMcpName": "mcp_flo_run_feed_job",
+    "clientFunction": "apiFloRunFeedJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_generate_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_generate_job",
+    "operationId": "api_flo_run_generate_job",
+    "servedOperationId": "api_flo_run_generate_job",
+    "api": {
+      "name": "api_flo_run_generate_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_generate_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_generate_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_generate_job",
+    "canonicalMcpName": "mcp_flo_run_generate_job",
+    "clientFunction": "apiFloRunGenerateJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_pipeline_chain",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_pipeline_chain",
+    "operationId": "api_flo_run_pipeline_chain",
+    "servedOperationId": "api_flo_run_pipeline_chain",
+    "api": {
+      "name": "api_flo_run_pipeline_chain",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_pipeline_chain"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_pipeline_chain",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_pipeline_chain",
+    "canonicalMcpName": "mcp_flo_run_pipeline_chain",
+    "clientFunction": "apiFloRunPipelineChain",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:set_feed_job_schedule",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "set_feed_job_schedule",
+    "operationId": "api_flo_set_feed_job_schedule",
+    "servedOperationId": "api_flo_set_feed_job_schedule",
+    "api": {
+      "name": "api_flo_set_feed_job_schedule",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_set_feed_job_schedule"
+    },
+    "mcp": {
+      "name": "mcp_flo_set_feed_job_schedule",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_set_feed_job_schedule",
+    "canonicalMcpName": "mcp_flo_set_feed_job_schedule",
+    "clientFunction": "apiFloSetFeedJobSchedule",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:set_job_execution_mode",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "set_job_execution_mode",
+    "operationId": "api_flo_set_job_execution_mode",
+    "servedOperationId": "api_flo_set_job_execution_mode",
+    "api": {
+      "name": "api_flo_set_job_execution_mode",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_set_job_execution_mode"
+    },
+    "mcp": {
+      "name": "mcp_flo_set_job_execution_mode",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_set_job_execution_mode",
+    "canonicalMcpName": "mcp_flo_set_job_execution_mode",
+    "clientFunction": "apiFloSetJobExecutionMode",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:stock_copilot_job_control",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "stock_copilot_job_control",
+    "operationId": "api_flo_stock_copilot_job_control",
+    "servedOperationId": "api_flo_stock_copilot_job_control",
+    "api": {
+      "name": "api_flo_stock_copilot_job_control",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_stock_copilot_job_control"
+    },
+    "mcp": {
+      "name": "mcp_flo_stock_copilot_job_control",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_stock_copilot_job_control",
+    "canonicalMcpName": "mcp_flo_stock_copilot_job_control",
+    "clientFunction": "apiFloStockCopilotJobControl",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:stock_copilot_stage_control",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "stock_copilot_stage_control",
+    "operationId": "api_flo_stock_copilot_stage_control",
+    "servedOperationId": "api_flo_stock_copilot_stage_control",
+    "api": {
+      "name": "api_flo_stock_copilot_stage_control",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_stock_copilot_stage_control"
+    },
+    "mcp": {
+      "name": "mcp_flo_stock_copilot_stage_control",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_stock_copilot_stage_control",
+    "canonicalMcpName": "mcp_flo_stock_copilot_stage_control",
+    "clientFunction": "apiFloStockCopilotStageControl",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:trigger_scheduled_goal",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "trigger_scheduled_goal",
+    "operationId": "api_flo_trigger_scheduled_goal",
+    "servedOperationId": "api_flo_trigger_scheduled_goal",
+    "api": {
+      "name": "api_flo_trigger_scheduled_goal",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_trigger_scheduled_goal"
+    },
+    "mcp": {
+      "name": "mcp_flo_trigger_scheduled_goal",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_trigger_scheduled_goal",
+    "canonicalMcpName": "mcp_flo_trigger_scheduled_goal",
+    "clientFunction": "apiFloTriggerScheduledGoal",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
     "id": "options:screen_read",
     "capability": "suprares",
     "slug": "options",
@@ -2267,6 +3118,487 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "path": "/api/v2/supradoc/assets",
     "scope": "read",
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:async_jobs_catalogue",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "async_jobs_catalogue",
+    "apiName": "api_flo_async_jobs_catalogue",
+    "mcpName": "mcp_flo_async_jobs_catalogue",
+    "method": "GET",
+    "path": "/api/v2/flo/async-jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_analyze_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_analyze_job_status",
+    "apiName": "api_flo_get_analyze_job_status",
+    "mcpName": "mcp_flo_get_analyze_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_analyze_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_async_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_async_job",
+    "apiName": "api_flo_get_async_job",
+    "mcpName": "mcp_flo_get_async_job",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_async_job",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_deliver_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_deliver_job_status",
+    "apiName": "api_flo_get_deliver_job_status",
+    "mcpName": "mcp_flo_get_deliver_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_deliver_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_enrich_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_enrich_job_status",
+    "apiName": "api_flo_get_enrich_job_status",
+    "mcpName": "mcp_flo_get_enrich_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_enrich_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_feed_job_schedule",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_feed_job_schedule",
+    "apiName": "api_flo_get_feed_job_schedule",
+    "mcpName": "mcp_flo_get_feed_job_schedule",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_feed_job_schedule",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_feed_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_feed_job_status",
+    "apiName": "api_flo_get_feed_job_status",
+    "mcpName": "mcp_flo_get_feed_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_feed_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_generate_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_generate_job_status",
+    "apiName": "api_flo_get_generate_job_status",
+    "mcpName": "mcp_flo_get_generate_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_generate_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_job_stage_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_job_stage_status",
+    "apiName": "api_flo_get_job_stage_status",
+    "mcpName": "mcp_flo_get_job_stage_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_job_stage_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_job_status",
+    "apiName": "api_flo_get_job_status",
+    "mcpName": "mcp_flo_get_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_pipeline_chain_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_pipeline_chain_status",
+    "apiName": "api_flo_get_pipeline_chain_status",
+    "mcpName": "mcp_flo_get_pipeline_chain_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_pipeline_chain_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_analyze_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_analyze_jobs",
+    "apiName": "api_flo_list_analyze_jobs",
+    "mcpName": "mcp_flo_list_analyze_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_analyze_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_async_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_async_jobs",
+    "apiName": "api_flo_list_async_jobs",
+    "mcpName": "mcp_flo_list_async_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_async_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_deliver_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_deliver_jobs",
+    "apiName": "api_flo_list_deliver_jobs",
+    "mcpName": "mcp_flo_list_deliver_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_deliver_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_enrich_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_enrich_jobs",
+    "apiName": "api_flo_list_enrich_jobs",
+    "mcpName": "mcp_flo_list_enrich_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_enrich_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_feed_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_feed_jobs",
+    "apiName": "api_flo_list_feed_jobs",
+    "mcpName": "mcp_flo_list_feed_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_feed_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_generate_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_generate_jobs",
+    "apiName": "api_flo_list_generate_jobs",
+    "mcpName": "mcp_flo_list_generate_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_generate_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_pipeline_chains",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_pipeline_chains",
+    "apiName": "api_flo_list_pipeline_chains",
+    "mcpName": "mcp_flo_list_pipeline_chains",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_pipeline_chains",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_scheduled_goals",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_scheduled_goals",
+    "apiName": "api_flo_list_scheduled_goals",
+    "mcpName": "mcp_flo_list_scheduled_goals",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_scheduled_goals",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_analyze_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_analyze_job",
+    "apiName": "api_flo_manage_analyze_job",
+    "mcpName": "mcp_flo_manage_analyze_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_analyze_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_deliver_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_deliver_job",
+    "apiName": "api_flo_manage_deliver_job",
+    "mcpName": "mcp_flo_manage_deliver_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_deliver_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_enrich_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_enrich_job",
+    "apiName": "api_flo_manage_enrich_job",
+    "mcpName": "mcp_flo_manage_enrich_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_enrich_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_feed_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_feed_job",
+    "apiName": "api_flo_manage_feed_job",
+    "mcpName": "mcp_flo_manage_feed_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_feed_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_generate_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_generate_job",
+    "apiName": "api_flo_manage_generate_job",
+    "mcpName": "mcp_flo_manage_generate_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_generate_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_pipeline_chain",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_pipeline_chain",
+    "apiName": "api_flo_manage_pipeline_chain",
+    "mcpName": "mcp_flo_manage_pipeline_chain",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_pipeline_chain",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:resolve_id",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "resolve_id",
+    "apiName": "api_flo_resolve_id",
+    "mcpName": "mcp_flo_resolve_id",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_resolve_id",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_analyze_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_analyze_job",
+    "apiName": "api_flo_run_analyze_job",
+    "mcpName": "mcp_flo_run_analyze_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_analyze_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_deliver_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_deliver_job",
+    "apiName": "api_flo_run_deliver_job",
+    "mcpName": "mcp_flo_run_deliver_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_deliver_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_enrich_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_enrich_job",
+    "apiName": "api_flo_run_enrich_job",
+    "mcpName": "mcp_flo_run_enrich_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_enrich_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_feed_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_feed_job",
+    "apiName": "api_flo_run_feed_job",
+    "mcpName": "mcp_flo_run_feed_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_feed_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_generate_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_generate_job",
+    "apiName": "api_flo_run_generate_job",
+    "mcpName": "mcp_flo_run_generate_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_generate_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_pipeline_chain",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_pipeline_chain",
+    "apiName": "api_flo_run_pipeline_chain",
+    "mcpName": "mcp_flo_run_pipeline_chain",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_pipeline_chain",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:set_feed_job_schedule",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "set_feed_job_schedule",
+    "apiName": "api_flo_set_feed_job_schedule",
+    "mcpName": "mcp_flo_set_feed_job_schedule",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_set_feed_job_schedule",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:set_job_execution_mode",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "set_job_execution_mode",
+    "apiName": "api_flo_set_job_execution_mode",
+    "mcpName": "mcp_flo_set_job_execution_mode",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_set_job_execution_mode",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:stock_copilot_job_control",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "stock_copilot_job_control",
+    "apiName": "api_flo_stock_copilot_job_control",
+    "mcpName": "mcp_flo_stock_copilot_job_control",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_stock_copilot_job_control",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:stock_copilot_stage_control",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "stock_copilot_stage_control",
+    "apiName": "api_flo_stock_copilot_stage_control",
+    "mcpName": "mcp_flo_stock_copilot_stage_control",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_stock_copilot_stage_control",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:trigger_scheduled_goal",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "trigger_scheduled_goal",
+    "apiName": "api_flo_trigger_scheduled_goal",
+    "mcpName": "mcp_flo_trigger_scheduled_goal",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_trigger_scheduled_goal",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
   },
   {
     "kind": "operation",

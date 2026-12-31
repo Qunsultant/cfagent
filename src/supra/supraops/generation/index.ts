@@ -21,10 +21,8 @@ export {
   GeneratorRegistry,
   defaultGeneratorRegistry,
   operationContractGenerator,
-  type GeneratedArtifact,
-  type GenerationContext,
-  type Generator,
 } from "./generator";
+export type { GeneratedArtifact, GenerationContext, Generator } from "./generatorContract";
 export {
   OPERATION_CONTRACT_OPTIONS,
   operationContractArtifacts,
@@ -36,3 +34,23 @@ export {
   type SupraOneCensus,
   type SupraOneProof,
 } from "./supraOneProof";
+export {
+  componentContractGenerator,
+  generateComponentContract,
+  validateComponentContract,
+  type ComponentContractDefinition,
+  type ComponentContractStep,
+} from "./componentContractGenerator";
+export {
+  DUTY_ROSTER,
+  MANUAL_APPROVAL_ENABLED,
+  REVIEW_OWNERS,
+  type DutyRoster,
+} from "./reviewOwners";
+export {
+  codeownersGenerator,
+  generateCodeowners,
+  reviewOwnerEntryPaths,
+  validateReviewOwners,
+  type ReviewOwnerEntry,
+} from "./codeownersGenerator";

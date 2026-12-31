@@ -34,10 +34,7 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import {
-  ACTIVE_JOB_PAYLOADS_SQL,
-  hasActiveChain,
-} from "../src/supra/supraflo/core/asyncJobGate";
+import { ACTIVE_JOB_PAYLOADS_SQL, hasActiveChain } from "../src/supra/supraflo/core/asyncJobGate";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { MockD1Database as MockD1OverSql } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
@@ -167,7 +164,9 @@ function makeHarness(session = "sess-1"): Harness {
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      void createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(sql as never) }).queue.ensureGateIndexes();
+      void createAsyncJobPorts({
+        AGENT_DB: new MockD1OverSql(sql as never),
+      }).queue.ensureGateIndexes();
       return sql;
     },
     sessionKey: () => session,
@@ -185,7 +184,7 @@ function makeHarness(session = "sess-1"): Harness {
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
   } as unknown as AsyncJobsDeps;
@@ -228,9 +227,8 @@ async function seedJob(
 }
 
 function rawJob(db: DatabaseSync, jobId: string): Record<string, unknown> | undefined {
-  return db
-    .prepare("SELECT * FROM mas_async_jobs WHERE job_id = ?")
-    .get(jobId) as Record<string, unknown> | undefined;
+  return db.prepare("SELECT * FROM mas_async_jobs WHERE job_id = ?").get(jobId) as
+    Record<string, unknown> | undefined;
 }
 
 describe("characterization 4a: submit", () => {
@@ -297,7 +295,10 @@ describe("characterization 4a: submit", () => {
       throw new Error("alarm down");
     };
     await expect(
-      submitAsyncJob(undefined, undefined, h.ctx, { capability: "task.draft", payload: { title: "t" } }),
+      submitAsyncJob(undefined, undefined, h.ctx, {
+        capability: "task.draft",
+        payload: { title: "t" },
+      }),
     ).rejects.toThrow("alarm down");
     const rows = h.db.prepare("SELECT status, error FROM mas_async_jobs").all() as Array<{
       status: string;
@@ -311,10 +312,25 @@ describe("characterization 4a: submit", () => {
   it("prunes terminal rows older than 30 days at submit; queued and fresh rows survive", async () => {
     const h = makeHarness();
     h.sql.exec(BASE_DDL);
-    await seedJob(h.db, { jobId: "old-terminal", status: "completed", createdAt: "2026-08-01T00:00:00.000Z" });
-    await seedJob(h.db, { jobId: "old-queued", status: "queued", createdAt: "2026-08-01T00:00:00.000Z" });
-    await seedJob(h.db, { jobId: "fresh-terminal", status: "failed", createdAt: new Date().toISOString() });
-    await submitAsyncJob(undefined, undefined, h.ctx, { capability: "task.draft", payload: { title: "new" } });
+    await seedJob(h.db, {
+      jobId: "old-terminal",
+      status: "completed",
+      createdAt: "2026-08-01T00:00:00.000Z",
+    });
+    await seedJob(h.db, {
+      jobId: "old-queued",
+      status: "queued",
+      createdAt: "2026-08-01T00:00:00.000Z",
+    });
+    await seedJob(h.db, {
+      jobId: "fresh-terminal",
+      status: "failed",
+      createdAt: new Date().toISOString(),
+    });
+    await submitAsyncJob(undefined, undefined, h.ctx, {
+      capability: "task.draft",
+      payload: { title: "new" },
+    });
     expect(rawJob(h.db, "old-terminal")).toBeUndefined();
     expect(rawJob(h.db, "old-queued")).toBeDefined();
     expect(rawJob(h.db, "fresh-terminal")).toBeDefined();
@@ -330,11 +346,14 @@ describe("characterization 4a: submit", () => {
       const ts = new Date(Date.now() - (600 - i) * 1000).toISOString();
       insert.run(`cap-${String(i).padStart(3, "0")}`, ts, ts);
     }
-    await submitAsyncJob(undefined, undefined, h.ctx, { capability: "task.draft", payload: { title: "new" } });
+    await submitAsyncJob(undefined, undefined, h.ctx, {
+      capability: "task.draft",
+      payload: { title: "new" },
+    });
     const n = (
-      h.db
-        .prepare("SELECT COUNT(*) AS n FROM mas_async_jobs WHERE status = 'completed'")
-        .get() as { n: number }
+      h.db.prepare("SELECT COUNT(*) AS n FROM mas_async_jobs WHERE status = 'completed'").get() as {
+        n: number;
+      }
     ).n;
     expect(n).toBe(500);
     expect(rawJob(h.db, "cap-000")).toBeUndefined();
@@ -359,7 +378,9 @@ describe("characterization 4a: claim / execute", () => {
     expect(h.audits.filter((a) => a.type === "async_job.completed")).toHaveLength(1);
     const completedAt = rec.completedAt;
     await executeAsyncJob(undefined, undefined, h.ctx, { jobId: out.jobId });
-    expect((await getAsyncJob(undefined, undefined, h.ctx, out.jobId))?.completedAt).toBe(completedAt);
+    expect((await getAsyncJob(undefined, undefined, h.ctx, out.jobId))?.completedAt).toBe(
+      completedAt,
+    );
   });
 
   it("refuses to claim a deferred job early: re-arms for the remainder", async () => {
@@ -396,7 +417,9 @@ describe("characterization 4a: claim / execute", () => {
   it("executing a missing job is a silent no-op", async () => {
     const h = makeHarness();
     h.sql.exec(BASE_DDL);
-    await expect(executeAsyncJob(undefined, undefined, h.ctx, { jobId: "nope" })).resolves.toBeUndefined();
+    await expect(
+      executeAsyncJob(undefined, undefined, h.ctx, { jobId: "nope" }),
+    ).resolves.toBeUndefined();
   });
 });
 
@@ -407,9 +430,12 @@ describe("characterization 4a: reads and the reap-inside-a-read", () => {
     await seedJob(h.db, { jobId: "a", status: "completed", createdAt: "2026-10-29T01:00:00.000Z" });
     await seedJob(h.db, { jobId: "b", status: "queued", createdAt: "2026-10-29T02:00:00.000Z" });
     await seedJob(h.db, { jobId: "other", session: "sess-2", status: "queued" });
-    expect((await getAsyncJob(undefined, undefined, h.ctx, "other"))).toBeUndefined();
-    expect((await listAsyncJobs(undefined, undefined, h.ctx)).map((j) => j.jobId)).toEqual(["b", "a"]);
-    expect((await listAsyncJobs(undefined, undefined, h.ctx, 0))).toHaveLength(1);
+    expect(await getAsyncJob(undefined, undefined, h.ctx, "other")).toBeUndefined();
+    expect((await listAsyncJobs(undefined, undefined, h.ctx)).map((j) => j.jobId)).toEqual([
+      "b",
+      "a",
+    ]);
+    expect(await listAsyncJobs(undefined, undefined, h.ctx, 0)).toHaveLength(1);
   });
 
   it("reaps a stale running job inside getAsyncJob (a read that writes)", async () => {
@@ -436,7 +462,9 @@ describe("characterization 4a: reads and the reap-inside-a-read", () => {
     const h = makeHarness();
     h.sql.exec(BASE_DDL);
     await seedJob(h.db, { jobId: "corrupt", status: "completed", result: "{not json" });
-    await expect(getAsyncJob(undefined, undefined, h.ctx, "corrupt")).rejects.toThrow(/invalid JSON/);
+    await expect(getAsyncJob(undefined, undefined, h.ctx, "corrupt")).rejects.toThrow(
+      /invalid JSON/,
+    );
   });
 
   it("recover re-arms queued jobs only, honouring not_before delays", async () => {
@@ -484,7 +512,9 @@ describe("characterization 4a: retry", () => {
     expect(row.stage).toBe("serve");
     expect(row.chain_id).toBe("chain-9");
     expect(rawJob(h.db, out.jobId)?.status).toBe("failed");
-    await expect(retryAsyncJob(undefined, undefined, h.ctx, out.jobId)).rejects.toThrow(/already retried/);
+    await expect(retryAsyncJob(undefined, undefined, h.ctx, out.jobId)).rejects.toThrow(
+      /already retried/,
+    );
   });
 
   it("refuses to retry a non-failed or missing job", async () => {
@@ -493,8 +523,12 @@ describe("characterization 4a: retry", () => {
       capability: "task.draft",
       payload: { title: "queued" },
     });
-    await expect(retryAsyncJob(undefined, undefined, h.ctx, out.jobId)).rejects.toThrow(/Only a failed job/);
-    await expect(retryAsyncJob(undefined, undefined, h.ctx, "missing")).rejects.toThrow(/was not found/);
+    await expect(retryAsyncJob(undefined, undefined, h.ctx, out.jobId)).rejects.toThrow(
+      /Only a failed job/,
+    );
+    await expect(retryAsyncJob(undefined, undefined, h.ctx, "missing")).rejects.toThrow(
+      /was not found/,
+    );
   });
 });
 
@@ -506,7 +540,9 @@ describe("characterization 4a: screener-run bridge", () => {
     const d1 = new MockD1Database();
     h.ctx.env = { AGENT_DB: d1 };
     const jobId = await recordScreenerRunMainJob(
-      undefined, undefined, h.ctx,
+      undefined,
+      undefined,
+      h.ctx,
       {
         kind: "stock",
         trigger: "manual",
@@ -529,7 +565,12 @@ describe("characterization 4a: screener-run bridge", () => {
     // table receives no new writes).
     const outcome = await createJobRunRecordAdapter({ AGENT_DB: d1 } as never)!.latestByJob(jobId);
     expect(outcome).toBeDefined();
-    expect(outcome).toMatchObject({ jobId, operation: "stock", outcome: "success", origin: "job-tree" });
+    expect(outcome).toMatchObject({
+      jobId,
+      operation: "stock",
+      outcome: "success",
+      origin: "job-tree",
+    });
     expect(h.audits.some((a) => a.type === "screener.run_bridged")).toBe(true);
   });
 });
@@ -538,14 +579,24 @@ describe("characterization 4a: gate, chain rows, workflow read, overlay", () => 
   it("the gate scan returns only queued/running payloads and matches chains exactly", async () => {
     const h = makeHarness();
     h.sql.exec(BASE_DDL);
-    void createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(h.sql as never) }).queue.ensureGateIndexes();
+    void createAsyncJobPorts({
+      AGENT_DB: new MockD1OverSql(h.sql as never),
+    }).queue.ensureGateIndexes();
     await seedJob(h.db, {
       jobId: "g1",
       status: "queued",
       payload: { chain: { userLogin: "alice", universe: "NASDAQ100" } },
     });
-    await seedJob(h.db, { jobId: "g2", status: "completed", payload: { chain: { userLogin: "alice", universe: "NASDAQ100" } } });
-    await seedJob(h.db, { jobId: "g3", status: "running", payload: { chain: { userLogin: "bob", universe: "SP100" } } });
+    await seedJob(h.db, {
+      jobId: "g2",
+      status: "completed",
+      payload: { chain: { userLogin: "alice", universe: "NASDAQ100" } },
+    });
+    await seedJob(h.db, {
+      jobId: "g3",
+      status: "running",
+      payload: { chain: { userLogin: "bob", universe: "SP100" } },
+    });
     const rows = Array.from(h.sql.exec(ACTIVE_JOB_PAYLOADS_SQL)) as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(2);
     expect(hasActiveChain(rows, "alice", "NASDAQ100")).toBe(true);
@@ -588,8 +639,16 @@ describe("characterization 4a: gate, chain rows, workflow read, overlay", () => 
       exec: (_query: string, ..._params: unknown[]) => [] as Record<string, unknown>[],
     };
     const seenSiblingCounts: number[] = [];
-    const runner = async (deps: { env: { AGENT_DB?: unknown }; chainOverlayRows?: Array<Record<string, unknown>> }, payload: { shard: { stage: string; key: string } }) => {
-      const rows = await chainRowsFromSql(deps.env, "chain-ov", "sess-1", deps.chainOverlayRows ?? []);
+    const runner = async (
+      deps: { env: { AGENT_DB?: unknown }; chainOverlayRows?: Array<Record<string, unknown>> },
+      payload: { shard: { stage: string; key: string } },
+    ) => {
+      const rows = await chainRowsFromSql(
+        deps.env,
+        "chain-ov",
+        "sess-1",
+        deps.chainOverlayRows ?? [],
+      );
       seenSiblingCounts.push(rows.length);
       return { ok: payload.shard.key };
     };
@@ -629,8 +688,12 @@ describe("characterization 4a: maintenance clears", () => {
     await seedJob(db, { jobId: "m2", status: "running" });
     await seedJob(db, { jobId: "m3", status: "completed" });
     await seedJob(db, { jobId: "m4", session: "sess-2", status: "queued" });
-    db.prepare("INSERT INTO mas_job_outcomes (id, kind, trigger, status, created_at) VALUES ('o1', 'stock', 'manual', 'completed', '2026-10-29')").run();
-    db.prepare("INSERT INTO mas_job_outcomes_meta (k, v) VALUES ('pruned_at', '2026-10-29T00:00:00.000Z')").run();
+    db.prepare(
+      "INSERT INTO mas_job_outcomes (id, kind, trigger, status, created_at) VALUES ('o1', 'stock', 'manual', 'completed', '2026-10-29')",
+    ).run();
+    db.prepare(
+      "INSERT INTO mas_job_outcomes_meta (k, v) VALUES ('pruned_at', '2026-10-29T00:00:00.000Z')",
+    ).run();
     const audit = vi.fn();
     // #7530: the mas_job_outcomes clear serves through the D1
     // job-outcome store over AGENT_DB; route those statements to
@@ -664,7 +727,12 @@ describe("characterization 4a: maintenance clears", () => {
     return { db, ctx, audit };
   }
 
-  async function postClear(ctx: never, sessionId: string, body: Record<string, unknown>, login?: string) {
+  async function postClear(
+    ctx: never,
+    sessionId: string,
+    body: Record<string, unknown>,
+    login?: string,
+  ) {
     const req = new Request("https://agent.test/api/maintenance/clear-table", {
       method: "POST",
       headers: {
@@ -673,7 +741,15 @@ describe("characterization 4a: maintenance clears", () => {
       },
       body: JSON.stringify(body),
     });
-    const res = await handleMaintenanceRoutes(undefined, undefined, ctx, req, new URL("https://agent.test/api/maintenance/clear-table"), "/api/maintenance/clear-table", sessionId);
+    const res = await handleMaintenanceRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      new URL("https://agent.test/api/maintenance/clear-table"),
+      "/api/maintenance/clear-table",
+      sessionId,
+    );
     return { status: res!.status, body: (await res!.json()) as Record<string, unknown> };
   }
 
@@ -686,7 +762,9 @@ describe("characterization 4a: maintenance clears", () => {
     expect(audit).not.toHaveBeenCalled();
     const done = await postClear(ctx, "sess-1", { table: "mas_async_jobs", confirm: true });
     expect(done.body.deleted).toBe(2);
-    const left = db.prepare("SELECT job_id FROM mas_async_jobs ORDER BY job_id").all() as Array<{ job_id: string }>;
+    const left = db.prepare("SELECT job_id FROM mas_async_jobs ORDER BY job_id").all() as Array<{
+      job_id: string;
+    }>;
     expect(left.map((r) => r.job_id)).toEqual(["m2", "m4"]);
   });
 
@@ -706,17 +784,30 @@ describe("characterization 4a: maintenance clears", () => {
   it("the job-outcomes clear preserves the pruned_at watermark exactly", async () => {
     const { db, ctx } = await maintenanceHarness();
     // Issue #6503 step 8b — mas_job_outcomes is platform-admin only.
-    const done = await postClear(withAdminIdentity(ctx), "sess-1", { table: "mas_job_outcomes", confirm: true }, ADMIN_LOGIN);
+    const done = await postClear(
+      withAdminIdentity(ctx),
+      "sess-1",
+      { table: "mas_job_outcomes", confirm: true },
+      ADMIN_LOGIN,
+    );
     expect(done.body.deleted).toBe(1);
-    expect((db.prepare("SELECT COUNT(*) AS n FROM mas_job_outcomes").get() as { n: number }).n).toBe(0);
-    const meta = db.prepare("SELECT v FROM mas_job_outcomes_meta WHERE k = 'pruned_at'").get() as { v: string };
+    expect(
+      (db.prepare("SELECT COUNT(*) AS n FROM mas_job_outcomes").get() as { n: number }).n,
+    ).toBe(0);
+    const meta = db.prepare("SELECT v FROM mas_job_outcomes_meta WHERE k = 'pruned_at'").get() as {
+      v: string;
+    };
     expect(meta.v).toBe("2026-10-29T00:00:00.000Z");
   });
 
   it("a missing table previews as zero and confirms without error", async () => {
     const db = new DatabaseSync(":memory:");
     const sql = makeSql(db);
-    const ctx = { env: { AGENT_DB: asyncJobTestDb(sql as never) }, agentCtx: { storage: { sql } }, audit: vi.fn() } as never;
+    const ctx = {
+      env: { AGENT_DB: asyncJobTestDb(sql as never) },
+      agentCtx: { storage: { sql } },
+      audit: vi.fn(),
+    } as never;
     const preview = await postClear(ctx, "sess-1", { table: "mas_async_jobs" });
     expect(preview.status).toBe(200);
     expect(preview.body.wouldDelete).toBe(0);

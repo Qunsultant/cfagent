@@ -52,22 +52,22 @@ import {
   classesExposedOn,
   getToolFamily,
 } from "../src/agents/registry";
-import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
+import { AGENT_CARDS, getAgentCard } from "../src/supra/supravia/core/agentCards";
 import {
   SCREENER_OPERATION_NAMES,
   screenerMcpToolName,
 } from "../src/supra/suprares/doors/screenerNames";
 import { resolveA2AAgent, resolveA2AInstanceName } from "../src/a2a/resolution";
 import { handleA2A } from "../src/a2a/index";
-import { ORCHESTRATOR_A2A_OPERATIONS } from "../src/agents/orchestrator/a2aDispatch";
+import { A2A_ACTIONS } from "../src/supra/supravia/core/a2aDispatch";
 import {
-  SANDBOX_A2A_OPERATIONS,
+  SANDBOX_A2A_ACTIONS,
   dispatchSandboxA2A,
   sandboxA2AOutcome,
   type SandboxA2AExecutor,
 } from "../src/agents/sandboxA2aDispatch";
 import {
-  REPORT_ASSET_A2A_OPERATIONS,
+  REPORT_ASSET_A2A_ACTIONS,
   dispatchReportAssetA2A,
   type ReportAssetA2AExecutor,
 } from "../src/supra/supradoc/doors/a2aDispatch";
@@ -155,8 +155,8 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
         // Five surfaces, one dispatch: the orchestrator card carries
         // the full set and the other cards are subsets; nlq has no
         // card. The dispatch constant is the union.
-        expect(entry.operations).toEqual([...ORCHESTRATOR_A2A_OPERATIONS]);
-        expect(getAgentCard("orchestrator")!.operations).toEqual([...ORCHESTRATOR_A2A_OPERATIONS]);
+        expect(entry.operations).toEqual([...A2A_ACTIONS]);
+        expect(getAgentCard("orchestrator")!.operations).toEqual([...A2A_ACTIONS]);
         continue;
       }
       const ownerClass = agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
@@ -191,8 +191,8 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
 
   it("the orchestrator wiring delegates to the surviving dispatch module (restoration, not a parallel implementation)", () => {
     const src = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
-    expect(src).toContain("dispatchOrchestratorA2A");
-    expect(src).toContain("orchestratorA2AOutcome");
+    expect(src).toContain("dispatchA2A");
+    expect(src).toContain("a2aOutcome");
     expect(src).toContain("nlqExecute");
   });
 });
@@ -266,7 +266,10 @@ describe("sandbox A2A dispatch (#2421)", () => {
     );
     expect(data.ok).toBe(true);
     expect(executor.runCalls).toEqual([{ command: "echo hi", timeoutMs: 5000 }]);
-    const result = data.result as { executed: boolean; exitCode: number | null };
+    const result = data.result as {
+      executed: boolean;
+      exitCode: number | null;
+    };
     expect(result.executed).toBe(false);
     expect(result.exitCode).toBeNull();
     expect(sandboxA2AOutcome(data).text).toContain("NOT executed");
@@ -326,7 +329,7 @@ describe("sandbox A2A dispatch (#2421)", () => {
   });
 
   it("card, resolution, and registry surface agree with the dispatch constant", () => {
-    expect(getAgentCard("sandbox")!.operations).toEqual([...SANDBOX_A2A_OPERATIONS]);
+    expect(getAgentCard("sandbox")!.operations).toEqual([...SANDBOX_A2A_ACTIONS]);
     const resolution = resolveA2AAgent("sandbox")!;
     // #8143: Worker surface, no binding/instance.
     expect(resolution.binding).toBeUndefined();
@@ -391,7 +394,9 @@ describe("A2A edge gate parity — /a2a/sandbox (#2421)", () => {
     const res = await handleA2A(post("/a2a/sandbox", "test-token"), env as Env);
     expect(res.status).toBe(200);
     expect(stubCalls.length).toBe(0);
-    const payload = (await res.json()) as { result?: { artifacts?: unknown[] } };
+    const payload = (await res.json()) as {
+      result?: { artifacts?: unknown[] };
+    };
     expect(payload.result?.artifacts).toBeDefined();
   });
 
@@ -404,7 +409,7 @@ describe("A2A edge gate parity — /a2a/sandbox (#2421)", () => {
     expect(res.status).toBe(200);
     const card = (await res.json()) as { name: string; operations: string[] };
     expect(card.name).toBe("sandbox");
-    expect(card.operations).toEqual([...SANDBOX_A2A_OPERATIONS]);
+    expect(card.operations).toEqual([...SANDBOX_A2A_ACTIONS]);
   });
 });
 
@@ -485,7 +490,12 @@ describe("OrchestratorAgent.handleA2A restored wiring (#2421)", () => {
         id: 3,
         params: {
           message: {
-            parts: [{ kind: "data", data: { operation: "tasks.create", title: "Env task" } }],
+            parts: [
+              {
+                kind: "data",
+                data: { operation: "tasks.create", title: "Env task" },
+              },
+            ],
           },
         },
       },
@@ -509,11 +519,21 @@ describe("OrchestratorAgent.handleA2A restored wiring (#2421)", () => {
 
 describe("report_asset.list A2A operation (#2421)", () => {
   const METAS = [
-    { key: "reports/a.pdf", fileName: "a.pdf", storedAt: "2026-10-01T00:00:00.000Z" },
-    { key: "reports/b.pdf", fileName: "b.pdf", storedAt: "2026-10-02T00:00:00.000Z" },
+    {
+      key: "reports/a.pdf",
+      fileName: "a.pdf",
+      storedAt: "2026-10-01T00:00:00.000Z",
+    },
+    {
+      key: "reports/b.pdf",
+      fileName: "b.pdf",
+      storedAt: "2026-10-02T00:00:00.000Z",
+    },
   ];
 
-  function fakeExecutor(): ReportAssetA2AExecutor & { listLimits: Array<number | undefined> } {
+  function fakeExecutor(): ReportAssetA2AExecutor & {
+    listLimits: Array<number | undefined>;
+  } {
     const listLimits: Array<number | undefined> = [];
     return {
       listLimits,
@@ -527,8 +547,8 @@ describe("report_asset.list A2A operation (#2421)", () => {
   }
 
   it("is in the dispatch constant and the card, in parity", () => {
-    expect(REPORT_ASSET_A2A_OPERATIONS).toContain("report_asset.list");
-    expect(getAgentCard("report-asset")!.operations).toEqual([...REPORT_ASSET_A2A_OPERATIONS]);
+    expect(REPORT_ASSET_A2A_ACTIONS).toContain("report_asset.list");
+    expect(getAgentCard("report-asset")!.operations).toEqual([...REPORT_ASSET_A2A_ACTIONS]);
   });
 
   it("lists the service instance's asset metadata (no bytes ride a listing)", async () => {
@@ -572,40 +592,40 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // #3535: the feed-job door commands joined ScheduledAgent's
     // chat operations (the pipeline host's door, #3543).
     ScheduledAgent: [
-      "list_scheduled_goals",
-      "trigger_scheduled_goal",
-      "run_feed_job",
-      "get_feed_job_status",
-      "list_feed_jobs",
-      "manage_feed_job",
+      "mcp_flo_list_scheduled_goals",
+      "mcp_flo_trigger_scheduled_goal",
+      "mcp_flo_run_feed_job",
+      "mcp_flo_get_feed_job_status",
+      "mcp_flo_list_feed_jobs",
+      "mcp_flo_manage_feed_job",
       // #3530 slice B (§7 pin update): the feed-job schedule commands join the door.
-      "get_feed_job_schedule",
-      "set_feed_job_schedule",
+      "mcp_flo_get_feed_job_schedule",
+      "mcp_flo_set_feed_job_schedule",
       // #3536 (§7 pin update): the enrich-job commands join the door.
-      "run_enrich_job",
-      "get_enrich_job_status",
-      "list_enrich_jobs",
-      "manage_enrich_job",
+      "mcp_flo_run_enrich_job",
+      "mcp_flo_get_enrich_job_status",
+      "mcp_flo_list_enrich_jobs",
+      "mcp_flo_manage_enrich_job",
       // #3537 (§7 pin update): the analyze-job commands join the door.
-      "run_analyze_job",
-      "get_analyze_job_status",
-      "list_analyze_jobs",
-      "manage_analyze_job",
+      "mcp_flo_run_analyze_job",
+      "mcp_flo_get_analyze_job_status",
+      "mcp_flo_list_analyze_jobs",
+      "mcp_flo_manage_analyze_job",
       // #3538 (§7 pin update): the generate-job commands join the door.
-      "run_generate_job",
-      "get_generate_job_status",
-      "list_generate_jobs",
-      "manage_generate_job",
+      "mcp_flo_run_generate_job",
+      "mcp_flo_get_generate_job_status",
+      "mcp_flo_list_generate_jobs",
+      "mcp_flo_manage_generate_job",
       // #3539 (§7 pin update): the deliver-job commands join the door.
-      "run_deliver_job",
-      "get_deliver_job_status",
-      "list_deliver_jobs",
-      "manage_deliver_job",
+      "mcp_flo_run_deliver_job",
+      "mcp_flo_get_deliver_job_status",
+      "mcp_flo_list_deliver_jobs",
+      "mcp_flo_manage_deliver_job",
       // #3540 (§7 pin update): the pipeline-chain commands join the door.
-      "run_pipeline_chain",
-      "get_pipeline_chain_status",
-      "list_pipeline_chains",
-      "manage_pipeline_chain",
+      "mcp_flo_run_pipeline_chain",
+      "mcp_flo_get_pipeline_chain_status",
+      "mcp_flo_list_pipeline_chains",
+      "mcp_flo_manage_pipeline_chain",
       "run_research_job",
       "define_pipeline_chain",
     ],
@@ -668,6 +688,10 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // #8340/#8358: Trading + SupraDoc report tools are Declared
     // Doors in their capability homes — out of this family.
     const directDoorOps = new Set([
+      // #7793/#8976: generated SupraFlo/SupraPay definitions are not
+      // mesh-door commands — out of this family.
+      ...EXPECTED_CHAT_OPS.ScheduledAgent.filter((op) => op.startsWith("mcp_flo_")),
+      ...EXPECTED_CHAT_OPS.PaymentsAgent,
       ...EXPECTED_CHAT_OPS.TradingAgent,
       ...EXPECTED_CHAT_OPS.SupraDoc,
       // #8388 Mars ruling: snap/capture/scrape SupraRSI +

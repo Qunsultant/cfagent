@@ -12,7 +12,6 @@
  */
 
 import { BusinessError } from "../../outcomes/outcomeAspects";
-import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import { requireOrm } from "../../data/ormFacade";
 import {
@@ -30,7 +29,6 @@ import {
 } from "../../services/platformDomainCommands";
 import { createETradeService } from "../../services/etrade";
 import { auditEventPort } from "@supra/aud";
-import { GetJobStageStatusCommand, GetJobStatusCommand } from "./jobStatusCommands";
 import {
   BrokerOrderCancelAllCommand,
   BrokerOrderCancelCommand,
@@ -40,16 +38,7 @@ import {
   BrokerOrderReplaceCommand,
   BrokerOrdersListCommand,
 } from "./brokerOrderCommands";
-import {
-  StockCopilotJobControlCommand,
-  StockCopilotStageControlCommand,
-} from "./jobStageControlCommands";
-import { SetJobExecutionModeCommand } from "./jobExecutionModeCommands";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
-// Issue #5175 slice 5: the resolver reads through slice 2's resolve
-// port (never a second read path); the shared shape is idResolution.
-import { createD1RunRegistryPorts } from "../../data/createRunRegistryPorts";
-import { toIdResolution } from "../../services/idResolution";
 import {
   createProductionMcpPermissionPort,
   declareToolScope,
@@ -145,48 +134,10 @@ import {
 } from "./agentDbReadCommands";
 import { WebSearchCommand } from "./webSearchCommands";
 import {
-  RunFeedJobCommand,
-  GetFeedJobStatusCommand,
-  ListFeedJobsCommand,
-  ManageFeedJobCommand,
-  GetFeedJobScheduleCommand,
-  SetFeedJobScheduleCommand,
-} from "@supra/tap/commands";
-import {
-  RunEnrichJobCommand,
-  GetEnrichJobStatusCommand,
-  ListEnrichJobsCommand,
-  ManageEnrichJobCommand,
-} from "./enrichJobCommands";
-import {
-  RunAnalyzeJobCommand,
-  GetAnalyzeJobStatusCommand,
-  ListAnalyzeJobsCommand,
-  ManageAnalyzeJobCommand,
-} from "./analyzeJobCommands";
-import {
   RunResearchJobCommand,
   DefinePipelineChainCommand,
   ResearchConfigCommand,
 } from "./researchJobCommands";
-import {
-  RunGenerateJobCommand,
-  GetGenerateJobStatusCommand,
-  ListGenerateJobsCommand,
-  ManageGenerateJobCommand,
-} from "./generateJobCommands";
-import {
-  RunDeliverJobCommand,
-  GetDeliverJobStatusCommand,
-  ListDeliverJobsCommand,
-  ManageDeliverJobCommand,
-} from "./deliverJobCommands";
-import {
-  RunPipelineChainCommand,
-  GetPipelineChainStatusCommand,
-  ListPipelineChainsCommand,
-  ManagePipelineChainCommand,
-} from "./chainJobCommands";
 
 import { searchPlatformKnowledge } from "../../services/platformKnowledge";
 // Issue #3342: the "search" contract's AI-search attempt reads the
@@ -212,14 +163,6 @@ import {
   nlqConfigErrorEvent,
   resolveNlqMode,
 } from "../../config/nlqModes";
-import {
-  JOB_LIST_ENVELOPE_SWITCH,
-  applyJobListEnvelope,
-  jobsConfigErrorEvent,
-  levelsForJobListEnvelope,
-  resolveJobListEnvelope,
-  type JobListEnvelope,
-} from "../../supra/supraflo/core/asyncJobModes";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
@@ -342,43 +285,6 @@ function resolveMemoryReadForList(
     });
     context.audit(memoryConfigErrorEvent(), "orchestrator", {
       setting: MEMORY_READ_MODE_SWITCH,
-      value: resolved.raw ?? "",
-      resolved: legacy,
-    });
-  }
-  return resolved.mode;
-}
-
-/**
- * #1724: resolves JOB_LIST_ENVELOPE for one list_async_jobs execution
- * in run > session > user > env > builtin order. `legacy` is the
- * calling surface's own legacy envelope (MCP list → "count"). Invalid
- * wins fail closed to `legacy`, logged + audited as jobs.config_error.
- * Callers resolve ONLY for list: the single-job full record is never
- * enveloped by this switch.
- */
-function resolveJobListEnvelopeForTool(
-  context: McpToolContext,
-  run: unknown,
-  legacy: JobListEnvelope,
-): JobListEnvelope {
-  const resolved = resolveJobListEnvelope(
-    levelsForJobListEnvelope(
-      context.scopedJobListModes,
-      run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[JOB_LIST_ENVELOPE_SWITCH],
-    ),
-    legacy,
-  );
-  if (resolved.invalid) {
-    structuredLog.error(jobsConfigErrorEvent(), {
-      message: `[jobs] invalid ${JOB_LIST_ENVELOPE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
-      switch: JOB_LIST_ENVELOPE_SWITCH,
-      raw: resolved.raw ?? null,
-      resolved: legacy,
-    });
-    context.audit(jobsConfigErrorEvent(), "orchestrator", {
-      setting: JOB_LIST_ENVELOPE_SWITCH,
       value: resolved.raw ?? "",
       resolved: legacy,
     });
@@ -670,93 +576,10 @@ export class ExecuteNlqCommand implements IMcpToolCommand<{
   }
 }
 
-export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
-  readonly name = "get_async_job";
-  readonly description =
-    "Get status and completed result for an asynchronous platform job by its job ID.";
-  // Issue #5175 slice 3: async-job ids mint as `job:<uuid>` through
-  // the one leaf minter, so the read path accepts the canonical form
-  // AND the legacy bare UUID (rows minted before the migration keep
-  // resolving). A `job:` prefix with a non-UUID body is still
-  // rejected, as is any other shape.
-  readonly zodSchema = z.object({
-    jobId: z
-      .string()
-      .refine(
-        (v) => {
-          const body = v.startsWith("job:") ? v.slice("job:".length) : v;
-          return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body);
-        },
-        { message: "jobId must be a UUID or a job:<uuid> id" },
-      )
-      .describe("Async job ID returned when work was submitted"),
-  });
-
-  async execute(input: { jobId: string }, context: McpToolContext) {
-    if (!context.getJob) throw new Error("Async job status is unavailable in this MCP context.");
-    const job = await Promise.resolve(context.getJob(input.jobId));
-    if (!job) throw new Error("Async job not found.");
-    return job;
-  }
-}
-
-// Issue #5175 slice 5 — resolve_id (mcp:read, synchronous): the MCP
-// door for the one id authority's resolution surface. Same resolver
-// as GET /api/ids/resolve, same shared shape (toIdResolution): a run,
-// alias, or derived id resolves to its canonical run via the mas_runs
-// registry; an unresolvable id answers found:false (never a throw,
-// never an invented row). Read-only — it never mints. The store is
-// the /mcp sync-path carrier (context.storage.sql, the
-// chainJobCommands precedent); a context without it fails closed,
-// exactly like the other storage-needing doors.
-export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
-  readonly name = "resolve_id";
-  readonly description =
-    "Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints.";
-  readonly zodSchema = z.object({
-    id: z
-      .string()
-      .min(1, "id must not be empty")
-      .describe(
-        "Run, alias, or derived id to resolve (e.g. run:<time>-<counter>, a legacy screener:<timestamp> id, or stage:<runBody>:<stage>:<unit>)",
-      ),
-  });
-
-  async execute(input: { id: string }, context: McpToolContext) {
-    // #7530 DO-exit: run registry D1 only, fail-closed unbound.
-    const db = resolveAgentDbBinding(context.env as { AGENT_DB?: unknown } | undefined);
-    if (!db)
-      throw new BusinessError(
-        "Run registry is unavailable in this MCP context (AGENT_DB unbound, #7530).",
-      );
-    const resolve = createD1RunRegistryPorts(db).resolve;
-    return toIdResolution(input.id, await resolve.resolveId(input.id));
-  }
-}
-
-export class ListAsyncJobsCommand implements IMcpToolCommand<{
-  envelope?: string;
-}> {
-  readonly name = "list_async_jobs";
-  readonly description = "List recent asynchronous jobs and their status for this session.";
-  // NOTE: z.string(), not z.enum(), deliberately (the #1723 `mode`
-  // precedent): an unrecognized value must reach the resolver so it
-  // fails closed WITH a jobs.config_error audit, not die in schema
-  // validation with no audit trail.
-  readonly zodSchema = z.object({
-    envelope: z.string().optional().describe("JOB_LIST_ENVELOPE run override"),
-  });
-
-  async execute(input: { envelope?: string }, context: McpToolContext) {
-    if (!context.listJobs) throw new Error("Async job listing is unavailable in this MCP context.");
-    const jobs = await Promise.resolve(context.listJobs());
-    // #1724: run-level JOB_LIST_ENVELOPE (the per-call `envelope`
-    // input); unset = MCP legacy ("count"). The rows themselves are
-    // result-stripped by the route context, unchanged in both modes.
-    const mode = resolveJobListEnvelopeForTool(context, input.envelope, "count");
-    return applyJobListEnvelope(jobs, mode);
-  }
-}
+/* #7793: get_async_job / resolve_id / list_async_jobs command
+   classes retired — mcp_flo_get_async_job / mcp_flo_resolve_id /
+   mcp_flo_list_async_jobs are generated SupraFlo JOB operations
+   (src/supra/supraflo/operations.ts), no platform command. */
 
 /**
  * 7. List Database Tables Command
@@ -872,13 +695,6 @@ export const PLATFORM_MCP_TOOLS: IMcpToolCommand[] = [
   new KnowledgeSearchCommand(),
   new QueryPlatformKnowledgeCommand(),
   new ExecuteNlqCommand(),
-  new GetAsyncJobCommand(),
-  new ResolveIdCommand(),
-  new ListAsyncJobsCommand(),
-  new GetJobStatusCommand(),
-  new GetJobStageStatusCommand(),
-  new StockCopilotStageControlCommand(),
-  new StockCopilotJobControlCommand(),
   new BrokerOrderCancelCommand(),
   new BrokerOrderCancelTickerCommand(),
   new BrokerOrderCancelAllCommand(),
@@ -886,7 +702,6 @@ export const PLATFORM_MCP_TOOLS: IMcpToolCommand[] = [
   new BrokerOrderPreviewCommand(),
   new BrokerOrderCreateCommand(),
   new BrokerOrdersListCommand(),
-  new SetJobExecutionModeCommand(),
   new ListDatabaseTablesCommand(),
   new QueryTableDataCommand(),
   new ManageSessionMemoryCommand(),
@@ -949,32 +764,6 @@ export const PLATFORM_MCP_TOOLS: IMcpToolCommand[] = [
   new AgentDbReportsListCommand(),
   new AgentDbTraceGetCommand(),
   new WebSearchCommand(),
-  new RunFeedJobCommand(),
-  new GetFeedJobStatusCommand(),
-  new ListFeedJobsCommand(),
-  new ManageFeedJobCommand(),
-  new GetFeedJobScheduleCommand(),
-  new SetFeedJobScheduleCommand(),
-  new RunEnrichJobCommand(),
-  new GetEnrichJobStatusCommand(),
-  new ListEnrichJobsCommand(),
-  new ManageEnrichJobCommand(),
-  new RunAnalyzeJobCommand(),
-  new GetAnalyzeJobStatusCommand(),
-  new ListAnalyzeJobsCommand(),
-  new ManageAnalyzeJobCommand(),
-  new RunGenerateJobCommand(),
-  new GetGenerateJobStatusCommand(),
-  new ListGenerateJobsCommand(),
-  new ManageGenerateJobCommand(),
-  new RunDeliverJobCommand(),
-  new GetDeliverJobStatusCommand(),
-  new ListDeliverJobsCommand(),
-  new ManageDeliverJobCommand(),
-  new RunPipelineChainCommand(),
-  new GetPipelineChainStatusCommand(),
-  new ListPipelineChainsCommand(),
-  new ManagePipelineChainCommand(),
   new WebFetchCommand(),
   new DeprecatedToolAlias("foss_get_quote", new MarketDataGetQuoteCommand()),
   new DeprecatedToolAlias("foss_company_fundamentals", new MarketDataFundamentalsCommand()),

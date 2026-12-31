@@ -34,8 +34,8 @@ function walk(dir: string, out: string[] = []): string[] {
 
 describe("options copilot doors home (#8127)", () => {
   it("new SupraRes homes exist and carry the door entry points", () => {
-    expect(readFileSync(NEW_HOMES[0], "utf8")).toContain("runOptionsStrategyScreenViaDoor");
-    expect(readFileSync(NEW_HOMES[1], "utf8")).toContain("controlOptionsStageViaDoor");
+    expect(readFileSync(NEW_HOMES[0], "utf8")).toContain("runOptionsStrategyScreenViaGateway");
+    expect(readFileSync(NEW_HOMES[1], "utf8")).toContain("controlOptionsStageViaGateway");
   });
 
   it("old Orchestrator homes are absent and archived with superseded-by markers", () => {

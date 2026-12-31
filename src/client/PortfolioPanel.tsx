@@ -4,7 +4,7 @@ import { AccountPanels } from "./AccountPanels";
 import { BrokerPanel } from "./BrokerPanel";
 import { PortfolioRiskPanel } from "./PortfolioRiskPanel";
 import { formatMoney, formatSignedMoney, portfolioSummary } from "./brokerPortfolio";
-import { safeNumberFormat, safePriceFormat } from "./formatters";
+import { safeNumberFormat, safePriceFormat } from "@supra/exp";
 import { brokerSectionNav } from "./brokerSectionNav";
 import { ActiveBindingBadge } from "./ActiveBindingBadge";
 import { brokerSupports, brokerModeBadge, type BrokerPresentation } from "../trading/client";

@@ -89,16 +89,30 @@ import {
   writeAutopilotState,
   type AutopilotDeps,
 } from "../src/services/autopilotPolicy";
-import { createReportConfirmation, decideReportConfirmation, getReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
+import {
+  createReportConfirmation,
+  decideReportConfirmation,
+  getReportConfirmation,
+  type ReportDispatchDeps,
+} from "@supra/pub/research";
 import {
   getReportDispatchHitlD1,
   setReportDispatchHitlD1,
 } from "../src/supra/supraset/core/settings/hitl";
 import type { AsyncSettingsPort } from "../src/supra/supraset/core/settings/settingsPort";
-import { assembleGrounding, type ChatTurnHelpersDeps } from "../src/agents/orchestrator/chatTurnHelpers";
-import { handleAutopilotRoutes, type AutopilotRouteDeps } from "../src/server/routes/handlers/autopilot";
+import {
+  assembleGrounding,
+  type ChatTurnHelpersDeps,
+} from "../src/supra/supravia/core/chatTurnHelpers";
+import {
+  handleAutopilotRoutes,
+  type AutopilotRouteDeps,
+} from "../src/server/routes/handlers/autopilot";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
-import { createScreenerService, ScreenerServiceError } from "../src/supra/suprares/core/screenerService";
+import {
+  createScreenerService,
+  ScreenerServiceError,
+} from "../src/supra/suprares/core/screenerService";
 import type { ScreenerPresetRow } from "../src/data/orchestratorTablePorts";
 import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
 import {
@@ -137,7 +151,9 @@ class SqliteTestStorage {
 
 const SESSION = "step4d-session";
 
-function makeAgent(env: Record<string, unknown> = { AI: {}, SESSION_SECRET: "step4d-test-secret" }) {
+function makeAgent(
+  env: Record<string, unknown> = { AI: {}, SESSION_SECRET: "step4d-test-secret" },
+) {
   // #7977: transcript/message log compose fail-closed from
   // env.AGENT_DB (D1 mas_messages) — bind a fresh mock per agent
   // unless the caller supplied one.
@@ -163,9 +179,9 @@ function makeAgent(env: Record<string, unknown> = { AI: {}, SESSION_SECRET: "ste
 }
 
 function tableNames(sql: SqliteTestStorage): string[] {
-  return Array.from(
-    sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")
-  ).map((r: any) => String(r.name));
+  return Array.from(sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")).map((r: any) =>
+    String(r.name),
+  );
 }
 
 // ---------------------------------------------------------------------
@@ -181,7 +197,15 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
     const names = tableNames(sql);
     // #7530: mas_settings is D1 pre-deploy; ensureTables creates
     // no DO settings table either.
-    for (const t of ["mas_settings", "mas_autopilot", "mas_report_confirmations", "mas_screener_presets", "mas_policy_verdicts", "mas_ads", "mas_referrals"]) {
+    for (const t of [
+      "mas_settings",
+      "mas_autopilot",
+      "mas_report_confirmations",
+      "mas_screener_presets",
+      "mas_policy_verdicts",
+      "mas_ads",
+      "mas_referrals",
+    ]) {
       expect(names, t).not.toContain(t);
     }
   });
@@ -213,7 +237,11 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
     // Fail-closed composition (unbound AGENT_DB) is swallowed by
     // recordMessage's fire-and-forget contract, exactly as a
     // failed DO write was.
-    const { agent } = makeAgent({ AI: {}, SESSION_SECRET: "step4d-test-secret", AGENT_DB: undefined });
+    const { agent } = makeAgent({
+      AI: {},
+      SESSION_SECRET: "step4d-test-secret",
+      AGENT_DB: undefined,
+    });
     agent.env = { AI: {} };
     expect(() => agent.recordMessage("user", "hi", "orchestrator")).not.toThrow();
   });
@@ -254,7 +282,9 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
         c === "id" ? id : c === "amount" ? 0 : c.endsWith("_at") ? "2026-10-29T10:00:00.000Z" : "",
       );
       d1Mock.sqlite
-        .prepare(`INSERT INTO mas_transactions (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`)
+        .prepare(
+          `INSERT INTO mas_transactions (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
+        )
         .run(...(values as never[]));
     };
     insert("pay_init_stripe");
@@ -279,7 +309,11 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
 // Module level: autopilot state + verdict ledger.
 // ---------------------------------------------------------------------
 
-function autopilotCtx(agent: any, sql: SqliteTestStorage, audit?: AutopilotDeps["audit"]): AutopilotDeps {
+function autopilotCtx(
+  agent: any,
+  sql: SqliteTestStorage,
+  audit?: AutopilotDeps["audit"],
+): AutopilotDeps {
   const mock = (agent as any).__d1 ?? ((agent as any).__d1 = new MockD1Database());
   return {
     // #7979: env+audit only — no DO handle crosses to the service.
@@ -292,20 +326,33 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
   it("state round-trips through write/get; raw is {} before any write", async () => {
     const { agent, sql } = makeAgent();
     const ctx = autopilotCtx(agent, sql);
-    expect(await readAutopilotStateRaw(undefined, undefined, ctx, "autopilot_state_v1")).toEqual({});
-    const next = await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { running: true });
+    expect(await readAutopilotStateRaw(undefined, undefined, ctx, "autopilot_state_v1")).toEqual(
+      {},
+    );
+    const next = await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", {
+      running: true,
+    });
     expect(next.running).toBe(true);
     expect(next.killSwitch).toBe(false);
-    const again = await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { killSwitch: true, killSwitchReason: "test halt" });
+    const again = await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", {
+      killSwitch: true,
+      killSwitchReason: "test halt",
+    });
     expect(again.running).toBe(true);
     expect(again.killSwitchReason).toBe("test halt");
-    expect((await getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1")).running).toBe(true);
+    expect((await getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1")).running).toBe(
+      true,
+    );
   });
 
   it("ordersToday rolls to 0 when the stored date is not today", async () => {
     const { agent, sql } = makeAgent();
     const ctx = autopilotCtx(agent, sql);
-    await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { running: true, ordersToday: 7, ordersDate: "2000-01-01" });
+    await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", {
+      running: true,
+      ordersToday: 7,
+      ordersDate: "2000-01-01",
+    });
     const state = await getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1");
     expect(state.ordersToday).toBe(0);
     expect(state.ordersDate).toBe(new Date().toISOString().slice(0, 10));
@@ -316,15 +363,30 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
     const { agent, sql } = makeAgent();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const ctx = autopilotCtx(agent, sql, (type, _agent, payload) => audits.push({ type, payload }));
-    const { verdict, attestation } = await evaluateAndRecordAutopilotVerdict(undefined, undefined, ctx, "autopilot_state_v1", {
-      userLogin: "alice",
-      requestedEnv: undefined,
-      sessionId: SESSION,
-      intent: { symbol: "AAPL", action: "BUY", quantity: 5, orderType: "MARKET", estimatedPrice: 100, estimatedTotal: 500 },
-      dryRun: true,
-    });
+    const { verdict, attestation } = await evaluateAndRecordAutopilotVerdict(
+      undefined,
+      undefined,
+      ctx,
+      "autopilot_state_v1",
+      {
+        userLogin: "alice",
+        requestedEnv: undefined,
+        sessionId: SESSION,
+        intent: {
+          symbol: "AAPL",
+          action: "BUY",
+          quantity: 5,
+          orderType: "MARKET",
+          estimatedPrice: 100,
+          estimatedTotal: 500,
+        },
+        dryRun: true,
+      },
+    );
     expect(attestation.signature).toBeTruthy();
-    const rows = (agent as any).__d1.sqlite.prepare("SELECT * FROM mas_policy_verdicts").all() as any[];
+    const rows = (agent as any).__d1.sqlite
+      .prepare("SELECT * FROM mas_policy_verdicts")
+      .all() as any[];
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe(verdict.verdictId);
     expect(rows[0].symbol).toBe("AAPL");
@@ -341,17 +403,35 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
       userLogin: "alice",
       requestedEnv: undefined,
       sessionId: SESSION,
-      intent: { symbol: "MSFT", action: "BUY", quantity: 1, orderType: "MARKET", estimatedPrice: 10, estimatedTotal: 10 },
+      intent: {
+        symbol: "MSFT",
+        action: "BUY",
+        quantity: 1,
+        orderType: "MARKET",
+        estimatedPrice: 10,
+        estimatedTotal: 10,
+      },
       dryRun: true,
     });
     const routeCtx: AutopilotRouteDeps = {
       env: (ctx as any).env,
       audit: () => {},
-      getAutopilotState: () => getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1") as never,
-      writeAutopilotState: (patch) => writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", patch) as never,
-      evaluateAndRecordAutopilotVerdict: (params) => evaluateAndRecordAutopilotVerdict(undefined, undefined, ctx, "autopilot_state_v1", params),
+      getAutopilotState: () =>
+        getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1") as never,
+      writeAutopilotState: (patch) =>
+        writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", patch) as never,
+      evaluateAndRecordAutopilotVerdict: (params) =>
+        evaluateAndRecordAutopilotVerdict(undefined, undefined, ctx, "autopilot_state_v1", params),
     };
-    const res = await handleAutopilotRoutes(undefined, undefined, routeCtx, new Request("http://x/autopilot", { method: "GET" }), new URL("http://x/autopilot"), "/autopilot", SESSION);
+    const res = await handleAutopilotRoutes(
+      undefined,
+      undefined,
+      routeCtx,
+      new Request("http://x/autopilot", { method: "GET" }),
+      new URL("http://x/autopilot"),
+      "/autopilot",
+      SESSION,
+    );
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.engine).toBe("riskPolicyEngine");
@@ -387,7 +467,15 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     const { agent } = makeAgent();
     const ctx = dispatchCtx(agent);
     // #7146: createReportConfirmation is async (D1-first creation).
-    const id = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c" }), "rep_1");
+    const id = await createReportConfirmation(
+      undefined,
+      undefined,
+      ctx,
+      24 * 60 * 60 * 1000,
+      "email",
+      JSON.stringify({ recipient: "a@b.c" }),
+      "rep_1",
+    );
     expect(id).toMatch(/^rc_/);
     const row = await getReportConfirmation(undefined, undefined, ctx, id);
     expect(row.status).toBe("pending");
@@ -405,10 +493,22 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     const { agent } = makeAgent();
     const ctx = dispatchCtx(agent);
     await ctx.reportConfirmationStore!.insertConfirmation({
-      id: "rc_old", kind: "email", payloadJson: "{}", status: "pending",
-      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(), reportId: null,
+      id: "rc_old",
+      kind: "email",
+      payloadJson: "{}",
+      status: "pending",
+      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      reportId: null,
     });
-    const fresh = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "webhook", "{}", null);
+    const fresh = await createReportConfirmation(
+      undefined,
+      undefined,
+      ctx,
+      24 * 60 * 60 * 1000,
+      "webhook",
+      "{}",
+      null,
+    );
     expect(await getReportConfirmation(undefined, undefined, ctx, "rc_old")).toBeNull();
     expect(await getReportConfirmation(undefined, undefined, ctx, fresh)).not.toBeNull();
   });
@@ -417,7 +517,9 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     const rows = new Map<string, string>();
     const port: AsyncSettingsPort = {
       get: async (key) => rows.get(key) ?? null,
-      set: async (key, value) => { rows.set(key, value); },
+      set: async (key, value) => {
+        rows.set(key, value);
+      },
       has: async (key) => rows.has(key),
       delete: async (key) => rows.delete(key),
     };
@@ -434,23 +536,43 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     // The live row is created FIRST (creation itself sweeps expired
     // pendings); the stale row is inserted afterwards so the ROUTE's
     // expiry path — not the create sweep — is what this pin drives.
-    const live = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }), null);
+    const live = await createReportConfirmation(
+      undefined,
+      undefined,
+      ctx,
+      24 * 60 * 60 * 1000,
+      "email",
+      JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }),
+      null,
+    );
     await ctx.reportConfirmationStore!.insertConfirmation({
-      id: "rc_stale", kind: "email",
+      id: "rc_stale",
+      kind: "email",
       payloadJson: JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }),
       status: "pending",
-      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(), reportId: null,
+      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      reportId: null,
     });
     const audits: string[] = [];
-    const res = await handleReportsRoutes(undefined, undefined, {
+    const res = await handleReportsRoutes(
+      undefined,
+      undefined,
+      {
         reportConfirmationStore: ctx.reportConfirmationStore,
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
         audit: (type: string) => audits.push(type),
-      } as never, new Request("http://x/trading/reports/pending", { method: "GET" }), new URL("http://x/trading/reports/pending"), "/trading/reports/pending", SESSION);
+      } as never,
+      new Request("http://x/trading/reports/pending", { method: "GET" }),
+      new URL("http://x/trading/reports/pending"),
+      "/trading/reports/pending",
+      SESSION,
+    );
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.pending.map((p: any) => p.confirmationId)).toEqual([live]);
-    expect((await getReportConfirmation(undefined, undefined, ctx, "rc_stale"))?.status).toBe("expired");
+    expect((await getReportConfirmation(undefined, undefined, ctx, "rc_stale"))?.status).toBe(
+      "expired",
+    );
     expect(audits).toContain("research_report.confirmation_expired");
   });
 
@@ -475,21 +597,48 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
       env,
     );
     expect(stored).not.toBeNull();
-    const cid = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "screener", JSON.stringify({ delivery: { channel: "email" } }), stored!.reportId);
-    const res = await handleReportsRoutes(undefined, undefined, {
+    const cid = await createReportConfirmation(
+      undefined,
+      undefined,
+      ctx,
+      24 * 60 * 60 * 1000,
+      "screener",
+      JSON.stringify({ delivery: { channel: "email" } }),
+      stored!.reportId,
+    );
+    const res = await handleReportsRoutes(
+      undefined,
+      undefined,
+      {
         env,
         reportConfirmationStore: ctx.reportConfirmationStore,
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
         audit: () => {},
-      } as never, new Request("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z", { method: "GET" }), new URL("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z"), "/trading/reports/confirmations", SESSION);
+      } as never,
+      new Request(
+        "http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z",
+        { method: "GET" },
+      ),
+      new URL("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z"),
+      "/trading/reports/confirmations",
+      SESSION,
+    );
     const body = (await res!.json()) as any;
     expect(body.confirmations.map((c: any) => c.confirmationId)).toEqual([cid]);
-    const empty = await handleReportsRoutes(undefined, undefined, {
+    const empty = await handleReportsRoutes(
+      undefined,
+      undefined,
+      {
         env,
         reportConfirmationStore: ctx.reportConfirmationStore,
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
         audit: () => {},
-      } as never, new Request("http://x/trading/reports/confirmations?runId=nope", { method: "GET" }), new URL("http://x/trading/reports/confirmations?runId=nope"), "/trading/reports/confirmations", SESSION);
+      } as never,
+      new Request("http://x/trading/reports/confirmations?runId=nope", { method: "GET" }),
+      new URL("http://x/trading/reports/confirmations?runId=nope"),
+      "/trading/reports/confirmations",
+      SESSION,
+    );
     expect(((await empty!.json()) as any).confirmations).toEqual([]);
   });
 });
@@ -507,7 +656,9 @@ describe("characterization 4d [module]: screener presets", () => {
       audit: () => {},
       presetStore: {
         list: async (userLogin) => rows.filter((r) => r.user_login === userLogin),
-        insert: async (row) => { rows.push(row); },
+        insert: async (row) => {
+          rows.push(row);
+        },
         delete: async (id, userLogin) => {
           const at = rows.findIndex((r) => r.id === id && r.user_login === userLogin);
           if (at < 0) return false;
@@ -521,7 +672,11 @@ describe("characterization 4d [module]: screener presets", () => {
   it("create/list/delete round-trips, scoped per user with no existence oracle", async () => {
     const service = presetService();
     const created = await service.presetsCreate(
-      { name: "RSI bounce", assetClass: "stocks", criteria: { minRsi: 30, maxRsi: 70, minVolume: 100000 } },
+      {
+        name: "RSI bounce",
+        assetClass: "stocks",
+        criteria: { minRsi: 30, maxRsi: 70, minVolume: 100000 },
+      },
       "alice",
     );
     const id = created.preset.id;
@@ -551,8 +706,18 @@ describe("characterization 4d [module]: screener presets", () => {
     const d1 = new MockD1Database();
     const now = new Date().toISOString();
     d1.sqlite
-      .prepare("INSERT INTO mas_screener_presets (id, user_login, name, asset_class, criteria_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run("preset-calls", "alice", "Calls", "options", JSON.stringify({ contractType: "CALL", minDte: 7, maxDte: 45 }), now, now);
+      .prepare(
+        "INSERT INTO mas_screener_presets (id, user_login, name, asset_class, criteria_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        "preset-calls",
+        "alice",
+        "Calls",
+        "options",
+        JSON.stringify({ contractType: "CALL", minDte: 7, maxDte: 45 }),
+        now,
+        now,
+      );
     const own = await resolvePresetFilter({ AGENT_DB: d1 }, "alice", "preset-calls");
     expect(own.ok).toBe(true);
     if (own.ok) {

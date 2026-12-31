@@ -10,6 +10,10 @@
  * when every check passes; failure writes evidence JSON +
  * issue-ready summary for the Docker CI loop.
  *
+ * P0 (#9061): counts suite asserts config-externalized expected
+ * counts against recorded readiness state; evidence carries the
+ * leg (existing-volume | wipe-volume) and named gaps. Canonical
+ * specification: docs/supra/supraivv.md (pointers elsewhere).
  * Usage: node scripts/ci/deploy/live-proof.mjs --base-url <url>
  *   --evidence <file> [--issue-body <file>] [--suites api,mcp,ux]
  *   [--dry-run] [--suite journeys]
@@ -18,7 +22,10 @@
 import { loadDeployPolicy } from "./config.mjs";
 import {
   LIVE_PROOF_SUITES,
+  LIVE_PROOF_LEGS,
   LIVE_PROOF_CODES,
+  deriveProofCounts,
+  validateExpectedCounts,
   discoverJourneys,
   dryRunPlan,
   parseArgs,
@@ -26,8 +33,11 @@ import {
 
 export {
   LIVE_PROOF_SUITES,
+  LIVE_PROOF_LEGS,
   DRY_RUN_SUITES,
   LIVE_PROOF_CODES,
+  deriveProofCounts,
+  validateExpectedCounts,
   discoverJourneys,
   dryRunPlan,
   formatFailureIssue,
@@ -54,12 +64,17 @@ export async function runLiveProof({
   timeoutMs = DEFAULT_TIMEOUT_MS,
   now = () => new Date().toISOString(),
   root = process.cwd(),
-  journeyDir = "e2e/journeys",
+  journeyDir = "tests/supra/supraivv/playwright/specs/journeys",
   journeyRunner = null,
   healthPath = "/api/v2/health",
   healthTimeoutMs = 120_000,
   healthPollMs = 2_000,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+  leg = "existing-volume",
+  expectedCounts = null,
+  readinessPath = "/api/v2/health/ready",
+  readinessPolls = 3,
+  gaps = [],
 } = {}) {
   if (!baseUrl) throw new Error("baseUrl is required (--base-url / LIVE_PROOF_BASE_URL)");
   const base = baseUrl.replace(/\/$/, "");
@@ -86,6 +101,8 @@ export async function runLiveProof({
       baseUrl: base,
       startedAt: now(),
       suites: selected,
+      leg,
+      gaps,
       counts,
       checks,
       verdict: "fail",
@@ -326,6 +343,92 @@ export async function runLiveProof({
     }
   }
 
+  // 7. Counts (#9061 P0): config-externalized expected counts vs
+  // recorded readiness state, polled — startup run-count exactly 1
+  // across polls, recorded state unchanged by polling (zero
+  // coupling: readiness reads state, never triggers a job).
+  if (wants("counts")) {
+    if (!LIVE_PROOF_LEGS.includes(leg)) {
+      record(
+        "counts",
+        "evidence leg",
+        LIVE_PROOF_LEGS.join(" | "),
+        `${LIVE_PROOF_CODES.legInvalid}: ${leg}`,
+        false,
+      );
+    }
+    const configFailures = validateExpectedCounts(expectedCounts);
+    if (configFailures.length > 0) {
+      record(
+        "counts",
+        "expected counts configured",
+        "ci.ivv.expectedCounts complete in config",
+        configFailures.join("; "),
+        false,
+      );
+    } else {
+      try {
+        const polls = [];
+        for (let i = 0; i < Math.max(1, readinessPolls); i += 1) {
+          polls.push(await get(readinessPath, authHeaders));
+        }
+        const readiness = polls.at(-1)?.json ?? {};
+        const derived = deriveProofCounts(readiness);
+        Object.assign(counts, derived);
+        record(
+          "counts",
+          "readiness state",
+          "ready",
+          `state=${readiness.state ?? "not recorded"} HTTP ${polls.at(-1)?.status}`,
+          polls.at(-1)?.status === 200 && readiness.state === "ready",
+        );
+        for (const key of Object.keys(expectedCounts)) {
+          if (key === "referralRulesMin") continue;
+          const actual = derived[key];
+          record(
+            "counts",
+            `count ${key}`,
+            String(expectedCounts[key]),
+            actual === null || actual === undefined
+              ? `${LIVE_PROOF_CODES.countsNotRecorded}: ${key} not in recorded readiness state`
+              : String(actual),
+            actual === expectedCounts[key],
+          );
+        }
+        const recordedAts = polls.map((poll) => poll.json?.recordedAtIso ?? null);
+        const unchanged =
+          recordedAts.every((value) => value === recordedAts[0]) &&
+          derived.startupRunCount === expectedCounts.startupRunCount;
+        record(
+          "counts",
+          "startup run-count across readiness polls",
+          `run-count=${expectedCounts.startupRunCount}, recorded state unchanged ` +
+            `across ${polls.length} polls`,
+          `run-count=${derived.startupRunCount} recordedAt=${recordedAts.join(",")}`,
+          unchanged,
+        );
+        const referralMin = expectedCounts.referralRulesMin ?? 1;
+        record(
+          "counts",
+          "referral rules seeded",
+          `>=${referralMin}`,
+          derived.referralRules === null
+            ? `${LIVE_PROOF_CODES.referrals}: referral area not in recorded readiness state`
+            : String(derived.referralRules),
+          typeof derived.referralRules === "number" && derived.referralRules >= referralMin,
+        );
+      } catch (err) {
+        record(
+          "counts",
+          "readiness counts",
+          "recorded readiness state with counts",
+          `${LIVE_PROOF_CODES.countsMismatch}: ${String(err?.message ?? err)}`,
+          false,
+        );
+      }
+    }
+  }
+
   const verdict = checks.every((c) => c.pass) ? "pass" : "fail";
   return {
     schema: "supraivv-live-proof/1",
@@ -333,6 +436,8 @@ export async function runLiveProof({
     baseUrl: base,
     startedAt: now(),
     suites: selected,
+    leg,
+    gaps,
     counts,
     checks,
     verdict,
@@ -383,10 +488,19 @@ async function main() {
         });
         const body = await run.json().catch(() => ({}));
         const scanned = Number(body.scanned ?? body.totalScanned ?? 0);
+        const invalidId = JSON.stringify(body).includes("instance.invalid_id");
         const coded = typeof body.code === "string" && /^[A-Z][A-Z0-9_]{3,}$/.test(body.code);
+        // No signed-in session (#8549 gap named in evidence): paid
+        // Run cannot scan unauthenticated by design; this leg
+        // asserts scanned>0 OR exact coded error, never
+        // instance.invalid_id / silent zero. Signed-in leg
+        // (LIVE_PROOF_COOKIE) asserts paid scanned>0.
         return {
-          pass: scanned > 0 || coded,
-          detail: `screener HTTP ${run.status} scanned=${scanned} code=${body.code ?? "none"}`,
+          pass: (scanned > 0 || coded) && !invalidId,
+          detail:
+            `screener HTTP ${run.status} scanned=${scanned} code=${body.code ?? "none"}` +
+            `${invalidId ? " instance.invalid_id present" : ""}` +
+            `${scanned > 0 ? "" : " paid scanned>0 signed-in leg only (#8549 gap named)"}`,
         };
       }
       const shell = await fetch(`${base}/?tab=equity-hub`);
@@ -426,6 +540,11 @@ async function main() {
         DEFAULT_TIMEOUT_MS,
     ),
     suites: selectedSuites,
+    leg: args.leg ?? process.env.LIVE_PROOF_LEG ?? ivv.leg ?? "existing-volume",
+    expectedCounts: ivv.expectedCounts ?? null,
+    readinessPath: ivv.readinessPath ?? "/api/v2/health/ready",
+    readinessPolls: ivv.readinessPolls ?? 3,
+    gaps: ivv.gaps ?? [],
   });
   const { writeFile } = await import("node:fs/promises");
   if (args.evidence) await writeFile(args.evidence, `${JSON.stringify(evidence, null, 2)}\n`);
@@ -438,7 +557,8 @@ async function main() {
     );
   }
   console.log(
-    `live-proof verdict=${evidence.verdict} suites=${evidence.suites.join(",")} counts=${JSON.stringify(evidence.counts)}`,
+    `live-proof verdict=${evidence.verdict} suites=${evidence.suites.join(",")} ` +
+      `counts=${JSON.stringify(evidence.counts)}`,
   );
   process.exit(evidence.verdict === "pass" ? 0 : 1);
 }

@@ -53,21 +53,23 @@ export function GeneratedSectionView({
           <GeneratedFormSection
             sectionId={`${descriptor.id}.form`}
             schema={formSchema}
-            formData={projectFormDataToSchema(
-              formData ?? descriptor.form.defaults,
-              formSchema,
-            )}
+            formData={projectFormDataToSchema(formData ?? descriptor.form.defaults, formSchema)}
             submitLabel={run.submitLabel}
             disabled={running}
             onSubmit={(values) => onRun?.(run, values)}
           />
+        ) : descriptor.operation === null ? (
+          <Text block>
+            This section has no published operation yet, so no form is shown rather than a run form
+            that cannot submit.
+          </Text>
         ) : (
-          unpublishedFallback ?? (
+          (unpublishedFallback ?? (
             <Text block>
-              Generated form pending: the backing operation schema is not
-              published yet, so no fields are shown rather than invented.
+              Generated form pending: the backing operation schema is not published yet, so no
+              fields are shown rather than invented.
             </Text>
-          )
+          ))
         ))}
       {descriptor.table && (
         <GeneratedTableSection
@@ -91,11 +93,7 @@ export function GeneratedSectionView({
  * honestly with no fabricated values until the area's custom
  * component lands in <area>/custom.
  */
-export function CustomPlaceholderView({
-  section,
-}: {
-  section: CustomSectionDescriptor;
-}) {
+export function CustomPlaceholderView({ section }: { section: CustomSectionDescriptor }) {
   return (
     <Card
       data-invhub-area={section.area}
@@ -108,8 +106,8 @@ export function CustomPlaceholderView({
         {section.title}
       </Text>
       <Text block>
-        Custom {section.customKind} placeholder — presentation beyond the
-        operation schema; no values are shown until its data wiring lands.
+        Custom {section.customKind} placeholder — presentation beyond the operation schema; no
+        values are shown until its data wiring lands.
       </Text>
     </Card>
   );

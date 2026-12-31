@@ -24,12 +24,12 @@ import { describe, expect, it } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 import {
-  controlPipelineJobViaDoor,
-  PIPELINE_JOB_OPERATIONS,
+  controlPipelineJobViaGateway,
+  PIPELINE_JOB_ACTIONS,
   type PipelineJobOperation,
-} from "../src/agents/orchestrator/meshDoors";
-import { StockCopilotJobControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
-import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
+} from "../src/supra/supraflo/core/pipelineGatewayOperations";
+import { stockCopilotJobControlOperation } from "@supra/flo/operations";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 
 interface Call {
@@ -80,24 +80,25 @@ const JOB = "yahoo-technicals";
 
 describe("5739-P01 the tool is registered", () => {
   it("exposes stock_copilot_job_control with the five operations", () => {
-    const tool = getPlatformMcpTool("stock_copilot_job_control");
+    const tool = MCP_TOOLS.find((t) => t.name === "mcp_flo_stock_copilot_job_control");
     expect(tool).toBeDefined();
-    expect(tool!.name).toBe("stock_copilot_job_control");
-    expect((zodSchemaToJsonSchema(tool!.zodSchema) as any as any).required).toEqual([
-      "jobId",
-      "operation",
-    ]);
+    expect(tool!.name).toBe("mcp_flo_stock_copilot_job_control");
     expect(
-      (zodSchemaToJsonSchema(tool!.zodSchema) as any as any).properties.operation.enum,
-    ).toEqual([...PIPELINE_JOB_OPERATIONS]);
-    expect([...PIPELINE_JOB_OPERATIONS]).toEqual(["start", "pause", "resume", "cancel", "retry"]);
+      (zodSchemaToJsonSchema(stockCopilotJobControlOperation.schema as never) as any as any)
+        .required,
+    ).toEqual(["jobId", "operation"]);
+    expect(
+      (zodSchemaToJsonSchema(stockCopilotJobControlOperation.schema as never) as any as any)
+        .properties.operation.enum,
+    ).toEqual([...PIPELINE_JOB_ACTIONS]);
+    expect([...PIPELINE_JOB_ACTIONS]).toEqual(["start", "pause", "resume", "cancel", "retry"]);
   });
 });
 
 describe("5739-P02 the tool is gated as a write", () => {
   it("declares mcp:write, the same scope as the stage tool", () => {
-    expect(MCP_TOOL_SCOPES.stock_copilot_job_control).toBe("mcp:write");
-    expect(MCP_TOOL_SCOPES.stock_copilot_stage_control).toBe("mcp:write");
+    expect(MCP_TOOL_SCOPES["mcp_flo_stock_copilot_job_control"]).toBe("mcp:write");
+    expect(MCP_TOOL_SCOPES["mcp_flo_stock_copilot_stage_control"]).toBe("mcp:write");
   });
 });
 
@@ -110,10 +111,10 @@ describe("5739-P03 each operation reaches its engine RPC", () => {
     retry: "retryPipelineJob",
   };
 
-  for (const operation of PIPELINE_JOB_OPERATIONS) {
+  for (const operation of PIPELINE_JOB_ACTIONS) {
     it(`${operation} → ${expected[operation]}`, async () => {
       const { env, calls } = recordedEnv();
-      const result = await controlPipelineJobViaDoor(env as never, "alice", JOB, operation);
+      const result = await controlPipelineJobViaGateway(env as never, "alice", JOB, operation);
       expect(calls.map((c) => c.method)).toEqual([expected[operation]]);
       expect(result.jobId).toBe(JOB);
       expect(result.operation).toBe(operation);
@@ -128,7 +129,7 @@ describe("5739-P03 each operation reaches its engine RPC", () => {
 
   it("carries the acting login on the dispatch verbs", async () => {
     const { env, calls } = recordedEnv();
-    await controlPipelineJobViaDoor(env as never, "alice", JOB, "start");
+    await controlPipelineJobViaGateway(env as never, "alice", JOB, "start");
     expect(calls[0].args).toEqual([JOB, { userLogin: "alice" }]);
   });
 });
@@ -136,17 +137,17 @@ describe("5739-P03 each operation reaches its engine RPC", () => {
 describe("5739-P04 control is never anonymous", () => {
   it("refuses a missing identity before the door is touched", async () => {
     const { env, calls } = recordedEnv();
-    await expect(controlPipelineJobViaDoor(env as never, undefined, JOB, "start")).rejects.toThrow(
-      /acting identity/i,
-    );
+    await expect(
+      controlPipelineJobViaGateway(env as never, undefined, JOB, "start"),
+    ).rejects.toThrow(/acting identity/i);
     expect(calls).toEqual([]);
   });
 
   it("refuses the retired synthetic identity", async () => {
     const { env, calls } = recordedEnv();
-    await expect(controlPipelineJobViaDoor(env as never, "default", JOB, "cancel")).rejects.toThrow(
-      /identity/i,
-    );
+    await expect(
+      controlPipelineJobViaGateway(env as never, "default", JOB, "cancel"),
+    ).rejects.toThrow(/identity/i);
     expect(calls).toEqual([]);
   });
 });
@@ -157,7 +158,7 @@ describe("5739-P05 an absent binding is a named failure", () => {
     // to be absent any more — the dispatcher builds from env, and
     // without the AGENT_DB binding the module refuses by name
     // (job_stores_unavailable) before dispatching.
-    await expect(controlPipelineJobViaDoor({} as never, "alice", JOB, "pause")).rejects.toThrow(
+    await expect(controlPipelineJobViaGateway({} as never, "alice", JOB, "pause")).rejects.toThrow(
       /AGENT_DB \(D1 AgentDB\) binding is not configured/,
     );
   });
@@ -167,8 +168,7 @@ describe("5739-P06 the command executes through the door", () => {
   it("returns the engine's answer and audits the call", async () => {
     const { env, calls } = recordedEnv();
     const audited: unknown[] = [];
-    const command = new StockCopilotJobControlCommand();
-    const result = await command.execute({ jobId: JOB, operation: "resume" }, {
+    const result = await stockCopilotJobControlOperation.run({ jobId: JOB, operation: "resume" }, {
       env: env as never,
       actingLogin: () => "alice",
       audit: (type: string, _cat: string, payload: unknown) => {
@@ -176,7 +176,11 @@ describe("5739-P06 the command executes through the door", () => {
       },
     } as never);
     expect(calls.map((c) => c.method)).toEqual(["resumePipelineJob"]);
-    expect(result).toMatchObject({ jobId: JOB, operation: "resume", state: "running" });
+    expect(result).toMatchObject({
+      jobId: JOB,
+      operation: "resume",
+      state: "running",
+    });
     expect(audited).toHaveLength(1);
     expect((audited[0] as any).type).toBe("stock_copilot_job_control");
     expect((audited[0] as any).payload).toMatchObject({

@@ -217,7 +217,7 @@ jobs:
           # the content proof, so a successful anchor run on the identical
           # tree is a valid reuse within the 24h window. The merge_group
           # tree is the queue's result tree for the configured merge method
-          # (config/auto-merge.json `mergeMethod`) — for a conflict-free PR
+          # (config/ci/enrollment.json `mergeMethod`) — for a conflict-free PR
           # that tree is identical under any method, so the dedup proof is
           # method-neutral (#7712).
           if [ "$VERIFIED" != "true" ] && [ "$EVENT_NAME" = "merge_group" ]; then
@@ -346,11 +346,11 @@ jobs:
 
       - name: 📏 Worker startup budget check (#6281)
         # Code-splitting program #6280, Slice 0: fail when the worker bundle
-        # exceeds baseline + 5% (config: scripts/metrics/measure-startup.config.json,
+        # exceeds baseline + 5% (config: scripts/metrics/startup/measure-startup.config.json,
         # PROPOSED threshold, owner decision). Startup time is reported as
         # an artifact, never a failing gate. dist/ exists: the frontend
         # build step above ran first (the wrangler dry-run needs it too).
-        run: node scripts/metrics/measure-startup.mjs --out startup-measurement.json
+        run: node scripts/metrics/startup/measure-startup.mjs --out startup-measurement.json
 
       - name: 🧪 Related tests (direct selector, single job — no PR shards)
         if: github.event_name != 'schedule' && needs.load-environment.outputs.docs_only != 'true'
@@ -605,7 +605,7 @@ jobs:
   # .dockerignore + docker-compose.yml together, exactly as the owner
   # builds. Skipped only on docs-only / tree-dedup paths (aggregator
   # enforces success on every normal path). Params externalized in
-  # config/quality-gates.json ci.docker + ci.timeoutsMinutes.dockerBuild.
+  # config/ci/quality-gates.json ci.docker + ci.timeoutsMinutes.dockerBuild.
   docker-build:
     name: Docker image build (compose)
     needs: load-environment

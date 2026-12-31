@@ -15,16 +15,19 @@
  * context, and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import {
-  RunGenerateJobCommand,
-  GetGenerateJobStatusCommand,
-  ListGenerateJobsCommand,
-  ManageGenerateJobCommand,
-} from "../src/mcps/openaimp/generateJobCommands";
+  runGenerateJobOperation,
+  getGenerateJobStatusOperation,
+  listGenerateJobsOperation,
+  manageGenerateJobOperation,
+} from "@supra/flo/operations";
 import { MeshDoorError } from "@supra/via/door-identity";
 import type { McpToolContext } from "../src/patterns/interfaces";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -32,23 +35,15 @@ import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatase
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  type FeedStepDeps,
-} from "@supra/tap";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, type FeedStepDeps } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import {
-  ensureAnalyzePipelineJobs,
-} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
 
 import {
@@ -156,17 +151,31 @@ async function makeStub() {
       nowMs: Date.now(),
     });
   };
-  const runOutcome = async (dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> }, jobId: string) => {
+  const runOutcome = async (
+    dispatch: {
+      runId: string;
+      completion?: Promise<{ state: string; error?: string }>;
+    },
+    jobId: string,
+  ) => {
     const outcome = await dispatch.completion!;
-    return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
+    return {
+      jobId,
+      runId: dispatch.runId,
+      state: outcome.state,
+      error: outcome.error,
+    };
   };
   return {
     stub: {
-      runPipelineJob: async (jobId: string) => runOutcome(await control.runJob(jobId, { trigger: "manual" }), jobId),
+      runPipelineJob: async (jobId: string) =>
+        runOutcome(await control.runJob(jobId, { trigger: "manual" }), jobId),
       pausePipelineJob: async (jobId: string) => control.pauseJob(jobId),
-      resumePipelineJob: async (jobId: string) => runOutcome(await control.resumeJob(jobId, { trigger: "manual" }), jobId),
+      resumePipelineJob: async (jobId: string) =>
+        runOutcome(await control.resumeJob(jobId, { trigger: "manual" }), jobId),
       cancelPipelineJob: async (jobId: string) => control.cancelJob(jobId),
-      retryPipelineJob: async (jobId: string) => runOutcome(await control.retryJob(jobId, { trigger: "manual" }), jobId),
+      retryPipelineJob: async (jobId: string) =>
+        runOutcome(await control.retryJob(jobId, { trigger: "manual" }), jobId),
       getFeedJobSurfaceStatus: async () => {
         throw new Error("not exercised by this suite");
       },
@@ -209,7 +218,15 @@ async function makeContext(withIdentity = true) {
       audits.push({ type });
     },
   } as unknown as McpToolContext;
-  return { context, audits, stub, datasetStore, enrichedStore, analyzedStore, generatedStore };
+  return {
+    context,
+    audits,
+    stub,
+    datasetStore,
+    enrichedStore,
+    analyzedStore,
+    generatedStore,
+  };
 }
 
 async function runChainToAnalyze(stub: { runPipelineJob: (jobId: string) => Promise<unknown> }) {
@@ -220,11 +237,16 @@ async function runChainToAnalyze(stub: { runPipelineJob: (jobId: string) => Prom
 
 describe("generate-job copilot tools (#3538)", () => {
   it("the catalog carries the four generate-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = MCP_TOOLS.map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    for (const name of ["run_generate_job", "get_generate_job_status", "list_generate_jobs", "manage_generate_job"]) {
+    for (const name of [
+      "mcp_flo_run_generate_job",
+      "mcp_flo_get_generate_job_status",
+      "mcp_flo_list_generate_jobs",
+      "mcp_flo_manage_generate_job",
+    ]) {
       expect(names).toContain(name);
     }
   });
@@ -233,7 +255,10 @@ describe("generate-job copilot tools (#3538)", () => {
     const { context, audits, stub } = await makeContext();
     // The chain runs first (feed copy → enriched copy → analyzed copy are the inputs).
     await runChainToAnalyze(stub);
-    const result = (await new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context)) as any;
+    const result = (await runGenerateJobOperation.run(
+      { source: "yahoo generate" },
+      context,
+    )) as any;
     expect(result.jobId).toBe(GENERATE_ID);
     expect(result.state).toBe("completed");
     expect(result.status.generate.snapshot.reportsPersisted).toBe(1);
@@ -245,7 +270,10 @@ describe("generate-job copilot tools (#3538)", () => {
 
   it("run_generate_job with no persisted analyzed copy surfaces the refusal, never a fake success", async () => {
     const { context } = await makeContext();
-    const result = (await new RunGenerateJobCommand().execute({ source: "generate alpaca" }, context)) as any;
+    const result = (await runGenerateJobOperation.run(
+      { source: "generate alpaca" },
+      context,
+    )) as any;
     expect(result.state).toBe("failed");
     expect(result.error).toContain("GENERATE_INPUT_MISSING");
     expect(result.status.generate.state).toBe("ready"); // the failed run IS recorded
@@ -255,11 +283,14 @@ describe("generate-job copilot tools (#3538)", () => {
   it("get + list report the merged status the UX renders", async () => {
     const { context, stub } = await makeContext();
     await runChainToAnalyze(stub);
-    await new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context);
-    const status = (await new GetGenerateJobStatusCommand().execute({ source: GENERATE_ID }, context)) as any;
+    await runGenerateJobOperation.run({ source: "yahoo generate" }, context);
+    const status = (await getGenerateJobStatusOperation.run(
+      { source: GENERATE_ID },
+      context,
+    )) as any;
     expect(status.jobId).toBe(GENERATE_ID);
     expect(status.generate.snapshot.inputRunId).toBeTruthy();
-    const list = (await new ListGenerateJobsCommand().execute({}, context)) as any;
+    const list = (await listGenerateJobsOperation.run({}, context)) as any;
     expect(list.jobs).toHaveLength(4); // #7523: 19 → 4.
     expect(list.jobs.map((j: any) => j.jobId)).toContain(GENERATE_ID);
   });
@@ -267,8 +298,8 @@ describe("generate-job copilot tools (#3538)", () => {
   it("manage_generate_job retry re-runs through the control plane", async () => {
     const { context, stub } = await makeContext();
     await runChainToAnalyze(stub);
-    await new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context);
-    const managed = (await new ManageGenerateJobCommand().execute(
+    await runGenerateJobOperation.run({ source: "yahoo generate" }, context);
+    const managed = (await manageGenerateJobOperation.run(
       { source: "yahoo generate", action: "retry" },
       context,
     )) as any;
@@ -279,14 +310,14 @@ describe("generate-job copilot tools (#3538)", () => {
   it("the door refuses without an acting identity, and unknown names by code", async () => {
     const { context } = await makeContext(false);
     await expect(
-      new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context),
+      runGenerateJobOperation.run({ source: "yahoo generate" }, context),
     ).rejects.toMatchObject({ code: "identity_required" });
     const identified = (await makeContext()).context;
     await expect(
-      new GetGenerateJobStatusCommand().execute({ source: "generate bitcoin" }, identified),
+      getGenerateJobStatusOperation.run({ source: "generate bitcoin" }, identified),
     ).rejects.toBeInstanceOf(MeshDoorError);
     await expect(
-      new GetGenerateJobStatusCommand().execute({ source: "generate bitcoin" }, identified),
+      getGenerateJobStatusOperation.run({ source: "generate bitcoin" }, identified),
     ).rejects.toMatchObject({ code: "generate_job_not_found" });
   });
 });

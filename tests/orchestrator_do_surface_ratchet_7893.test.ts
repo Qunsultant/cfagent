@@ -41,9 +41,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 
 function stripComments(text: string): string {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
 function read(rel: string): string {
@@ -93,9 +91,7 @@ describe("dual-write elimination (#7893)", () => {
       expect(read(file)).not.toContain("getOrm().reports");
       expect(read(file)).toContain("getCanonicalReport");
     }
-    expect(read("src/data/ormFacade.ts")).not.toContain(
-      "ensureScheduledReportsTable(this.sql)",
-    );
+    expect(read("src/data/ormFacade.ts")).not.toContain("ensureScheduledReportsTable(this.sql)");
     expect(read("src/server/routes/handlers/reports.ts")).not.toContain(
       "ensureScheduledReportsTable",
     );
@@ -117,9 +113,7 @@ describe("dual-write elimination (#7893)", () => {
     const hits = srcFiles.filter(
       (f) =>
         !f.endsWith("src/data/createOptionsDiscoveryPorts.ts") &&
-        stripComments(readFileSync(f, "utf8")).includes(
-          "createOptionsDiscoveryPorts(",
-        ),
+        stripComments(readFileSync(f, "utf8")).includes("createOptionsDiscoveryPorts("),
     );
     expect(hits).toEqual([]);
   });
@@ -134,9 +128,7 @@ describe("dual-write elimination (#7893)", () => {
     // handlers/screenerPresets.ts was archived on main; presets
     // serve through the SupraRes service routes (D1) — invariant:
     // no handler file wires presets through ensureTables.
-    const presetHandlers = srcFiles.filter((f) =>
-      /screenerPresets\.ts$/.test(f),
-    );
+    const presetHandlers = srcFiles.filter((f) => /screenerPresets\.ts$/.test(f));
     for (const f of presetHandlers) {
       expect(readFileSync(f, "utf8")).not.toContain("ensureTables");
     }
@@ -154,15 +146,13 @@ describe("dual-write elimination (#7893)", () => {
   });
 
   it("no DO marketplace seeding on ensure/getOrm paths", () => {
-    expect(read("src/agents/orchestrator/tableSchema.ts")).not.toContain(
-      "seedAds",
-    );
+    expect(read("src/supra/supravia/adapters/workerTableSchema.ts")).not.toContain("seedAds");
     expect(read("src/data/ormFacade.ts")).not.toContain("seedCategories");
     expect(read("src/data/ormFacade.ts")).not.toContain("seedExternalAds");
   });
 
   it("tableSchema ensures no migrated-family DO tables", () => {
-    const text = read("src/agents/orchestrator/tableSchema.ts");
+    const text = read("src/supra/supravia/adapters/workerTableSchema.ts");
     for (const family of [
       "tablePorts.autopilot",
       "tablePorts.confirmations",

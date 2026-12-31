@@ -67,6 +67,11 @@ import {
 } from "../../supra/suprares/doors/stockCopilotMcpTools";
 import { TRADING_OPERATIONS, executeTradingTool, isTradingTool } from "@supra/exe";
 import { SUPRAPAY_OPERATIONS, executeSupraPayTool, isSupraPayToolName } from "@supra/pay";
+import {
+  SUPRAFLO_OPERATIONS,
+  executeSupraFloTool,
+  isSupraFloToolName,
+} from "@supra/flo/operations";
 import { SUPRADOC_MCP_OPERATIONS, executeSupraDocTool, isSupraDocTool } from "@supra/doc";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import {
@@ -149,7 +154,7 @@ export const MCP_SERVER_INFO = {
   title: "Multi-Agent Studio Enterprise MCP Server",
   version: "1.0.0",
   description:
-    "Exposes asynchronous agent capabilities, SQLite ORM, HITL payments with DIDs, NLQ, trading, and platform operations via MCP. Tool calls return job IDs; use get_async_job or list_async_jobs to retrieve results.",
+    "Exposes asynchronous agent capabilities, SQLite ORM, HITL payments with DIDs, NLQ, trading, and platform operations via MCP. Tool calls return job IDs; use mcp_flo_get_async_job or mcp_flo_list_async_jobs to retrieve results.",
   protocolVersion: "2024-11-05",
 };
 
@@ -325,7 +330,21 @@ export const GENERATED_SUPRAPAY_TOOLS: MCPToolDefinition[] = SUPRAPAY_OPERATIONS
   inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
 }));
 
+/**
+ * SupraFlo JOB tools join the catalog from the one SupraFlo
+ * definitions (#7793) — NOT platform commands; executeMCPTool
+ * dispatches directly to the JOB handler. Scopes stay the
+ * static mcp:read / mcp:write declarations in SupraSec.
+ */
+export { isSupraFloToolName };
+export const GENERATED_SUPRAFLO_TOOLS: MCPToolDefinition[] = SUPRAFLO_OPERATIONS.map((op) => ({
+  name: op.mcpName,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
+
 export const GENERATED_MCP_TOOLS: MCPToolDefinition[] = [
+  ...GENERATED_SUPRAFLO_TOOLS,
   ...GENERATED_SUPRAPAY_TOOLS,
   ...GENERATED_SCREENER_TOOLS,
   ...GENERATED_SUPRASOC_TOOLS,
@@ -549,6 +568,43 @@ export async function executeMCPTool(
     listJobs?: () => unknown[] | Promise<unknown[]>;
   },
 ): Promise<any> {
+  if (isSupraFloToolName(toolName)) {
+    // Direct consumption (#7793): caller -> SupraFlo definition
+    // service; scope gate first, identity from the acting-login
+    // carrier only, handler executes in-process — run_*
+    // handlers submit their own job, nothing routes through
+    // the SupraFlo MCP job wrapper.
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraFloTool(toolName, args ?? {}, {
+      env: context.env,
+      orm: context.orm,
+      sessionId: context.sessionId,
+      principal,
+      actingLogin: context.actingLogin,
+      traceparent: context.traceparent,
+      permissionPort: context.permissionPort,
+      permissionDecisionSink: context.permissionDecisionSink,
+      executionContext: context.executionContext,
+      scopedJobListModes: context.scopedJobListModes,
+      storage: context.storage,
+      asyncJobId: context.asyncJobId,
+      signal: context.signal,
+      audit: context.audit,
+      submitJob: context.submitJob,
+      getJob: context.getJob,
+      listJobs: context.listJobs,
+    } as never);
+  }
   if (isSupraPayToolName(toolName)) {
     // Direct consumption (#8030 successor): caller -> SupraPay
     // definition service; executeSupraPayTool applies the same

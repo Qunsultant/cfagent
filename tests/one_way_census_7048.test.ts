@@ -233,9 +233,10 @@ describe("One-Way register — canonical slots (#7610)", () => {
     const capabilityNames = new Set(register.capabilities.map((c) => c.name));
     for (const e of register.slots) {
       expect(e.id).toMatch(/^OW-\d{2}$/);
-      expect(capabilityNames.has(e.capability), `${e.id} capability ${e.capability} unregistered`).toBe(
-        true,
-      );
+      expect(
+        capabilityNames.has(e.capability),
+        `${e.id} capability ${e.capability} unregistered`,
+      ).toBe(true);
     }
   });
 
@@ -280,9 +281,7 @@ describe("One-Way register — doors completeness (#7610)", () => {
       expect(claimedV2.has(`src/api/v2/routes/${f}`), `v2 door ${f} unclaimed`).toBe(true);
     }
     const claimedMcp = new Set(caps.flatMap((c) => c.doors.mcp));
-    const mcpFiles = filesUnder(join(ROOT, "src", "mcps")).map((p) =>
-      p.slice(ROOT.length + 1),
-    );
+    const mcpFiles = filesUnder(join(ROOT, "src", "mcps")).map((p) => p.slice(ROOT.length + 1));
     for (const f of mcpFiles) {
       expect(claimedMcp.has(f), `MCP door ${f} unclaimed`).toBe(true);
     }
@@ -301,6 +300,7 @@ describe("One-Way register — doors completeness (#7610)", () => {
     const tsconfig = read("tsconfig.json");
     const vite = read("vite.config.ts");
     for (const c of caps) {
+      if (!c.home) continue; // not-yet-homed: alias lands with the home
       const alias = `@supra/${c.name.slice(5).toLowerCase()}`;
       expect(tsconfig, `${alias} missing in tsconfig paths`).toContain(`"${alias}"`);
       expect(vite, `${alias} missing in vite resolve alias`).toContain(`find: "${alias}"`);
@@ -308,16 +308,20 @@ describe("One-Way register — doors completeness (#7610)", () => {
     }
   });
 
-  it("capability descriptors validate against the one SupraReg Zod schema", { timeout: TEST_TIMEOUTS.oneWayCapabilityDescriptorsMs }, async () => {
-    const { CapabilityDescriptorSchema } = await import("@supra/reg");
-    for (const c of caps) {
-      const parsed = CapabilityDescriptorSchema.parse({
-        name: c.name,
-        ownerHub: c.ownerHub,
-        classification: c.classification,
-        doc: c.doc,
-      });
-      expect(parsed.name).toBe(c.name);
-    }
-  });
+  it(
+    "capability descriptors validate against the one SupraReg Zod schema",
+    { timeout: TEST_TIMEOUTS.oneWayCapabilityDescriptorsMs },
+    async () => {
+      const { CapabilityDescriptorSchema } = await import("@supra/reg");
+      for (const c of caps) {
+        const parsed = CapabilityDescriptorSchema.parse({
+          name: c.name,
+          ownerHub: c.ownerHub,
+          classification: c.classification,
+          doc: c.doc,
+        });
+        expect(parsed.name).toBe(c.name);
+      }
+    },
+  );
 });

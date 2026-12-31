@@ -5,7 +5,7 @@
  * The copilot told the owner the platform "doesn't expose a direct
  * REST URL for monitoring the sentiment feed job". That claim is
  * wrong: the monitoring paths exist today — MCP
- * `tool_openaimp_get_feed_job_status`, REST
+ * `tool_openaimp_mcp_flo_get_feed_job_status`, REST
  * `GET /data-providers/:id/feed` (and `/feed-jobs`), the Schedules
  * → Runs ledger, and Workflow Runs. No new endpoint is needed;
  * the copilot's steering needs the correction, not a new surface.
@@ -51,7 +51,7 @@ const ETRADE_CAPABILITY: StockCopilotPromptCapability = {
 };
 
 function expectMonitoringRule(prompt: string): void {
-  expect(prompt).toContain("tool_openaimp_get_feed_job_status");
+  expect(prompt).toContain("tool_openaimp_mcp_flo_get_feed_job_status");
   expect(prompt).toContain("GET /data-providers/:id/feed");
   expect(prompt).toMatch(/runs ledger/i);
   expect(prompt).toMatch(/never (say|claim|declare).*unmonitorable/i);
@@ -74,7 +74,10 @@ describe("feed-job monitoring steering (#4002)", () => {
   it("an activated Stock Copilot turn carries the monitoring rule", () => {
     expectMonitoringRule(buildStockCopilotSystemPrompt(PROMPT_BASE));
     expectMonitoringRule(
-      buildOrchestratorSystemPrompt({ ...PROMPT_BASE, stockCopilotMcpActive: true }),
+      buildOrchestratorSystemPrompt({
+        ...PROMPT_BASE,
+        stockCopilotMcpActive: true,
+      }),
     );
   });
 });

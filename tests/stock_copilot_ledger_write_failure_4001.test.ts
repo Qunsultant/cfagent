@@ -95,8 +95,7 @@ vi.mock("ai", async (importOriginal) => {
 // stays real — so the host runs the real cycle with empty bars (no
 // signals, no platform calls) instead of hitting the network.
 vi.mock("../src/services/marketDataResearch", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/marketDataResearch")>();
+  const actual = await importOriginal<typeof import("../src/services/marketDataResearch")>();
   return {
     ...actual,
     MarketDataResearchService: class StubMarketDataResearchService {
@@ -112,11 +111,8 @@ import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCa
 import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+} from "../src/supra/suprares/core/stockCopilotCycle";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 
@@ -173,7 +169,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 /**
@@ -289,7 +284,11 @@ afterEach(() => {
 describe("Issue #4001 — a ledger-write failure is reported, never swallowed", () => {
   it("a failing ledger store calls onRecordFailure with the job id and the error", async () => {
     const hook = vi.fn();
-    const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
+    const sql = {
+      exec: () => {
+        throw new Error("DO SQLite unavailable");
+      },
+    };
     await recordScheduleCallbackRun(
       "stock-copilot-paper-cycle",
       CYCLE_PAYLOAD,
@@ -312,7 +311,11 @@ describe("Issue #4001 — a ledger-write failure is reported, never swallowed", 
   });
 
   it("a failing ledger store never breaks the callback, with or without the hook", async () => {
-    const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
+    const sql = {
+      exec: () => {
+        throw new Error("DO SQLite unavailable");
+      },
+    };
     const hook = vi.fn();
     await expect(
       recordScheduleCallbackRun(
@@ -356,13 +359,19 @@ describe("Issue #4001 — a ledger-write failure is reported, never swallowed", 
 
   it("a throwing callback still rethrows AND reports its failed failure-record", async () => {
     const hook = vi.fn();
-    const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
+    const sql = {
+      exec: () => {
+        throw new Error("DO SQLite unavailable");
+      },
+    };
     await expect(
       recordScheduleCallbackRun(
         "stock-copilot-paper-cycle",
         CYCLE_PAYLOAD,
         CYCLE_SCHEDULE,
-        async () => { throw new Error("platform exploded"); },
+        async () => {
+          throw new Error("platform exploded");
+        },
         // Issue #6101 — the failing store is the D1 binding now.
         { onRecordFailure: hook, env: { AGENT_DB: new LedgerThrowingD1Database() } },
       ),

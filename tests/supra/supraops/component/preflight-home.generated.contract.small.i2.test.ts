@@ -85,7 +85,7 @@ describe("first-pass CI preflight and diagnostics (#6941)", () => {
       "npx wrangler deploy --dry-run --outdir /tmp/wrangler-dry-run",
     );
     expect(ci).toContain(
-      "node scripts/metrics/measure-startup.mjs --out startup-measurement.json",
+      "node scripts/metrics/startup/measure-startup.mjs --out startup-measurement.json",
     );
   });
 
@@ -366,7 +366,7 @@ describe("one preflight home in CI (CPO #8827 home, COO differential)", () => {
     expect(
       journeys.every(
         (j: { file: string }) =>
-          j.file.startsWith("e2e/") && j.file.endsWith(".spec.ts"),
+          j.file.startsWith("tests/supra/supraivv/playwright/") && j.file.endsWith(".spec.ts"),
       ),
     ).toBe(true);
     expect(dryRunPlan({ suites: ["journeys"], root }).ok).toBe(true);

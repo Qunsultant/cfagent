@@ -71,6 +71,450 @@ export function apiDocListReportAssets(
   } as never) as Promise<OperationResult<"api_doc_list_report_assets">>;
 }
 
+/** GET /api/v2/flo/async-jobs — api_flo_async_jobs_catalogue / mcp_flo_async_jobs_catalogue. */
+export function apiFloAsyncJobsCatalogue(
+  init: OperationCallInit<"api_flo_async_jobs_catalogue"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/async-jobs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_async_jobs_catalogue">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_analyze_job_status — api_flo_get_analyze_job_status / mcp_flo_get_analyze_job_status. */
+export function apiFloGetAnalyzeJobStatus(
+  init: OperationCallInit<"api_flo_get_analyze_job_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_analyze_job_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_analyze_job_status">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_async_job — api_flo_get_async_job / mcp_flo_get_async_job. */
+export function apiFloGetAsyncJob(
+  init: OperationCallInit<"api_flo_get_async_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_async_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_async_job">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_deliver_job_status — api_flo_get_deliver_job_status / mcp_flo_get_deliver_job_status. */
+export function apiFloGetDeliverJobStatus(
+  init: OperationCallInit<"api_flo_get_deliver_job_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_deliver_job_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_deliver_job_status">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_enrich_job_status — api_flo_get_enrich_job_status / mcp_flo_get_enrich_job_status. */
+export function apiFloGetEnrichJobStatus(
+  init: OperationCallInit<"api_flo_get_enrich_job_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_enrich_job_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_enrich_job_status">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_feed_job_schedule — api_flo_get_feed_job_schedule / mcp_flo_get_feed_job_schedule. */
+export function apiFloGetFeedJobSchedule(
+  init: OperationCallInit<"api_flo_get_feed_job_schedule"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_feed_job_schedule", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_feed_job_schedule">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_feed_job_status — api_flo_get_feed_job_status / mcp_flo_get_feed_job_status. */
+export function apiFloGetFeedJobStatus(
+  init: OperationCallInit<"api_flo_get_feed_job_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_feed_job_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_feed_job_status">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_generate_job_status — api_flo_get_generate_job_status / mcp_flo_get_generate_job_status. */
+export function apiFloGetGenerateJobStatus(
+  init: OperationCallInit<"api_flo_get_generate_job_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_generate_job_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_generate_job_status">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_job_stage_status — api_flo_get_job_stage_status / mcp_flo_get_job_stage_status. */
+export function apiFloGetJobStageStatus(
+  init: OperationCallInit<"api_flo_get_job_stage_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_job_stage_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_job_stage_status">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_job_status — api_flo_get_job_status / mcp_flo_get_job_status. */
+export function apiFloGetJobStatus(
+  init: OperationCallInit<"api_flo_get_job_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_job_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_job_status">>;
+}
+
+/** GET /api/v2/flo/api_flo_get_pipeline_chain_status — api_flo_get_pipeline_chain_status / mcp_flo_get_pipeline_chain_status. */
+export function apiFloGetPipelineChainStatus(
+  init: OperationCallInit<"api_flo_get_pipeline_chain_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_get_pipeline_chain_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_get_pipeline_chain_status">>;
+}
+
+/** GET /api/v2/flo/api_flo_list_analyze_jobs — api_flo_list_analyze_jobs / mcp_flo_list_analyze_jobs. */
+export function apiFloListAnalyzeJobs(
+  init: OperationCallInit<"api_flo_list_analyze_jobs"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_list_analyze_jobs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_list_analyze_jobs">>;
+}
+
+/** GET /api/v2/flo/api_flo_list_async_jobs — api_flo_list_async_jobs / mcp_flo_list_async_jobs. */
+export function apiFloListAsyncJobs(
+  init: OperationCallInit<"api_flo_list_async_jobs"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_list_async_jobs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_list_async_jobs">>;
+}
+
+/** GET /api/v2/flo/api_flo_list_deliver_jobs — api_flo_list_deliver_jobs / mcp_flo_list_deliver_jobs. */
+export function apiFloListDeliverJobs(
+  init: OperationCallInit<"api_flo_list_deliver_jobs"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_list_deliver_jobs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_list_deliver_jobs">>;
+}
+
+/** GET /api/v2/flo/api_flo_list_enrich_jobs — api_flo_list_enrich_jobs / mcp_flo_list_enrich_jobs. */
+export function apiFloListEnrichJobs(
+  init: OperationCallInit<"api_flo_list_enrich_jobs"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_list_enrich_jobs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_list_enrich_jobs">>;
+}
+
+/** GET /api/v2/flo/api_flo_list_feed_jobs — api_flo_list_feed_jobs / mcp_flo_list_feed_jobs. */
+export function apiFloListFeedJobs(
+  init: OperationCallInit<"api_flo_list_feed_jobs"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_list_feed_jobs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_list_feed_jobs">>;
+}
+
+/** GET /api/v2/flo/api_flo_list_generate_jobs — api_flo_list_generate_jobs / mcp_flo_list_generate_jobs. */
+export function apiFloListGenerateJobs(
+  init: OperationCallInit<"api_flo_list_generate_jobs"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_list_generate_jobs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_list_generate_jobs">>;
+}
+
+/** GET /api/v2/flo/api_flo_list_pipeline_chains — api_flo_list_pipeline_chains / mcp_flo_list_pipeline_chains. */
+export function apiFloListPipelineChains(
+  init: OperationCallInit<"api_flo_list_pipeline_chains"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_list_pipeline_chains", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_list_pipeline_chains">>;
+}
+
+/** GET /api/v2/flo/api_flo_list_scheduled_goals — api_flo_list_scheduled_goals / mcp_flo_list_scheduled_goals. */
+export function apiFloListScheduledGoals(
+  init: OperationCallInit<"api_flo_list_scheduled_goals"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_list_scheduled_goals", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_list_scheduled_goals">>;
+}
+
+/** POST /api/v2/flo/api_flo_manage_analyze_job — api_flo_manage_analyze_job / mcp_flo_manage_analyze_job. */
+export function apiFloManageAnalyzeJob(
+  init: OperationCallInit<"api_flo_manage_analyze_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_manage_analyze_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_manage_analyze_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_manage_deliver_job — api_flo_manage_deliver_job / mcp_flo_manage_deliver_job. */
+export function apiFloManageDeliverJob(
+  init: OperationCallInit<"api_flo_manage_deliver_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_manage_deliver_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_manage_deliver_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_manage_enrich_job — api_flo_manage_enrich_job / mcp_flo_manage_enrich_job. */
+export function apiFloManageEnrichJob(
+  init: OperationCallInit<"api_flo_manage_enrich_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_manage_enrich_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_manage_enrich_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_manage_feed_job — api_flo_manage_feed_job / mcp_flo_manage_feed_job. */
+export function apiFloManageFeedJob(
+  init: OperationCallInit<"api_flo_manage_feed_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_manage_feed_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_manage_feed_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_manage_generate_job — api_flo_manage_generate_job / mcp_flo_manage_generate_job. */
+export function apiFloManageGenerateJob(
+  init: OperationCallInit<"api_flo_manage_generate_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_manage_generate_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_manage_generate_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_manage_pipeline_chain — api_flo_manage_pipeline_chain / mcp_flo_manage_pipeline_chain. */
+export function apiFloManagePipelineChain(
+  init: OperationCallInit<"api_flo_manage_pipeline_chain"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_manage_pipeline_chain", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_manage_pipeline_chain">>;
+}
+
+/** GET /api/v2/flo/api_flo_resolve_id — api_flo_resolve_id / mcp_flo_resolve_id. */
+export function apiFloResolveId(
+  init: OperationCallInit<"api_flo_resolve_id"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/api_flo_resolve_id", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_resolve_id">>;
+}
+
+/** POST /api/v2/flo/api_flo_run_analyze_job — api_flo_run_analyze_job / mcp_flo_run_analyze_job. */
+export function apiFloRunAnalyzeJob(
+  init: OperationCallInit<"api_flo_run_analyze_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_run_analyze_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_run_analyze_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_run_deliver_job — api_flo_run_deliver_job / mcp_flo_run_deliver_job. */
+export function apiFloRunDeliverJob(
+  init: OperationCallInit<"api_flo_run_deliver_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_run_deliver_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_run_deliver_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_run_enrich_job — api_flo_run_enrich_job / mcp_flo_run_enrich_job. */
+export function apiFloRunEnrichJob(
+  init: OperationCallInit<"api_flo_run_enrich_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_run_enrich_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_run_enrich_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_run_feed_job — api_flo_run_feed_job / mcp_flo_run_feed_job. */
+export function apiFloRunFeedJob(
+  init: OperationCallInit<"api_flo_run_feed_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_run_feed_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_run_feed_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_run_generate_job — api_flo_run_generate_job / mcp_flo_run_generate_job. */
+export function apiFloRunGenerateJob(
+  init: OperationCallInit<"api_flo_run_generate_job"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_run_generate_job", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_run_generate_job">>;
+}
+
+/** POST /api/v2/flo/api_flo_run_pipeline_chain — api_flo_run_pipeline_chain / mcp_flo_run_pipeline_chain. */
+export function apiFloRunPipelineChain(
+  init: OperationCallInit<"api_flo_run_pipeline_chain"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_run_pipeline_chain", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_run_pipeline_chain">>;
+}
+
+/** POST /api/v2/flo/api_flo_set_feed_job_schedule — api_flo_set_feed_job_schedule / mcp_flo_set_feed_job_schedule. */
+export function apiFloSetFeedJobSchedule(
+  init: OperationCallInit<"api_flo_set_feed_job_schedule"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_set_feed_job_schedule", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_set_feed_job_schedule">>;
+}
+
+/** POST /api/v2/flo/api_flo_set_job_execution_mode — api_flo_set_job_execution_mode / mcp_flo_set_job_execution_mode. */
+export function apiFloSetJobExecutionMode(
+  init: OperationCallInit<"api_flo_set_job_execution_mode"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_set_job_execution_mode", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_set_job_execution_mode">>;
+}
+
+/** POST /api/v2/flo/api_flo_stock_copilot_job_control — api_flo_stock_copilot_job_control / mcp_flo_stock_copilot_job_control. */
+export function apiFloStockCopilotJobControl(
+  init: OperationCallInit<"api_flo_stock_copilot_job_control"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_stock_copilot_job_control", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_stock_copilot_job_control">>;
+}
+
+/** POST /api/v2/flo/api_flo_stock_copilot_stage_control — api_flo_stock_copilot_stage_control / mcp_flo_stock_copilot_stage_control. */
+export function apiFloStockCopilotStageControl(
+  init: OperationCallInit<"api_flo_stock_copilot_stage_control"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_stock_copilot_stage_control", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_stock_copilot_stage_control">>;
+}
+
+/** POST /api/v2/flo/api_flo_trigger_scheduled_goal — api_flo_trigger_scheduled_goal / mcp_flo_trigger_scheduled_goal. */
+export function apiFloTriggerScheduledGoal(
+  init: OperationCallInit<"api_flo_trigger_scheduled_goal"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/flo/api_flo_trigger_scheduled_goal", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_trigger_scheduled_goal">>;
+}
+
 /** GET /api/v2/options/screens — api_options_screen_read / mcp_options_screen_read. */
 export function apiOptionsScreenRead(
   init: OperationCallInit<"api_options_screen_read"> = {},

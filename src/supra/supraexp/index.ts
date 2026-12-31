@@ -8,6 +8,7 @@
  * through this barrel, never by path.
  */
 export { navConfigData } from "./config/navConfigData";
+export * from "./hubs/equityhub/paidScreenSubmit";
 
 /**
  * The Fluent seam (#7788): Microsoft Fluent wrapped once behind
@@ -21,6 +22,7 @@ export * from "./composition";
 export * from "./hubs";
 export * from "./invhub";
 export { didProofSignatureDisplay, NO_PROOF_SIGNATURE_MESSAGE } from "./core/didProofCard";
+export { safeNumberFormat, safePriceFormat } from "./core/formatters";
 export * from "./data-lifecycle/dataLifecycleApi";
 export {
   nextTableSort,
@@ -29,3 +31,8 @@ export {
   type SortDirection,
   type TableSort,
 } from "./core/tableSort";
+// Reply completeness (#7614 architecture conformance): pure detector +
+// closing-summary builder consumed by SupraVia chat turns via this barrel.
+export { auditReplyCompleteness, synthesizeToolTurnSummary } from "./core/replyCompleteness";
+// Platform-context nav merge (#6151): selection ∩ availability, pure core
+export { mergeVisibleTabs } from "./core/platformContextNav";

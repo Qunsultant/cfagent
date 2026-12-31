@@ -1,7 +1,7 @@
 /**
  * SupraTik core — scheduled-callback dispatch guard (#7406).
  *
- * Split by ownership from `src/agents/orchestrator/scheduledCallbacks.ts`:
+ * Split by ownership from `src/supra/supratik/core/scheduledCallbackHandlers.ts`:
  * dispatch authorization sequencing and denial auditing are SupraTik's
  * (when a firing may run, and the record when it may not); the callback
  * bodies that consume the decision are product riders and stay with

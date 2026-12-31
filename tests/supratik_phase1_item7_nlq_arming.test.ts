@@ -81,10 +81,7 @@ import { PortThink } from "../src/actors/thinkAdapter";
 // through the real Agent).
 (PortThink.prototype as unknown as Record<string, unknown>).onStart = async () => {};
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { executeAgentScheduleAction } from "../src/services/agentScheduleCapability";
 
@@ -148,9 +145,7 @@ function makeScheduledHarness() {
   } as any;
   const agent = new ScheduledAgent(ctx as any, env);
   (agent as any).listSchedules = vi.fn(async () => [...alarms]);
-  (agent as any).getScheduleById = vi.fn(async (id: string) =>
-    alarms.find((a) => a.id === id),
-  );
+  (agent as any).getScheduleById = vi.fn(async (id: string) => alarms.find((a) => a.id === id));
   (agent as any).cancelSchedule = vi.fn(async (id: string) => {
     const i = alarms.findIndex((a) => a.id === id);
     if (i < 0) return false;
@@ -173,11 +168,7 @@ function makeScheduledHarness() {
   );
   (agent as any).internal_reconcileScheduledTasks = vi.fn(async () => {});
   const audits: Array<[string, string, Record<string, unknown>]> = [];
-  (agent as any).audit = (
-    type: string,
-    agentName: string,
-    payload: Record<string, unknown>,
-  ) => {
+  (agent as any).audit = (type: string, agentName: string, payload: Record<string, unknown>) => {
     audits.push([type, agentName, payload]);
   };
   return { agent, store, sql, d1, alarms, forwarded, scheduleCalls, audits };
@@ -267,7 +258,16 @@ function makeOrchestratorHarness() {
   });
   agent.scheduleEvery = vi.fn(async () => ({ id: "orch-sched-every-stub" }));
   agent.audit = vi.fn();
-  return { agent, store, sql, d1, scheduledStub, remoteScheduleCalls, remoteAlarms, ownScheduleCalls };
+  return {
+    agent,
+    store,
+    sql,
+    d1,
+    scheduledStub,
+    remoteScheduleCalls,
+    remoteAlarms,
+    ownScheduleCalls,
+  };
 }
 
 afterEach(() => {
@@ -280,22 +280,16 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
   it("ScheduledAgent's NLQ scheduling port arms locally, with no orchestrator fetch", async () => {
     const { agent, forwarded, scheduleCalls } = makeScheduledHarness();
     const port = (agent as any).nlqSchedulingPort();
-    const armed = await port.schedule(
-      new Date(Date.now() + 3_600_000),
-      "autonomousMarketScreen",
-      { userLogin: "owner" },
-    );
+    const armed = await port.schedule(new Date(Date.now() + 3_600_000), "autonomousMarketScreen", {
+      userLogin: "owner",
+    });
     expect(armed.id).toBeTruthy(); // #7838 D1 alarm id
     expect(scheduleCalls).toHaveLength(0); // #7838 D1 arm, no SDK schedule
-    const listed = (await port.listSchedules()).filter(
-      (s: any) => s.id === armed.id,
-    );
+    const listed = (await port.listSchedules()).filter((s: any) => s.id === armed.id);
     expect(listed).toHaveLength(1);
     expect(listed[0].id).toBe(armed.id);
     expect(await port.cancelSchedule(armed.id)).toBe(true);
-    expect(
-      (await port.listSchedules()).filter((s: any) => s.id === armed.id),
-    ).toHaveLength(0);
+    expect((await port.listSchedules()).filter((s: any) => s.id === armed.id)).toHaveLength(0);
     expect(forwarded).toHaveLength(0);
   });
 
@@ -312,20 +306,23 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     expect(deps.stores.sdk).toBeDefined();
     expect(deps.stores.goals).toBeDefined();
     expect(deps.stores.stages).toBeDefined();
-    const out = await executeAgentScheduleAction(deps as never, {
-      action: "create",
-      kind: "goal",
-      principal: PRINCIPAL,
-      tenantId: "primary",
-      operation: "resource.rollup_daily",
-      goal: {
-        id: "item7-test-goal",
-        name: "Item 7 test goal",
-        cron: "0 7 * * *",
+    const out = await executeAgentScheduleAction(
+      deps as never,
+      {
+        action: "create",
+        kind: "goal",
+        principal: PRINCIPAL,
+        tenantId: "primary",
         operation: "resource.rollup_daily",
-        budgetCents: 500,
-      },
-    } as never);
+        goal: {
+          id: "item7-test-goal",
+          name: "Item 7 test goal",
+          cron: "0 7 * * *",
+          operation: "resource.rollup_daily",
+          budgetCents: 500,
+        },
+      } as never,
+    );
     expect(out.ok).toBe(true);
     // The goal landed in the D1 store via the direct local call —
     // no SCHEDULED_AGENT namespace exists in this env, so a door
@@ -341,14 +338,12 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     const { agent, scheduleCalls } = makeScheduledHarness();
     const ctx = (agent as any).asyncJobsContext();
     const port = ctx.nlqSchedulingPort();
-    const armed = await port.schedule(
-      new Date(Date.now() + 3_600_000),
-      "sendScheduledReminder",
-      { userLogin: "owner" },
-    );
+    const armed = await port.schedule(new Date(Date.now() + 3_600_000), "sendScheduledReminder", {
+      userLogin: "owner",
+    });
     expect(armed.id).toBeTruthy(); // #7838 D1 alarm id
     expect(scheduleCalls).toHaveLength(0); // #7838 D1 arm, no SDK schedule
-    const screenPort = ctx.nlqStockScreenPort();
+    const screenPort = ctx.copilotStockScreenPort();
     expect(typeof screenPort.runScreen).toBe("function");
     expect(() => ctx.routeRequest()).toThrow("async-job port is not wired on this host");
   });
@@ -367,11 +362,9 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     const { agent, scheduledStub, remoteScheduleCalls, ownScheduleCalls } =
       makeOrchestratorHarness();
     const port = agent.nlqSchedulingPort();
-    const armed = await port.schedule(
-      new Date(Date.now() + 3_600_000),
-      "autonomousMarketScreen",
-      { userLogin: "owner" },
-    );
+    const armed = await port.schedule(new Date(Date.now() + 3_600_000), "autonomousMarketScreen", {
+      userLogin: "owner",
+    });
     expect(armed.id).toBe("remote-alarm-autonomousMarketScreen");
     expect(scheduledStub.schedule).toHaveBeenCalledTimes(1);
     expect(remoteScheduleCalls).toHaveLength(1);
@@ -389,12 +382,15 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     // comment there): authorization is orthogonal to item 7.
     deps.pdp = async () => ({ enforced: true as const, allowed: true as const });
     // Sdk list unions the remote host's live alarms.
-    const listed = await executeAgentScheduleAction(deps as never, {
-      action: "list",
-      kind: "sdk",
-      principal: PRINCIPAL,
-      tenantId: "primary",
-    } as never);
+    const listed = await executeAgentScheduleAction(
+      deps as never,
+      {
+        action: "list",
+        kind: "sdk",
+        principal: PRINCIPAL,
+        tenantId: "primary",
+      } as never,
+    );
     expect(listed.ok).toBe(true);
     expect(
       ((listed as { schedule?: Array<{ id: string }> }).schedule ?? []).map((s) => s.id),
@@ -402,15 +398,18 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     // Sdk create arms through the remote stub (monthly interval:
     // at the default monthly floor, so the floor check passes)
     // and writes the D1 record.
-    const created = await executeAgentScheduleAction(deps as never, {
-      action: "create",
-      kind: "sdk",
-      principal: PRINCIPAL,
-      tenantId: "primary",
-      callback: "autonomousMarketScreen",
-      timing: { type: "interval", intervalSeconds: 3_000_000 },
-      payload: { userLogin: "owner" },
-    } as never);
+    const created = await executeAgentScheduleAction(
+      deps as never,
+      {
+        action: "create",
+        kind: "sdk",
+        principal: PRINCIPAL,
+        tenantId: "primary",
+        callback: "autonomousMarketScreen",
+        timing: { type: "interval", intervalSeconds: 3_000_000 },
+        payload: { userLogin: "owner" },
+      } as never,
+    );
     expect(created.ok).toBe(true);
     // An interval timing arms via scheduleEvery (not schedule).
     expect(scheduledStub.scheduleEvery).toHaveBeenCalledTimes(1);
@@ -421,16 +420,19 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     // Goal list rides the D1 goal service now (issue #7320 slice 2):
     // no door call, and the empty store seeds the built-in goals
     // from config — the door's fixture goal is not in the answer.
-    const goals = await executeAgentScheduleAction(deps as never, {
-      action: "list",
-      kind: "goal",
-      principal: PRINCIPAL,
-      tenantId: "primary",
-    } as never);
+    const goals = await executeAgentScheduleAction(
+      deps as never,
+      {
+        action: "list",
+        kind: "goal",
+        principal: PRINCIPAL,
+        tenantId: "primary",
+      } as never,
+    );
     expect(goals.ok).toBe(true);
     expect(scheduledStub.listGoals).not.toHaveBeenCalled();
-    const goalIds = (
-      ((goals as { schedule?: Array<{ id: string }> }).schedule ?? []).map((s) => s.id)
+    const goalIds = ((goals as { schedule?: Array<{ id: string }> }).schedule ?? []).map(
+      (s) => s.id,
     );
     expect(goalIds).not.toContain("door-goal-1");
     expect(goalIds.length).toBeGreaterThan(0);
@@ -448,8 +450,10 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     // #7606: the NLQ binding + full-shape builder live in the
     // SupraTik doors, not the agent file.
     const nlqDoor = readFileSync("src/supra/supratik/doors/nlq.ts", "utf8");
-    expect(nlqDoor).toContain("nlqPortsContext(this: ScheduledAgentRuntime): NlqPortsDeps {");
-    expect(nlqDoor).toContain("agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {");
+    expect(nlqDoor).toContain("nlqPortsContext(this: ScheduledAgentRuntime): CopilotPortsDeps {");
+    expect(nlqDoor).toContain(
+      "agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {",
+    );
     expect(nlqDoor).toContain("goals: this.goalScheduleAdapter(),");
     expect(sched).not.toContain("nlqPortsContext");
     // The async-job NLQ stubs are gone.

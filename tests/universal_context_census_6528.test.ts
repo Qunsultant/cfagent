@@ -90,7 +90,7 @@
  * (`src/supra/supravia/adapters/orchestratorWorkerHost.ts`, `src/server/routes/handlers/screenerResearch.ts`,
  * `src/supra/supratik/doors/schedulesHandler.ts`, `src/server/routes/handlers/copilotChannels.ts`,
  * `src/server/routes/handlers/stockCopilot.ts`) — each now imports the canonical
- * type from `src/agents/orchestrator/scheduleMaintenance.ts`, which
+ * type from `src/supra/suprares/core/screenerBaselineBinding.ts`, which
  * stays as the single definition. The 2 inline shadows
  * (`reports.ts`, `workspace.ts` / `thinkAdapter.ts`) were anonymous or
  * loosened shapes, never baseline rows, so they change no count.
@@ -242,7 +242,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
   [
-    "src/agents/orchestrator/scheduleMaintenance.ts",
+    "src/supra/suprares/core/screenerBaselineBinding.ts",
     "ScreenerExecutionContext",
     "execution-identity",
     "CANONICAL",
@@ -815,7 +815,6 @@ const MISC_CONFIG: Array<[string, string]> = [
   ["src/config/channelBrokers.ts", "ChannelBrokersConfig"],
   ["src/config/idpProfile.ts", "IdpProfileConfigShape"],
   ["src/config/orderCapabilities.ts", "OrderCapabilities"],
-  ["src/config/shardPacing.ts", "ShardPacing"],
   ["src/config/sloThresholds.ts", "SloThresholds"],
   ["src/config/analyticsLakeConfig.ts", "AnalyticsLakeConfig"],
   ["src/config/opportunityHuntLevels.ts", "OpportunityHuntLevelConfig"],
