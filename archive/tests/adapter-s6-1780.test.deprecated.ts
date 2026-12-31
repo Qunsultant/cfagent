@@ -16,3 +16,5 @@ describe("ApprovalWorkflow port retired (#8470)", () => {
     expect(source).toContain("sendManagedWorkflowEvent");
   });
 });
+
+// superseded-by: tests/supra/supraivv/component/supraivv.generated.contract.small.i2.test.ts
