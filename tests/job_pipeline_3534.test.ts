@@ -38,12 +38,12 @@ import {
   createBuiltinStepRegistry,
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessageEnvelope, MessagingPorts } from "@supra/que";
 import {
   JOB_PIPELINE_QUEUE_NOT_CONFIGURED,
   createJobPipelineMessaging,
-} from "../src/messaging/createJobPipelineMessaging";
+} from "@supra/que";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2964's). */

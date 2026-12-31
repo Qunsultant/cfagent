@@ -44,19 +44,18 @@ import {
   type MessageHandler,
   type MessagingPorts,
   type SubscriberHandlers,
-} from "../src/messaging/messagingPorts";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
+} from "@supra/que";
+import { InMemoryMessagingAdapter } from "@supra/que";
 import {
   CfQueueMessagingAdapter,
   consumeCfBatch,
   dispatchSubscriberBatch,
-} from "../src/messaging/cfQueueMessagingAdapter";
-import { createMessagingPorts } from "../src/messaging/createMessagingPorts";
+} from "@supra/que";
+import { createMessagingPorts } from "@supra/que";
 import {
   toScreenerEnvelope,
-  fromScreenerEnvelope,
-} from "../src/messaging/screenerEventEnvelope";
-import { createScreenerQueueHandler } from "../src/messaging/screenerQueueConsumer";
+  fromScreenerEnvelope } from "@supra/que/consumers";
+import { createScreenerQueueHandler  } from "@supra/que/consumers";
 import type { ScreenerEvent } from "../src/events/screenerEvents";
 
 function envelope(overrides: Partial<MessageEnvelope> = {}): MessageEnvelope {
@@ -817,14 +816,14 @@ describe("port purity (provider-neutral domain surface)", () => {
 
   it("port, translators, consumer handler, and composition root carry no provider concepts", () => {
     for (const f of [
-      "src/messaging/messagingPorts.ts",
-      "src/messaging/screenerEventEnvelope.ts",
-      "src/messaging/screenerQueueConsumer.ts",
+      "src/supra/supraque/ports/messagingPorts.ts",
+      "src/supra/supraque/core/screenerEventEnvelope.ts",
+      "src/supra/supraque/core/screenerQueueConsumer.ts",
       // Issue #2544 — the step-1 work-queue consumer handler joins
       // the purity list with the delivery consumer handler.
-      "src/messaging/screenerEventsConsumer.ts",
-      "src/messaging/createMessagingPorts.ts",
-      "src/messaging/inMemoryMessagingAdapter.ts",
+      "src/supra/supraque/core/screenerEventsConsumer.ts",
+      "src/supra/supraque/adapters/createMessagingPorts.ts",
+      "src/supra/supraque/adapters/inMemoryMessagingAdapter.ts",
     ]) {
       noProviderConcepts(read(f));
     }

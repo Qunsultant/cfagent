@@ -271,7 +271,7 @@ describe("suprapub wiring slice C (#7890)", () => {
     expect(gated).toContain("resolveTenantChannelGateForTenant");
     const queue = readFileSync("src/server/routes/queue.ts", "utf8");
     expect(queue).toContain("dispatchDeliveryRetry");
-    const consumer = readFileSync("src/messaging/screenerEventsConsumer.ts", "utf8");
+    const consumer = readFileSync("src/supra/supraque/core/screenerEventsConsumer.ts", "utf8");
     expect(consumer).toContain("suprapub.delivery_retry");
   });
 

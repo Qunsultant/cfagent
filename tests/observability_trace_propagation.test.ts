@@ -15,7 +15,7 @@ import { describe, it, expect } from "vitest";
 import {
   isMessageEnvelope,
   type MessageEnvelope,
-} from "../src/messaging/messagingPorts";
+} from "@supra/que";
 import {
   envelopeWithTraceparent,
   parseTraceparent,

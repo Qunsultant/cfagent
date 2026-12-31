@@ -36,11 +36,10 @@ import type {
   MessageEnvelope,
   MessagePublisher,
   PublishReport,
-} from "../src/messaging/messagingPorts";
+} from "@supra/que";
 import {
   createJobPipelineEventsHandler,
-  type JobPipelineEventsHandlerDeps,
-} from "../src/messaging/jobPipelineEventsConsumer";
+  type JobPipelineEventsHandlerDeps } from "@supra/que/consumers";
 import { stageEventFromEnvelope } from "../src/supra/supraflo/core/jobStageEvents";
 import { createInMemoryJobStageEventStore } from "../src/data/inMemoryJobStageEventAdapter";
 import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";

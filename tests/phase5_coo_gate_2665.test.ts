@@ -21,20 +21,19 @@
  * verdict text.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { maybeAlertDlqDepth } from "../src/messaging/dlqDepthAlert";
+import { maybeAlertDlqDepth } from "@supra/que";
 import {
   DEFAULT_DLQ_DEPTH_ALERT_THRESHOLD,
   resolveDlqDepthAlertThreshold,
 } from "../src/config/dlqDepthAlert";
-import { replayDeadLetter } from "../src/messaging/deadLetterReplay";
+import { replayDeadLetter } from "@supra/que";
 import { createDeadLetterStoreAdapter } from "../src/data/createDeadLetterStorePorts";
 import { DurableCircuitBreaker } from "../src/breakers/durableBreakerAdapter";
 import { D1BreakerStateStoreAdapter } from "../src/data/d1BreakerStateStoreAdapter";
 import { createBreakerTripSubscriber } from "../src/breakers/breakerTripAlert";
 import {
   SCREENER_EVENTS_CONSUMER_CONFIG,
-  createScreenerEventsWorkHandler,
-} from "../src/messaging/screenerEventsConsumer";
+  createScreenerEventsWorkHandler } from "@supra/que/consumers";
 import {
   DEFAULT_STUCK_RUN_ALERT_THRESHOLD_MS,
   resolveStuckRunAlertThresholdMs,
@@ -50,7 +49,7 @@ import {
 } from "../src/data/meshTraceRoute";
 import { POLLING_CONFIG_DEFAULTS } from "../src/client/pollingConfig";
 import { apiFetch } from "../src/client/apiFetch";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 function envelope(
   over: Partial<MessageEnvelope> & { type: string },

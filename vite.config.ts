@@ -939,6 +939,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprasku/index.ts"),
       },
       {
+        find: "@supra/que/consumers",
+        replacement: configPath("./src/supra/supraque/consumers.ts"),
+      },
+      {
         find: "@supra/que",
         replacement: configPath("./src/supra/supraque/index.ts"),
       },
@@ -1471,6 +1475,7 @@ export default defineConfig({
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
       "@supra/sku/seeds": configPath("./src/supra/suprasku/seeds/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
+      "@supra/que/consumers": configPath("./src/supra/supraque/consumers.ts"),
       "@supra/que": configPath("./src/supra/supraque/index.ts"),
       "@supra/cap": configPath("./src/supra/supracap/index.ts"),
       "@supra/sim": configPath("./src/supra/suprasim/index.ts"),

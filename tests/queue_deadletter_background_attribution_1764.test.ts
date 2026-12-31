@@ -24,12 +24,11 @@ import {
   createDeadLetterRecord,
   deadLetterLogLine,
   type DeadLetterRecord,
-} from "../src/messaging/deadLetter";
+} from "@supra/que";
 import {
   createScreenerEventsWorkHandler,
-  type ScreenerEventsWorkHandlerDeps,
-} from "../src/messaging/screenerEventsConsumer";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+  type ScreenerEventsWorkHandlerDeps } from "@supra/que/consumers";
+import type { MessageEnvelope } from "@supra/que";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,

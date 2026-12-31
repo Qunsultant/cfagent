@@ -21,10 +21,10 @@ import {
   ALL_FEATURE_FLAGS,
   DEFAULT_SCHEDULE_CHAT_FLAG_VALUE,
   DEFAULT_SCHEDULE_NLQ_FLAG_VALUE,
-} from "../src/features/featureFlagPorts";
-import { InMemoryFeatureFlagAdapter } from "../src/features/inMemoryFeatureFlagAdapter";
-import { EnvFeatureFlagAdapter } from "../src/features/envFeatureFlagAdapter";
-import { CfFlagshipAdapter, type FlagshipBindingLike } from "../src/features/cfFlagshipAdapter";
+} from "@supra/set";
+import { InMemoryFeatureFlagAdapter } from "@supra/set";
+import { EnvFeatureFlagAdapter } from "@supra/set";
+import { CfFlagshipAdapter, type FlagshipBindingLike } from "@supra/set";
 import {
   SCHEDULE_CHANNELS,
   SCHEDULE_CHANNEL_FLAGS,
@@ -33,7 +33,7 @@ import {
   authorizeScheduleChannel,
   resolveScheduleChannelState,
   validateScheduleChannelState,
-} from "../src/features/scheduleChannelFlags";
+} from "@supra/tik";
 import { dispatchA2A, a2aOutcome } from "../src/supra/supravia/core/a2aDispatch";
 import { executeNLQQueryAsync, type NLQPlan, type NLQSchedulingPort } from "../src/agents/nlq";
 import type { AgentScheduleItem, Env } from "../src/types";

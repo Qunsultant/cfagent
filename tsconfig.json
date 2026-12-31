@@ -87,6 +87,7 @@
       "@supra/pay/seeds": ["./src/supra/suprapay/seeds/index.ts"],
       "@supra/pay": ["./src/supra/suprapay/index.ts"],
       "@supra/pre": ["./src/supra/suprapre/index.ts"],
+      "@supra/que/consumers": ["./src/supra/supraque/consumers.ts"],
       "@supra/que": ["./src/supra/supraque/index.ts"],
       "@supra/rev": ["./src/supra/suprarev/index.ts"],
       "@supra/sim": ["./src/supra/suprasim/index.ts"],

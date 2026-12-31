@@ -275,7 +275,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/client/trading/tradeOrderContext.ts", "TradeOrderContext", "client-data", "CANONICAL"],
   ["src/config/environment.ts", "UniversalEnvContext", "config-env", "CANONICAL"],
   ["src/config/platformContext.ts", "PlatformContextCacheLimits", "config-env", "CONFIG-ENTRY"],
-  ["src/features/featureFlagPorts.ts", "FeatureEvaluationContext", "config-env", "CONFIG-ENTRY"],
+  ["src/supra/supraset/ports/featureFlagPorts.ts", "FeatureEvaluationContext", "config-env", "CONFIG-ENTRY"],
   ["src/mcps/openaimp/handler.ts", "OpenaimpMcpHandlerContext", "mcp", "CANONICAL"],
   ["src/patterns/interfaces.ts", "McpToolContext", "mcp", "CANONICAL"],
   [
@@ -484,7 +484,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
     "domain-internal parameter object (provider capture), not a counted context (recount §1.3)",
   ],
   [
-    "src/messaging/messagingPorts.ts",
+    "src/supra/supraque/ports/messagingPorts.ts",
     "JobContext",
     "security",
     "domain-internal parameter object (messaging ports), not a counted context (recount §1.3)",
@@ -724,8 +724,8 @@ const CONFIG_NAMES: Array<[string, string]> = [
   ["src/config/etapiConfig.ts", "ExternalApisConfig"],
   ["src/config/otelModes.ts", "OtelFileConfig"],
   ["src/config/otelConfigPort.ts", "OtelConfigPort"],
-  ["src/features/featureFlagPorts.ts", "FeatureFlagPort"],
-  ["src/features/featureFlagPorts.ts", "FeatureEvaluationContext"],
+  ["src/supra/supraset/ports/featureFlagPorts.ts", "FeatureFlagPort"],
+  ["src/supra/supraset/ports/featureFlagPorts.ts", "FeatureEvaluationContext"],
   ["src/data/priceCataloguePorts.ts", "PriceCatalogue"],
   ["src/data/priceCataloguePorts.ts", "PriceEntry"],
 ];

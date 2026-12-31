@@ -23,7 +23,7 @@ import { CfWorkflowAdapter } from "../src/supra/supraflo/adapters/cfWorkflowAdap
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
+import { InMemoryMessagingAdapter } from "@supra/que";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createJobPipelineControl } from "../src/supra/supraflo/core/jobPipelineControlFactory";
