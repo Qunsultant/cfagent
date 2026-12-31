@@ -3,7 +3,7 @@
  *
  * ONE table, used by both conformance gates: the jsdom composed gate
  * (tests/template_composed_gate_4825.test.tsx) and the Playwright
- * rendered-page gate (e2e/rendered-conformance.spec.ts). A route's
+ * rendered-page gate (tests/supra/supraivv/playwright/specs/rendered-conformance.spec.ts). A route's
  * canonical URL is the URL its template surface mounts at — the URL a
  * user lands on, and the URL both gates measure. A registry change
  * fails here instead of silently drifting either gate.
@@ -31,7 +31,9 @@ const NAV_URL_BY_ID = new Map(NAV_CONFIG.routes.map((r) => [r.id, r.url]));
 const CANONICAL_SEARCH_OVERRIDES: Record<string, string> = Object.fromEntries(
   Object.entries(
     (
-      JSON.parse(readFileSync(join(__dirname, "..", "config", "quality-gates.json"), "utf8")) as {
+      JSON.parse(
+        readFileSync(join(__dirname, "..", "config", "ci", "quality-gates.json"), "utf8"),
+      ) as {
         ci: { playwright: { urlOverrides: Record<string, { url: string }> } };
       }
     ).ci.playwright.urlOverrides,
