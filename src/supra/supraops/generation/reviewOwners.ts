@@ -39,22 +39,9 @@
  * review body carries the lane hashtag (`#<lane>`), so one
  * shared-account approval can never silently cover every domain.
  */
-export interface ReviewOwnerEntry {
-  /** Review domain, e.g. "security". Unique across the registry. */
-  readonly domain: string;
-  /** Owning executive lane, e.g. "CISO-bhdm". */
-  readonly lane: string;
-  /** Registered GitHub handle without "@", or null if unregistered. */
-  readonly account: string | null;
-  /** True when the account is shared by more than one lane. */
-  readonly sharedAccount: boolean;
-  /** Capability slugs; paths are generated from these. */
-  readonly capabilities: readonly string[];
-  /** Extra owned path patterns outside capability homes. */
-  readonly extraPaths: readonly string[];
-  /** Must-have manual-approval surface; empty = automatic proof. */
-  readonly sensitivePaths: readonly string[];
-}
+import type { DutyRoster, ReviewOwnerEntry } from "@supra/kit";
+
+export type { DutyRoster, ReviewOwnerEntry };
 
 /** Manual-approval gate switch: OFF by default, config only. */
 export const MANUAL_APPROVAL_ENABLED = false;
@@ -176,11 +163,6 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
  * 2026-12-14 lead is sequence[0], lead advances daily, co-lead 1
  * and 2 are next in sequence. Author excluded, skip to next.
  */
-export interface DutyRoster {
-  readonly anchorDate: string;
-  readonly sequence: readonly string[];
-}
-
 export const DUTY_ROSTER: DutyRoster = {
   anchorDate: "2026-12-14",
   sequence: [

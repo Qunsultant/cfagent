@@ -144,7 +144,7 @@
       "screenshot": {
         "fullPage": true,
         "maxDiffPixelRatio": 0.01,
-        "compareWhenBaselineExists": false,
+        "compareWhenBaselineExists": true,
         "baselineDir": "tests/supra/supraivv/playwright/fixtures",
         "captureDir": "tests/supra/supraivv/playwright/proof/screenshots",
         "proofDir": "tests/supra/supraivv/playwright/proof"

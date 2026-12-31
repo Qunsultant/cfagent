@@ -161,6 +161,48 @@
       "family": "body",
       "module": "body.body_fields",
       "fields": ["Grandfather:"]
+    },
+    {
+      "id": "identity",
+      "family": "premerge",
+      "module": "checks.check_ae_identity",
+      "severity": "fail"
+    },
+    {
+      "id": "census_claim",
+      "family": "premerge",
+      "module": "checks.check_af_census_claim",
+      "severity": "fail"
+    },
+    {
+      "id": "doors_ban",
+      "family": "premerge",
+      "module": "checks.check_ag_doors_ban",
+      "severity": "fail"
+    },
+    {
+      "id": "duplicate_diff",
+      "family": "premerge",
+      "module": "checks.check_ah_duplicate_diff",
+      "severity": "fail"
+    },
+    {
+      "id": "generated_proof",
+      "family": "premerge",
+      "module": "checks.check_ai_generated_proof",
+      "severity": "fail"
+    },
+    {
+      "id": "consumer_proof",
+      "family": "premerge",
+      "module": "checks.check_aj_consumer_proof",
+      "severity": "fail"
+    },
+    {
+      "id": "architecture",
+      "family": "premerge",
+      "module": "checks.check_ak_architecture",
+      "severity": "fail"
     }
   ]
 }

@@ -6,7 +6,8 @@
  * before push, and outputs an exact fix plan instead of one failure per CI
  * round-trip. Born from the #8825 loop: body lines -> (r) pairing count ->
  * (i) rename-pairing (covering file rename-paired, not added) -> archive
- * copy -> (r) count again (archive rename is not a retired manual). Each
+ * copy -> (r) count again. A manual renamed to archive/ IS retired,
+ * matching Policy Gate check (r) actual_retired (#9172). Each
  * step was predictable from the diff; this producer predicts all of them
  * at once, fail-closed.
  *
@@ -333,10 +334,18 @@ export function analyze(input) {
       (m) => m[0],
     ),
   );
+  // Match Policy Gate check (r) exactly (check_r_mirrored_tests.py
+  // actual_retired): a manual renamed to archive/ is retired — git -M
+  // pairs a deleted manual with its path-mirrored archive copy, so
+  // excluding archive renames made every archive-retirement PR fail
+  // this predictor while the authoritative gate passed (#9172).
   const actualRetired = new Set([
     ...deleted.filter((p) => isTestFile(p) && !isGeneratedTest(p)),
     ...renamed
-      .filter(([o, n]) => isTestFile(o) && !isGeneratedTest(o) && isGeneratedTest(n))
+      .filter(
+        ([o, n]) =>
+          isTestFile(o) && !isGeneratedTest(o) && (isGeneratedTest(n) || n.startsWith("archive/")),
+      )
       .map(([o]) => o),
   ]);
   const pairedCount = [...namedRetired].filter((p) => actualRetired.has(p)).length;
@@ -349,15 +358,14 @@ export function analyze(input) {
         `named=[${[...namedRetired].join(", ")}] actual=[${[...actualRetired].join(", ")}]`,
       `retire ${short} more flat manual test(s): append each manual's assertions into a TRULY-ADDED test file ` +
         `(${trulyAddedTests.join(", ") || "none yet — create one generated family"}), delete the manual same PR, ` +
-        `and name it in the Generation line. WARNING: an archive/ identical copy excuses (i) but does NOT count ` +
-        `as actual retired for (r) — archive renames keep this count short (the #8825 loop)`,
+        `and name it in the Generation line; deleting it with a path-mirrored archive/ copy counts as retired, matching Policy Gate check (r)`,
     );
   }
   for (const p of namedRetired) {
     if (!isGeneratedTest(p) && !actualRetired.has(p)) {
       fail(
         "r",
-        `Generation line names ${p} but it is not deleted/renamed-to-generated in this diff`,
+        `Generation line names ${p} but it is not deleted/renamed-to-generated/archived in this diff`,
         `delete ${p} same PR (assertions carried into its generated family) or remove it from the Generation line`,
       );
     }

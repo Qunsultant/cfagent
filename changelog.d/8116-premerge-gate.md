@@ -1,0 +1,3 @@
+### Added
+
+- **Automatic pre-merge gate checks (ae)-(ak) in the existing Policy Gate (Qunsultant/cfagent#8116):** identity/scope recomputed with no pure-docs skip, census claims recomputed from the baseline diff with shrink-only baseline, doors ban outright for new live paths/aliases, near-duplicate diff vs recently merged commits, generated files must name an existing generator, wired consumer and Fixes acceptance proof required, no new Durable Object / SupraRes adapter / provider-broker home violation. Thresholds externalized in `config/ci/policy-gate.json` `premerge`; planted bypass fixtures in `tests/ci/policy_gate/check_ae_ak_premerge_test.py`.

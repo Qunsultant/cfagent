@@ -11,22 +11,19 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.8.0 |
-| Date | 2026-12-29 |
-| Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Version | 1.11.0 |
+| Date | 2026-12-31 |
+| Status | v1.11.0 — fleet feedback gate and per-lane slice acceptance (§2.0/§2.9), docs-only, serial after #9168; consumed #9172/#9170 subset named, residue OI-041 |
 | Owner | CTO-mbshr |
 | Home | `docs/plans/suprakit/suprakit-plan.md` |
 | Versioning | Semantic Versioning (SemVer): MAJOR breaking, MINOR additive, PATCH correction |
 | Documentation standard | SupraRef landing in progress — CLO-arsi lands `docs/supra/supraref.md` after #9053 merges, OrgHub/CEO owns, CLO integrates CTO documentation rules (OI-007); until landed this package follows the directed rules and does not cite SupraRef as existing on main |
-
-
-| Field | Value |
-|---|---|
-| Status | v1.7.1 document (v1.6.0 shipped) (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Capability | `docs/supra/suprakit.md` |
 | Solution | `docs/architecture/solution/suprakit-solution.md` |
 | Parent programme | Fully-generative plan pipeline modules P1–P10; issues #8116/#8883 |
 | Merge discipline | Serial merge queue; generated output + drift-fail + census delta per slice; merged is not live |
+
+
 
 ## 1. Sequence principles
 
@@ -63,6 +60,20 @@ issue: "#8883"
    by stages (suprakit.md §9.3); neither freezes for the other.
 
 ## 2. Slice sequence
+
+### 2.0 Fleet feedback gate — serial after #9168, #9172 consumed
+
+This feedback incorporation is docs-only and ships serially after
+pr-closure PR #9168; it is not pushed ahead of it. Every lane item
+lands in solution §16.13 (the one disposition home), in this plan's
+slice acceptance (§2.9), or in the open-items register with
+owner/evidence owed (OI-039 fleet, OI-040 CIO deferred, OI-041
+doors-alias/handDoor/11-entrypoint residue code slice). No parallel
+documents; no feedback left in chat only. Consumed slices
+#9161/#9160, #9164/#9162, and #9172/#9170 (generator-extraction subset:
+14/25 engine files, catalogue projection drift-checked) are named as
+consumed, never re-claimed.
+
 
 ### 2.1 Slice 0 — Definition singularity census (precondition)
 
@@ -137,6 +148,38 @@ inside their slices, adoption on evidence only: hey-api typed client,
 CopilotKit agentic UI (OSS self-hosted). Internal versioned SDK;
 no public SDK in this phase. Extraction census and folder structure:
 solution §16.3/§16.5.
+
+**Status (#9162, #9170):** slices (1) definition contract and
+(2) validator landed as the first code slice (definitions
+1/35 → 2/35). Slice (3) generator extraction landed as a subset:
+registry/contract/runner, registered generators and operations
+generator in `generators/` (14/25 engine files), catalogue
+projection generated from the Screener definition and
+drift-checked; 11 script entrypoints are named residue for the
+step-3 follow-up under #8116, owner CTO-mbshr. Next: entrypoint
+extraction, then (4) reference end to end. Spikes unchanged,
+adoption on evidence only.
+
+### 2.9 Fleet-feedback slice acceptance (per lane, exact-head evidence)
+
+Each slice below records the exact head its evidence was gathered on;
+evidence does not transfer across heads. Sensitive operations retain
+manual approval (§15.6 of the solution). Live proof for every slice:
+Docker plus Chrome journey where a surface exists, otherwise the named
+no-live-surface reason; merged is not live while deploys are paused.
+
+| Slice | Acceptance evidence owed |
+|---|---|
+| CAIO projections | A2A agent-card and MCP registration regeneration in CI, drift fails build; CopilotKit spike verdict record (generated/MCP-only, catalogue/Ctrl+K/persona gates, no parallel nav); hey-api spike record; SupraFlo authored once (#8814) binding-only proof; duplicate inventory census, extraction of proven repeats only, zero-caller archive both ways |
+| CLO documents/licence | One document-control table per doc, version/status/changelog agreement check; licence census exact licence/version/source/copyleft-SaaS/notice/compatibility per technology and spike; deprecation records in `docs/architecture/adr/deprecations/`; path-mirrored archive; SupraRef OI-007 open until landed and linked |
+| COO operator/consumers | Generated operator surfaces; SupraTik one-scheduler port contract test; #9099 generated homes categorized in census; SupraTik/SupraExe reference-consumer port tests named by exact port; reviewOwners vs definition ownership consistency with SupraPub conflict named until reconciled; census includes in-flight PRs |
+| CDO data | One generated capability denominator artifact reconciling 35/33/32; 3NF zero-exception ACID baseline regenerated structure-only, declared renames, destructive fail-closed, no hand migration; seedable idempotent seeding, explicit tenant; lineage/retention required-field validator fail-closed; baseline redeploy idempotence and populated-canonical refusal tests |
+| CPO experience | UX exception boundary census (digest/charts/KPI/diagnostics/monetization only); Equity matrix 114 = 82/32 regenerated; Fluent binding single importer, swappable; shared catalogue components/forms/tables/charts; dark/light/system tokens; externalized UI text; role-driven persona, nothing stored, no selector, server enforcement, logout/Ctrl+K/user/menus non-regression, unique URL per action; Docker+Chrome Run scanned > 0 with exact coded error; schema-forms presets/tabs from definition, Zod errors; full ScreenerResultsView reference |
+| CFO finance | One owner per table, no data projections, 3NF, externalized DML/DDL, drizzle-zod drift CI; owned adapters; ledger double-entry/idempotent/reversal/period-close tests; brokerId/dataProviderId independence (Alpaca broker not provider), no silent fallback; SupraPay/FinHub reserve/commit/refund idempotency, price pinned, delivery audit; measured cost census before/after (generation/CI/quota/defect); journeys debit-once/refund/no-double-charge |
+| CISO security | Secrets-by-reference plus generated secret scan; tenant override isolation/caller-disable/precedence/audit, default deny; planted-widening TCK fails closed; identity lifecycle delegation/step-up/revocation/session via SupraSec/Who; A2A agent-card census with expiry; hey-api/CopilotKit supply-chain criteria record |
+| CIO deferred | OI-040 registered with owner/evidence; no CIO conformance claimed until closed |
+| CEO successor-fix code residue (OI-041, after #9172) | Landed in #9172: kit generators 14/25 and catalogue projection with drift proof. Residue successor slice under #8116: extract the 11 remaining `scripts/generate/` entrypoints; doors alias removal — delete `@supra/*/doors` tsconfig aliases and migrate imports (e.g. `@supra/exp/doors`) to generated/definition doors, with census delta showing handDoor movement from the 134 baseline or the exact remaining count; one generated capability denominator artifact proof; fake-generation residue named until drift proof exists for each remaining surface |
+
 
 ## 3. Owners and collaborators
 
@@ -245,6 +288,9 @@ Open items: see register `docs/plans/suprakit/open-items.md` (plan document).
 
 | Version | Date | Change |
 |---|---|---|
+| 1.11.0 | 2026-12-31 | Fleet feedback gate §2.0 and per-lane slice acceptance §2.9 (CAIO/CLO/COO/CDO/CPO/CFO/CISO, CIO OI-040, CEO code residue OI-041 after consumed #9172); one document-control table; docs-only serial after #9168. |
+| 1.10.0 | 2026-12-31 | Generator extraction subset status (§2.7, #9170): 14/25 files, catalogue proof, residue and next steps named. |
+| 1.9.0 | 2026-12-30 | First code slice status (§2.7, #9162): definition+validator landed with reference definition and planted-invalid CI proof; generator extraction next, reference end-to-end after. |
 | 1.8.0 | 2026-12-30 | Decided sequence definition→validator→generator→reference and first code slices (§2.7, Venus 2026-12-30 22:51 EST): Stock Screener v2 reference, extraction move-as-is with equivalence proof, hey-api/CopilotKit spikes. |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): plan document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 

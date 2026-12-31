@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 // @ts-expect-error script module has no types
 import { isPathExcluded } from "../../../../scripts/ci/enrollment/check-paths.mjs";
 // @ts-expect-error script module has no types
-import { archiveCandidates } from "../../../../scripts/ci/pr-preflight.mjs";
+import { analyze, archiveCandidates } from "../../../../scripts/ci/pr-preflight.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (relative: string) =>
@@ -70,5 +70,56 @@ describe("pr-preflight double-archive pairing (#7827)", () => {
       "archive/src/client/StockHub.deprecated.tsx",
       "src/client/StockHub.deprecated.tsx",
     ]);
+  });
+});
+
+describe("pr-preflight (r) archive-rename retirement (#9172)", () => {
+  it("counts a manual renamed to archive/ as retired, matching Policy Gate check (r)", () => {
+    const result = analyze({
+      title: "planted archive-rename retirement",
+      labels: ["lane:cto-mbshr"],
+      body: [
+        "Agent attribution: #CTO-mbshr",
+        "Part of Qunsultant/cfagent#9170",
+        "Process documentation impact: none — planted fixture",
+        "Out of scope: none",
+        "Reuse class: enhancement",
+        "Dependencies: none",
+        "ADD.md conformance: planted fixture",
+        "Generation: generated tests/supra/suprakit/component/planted.generated.contract.small.i2.test.ts retired equivalent manual test tests/manual_planted_9172.test.ts archived same PR, no new manual pin/census",
+        "Decision documentation: none — planted fixture",
+      ].join("\n"),
+      entries: [
+        { status: "A", path: "changelog.d/9170-planted.md", headContent: "planted" },
+        {
+          status: "A",
+          path: "tests/supra/suprakit/component/planted.generated.contract.small.i2.test.ts",
+          headContent: 'it("planted title", () => {});',
+        },
+        {
+          status: "R062",
+          oldPath: "tests/manual_planted_9172.test.ts",
+          path: "archive/tests/manual_planted_9172.test.deprecated.ts",
+          baseContent: 'it("planted title", () => {});',
+          headContent: '// deprecated\nit("planted title", () => {});',
+        },
+      ],
+      pairedRenames: [
+        [
+          "tests/manual_planted_9172.test.ts",
+          "archive/tests/manual_planted_9172.test.deprecated.ts",
+        ],
+      ],
+      census: {
+        base: { total: 10, families: { flat: 10 } },
+        head: { total: 9, families: { flat: 9 } },
+      },
+      docSyncMap: null,
+      mergeTree: { ok: true, conflicts: [] },
+    });
+    expect(
+      result.failures.filter((f: { check: string }) => f.check === "r"),
+    ).toEqual([]);
+    expect(result.summary.pairedRetired).toBe(1);
   });
 });

@@ -4,10 +4,10 @@
  * GENERATED — do not edit by hand. Generated from the served OpenAPI
  * platform document joined with the presentation overlay
  * (src/client/restEndpointOverlay.ts) by
- * src/client/restCatalogGenerator.ts (issue #7056, G2).
+ * src/supra/supraexp/restCatalogGenerator.ts (issue #7056, G2).
  * Regenerate with: npm run rest-catalog:gen
  * (scripts/generate/generate-rest-catalog.mjs). The pin test
- * tests/rest_catalog_generated_7056.test.ts fails the build if this
+ * tests/supra/supraexp/component/rest-catalog-generated.generated.contract.small.i2.test.ts fails the build if this
  * file drifts from the generator output.
  *
  * The explorer shows one catalogue: the routes below are the live

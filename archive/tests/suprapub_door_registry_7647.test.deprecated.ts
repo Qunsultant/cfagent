@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
 /**
  * #7647 (#7579 slice 4, owner challenge 2026-12-16) — SupraPub
  * door mechanism pin: every operation is ONE registry entry with
