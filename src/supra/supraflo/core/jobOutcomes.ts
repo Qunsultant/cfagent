@@ -32,7 +32,7 @@ import type {
   JobOutcomeRow,
   PruneJobOutcomesOptions,
   PruneJobOutcomesResult,
-} from "../../../data/jobOutcomePorts";
+} from "../ports/jobOutcomePorts";
 
 export {
   JOB_OUTCOMES_KEEP_ROWS,
@@ -45,7 +45,7 @@ export {
   type JobOutcomeTrigger,
   type PruneJobOutcomesOptions,
   type PruneJobOutcomesResult,
-} from "../../../data/jobOutcomePorts";
+} from "../ports/jobOutcomePorts";
 
 export type AgentDbEnv = { AGENT_DB?: unknown } | null | undefined;
 

@@ -31,12 +31,12 @@
  * Non-terminal job payloads, read by the already-running gate.
  *
  * @deprecated Superseded by ACTIVE_JOB_PAYLOADS_SQL in
- * src/data/asyncJobPorts.ts (the statement the DO adapter
+ * src/supra/supraflo/ports/asyncJobPorts.ts (the statement the DO adapter
  * executes for the read port's activeJobPayloads) — #2358
  * (#1976 step 4a). Re-exported here for existing importers;
  * the text is identical by construction (same source).
  */
-export { ACTIVE_JOB_PAYLOADS_SQL } from "../../../data/asyncJobPorts";
+export { ACTIVE_JOB_PAYLOADS_SQL } from "../ports/asyncJobPorts";
 
 /**
  * Gate index creation lives behind the queue port:

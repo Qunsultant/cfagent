@@ -2,7 +2,7 @@
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import type { TradingMode } from "../../../config/modeSwitch";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "@supra/aud";

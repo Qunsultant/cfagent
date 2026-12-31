@@ -42,21 +42,21 @@ import type { SqlStorage } from "../../../orm";
 import { createFormatAssetStore } from "@supra/doc/storage";
 import type { Env } from "../../../types";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import { createD1JobStageEventStore } from "../../../data/d1JobStageEventAdapter";
-import type { JobStageEventStore } from "../../../data/jobStageEventPorts";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
-import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
+import { createD1JobStageEventStore } from "../adapters/d1JobStageEventAdapter";
+import type { JobStageEventStore } from "../ports/jobStageEventPorts";
+import type { JobRunTrigger } from "../ports/jobRunRecordPorts";
+import { normalizeJobRunTrigger } from "../ports/jobRunRecordPorts";
+import { createJobPipelineStoresFromD1 } from "../ports/createJobPipelinePorts";
+import type { JobPipelineStores } from "../ports/jobPipelinePorts";
 import {
   readManagedWorkflowStatus,
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
   type ManagedWorkflowStatus,
 } from "../adapters/workflowInstanceSeam";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
-import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
-import { createProviderCaptureAdapter } from "../../../data/createProviderCapturePorts";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../adapters/d1JobRunRecordAdapter";
+import { recordLedgerRunD1, resolveLedgerAttribution } from "../ports/createJobRunRecordPorts";
+import { createProviderCaptureAdapter } from "@supra/tap/data/adapters/createProviderCapturePorts";
 import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../../../data/createEnrichedDatasetPorts";
@@ -67,7 +67,7 @@ import { stageQueueSendFromEnv } from "../adapters/stageQueueTransport";
 
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
-import { createDeadLetterStoreAdapter } from "../../../data/createDeadLetterStorePorts";
+import { createDeadLetterStoreAdapter } from "@supra/que/data/ports/createDeadLetterStorePorts";
 
 import { envStrings } from "../core/envStrings";
 
@@ -99,7 +99,7 @@ import {
   type CompletionFiringResult,
 } from "../../../agents/scheduledTasksCompletion";
 import type { CompletionEvent } from "../../../services/completionTrigger";
-import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
+import type { JobStageEventRecord } from "../ports/jobStageEventPorts";
 
 import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
@@ -215,7 +215,7 @@ import type {
   JobDefinition,
   JobInstanceRecord,
   JobRunProvenance,
-} from "../../../data/jobPipelinePorts";
+} from "../ports/jobPipelinePorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
@@ -2953,7 +2953,7 @@ export async function definePipelineJobFromSpec(
     params?: Record<string, unknown>;
     /** Issue #4466 — per-stage values the flow collected, keyed by stage kind. */
     stageParams?: Record<string, Record<string, unknown>>;
-    stageModes?: Record<string, Partial<import("../../../data/jobPipelinePorts").JobExecutionMode>>;
+    stageModes?: Record<string, Partial<import("../ports/jobPipelinePorts").JobExecutionMode>>;
     /** Issue #4479 — per-stage cadence: minutes or a cron expression. */
     stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;
     /** Issue #4775 S1 — per-stage per-unit deadline, in milliseconds. */

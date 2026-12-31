@@ -1,7 +1,7 @@
 /** Deliver-job gateway operations: resolve, run, status, list, manage. */
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "./pipelineDispatcher";
-import type { JobInstanceRecord } from "../../../data/jobPipelinePorts";
+import type { JobInstanceRecord } from "../ports/jobPipelinePorts";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 

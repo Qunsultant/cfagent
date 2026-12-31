@@ -43,7 +43,7 @@ import type {
   JobDefinition,
   JobNodeConfig,
   JobPipelineStores,
-} from "../../../data/jobPipelinePorts";
+} from "../ports/jobPipelinePorts";
 import type { JobPipelineControl, JobStageView, JobStatusView } from "../core/jobPipelineEngine";
 import { withSchedulePreserved } from "../core/jobPipelineEngine";
 import { FEED_PIPELINE_CATALOG, FEED_PULL_STEP } from "@supra/tap";

@@ -12,7 +12,7 @@
  * an invented default. `shape` may be omitted — the builder derives it
  * from the shard count, which is a property of the run, not of the family.
  */
-import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
+import type { JobExecutionMode } from "../ports/jobPipelinePorts";
 import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
 import { jobDefinitionSpec } from "../seeds/jobDefinitionSpecs";
 

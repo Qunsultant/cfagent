@@ -18,7 +18,7 @@
  * Pure by construction: rows in, rows out. No fetch, no clock. The panel keeps
  * the adapted `WorkflowRun` for the detail view (the row is a projection).
  */
-import type { JobRunOutcome, JobRunRecord } from "../../../data/jobRunRecordPorts";
+import type { JobRunOutcome, JobRunRecord } from "../ports/jobRunRecordPorts";
 import { isLedgerTrigger } from "../../../services/consolidatedScheduling";
 import type { RunLedgerKind } from "@supra/tik/config";
 import type { WorkflowRun } from "./workflowRuns";

@@ -1,7 +1,7 @@
 /** Feed-job status/list/management gateway operations and dispatch-view join. */
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "./pipelineDispatcher";
-import type { JobInstanceRecord } from "../../../data/jobPipelinePorts";
+import type { JobInstanceRecord } from "../ports/jobPipelinePorts";
 import {
   type FeedJobSurfaceView,
   isFeedDispatchShape,

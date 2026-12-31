@@ -1,12 +1,12 @@
 /** One-home extraction #7614: scheduledCallbacks -> src/supra/supratik/core/scheduledCallbackHandlers (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { resolveScheduledLogin } from "@supra/tik/callbacks";
 import { getPipelineDispatcher } from "./pipelineDispatcher";
 import { workflowStageId } from "../../supraflo/core/workflowStageSchedule";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger } from "../ports/jobRunRecordPorts";
+import { normalizeJobRunTrigger } from "../ports/jobRunRecordPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import {
   type ScheduledCallbackOutcome,

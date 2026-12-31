@@ -3,7 +3,7 @@ import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "./pipelineDispatcher";
 import { resolvePipelineChain, type PipelineChainSurfaceView } from "../adapters/chainPipelineJobs";
 import { bridgeRunComplete, bridgeRunFail, bridgeRunStart } from "../adapters/runBridge";
-import type { AsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import type { AsyncJobPorts } from "../ports/createAsyncJobPorts";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 
 /**

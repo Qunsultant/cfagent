@@ -8,7 +8,7 @@
  * to runStartupJobsOnce / startupJobsTriggerResponse.
  */
 import { resolveStartupGateConfig } from "../../../config/startupGateConfig";
-import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1 } from "../ports/createJobPipelinePorts";
 import { drizzle } from "drizzle-orm/d1";
 import { migrateD1Database } from "../../../data/migrationRunner";
 import {

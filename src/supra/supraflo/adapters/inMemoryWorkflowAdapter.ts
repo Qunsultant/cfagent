@@ -49,9 +49,9 @@ import {
   type WorkflowPort,
   type WorkflowStatus,
 } from "../ports/workflowPorts";
-import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { createInMemoryJobPipelineStores } from "./inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore } from "./inMemoryJobRunRecordAdapter";
+import { normalizeJobRunTrigger } from "../ports/jobRunRecordPorts";
 import { InMemoryMessagingAdapter } from "../../../messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../../../messaging/messagingPorts";
 import { JobPipelineControl } from "../core/jobPipelineEngine";

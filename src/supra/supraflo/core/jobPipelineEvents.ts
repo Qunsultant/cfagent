@@ -18,7 +18,7 @@ import {
 } from "../../../messaging/messagingPorts";
 import { stageIdempotencyKey } from "./stageMessage";
 import { stageActionEventId } from "../../../services/executionTreeIds";
-import type { JobRunState } from "../../../data/jobPipelinePorts";
+import type { JobRunState } from "../ports/jobPipelinePorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 

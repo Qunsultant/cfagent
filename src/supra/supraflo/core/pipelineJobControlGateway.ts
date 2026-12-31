@@ -1,7 +1,7 @@
 /** Pipeline-job control contract and operations: control, define, execution mode, status, chain list. */
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "./pipelineDispatcher";
-import type { JobInstanceRecord } from "../../../data/jobPipelinePorts";
+import type { JobInstanceRecord } from "../ports/jobPipelinePorts";
 import type { JobStatusView } from "./jobPipelineEngine";
 import { JobPipelineError } from "./jobPipelineConfig";
 import { type PipelineChainSurfaceView } from "../adapters/chainPipelineJobs";
@@ -72,7 +72,7 @@ export async function definePipelineJobFromSpecViaGateway(
   params: Record<string, unknown> = {},
   overrides: {
     stageParams?: Record<string, Record<string, unknown>>;
-    stageModes?: Record<string, Partial<import("../../../data/jobPipelinePorts").JobExecutionMode>>;
+    stageModes?: Record<string, Partial<import("../ports/jobPipelinePorts").JobExecutionMode>>;
     stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;
     /** Issue #4775 S1 — per-stage per-unit deadline, in milliseconds. */
     stageTimeouts?: Record<string, number>;

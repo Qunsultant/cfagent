@@ -47,8 +47,8 @@ import type {
   JobPipelineStores,
   JobNodeConfig,
   JobRunInputs,
-} from "../../../data/jobPipelinePorts";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+} from "../ports/jobPipelinePorts";
+import { normalizeJobRunTrigger } from "../ports/jobRunRecordPorts";
 import type { JobPipelineControl } from "../core/jobPipelineEngine";
 import {
   createBuiltinStepRegistry,
@@ -106,14 +106,14 @@ import {
   ScreenerTaskLedger,
   type ScreenerTask,
 } from "../../../services/screenerTaskLedger";
-import { createD1ScreenerTaskStore } from "../../../data/d1ScreenerTaskStoreAdapter";
+import { createD1ScreenerTaskStore } from "@supra/res/data/adapters/d1ScreenerTaskStoreAdapter";
 import { createScreenerStageServices } from "../../../services/screenerStageServices";
 import type { AnalyzedDatasetArtifact } from "../../../data/analyzedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetPorts";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import type { GoalScreenArtifactOutcome } from "@supra/doc";
 import { resolveJobDefinition } from "@supra/flo";
-import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1 } from "../ports/createJobPipelinePorts";
 import {
   OPTIONS_SCREEN_ROOT_STEP,
   OPTIONS_SCREEN_STEP,

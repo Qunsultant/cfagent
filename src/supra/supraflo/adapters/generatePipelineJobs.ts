@@ -58,7 +58,7 @@ import {
   FEED_PIPELINE_CATALOG,
 } from "@supra/tap";
 import { ANALYZE_PIPELINE_CATALOG } from "./analyzePipelineJobs";
-import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
+import type { JobPipelineStores } from "../ports/jobPipelinePorts";
 import type {
   JobPipelineControl,
   JobStatusView,
