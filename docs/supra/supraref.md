@@ -1,5 +1,5 @@
 # SupraRef - Reference Capability
-[3~
+
 | Field | Value |
 | --- | --- |
 | Type | Capability definition (docs/documentation/templates/capability.md) |
