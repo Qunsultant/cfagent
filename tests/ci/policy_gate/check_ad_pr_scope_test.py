@@ -26,12 +26,24 @@ CONFIG = {
     "requiredFields": [
         "Scope-Product", "Scope-Feature", "Scope-Capability", "Scope-Paths",
         "Scope-Generated", "Scope-Tests", "Scope-Docs", "Scope-Acceptance",
+        "Category-Priority", "Category-Size", "Category-Type",
+        "Category-Owner", "Category-Status",
     ],
     "fieldPhases": {
         "Scope-Product": "Plan", "Scope-Feature": "Plan",
         "Scope-Capability": "Plan", "Scope-Paths": "Design",
         "Scope-Generated": "Build", "Scope-Tests": "Build",
         "Scope-Docs": "Build", "Scope-Acceptance": "Verify",
+        "Category-Priority": "Plan", "Category-Size": "Plan",
+        "Category-Type": "Plan", "Category-Owner": "Plan",
+        "Category-Status": "Plan",
+    },
+    "controlledValues": {
+        "Category-Priority": ["P0", "P1", "P2", "P3"],
+        "Category-Size": ["XS", "S", "M", "L", "XL"],
+        "Category-Type": ["Task", "Bug", "Feature"],
+        "Category-Owner": ["ciso-bhdm", "clo-arsi"],
+        "Category-Status": ["triage", "ready", "in-progress", "in-review", "blocked", "done"],
     },
     "placeholderValues": ["tbd", "todo", "none"],
 }
@@ -45,6 +57,11 @@ BODY = (
     "Scope-Tests: tests/ci/policy_gate/check_ad_pr_scope_test.py\n"
     "Scope-Docs: docs/agents/gitops.md\n"
     "Scope-Acceptance: planted out-of-scope file fails by name\n"
+    "Category-Priority: P1\n"
+    "Category-Size: M\n"
+    "Category-Type: Task\n"
+    "Category-Owner: ciso-bhdm\n"
+    "Category-Status: in-progress\n"
 )
 
 
@@ -111,6 +128,22 @@ class CheckAdPrScopeTest(unittest.TestCase):
         config = ad.load_config()
         self.assertTrue(config["enabled"])
         self.assertIn("supraops", config["capabilities"])
+        self.assertEqual(
+            config["controlledValues"]["Category-Priority"],
+            ["P0", "P1", "P2", "P3"],
+        )
+        for field in ("Category-Size", "Category-Type", "Category-Owner", "Category-Status"):
+            self.assertIn(field, config["requiredFields"])
+
+    def test_planted_invalid_category_fails_by_name(self):
+        body = BODY.replace("Category-Priority: P1", "Category-Priority: urgent")
+        failures = ad.check(ctx(["config/ci/pr-scope.json"], body=body), config=CONFIG)
+        self.assertTrue(any("Category-Priority" in f and "urgent" in f for f in failures))
+
+    def test_missing_category_owner_fails_by_name(self):
+        body = BODY.replace("Category-Owner: ciso-bhdm\n", "")
+        failures = ad.check(ctx(["config/ci/pr-scope.json"], body=body), config=CONFIG)
+        self.assertTrue(any("Category-Owner (Plan)" in f for f in failures))
 
 
 class IssueDefinitionValidationTest(unittest.TestCase):
