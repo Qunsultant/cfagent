@@ -634,7 +634,7 @@ posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`. Stale-base/composed-delta absorption (#8878): historical-blob on main plus evolved current blob, or successor-touched added-lines covered in successor merge tree; sensitive paths never weakened, remainder fail-closed. The generated-only watchdog leg reads each change record's path (#9061: dict records passed to the path predicate raised AttributeError and the sweep reopened proven closures).
 
-One preflight home in CI (CPO #8827 home, COO differential): `scripts/ci/full-verification.mjs` composes the config-declared steps in `config/full-verification.json` locally and in SupraOps QA. The pr-preflight step (`scripts/ci/pr-preflight.mjs`, the Policy Gate predictor) receives the real PR title/body/labels through config-declared substitution (`{bodyFile}`/`{title}`/`{labels}`/`{base}`/`{head}` from `--body-file/--title/--labels/--base/--head`); a step declaring `skipIfMissing: ["bodyFile"]` is a named skip when no PR body file exists, never a false failure; in CI the exact PR body/title/labels are derived from the pull_request event payload, so policy (Policy Gate directly; typecheck/related/format are separate steps) and pr-preflight run for real on PRs (#8721). The predictor also runs the checks ported from the COO local preflight script into this one home: merge-tree vs current base (the merge the queue performs), outcome-catalog union + pin when the slice touches the catalog, and migration-registry duplicates/lost versions when the slice touches the registry — guards key on slice-touched paths, checks compare against current main. The journeys-dry step runs `live-proof.mjs --suite journeys --dry-run`: dry-run validates suite selection and discovers journey specs (`tests/supra/supraivv/playwright/journeys/*.spec.ts`) from the repo with no base URL or network, failing closed on zero specs or an unknown suite. No second/private preflight home; workflow YAML names the steps, script/config carry the behavior. Format check (`scripts/supraops/format-check.mjs`) reads `config/prettierignore`: pre-existing unformatted files touched only for a narrow fix are named there with the reason and removal slice (#8988), never whole-file reformatted inside an unrelated PR.
+One preflight home in CI (CPO #8827 home, COO differential): `scripts/ci/full-verification.mjs` composes the config-declared steps in `config/full-verification.json` locally and in SupraOps QA. The pr-preflight step (`scripts/ci/pr-preflight.mjs`, the Policy Gate predictor) receives the real PR title/body/labels through config-declared substitution (`{bodyFile}`/`{title}`/`{labels}`/`{base}`/`{head}` from `--body-file/--title/--labels/--base/--head`); a step declaring `skipIfMissing: ["bodyFile"]` is a named skip when no PR body file exists, never a false failure; in CI the exact PR body/title/labels are derived from the pull_request event payload, so policy (Policy Gate directly; typecheck/related/format are separate steps) and pr-preflight run for real on PRs (#8721). The predictor also runs the checks ported from the COO local preflight script into this one home: merge-tree vs current base (the merge the queue performs), outcome-catalog union + pin when the slice touches the catalog, and migration-registry duplicates/lost versions when the slice touches the registry — guards key on slice-touched paths, checks compare against current main. The journeys-dry step runs `live-proof.mjs --suite journeys --dry-run`: dry-run validates suite selection and discovers journey specs (`tests/supra/supraivv/playwright/specs/journeys/*.spec.ts`) from the repo with no base URL or network, failing closed on zero specs or an unknown suite. No second/private preflight home; workflow YAML names the steps, script/config carry the behavior. Format check (`scripts/supraops/format-check.mjs`) reads `config/prettierignore`: pre-existing unformatted files touched only for a narrow fix are named there with the reason and removal slice (#8988), never whole-file reformatted inside an unrelated PR.
 
 ## Remaining workflows/scripts (#8758 slice 5)
 
@@ -674,13 +674,13 @@ Policy Gate check (ab) (#9035): capability-touching diffs declare owning capabil
 ## Playwright machinery paths (#7772, owner 2026-12-30)
 
 `config/playwright.config.ts` testDir
-`tests/supra/supraivv/playwright`, snapshotPathTemplate into
-`tests/supra/supraivv/fixtures/playwright/`, outputDir
-`tests/supra/supraivv/proof/playwright/test-results`;
+`tests/supra/supraivv/playwright/specs`, snapshotPathTemplate into
+`tests/supra/supraivv/playwright/fixtures/`, outputDir
+`tests/supra/supraivv/playwright/proof/test-results`;
 `config/ci/quality-gates.json` baselineDir/captureDir/proofDir and
 `ci.ivv.journeyDir` name the same three folders. Journey discovery
 (`scripts/ci/deploy/live-proof-support.mjs`) defaults to
-`tests/supra/supraivv/playwright/journeys`. Proof artifact is
+`tests/supra/supraivv/playwright/specs/journeys`. Proof artifact is
 generated every run and gitignored; workflow artifact-upload path
 update to the proof folder is owner GUI residue.
 Policy Gate check (r) (#7772) classifies `tests/supra/supraivv/playwright/**/*.spec.ts` as Playwright acceptance/journey.
