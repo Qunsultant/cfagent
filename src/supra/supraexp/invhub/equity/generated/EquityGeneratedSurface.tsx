@@ -10,10 +10,14 @@
 import React, { useCallback, useMemo } from "react";
 import { Tab, TabList, tokens } from "../../../seam";
 import type { EquityHubTabId } from "../../../composition/equityHubComposition";
-import { deriveGeneratedSection } from "../../surface";
+import {
+  deriveGeneratedSection,
+  type GeneratedCardAction,
+} from "../../surface";
 import {
   CustomPlaceholderView,
   GeneratedSectionView,
+  type GeneratedCardEdit,
 } from "../../GeneratedSurfaceView";
 import { EQUITY_CUSTOM_SECTIONS } from "../custom";
 import { EQUITY_GENERATED_SECTIONS } from "./sections";
@@ -32,6 +36,11 @@ export interface EquityGeneratedSurfaceProps {
   onRun?: (formData: Record<string, unknown>) => void;
   /** Form shown for run sections while the operation schema loads. */
   unpublishedFallback?: React.ReactNode;
+  onCardAction?: (
+    action: GeneratedCardAction,
+    row: Record<string, unknown>,
+    edit?: GeneratedCardEdit,
+  ) => void;
 }
 
 /** Custom placeholder -> StockHub section it renders with. */
@@ -50,6 +59,7 @@ export function EquityGeneratedSurface({
   running,
   onRun,
   unpublishedFallback,
+  onCardAction,
 }: EquityGeneratedSurfaceProps) {
   // Shared URL-synced-tabs hook (#2027): the section param is read,
   // written, and back/forward-synced by the one platform behavior.
@@ -59,13 +69,14 @@ export function EquityGeneratedSurface({
       EQUITY_GENERATED_SECTIONS.some((x) => x.id === `invhub.equity.${value}`),
     [],
   );
-  const { activeTab: internal, handleTabChange } = useUrlSyncedTabs<EquityHubTabId>({
-    param: "section",
-    isValid: isSection,
-    defaultTab: "new-screen",
-    initialTab: activeSection ?? null,
-    onTabChange: onSectionChange,
-  });
+  const { activeTab: internal, handleTabChange } =
+    useUrlSyncedTabs<EquityHubTabId>({
+      param: "section",
+      isValid: isSection,
+      defaultTab: "new-screen",
+      initialTab: activeSection ?? null,
+      onTabChange: onSectionChange,
+    });
   const active = activeSection ?? internal;
   const derived = useMemo(
     () =>
@@ -75,8 +86,9 @@ export function EquityGeneratedSurface({
     [openApiDocument],
   );
   const current =
-    derived.find((section) => section.descriptor.id === `invhub.equity.${active}`) ??
-    derived[0];
+    derived.find(
+      (section) => section.descriptor.id === `invhub.equity.${active}`,
+    ) ?? derived[0];
   const select = (section: EquityHubTabId) => handleTabChange(section);
   return (
     <div data-invhub-area="equity" data-invhub-surface="equity">
@@ -87,7 +99,10 @@ export function EquityGeneratedSurface({
         style={{ marginTop: tokens.spacingVerticalM }}
       >
         {EQUITY_GENERATED_SECTIONS.map((section) => (
-          <Tab key={section.id} value={section.id.replace("invhub.equity.", "")}>
+          <Tab
+            key={section.id}
+            value={section.id.replace("invhub.equity.", "")}
+          >
             {section.title}
           </Tab>
         ))}
@@ -100,13 +115,14 @@ export function EquityGeneratedSurface({
           running={running}
           onRun={(_, values) => onRun?.(values)}
           unpublishedFallback={unpublishedFallback}
+          onCardAction={onCardAction}
         />
       )}
-      {EQUITY_CUSTOM_SECTIONS.filter((section) => CUSTOM_HOME[section.id] === active).map(
-        (section) => (
-          <CustomPlaceholderView key={section.id} section={section} />
-        ),
-      )}
+      {EQUITY_CUSTOM_SECTIONS.filter(
+        (section) => CUSTOM_HOME[section.id] === active,
+      ).map((section) => (
+        <CustomPlaceholderView key={section.id} section={section} />
+      ))}
     </div>
   );
 }

@@ -328,4 +328,48 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
       } as never).map((r: any) => r.symbol),
     ).toEqual(["AAA"]);
   });
+  it("presets render professional cards, never raw internal table dump", () => {
+    const html = renderToString(
+      React.createElement(
+        SupraExpThemeProvider,
+        { theme: "light" },
+        React.createElement(EquityGeneratedSurface, {
+          openApiDocument: null,
+          activeSection: "presets",
+          rowsBySection: {
+            presets: [
+              {
+                id: "system:stocks-liquid-momentum",
+                name: "Liquid momentum (default)",
+                assetClass: "stocks",
+                scope: "system",
+                clonedFrom: null,
+                createdAt: "2026-12-29T00:09:19.672Z",
+                updatedAt: "2026-12-31T17:02:23.829Z",
+                criteria: {
+                  minPrice: 10,
+                  minVolume: 1000000,
+                  minMarketCap: 2000000000,
+                  momentum: "bullish_breakout",
+                  limit: 50,
+                },
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    expect(html).toContain("Liquid momentum (default)");
+    expect(html).toContain("Minimum market cap");
+    expect(html).toContain("$2B");
+    expect(html).toContain("Bullish breakout");
+    expect(html).toContain(">Run<");
+    expect(html).toContain(">Edit<");
+    expect(html).toContain(">Clone<");
+    expect(html).not.toContain("system:stocks-liquid-momentum");
+    expect(html).not.toContain("Cloned From");
+    expect(html).not.toContain("Created At");
+    expect(html).not.toContain("2026-12-29T00:09:19.672Z");
+    expect(html).not.toContain("Min Market Cap");
+  });
 });

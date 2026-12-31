@@ -16,6 +16,7 @@ import {
 } from "../../../composition/equityHubComposition";
 import { STOCK_SCREEN_PROVIDERS } from "@supra/reg/client";
 import type { GeneratedSectionDescriptor } from "../../surface";
+import { EQUITY_SCREENER_SURFACE_CONTENT } from "../../../config/equityScreenerDelivery";
 
 type SectionWiring = Omit<
   GeneratedSectionDescriptor,
@@ -105,10 +106,30 @@ const WIRING: Record<EquityHubTabId, SectionWiring> = {
   },
   presets: {
     operation: { path: "/api/v2/screener/presets", method: "get" },
-    table: {
+    // Professional cards, never a raw table dump: name, description
+    // and key criteria only; internal ids/scope/timestamps do not
+    // render. Labels/formats are the externalized content catalogue.
+    cards: {
       rowProperty: "presets",
       ariaLabel: "Presets",
-      emptyText: "No presets saved yet.",
+      titleProperty: "name",
+      kindProperty: "assetClass",
+      criteriaProperty: "criteria",
+      badgeProperties: ["assetClass", "scope"],
+      actions: ["run", "edit", "clone"],
+      runWhen: { property: "assetClass", value: "stocks" },
+      content: {
+        emptyText: EQUITY_SCREENER_SURFACE_CONTENT.presets.emptyText,
+        descriptions: EQUITY_SCREENER_SURFACE_CONTENT.presets.descriptions,
+        valueLabels: {
+          assetClass: EQUITY_SCREENER_SURFACE_CONTENT.presets.assetClassLabels,
+          scope: EQUITY_SCREENER_SURFACE_CONTENT.presets.scopeLabels,
+        },
+        actions: EQUITY_SCREENER_SURFACE_CONTENT.presets.actions,
+        runUnavailable: EQUITY_SCREENER_SURFACE_CONTENT.presets.runUnavailable,
+        nameLabel: EQUITY_SCREENER_SURFACE_CONTENT.presets.nameLabel,
+        criteria: EQUITY_SCREENER_SURFACE_CONTENT.presets.criteria,
+      },
     },
   },
 };
