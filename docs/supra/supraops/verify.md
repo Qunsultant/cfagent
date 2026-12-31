@@ -272,7 +272,9 @@ Stages:
 1. **Draft.** The PR opens as draft. Mechanical checks run
    (Policy Gate, SupraOps QA, required checks). The auto-merge
    label is stripped and native auto-merge stays disabled until
-   PASS; a draft never enrolls.
+   PASS; a draft never enrolls. The label is added only on a PASS
+   verdict and stripped otherwise by the same verdict core
+   (`labelDecision`); it is never a discovery precondition.
 2. **Ready, exact head.** The lane marks the PR ready and names
    the exact head. CEO reviews that exact head first, before
    merge — conformance, convergence, generation, optimization,
@@ -308,19 +310,31 @@ Stages:
    a PASS on a stale head, self-approval, or a standing
    changes-requested review skips neutrally (`skip-no-pass`)
    until a non-author PASS on the exact head lands; submitting
-   that review retriggers enrollment. A PR merged without a
+   that review retriggers enrollment. Serial order is likewise
+   code, not instruction (owner 2026-12-31): `enrollment.sequence`
+   in the same config (`required`, `order`, `othersAfterListed`)
+   declares the merge order, and the same core
+   (`evaluateSequence`) enrolls/flips a PR only when every
+   predecessor in `order` is merged — closed-unmerged never
+   counts, an unlisted PR waits for the whole list when
+   `othersAfterListed` is true, and missing/malformed sequence
+   state skips neutrally (`skip-sequence`), never red. Every
+   enroll/auto-ready decision is stated verbatim in the job
+   summary (`skip-no-pass` / `skip-sequence` / `enroll` /
+   `add-label` / `strip-label`), so a green enroll job never
+   reads as enrollment. A PR merged without a
    prior PASS on its exact head is a gate escape: recorded,
    reason named, and the gate fixed — escapes must not create
    successor work.
 
 Risks and mitigations:
 
-| Risk | Mitigation |
-| --- | --- |
-| CEO bottleneck | Mechanical checks first catch every mechanical defect class; CEO review is judgment on top. Review depth is risk-tiered (`premerge.process.riskTiers` in `config/ci/policy-gate.json`) but no tier waives PASS. No verdict within the configured timeout routes review to the existing duty roster (stage 2), so the gate cannot block a PR indefinitely. |
-| Head churn | Exact head frozen under review; any new commit voids PASS and triggers re-review of the new head. |
-| Review timeout | No CEO verdict within `premerge.process.reviewTimeoutMinutes` (owner-set, at most `premerge.process.reviewTimeoutMaxMinutes`) of ready exact head routes review lead -> co-lead1 -> co-lead2 (`premerge.process.reviewRoute`, existing duty roster, author excluded, existing agents, one mechanism). PASS is reviewer agreement on exact head; timeout never auto-PASSes; proposer is never approver. |
-| Duplicate checks | One conformance mechanism: existing Policy Gate + SupraOps QA, CEO single owner; every recurring mechanical defect class becomes one automatic check with a planted bypass fixture. |
+| Risk             | Mitigation                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CEO bottleneck   | Mechanical checks first catch every mechanical defect class; CEO review is judgment on top. Review depth is risk-tiered (`premerge.process.riskTiers` in `config/ci/policy-gate.json`) but no tier waives PASS. No verdict within the configured timeout routes review to the existing duty roster (stage 2), so the gate cannot block a PR indefinitely.                                              |
+| Head churn       | Exact head frozen under review; any new commit voids PASS and triggers re-review of the new head.                                                                                                                                                                                                                                                                                                      |
+| Review timeout   | No CEO verdict within `premerge.process.reviewTimeoutMinutes` (owner-set, at most `premerge.process.reviewTimeoutMaxMinutes`) of ready exact head routes review lead -> co-lead1 -> co-lead2 (`premerge.process.reviewRoute`, existing duty roster, author excluded, existing agents, one mechanism). PASS is reviewer agreement on exact head; timeout never auto-PASSes; proposer is never approver. |
+| Duplicate checks | One conformance mechanism: existing Policy Gate + SupraOps QA, CEO single owner; every recurring mechanical defect class becomes one automatic check with a planted bypass fixture.                                                                                                                                                                                                                    |
 
 Review cadence is `premerge.process.reviewCadenceMinutes` in
 `config/ci/policy-gate.json`; thresholds and lists for checks

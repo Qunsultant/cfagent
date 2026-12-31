@@ -94,7 +94,10 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     // The retired updater's scoping (skip queued PRs, require the auto-merge
     // label) is auto-merge-trusted.yml's enrollment contract now.
     expect(autoMergeTrustedYml).toContain("isInMergeQueue");
-    expect(autoMergeTrustedYml).toContain("unlabelled");
+    // Owner 2026-12-31: no label precondition; PASS-only label
+    // ownership + declared sequence scope enrollment instead.
+    expect(autoMergeTrustedYml).not.toContain("unlabelled");
+    expect(autoMergeTrustedYml).toContain("labelDecision");
     expect(autoMergeTrustedYml).toContain("already-queued");
   });
 

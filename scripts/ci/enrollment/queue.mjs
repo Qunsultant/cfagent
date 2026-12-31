@@ -7,12 +7,18 @@ import {
   allContextsFromState,
   allReviewsFromState,
   enrollmentDecision,
+  fetchSequenceInput,
+  labelDecision,
   prStateQuery,
+  writeDecisionSummary,
 } from "./verdict.mjs";
 
-// Enroll only on required-green AND reviewer PASS exact head
-// (enrollment.reviewGate, verdict.mjs shared core). Green + label
-// without PASS is skip-no-pass, neutral — the gate-escape fix.
+// Enroll only on required-green AND reviewer PASS exact head AND
+// in-sequence (enrollment.reviewGate + enrollment.sequence,
+// verdict.mjs shared core). Green + label without PASS is
+// skip-no-pass; PASS+green out of sequence is skip-sequence; both
+// neutral — the gate-escape fix. The auto-merge label is added
+// only on an enroll/PASS verdict, never as a precondition.
 export function enrollDecision(contexts, config, reviewInput) {
   return enrollmentDecision(contexts, config.requiredChecks, config.enrollment ?? {}, reviewInput);
 }
@@ -22,7 +28,10 @@ export function enrollDecision(contexts, config, reviewInput) {
 export function nextPendingAction(polls, pendingWait) {
   const attempts = pendingWait?.attempts ?? 1;
   if (polls < attempts) {
-    return { action: "poll-again", sleepSeconds: pendingWait?.backoffSeconds ?? 0 };
+    return {
+      action: "poll-again",
+      sleepSeconds: pendingWait?.backoffSeconds ?? 0,
+    };
   }
   return { action: "wait-pending", sleepSeconds: 0 };
 }
@@ -57,12 +66,24 @@ export function stateQuery(pageSize, reviewsPageSize) {
 }
 
 export async function enrollOne(pr, config, repo) {
+  const finish = (action, decision = { action }) => {
+    writeDecisionSummary(pr.number, decision);
+    return action;
+  };
   const excluded = config.excludedAuthors ?? [];
-  if (excluded.includes(pr.author?.login)) return "excluded";
-  if (pr.isDraft) return "draft";
-  if (!pr.labels?.some((l) => (l.name ?? l) === config.label)) return "unlabelled";
-  const retry = config.enrollment?.enqueueRetry ?? { attempts: 1, backoffSeconds: 0 };
-  const pendingWait = config.enrollment?.pendingWait ?? { attempts: 1, backoffSeconds: 0 };
+  if (excluded.includes(pr.author?.login)) return finish("excluded");
+  if (pr.isDraft) return finish("draft");
+  // Label is not a precondition: it is added only on enroll verdict
+  // below, so discovery (pr/branch/sweep) must not require it.
+  const sequenceInput = fetchSequenceInput(config.enrollment?.sequence, pr.number, repo, graphql);
+  const retry = config.enrollment?.enqueueRetry ?? {
+    attempts: 1,
+    backoffSeconds: 0,
+  };
+  const pendingWait = config.enrollment?.pendingWait ?? {
+    attempts: 1,
+    backoffSeconds: 0,
+  };
   let pendingPolls = 0;
   let enqueueAttempt = 0;
   for (;;) {
@@ -78,9 +99,11 @@ export async function enrollOne(pr, config, repo) {
         "config/ci/enrollment.json enrollment.reviewGate.reviewsPageSize missing; failing closed",
       );
     }
-    const stateResponse = graphql(stateQuery(pageSize, reviewsPageSize), { id: pr.id });
+    const stateResponse = graphql(stateQuery(pageSize, reviewsPageSize), {
+      id: pr.id,
+    });
     const state = stateResponse.data.node;
-    if (state.isInMergeQueue) return "already-queued";
+    if (state.isInMergeQueue) return finish("already-queued");
     // Paginated to exhaustion: required checks past page one are seen.
     const contexts = allContextsFromState(stateResponse, pr.id, pageSize, graphql);
     const reviews = allReviewsFromState(stateResponse, pr.id, reviewsPageSize, graphql);
@@ -90,6 +113,7 @@ export async function enrollOne(pr, config, repo) {
         headRefOid: state.headRefOid ?? pr.headRefOid,
         author: state.author ?? pr.author,
       },
+      sequence: sequenceInput,
     });
     console.log(
       `PR #${pr.number}: ${JSON.stringify(decision)} mergeState=${state.mergeStateStatus}`,
@@ -107,10 +131,15 @@ export async function enrollOne(pr, config, repo) {
       console.log(
         `PR #${pr.number} still pending after ${pendingPolls} polls; exiting neutral wait-pending, gate-completion retrigger/sweep will enroll`,
       );
-      return "wait-pending";
+      return finish("wait-pending", decision);
     }
-    if (decision.action !== "enroll") return decision.action;
-    if (["DIRTY", "CONFLICTING"].includes(state.mergeStateStatus)) return "conflicting";
+    if (decision.action !== "enroll") return finish(decision.action, decision);
+    if (["DIRTY", "CONFLICTING"].includes(state.mergeStateStatus)) {
+      return finish("conflicting", decision);
+    }
+    if (!pr.labels?.some((l) => (l.name ?? l) === config.label)) {
+      gh(["pr", "edit", String(pr.number), "--repo", repo, "--add-label", config.label]);
+    }
     const method = state.autoMergeRequest?.mergeMethod;
     if (method && !(config.allowedMergeMethods ?? [config.mergeMethod]).includes(method)) {
       if (config.deadMethodHandling === "disable-and-enroll") {
@@ -158,7 +187,7 @@ export async function enrollOne(pr, config, repo) {
     await sleep(config.enrollment?.settleSeconds ?? 8);
     const after = graphql(stateQuery(pageSize, reviewsPageSize), { id: pr.id }).data.node;
     if (!after.isInMergeQueue) throw new Error(`PR #${pr.number} enqueued then evicted`);
-    return "enrolled";
+    return finish("enrolled", decision);
   }
 }
 
@@ -200,7 +229,35 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   if (mode === "label") {
     const pr = prByNumber(repo, arg);
     if ((config.excludedAuthors ?? []).includes(pr.author?.login)) return;
-    gh(["pr", "edit", String(arg), "--repo", repo, "--add-label", config.label]);
+    // PASS-only label ownership: add the auto-merge label only on a
+    // PASS verdict exact head; strip it otherwise. Lane label below
+    // is ownership, always applied.
+    const pageSize = config.enrollment?.contextsPageSize;
+    const reviewsPageSize = config.enrollment?.reviewGate?.reviewsPageSize;
+    let decision = {
+      action: "strip-label",
+      reviewGate: { reason: "missing-config" },
+    };
+    if (Number.isInteger(pageSize) && Number.isInteger(reviewsPageSize)) {
+      const stateResponse = graphql(stateQuery(pageSize, reviewsPageSize), {
+        id: pr.id,
+      });
+      const reviews = allReviewsFromState(stateResponse, pr.id, reviewsPageSize, graphql);
+      decision = labelDecision(
+        reviews,
+        {
+          headRefOid: stateResponse.data.node.headRefOid ?? pr.headRefOid,
+          author: stateResponse.data.node.author ?? pr.author,
+        },
+        config.enrollment?.reviewGate,
+      );
+    }
+    if (decision.action === "add-label") {
+      gh(["pr", "edit", String(arg), "--repo", repo, "--add-label", config.label]);
+    } else if (pr.labels?.some((l) => (l.name ?? l) === config.label)) {
+      gh(["pr", "edit", String(arg), "--repo", repo, "--remove-label", config.label]);
+    }
+    writeDecisionSummary(pr.number, decision);
     const body = gh(["pr", "view", String(arg), "--repo", repo, "--json", "body", "--jq", ".body"]);
     const section = body.split(/^## /m).find((s) => /^agent\s*$/im.test(s.split("\n")[0])) ?? "";
     const tag = section.match(/#([A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+)/)?.[1]?.toLowerCase();
@@ -239,8 +296,6 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
         "list",
         "--repo",
         repo,
-        "--label",
-        config.label,
         "--state",
         "open",
         "--limit",
@@ -250,7 +305,9 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       ]),
     );
     let failed = 0;
-    for (const pr of prs) {
+    // No label precondition (label is added on enroll verdict);
+    // drafts belong to auto-ready, excluded authors never enroll.
+    for (const pr of prs.filter((candidate) => !candidate.isDraft)) {
       try {
         console.log(`PR #${pr.number}: ${await enrollOne(pr, config, repo)}`);
       } catch (e) {

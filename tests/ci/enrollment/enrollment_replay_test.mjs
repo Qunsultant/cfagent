@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   collectContexts,
+  decisionSummaryLine,
   evaluateEnrollmentVerdict,
+  labelDecision,
+  writeDecisionSummary,
 } from "../../../scripts/ci/enrollment/verdict.mjs";
 import { enrollDecision, isRetryableEnqueueError } from "../../../scripts/ci/enrollment/queue.mjs";
 import { eligibleDrafts, verdictFor } from "../../../scripts/ci/enrollment/auto-ready.mjs";
@@ -38,6 +41,8 @@ const passReview = {
 const reviewInput = (reviews) => ({
   reviews,
   pr: { headRefOid: HEAD, author: { login: "author" } },
+  // First in declared sequence: no predecessors, in-sequence.
+  sequence: { number: cfg.enrollment.sequence.order[0], states: {} },
 });
 assert.equal(enrollDecision(green, cfg, reviewInput([passReview])).action, "enroll");
 assert.equal(isRetryableEnqueueError("UNPROCESSABLE in progress"), true);
@@ -236,7 +241,12 @@ const draftState = (reviews) => () => ({
     },
   },
 });
-const draftPr = { id: "PR_1", headRefOid: HEAD, author: { login: "author" } };
+const draftPr = {
+  id: "PR_1",
+  number: cfg.enrollment.sequence.order[0],
+  headRefOid: HEAD,
+  author: { login: "author" },
+};
 assert.equal(
   verdictFor(draftPr, cfg.requiredChecks, cfg.enrollment, draftState([])).action,
   "skip-no-pass",
@@ -245,4 +255,118 @@ assert.equal(
   verdictFor(draftPr, cfg.requiredChecks, cfg.enrollment, draftState([passReview])).action,
   "enroll",
 );
+// Planted sequence escapes (owner 2026-12-31): PASS+green alone
+// must never enroll/flip out of the declared serial order.
+const seq = cfg.enrollment.sequence;
+const [first, second] = seq.order;
+const seqInput = (number, states) => ({
+  reviews: [passReview],
+  pr: { headRefOid: HEAD, author: { login: "author" } },
+  sequence: { number, states },
+});
+assert.equal(enrollDecision(green, cfg, seqInput(first, {})).action, "enroll");
+assert.equal(
+  enrollDecision(green, cfg, seqInput(second, { [first]: { state: "OPEN" } })).action,
+  "skip-sequence",
+);
+assert.equal(
+  enrollDecision(green, cfg, seqInput(second, { [first]: { state: "CLOSED" } })).action,
+  "skip-sequence",
+);
+assert.equal(enrollDecision(green, cfg, seqInput(second, null)).action, "skip-sequence");
+assert.equal(enrollDecision(green, cfg, seqInput(second, {})).action, "skip-sequence");
+assert.equal(
+  enrollDecision(green, cfg, seqInput(second, { [first]: { state: "MERGED" } })).action,
+  "enroll",
+);
+const unlisted = Math.max(...seq.order) + 1;
+assert.equal(
+  enrollDecision(
+    green,
+    cfg,
+    seqInput(unlisted, Object.fromEntries(seq.order.map((n) => [n, { state: "MERGED" }]))),
+  ).action,
+  "enroll",
+);
+assert.equal(
+  enrollDecision(green, cfg, seqInput(unlisted, { [first]: { state: "MERGED" } })).action,
+  "skip-sequence",
+);
+// Malformed sequence config fails closed, never enrolls.
+const badCfg = structuredClone(cfg);
+badCfg.enrollment.sequence.order = [first, first];
+assert.equal(enrollDecision(green, badCfg, seqInput(first, {})).action, "skip-sequence");
+// No PASS still wins over sequence: skip-no-pass named first.
+assert.equal(
+  enrollDecision(green, cfg, { ...seqInput(second, {}), reviews: [] }).action,
+  "skip-no-pass",
+);
+// Draft flip shares sequence core.
+const draftSeqState = (states) => (query) =>
+  query.includes("pullRequest(number")
+    ? {
+        data: {
+          repository: Object.fromEntries(
+            Object.entries(states).map(([n, v]) => [`pr${n}`, { number: Number(n), ...v }]),
+          ),
+        },
+      }
+    : draftState([passReview])();
+assert.equal(
+  verdictFor(
+    { ...draftPr, number: second },
+    cfg.requiredChecks,
+    cfg.enrollment,
+    draftSeqState({ [first]: { state: "OPEN" } }),
+    "owner/repo",
+  ).action,
+  "skip-sequence",
+);
+assert.equal(
+  verdictFor(
+    { ...draftPr, number: second },
+    cfg.requiredChecks,
+    cfg.enrollment,
+    draftSeqState({ [first]: { state: "MERGED" } }),
+    "owner/repo",
+  ).action,
+  "enroll",
+);
+// Label ownership: added only on PASS verdict, stripped otherwise.
+const gate = cfg.enrollment.reviewGate;
+const labelPr = { headRefOid: HEAD, author: { login: "author" } };
+assert.equal(labelDecision([passReview], labelPr, gate).action, "add-label");
+assert.equal(labelDecision([], labelPr, gate).action, "strip-label");
+assert.equal(
+  labelDecision([{ ...passReview, commit: { oid: "stale" } }], labelPr, gate).action,
+  "strip-label",
+);
+assert.equal(
+  labelDecision([{ ...passReview, author: { login: "author" } }], labelPr, gate).action,
+  "strip-label",
+);
+// Job summary states the decision verbatim: green job != enrolled.
+assert.ok(
+  decisionSummaryLine(second, {
+    action: "skip-no-pass",
+    reviewGate: { reason: "no-pass" },
+  }).includes("**skip-no-pass**"),
+);
+assert.ok(
+  decisionSummaryLine(second, {
+    action: "skip-sequence",
+    sequence: { blocking: [first] },
+  }).includes(`**skip-sequence**`),
+);
+assert.ok(decisionSummaryLine(first, { action: "enroll" }).includes("**enroll**"));
+let summaryOut = "";
+writeDecisionSummary(
+  second,
+  { action: "skip-sequence", sequence: { blocking: [first] } },
+  { GITHUB_STEP_SUMMARY: "/tmp/summary" },
+  (_path, text) => {
+    summaryOut += text;
+  },
+);
+assert.ok(summaryOut.includes("skip-sequence") && summaryOut.includes(`#${first}`));
 console.log("enrollment/security/load replay: all assertions passed");

@@ -75,8 +75,11 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
     // limit come from config/ci/enrollment.json. `gh pr list --json` exposes `id`
     // (the node id) and has no `nodeId` field — asking for one fails the job
     // (observed on #4316).
-    expect(autoMergeTrustedYml).toContain('"--label", config.label');
-    expect(autoMergeTrustedYml).toContain('"number,id,isDraft,labels,author"');
+    // Owner 2026-12-31: sweep discovery has no label precondition;
+    // label is added only on PASS/enroll verdict (labelDecision).
+    expect(autoMergeTrustedYml).not.toContain('"--label", config.label');
+    expect(autoMergeTrustedYml).toContain("labelDecision");
+    expect(autoMergeTrustedYml).toContain('"number,id,isDraft,labels,author,headRefOid"');
     expect(autoMergeTrustedYml).not.toContain("nodeId");
     expect(autoMergeTrustedYml).toContain('"pr", "view"');
   });

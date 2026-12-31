@@ -2,7 +2,8 @@
 // extracted verbatim in behavior from auto-ready-drafts.yml embedded Bash.
 // Judged by config/ci/enrollment.json + verdict.mjs from the default branch
 // (fetched by the thin workflow into /tmp/enroll; never PR code). Only open
-// draft PRs with the configured label, excluded authors never flipped,
+// draft PRs (label is added on PASS/enroll verdict, never a
+// precondition), excluded authors never flipped,
 // required checks green by name (missing fails closed), GraphQL flip only,
 // a flip leaving the PR draft fails the run.
 import { gh, ghJson, graphql } from "../shared/gh.mjs";
@@ -10,7 +11,9 @@ import {
   allContextsFromState,
   allReviewsFromState,
   enrollmentDecision,
+  fetchSequenceInput,
   prStateQuery,
+  writeDecisionSummary,
 } from "./verdict.mjs";
 
 export function eligibleDrafts(prs, excluded = []) {
@@ -22,10 +25,18 @@ export function eligibleDrafts(prs, excluded = []) {
 }
 const DRAFT_QUERY = `query($id: ID!) { node(id: $id) { ... on PullRequest { isDraft } } }`;
 
-// Flip only on required-green AND reviewer PASS exact head — the
-// same shared core as enrollment (verdict.mjs). A draft stays draft
-// until PASS+green; green + label alone never flips it.
-export function verdictFor(pr, required, policy, runGraphql = graphql) {
+// Flip only on required-green AND reviewer PASS exact head AND
+// in-sequence — the same shared core as enrollment (verdict.mjs).
+// A draft stays draft until PASS+green+in-sequence; green + label
+// alone never flips it, PASS+green out of sequence is
+// skip-sequence.
+export function verdictFor(
+  pr,
+  required,
+  policy,
+  runGraphql = graphql,
+  repo = process.env.GITHUB_REPOSITORY,
+) {
   const prId = typeof pr === "string" ? pr : pr?.id;
   const pageSize = policy?.contextsPageSize;
   const reviewsPageSize = policy?.reviewGate?.reviewsPageSize;
@@ -50,6 +61,7 @@ export function verdictFor(pr, required, policy, runGraphql = graphql) {
         headRefOid: node.headRefOid ?? pr?.headRefOid,
         author: node.author ?? pr?.author,
       },
+      sequence: fetchSequenceInput(policy?.sequence, pr?.number, repo, runGraphql),
     });
   } catch {
     return { verdict: "MISSING", pending: false, action: "skip-no-pass" };
@@ -81,8 +93,6 @@ export function main(env = process.env) {
     "list",
     "--repo",
     repo,
-    "--label",
-    config.label,
     "--state",
     "open",
     "--limit",
@@ -97,8 +107,9 @@ export function main(env = process.env) {
   }
   let failed = 0;
   for (const pr of drafts) {
-    const verdict = verdictFor(pr, config.requiredChecks, config.enrollment ?? {});
+    const verdict = verdictFor(pr, config.requiredChecks, config.enrollment ?? {}, graphql, repo);
     console.log(`PR #${pr.number} verdict detail: ${JSON.stringify(verdict)}`);
+    writeDecisionSummary(pr.number, verdict);
     if (verdict.action !== "enroll") {
       console.log(
         `PR #${pr.number}: not PASS+green on ${pr.headRefOid} yet (action ${verdict.action}, verdict ${verdict.verdict}) — leaving draft as-is.`,
