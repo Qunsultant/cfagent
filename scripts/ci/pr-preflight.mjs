@@ -50,19 +50,22 @@ import { pathToFileURL } from "node:url";
 export const isTestFile = (p) =>
   p.startsWith("tests/") && /\.(test|spec)\.(ts|tsx|js|jsx)$/.test(p);
 export const isGeneratedTest = (p) =>
-  isTestFile(p) && (p.split("/").pop().includes("generated") || p.includes("/generated/"));
+  isTestFile(p) &&
+  (p.split("/").pop().includes("generated") || p.includes("/generated/"));
 const isClassifiedPlaywrightTest = (p) =>
   p.startsWith("tests/supra/supraivv/playwright/") && p.endsWith(".spec.ts");
 const isFlatManualTest = (p) =>
-  isTestFile(p) && !p.startsWith("tests/supra/") && !isClassifiedPlaywrightTest(p);
+  isTestFile(p) &&
+  !p.startsWith("tests/supra/") &&
+  !isClassifiedPlaywrightTest(p);
 const MIRRORED_GRAMMAR =
   /^tests\/supra\/[^/]+\/(component|component-integration|system|system-integration|acceptance|static)\/[^/]+\.[a-z][a-z-]*\.(small|medium|large)\.(i1|i2|i3)\.test\.(ts|tsx)$/;
 
 export function testNames(content) {
   if (!content) return [];
-  return [...content.matchAll(/\b(?:it|test|describe)\s*\(\s*["'`]([^"'`]+)["'`]/g)].map((m) =>
-    m[1].trim(),
-  );
+  return [
+    ...content.matchAll(/\b(?:it|test|describe)\s*\(\s*["'`]([^"'`]+)["'`]/g),
+  ].map((m) => m[1].trim());
 }
 
 /** Multiset subset: every old title verbatim, distinct counterpart each. */
@@ -107,7 +110,9 @@ export function fuzzyCovers(oldNames, newNames) {
     }
     return false;
   };
-  return oldNames.every((_, i) => augment(i, new Array(newNames.length).fill(false)));
+  return oldNames.every((_, i) =>
+    augment(i, new Array(newNames.length).fill(false)),
+  );
 }
 
 export function archiveCandidates(deleted) {
@@ -122,7 +127,8 @@ export function archiveCandidates(deleted) {
   // Double-archive allowance (policy_gate.py #8959): deleting
   // archive/archive/X where the single-archive home archive/X already
   // exists on head removes a duplicate copy, not content.
-  if (deleted.startsWith("archive/archive/")) candidates.push(deleted.slice("archive/".length));
+  if (deleted.startsWith("archive/archive/"))
+    candidates.push(deleted.slice("archive/".length));
   return candidates;
 }
 
@@ -150,7 +156,9 @@ export function migrationRegistryCheck(baseVersions, headVersions) {
   return {
     baseCount: baseVersions.length,
     headCount: headVersions.length,
-    dups: [...new Set(headVersions.filter((v, i) => headVersions.indexOf(v) !== i))].sort(),
+    dups: [
+      ...new Set(headVersions.filter((v, i) => headVersions.indexOf(v) !== i)),
+    ].sort(),
     lost: [...new Set(baseVersions.filter((v) => !head.has(v)))].sort(),
   };
 }
@@ -190,14 +198,22 @@ const BODY_LINES = [
     "add 'Process documentation impact: <docs updated same PR | none — reason>'",
   ],
   ["k", /out of scope\s*:/i, "add 'Out of scope: <named | None>'"],
-  ["l", /reuse class\s*:\s*(reuse|enhancement|new)\b/i, "add 'Reuse class: reuse|enhancement|new'"],
+  [
+    "l",
+    /reuse class\s*:\s*(reuse|enhancement|new)\b/i,
+    "add 'Reuse class: reuse|enhancement|new'",
+  ],
   ["l", /dependencies\s*:/i, "add 'Dependencies: <named | None>'"],
   [
     "m3",
     /ADD\.md conformance\s*:/i,
     "add 'ADD.md conformance: <standard(s) touched + enforcement mechanism>'",
   ],
-  ["c", /#[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+/, "add agent hashtag '#<agent>-<id>'"],
+  [
+    "c",
+    /#[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+/,
+    "add agent hashtag '#<agent>-<id>'",
+  ],
 ];
 
 export function analyze(input) {
@@ -211,15 +227,25 @@ export function analyze(input) {
   const labels = input.labels ?? [];
   const entries = input.entries ?? [];
   const touched = entries.map((e) => e.path);
-  const added = entries.filter((e) => ["A", "C", "T"].includes(e.status[0])).map((e) => e.path);
+  const added = entries
+    .filter((e) => ["A", "C", "T"].includes(e.status[0]))
+    .map((e) => e.path);
   const deleted = entries.filter((e) => e.status[0] === "D").map((e) => e.path);
-  const renamed = entries.filter((e) => e.status[0] === "R").map((e) => [e.oldPath, e.path]);
-  const paired = new Set((input.pairedRenames ?? renamed).map(([o, n]) => `${o}\0${n}`));
+  const renamed = entries
+    .filter((e) => e.status[0] === "R")
+    .map((e) => [e.oldPath, e.path]);
+  const paired = new Set(
+    (input.pairedRenames ?? renamed).map(([o, n]) => `${o}\0${n}`),
+  );
   const headContent = new Map(
-    entries.filter((e) => e.headContent != null).map((e) => [e.path, e.headContent]),
+    entries
+      .filter((e) => e.headContent != null)
+      .map((e) => [e.path, e.headContent]),
   );
   const baseContent = new Map(
-    entries.filter((e) => e.baseContent != null).map((e) => [e.oldPath ?? e.path, e.baseContent]),
+    entries
+      .filter((e) => e.baseContent != null)
+      .map((e) => [e.oldPath ?? e.path, e.baseContent]),
   );
   const isPureDocs =
     touched.length > 0 &&
@@ -235,14 +261,19 @@ export function analyze(input) {
   // ---- body lines (a)(b)(c)(h)(k)(l)(m3)(q) ----
   if (!isPureDocs) {
     for (const [check, re, fix] of BODY_LINES) {
-      if (!re.test(body)) fail(check, `PR body missing required line (${check})`, `body: ${fix}`);
+      if (!re.test(body))
+        fail(check, `PR body missing required line (${check})`, `body: ${fix}`);
     }
     if (
       !labels.some((l) => l.startsWith("lane:")) &&
       !/lane:[a-zA-Z0-9_-]+/.test(body) &&
       !/#[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+/.test(body)
     ) {
-      fail("b", "no lane:* label and no agent hashtag", "labels: add lane:<lane> (and auto-merge)");
+      fail(
+        "b",
+        "no lane:* label and no agent hashtag",
+        "labels: add lane:<lane> (and auto-merge)",
+      );
     }
     const gen = body.match(
       /^[^\S\n]*(?:[-*]\s*)?(?:\[[ x]\]\s*)?generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$/im,
@@ -263,7 +294,9 @@ export function analyze(input) {
       }
       if (
         gen[1].toLowerCase() === "generated" &&
-        !/tests\/[^\s]*generated[^\s]*|scripts\/generate\/|npm run gen|gen:check/.test(gen[2] ?? "")
+        !/tests\/[^\s]*generated[^\s]*|scripts\/generate\/|npm run gen|gen:check/.test(
+          gen[2] ?? "",
+        )
       ) {
         fail(
           "q",
@@ -290,10 +323,16 @@ export function analyze(input) {
       }
     }
     if (
-      !entries.some((e) => e.path.startsWith("changelog.d/") && e.status[0] === "A") &&
+      !entries.some(
+        (e) => e.path.startsWith("changelog.d/") && e.status[0] === "A",
+      ) &&
       !touched.includes("CHANGELOG.md")
     ) {
-      fail("d", "no changelog.d fragment added", "add changelog.d/<issue>-<slug>.md fragment");
+      fail(
+        "d",
+        "no changelog.d fragment added",
+        "add changelog.d/<issue>-<slug>.md fragment",
+      );
     }
   }
 
@@ -306,7 +345,12 @@ export function analyze(input) {
         `move ${p} to tests/supra/<capability>/<level>/<subject>.generated.contract.small.i2.test.ts`,
       );
     }
-    if (isTestFile(p) && p.startsWith("tests/supra/") && !MIRRORED_GRAMMAR.test(p) && !isClassifiedPlaywrightTest(p)) {
+    if (
+      isTestFile(p) &&
+      p.startsWith("tests/supra/") &&
+      !MIRRORED_GRAMMAR.test(p) &&
+      !isClassifiedPlaywrightTest(p)
+    ) {
       fail(
         "r",
         `unclassified mirrored test ${p}`,
@@ -316,7 +360,11 @@ export function analyze(input) {
     if (/^scripts\/[^/]+$/.test(p) || /^tests\/[^/]+$/.test(p)) {
       fail("t", `new root file ${p}`, `move ${p} into its category subfolder`);
     }
-    if (p.startsWith("archive/") && /\.tsx?$/.test(p) && !/\.deprecated\.tsx?$/.test(p)) {
+    if (
+      p.startsWith("archive/") &&
+      /\.tsx?$/.test(p) &&
+      !/\.deprecated\.tsx?$/.test(p)
+    ) {
       fail(
         "i",
         `archived code without .deprecated: ${p}`,
@@ -328,11 +376,15 @@ export function analyze(input) {
     ...added.filter(isGeneratedTest),
     ...renamed.map(([, n]) => n).filter(isGeneratedTest),
   ];
-  const genLine = body.match(/generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$/im);
+  const genLine = body.match(
+    /generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$/im,
+  );
   const namedRetired = new Set(
-    [...(genLine?.[2] ?? "").matchAll(/tests\/[\w./-]+\.(?:test|spec)\.(?:tsx|ts|jsx|js)/g)].map(
-      (m) => m[0],
-    ),
+    [
+      ...(genLine?.[2] ?? "").matchAll(
+        /tests\/[\w./-]+\.(?:test|spec)\.(?:tsx|ts|jsx|js)/g,
+      ),
+    ].map((m) => m[0]),
   );
   // Match Policy Gate check (r) exactly (check_r_mirrored_tests.py
   // actual_retired): a manual renamed to archive/ is retired — git -M
@@ -344,11 +396,15 @@ export function analyze(input) {
     ...renamed
       .filter(
         ([o, n]) =>
-          isTestFile(o) && !isGeneratedTest(o) && (isGeneratedTest(n) || n.startsWith("archive/")),
+          isTestFile(o) &&
+          !isGeneratedTest(o) &&
+          (isGeneratedTest(n) || n.startsWith("archive/")),
       )
       .map(([o]) => o),
   ]);
-  const pairedCount = [...namedRetired].filter((p) => actualRetired.has(p)).length;
+  const pairedCount = [...namedRetired].filter((p) =>
+    actualRetired.has(p),
+  ).length;
   const trulyAddedTests = added.filter(isTestFile);
   if (generatedAdded.length && pairedCount < generatedAdded.length) {
     const short = generatedAdded.length - pairedCount;
@@ -382,7 +438,9 @@ export function analyze(input) {
       );
     }
     const codeTouched = touched.some(
-      (p) => (p.startsWith("src/") || p.startsWith("scripts/")) && !p.endsWith(".md"),
+      (p) =>
+        (p.startsWith("src/") || p.startsWith("scripts/")) &&
+        !p.endsWith(".md"),
     );
     if (
       (codeTouched || generatedAdded.length) &&
@@ -399,8 +457,14 @@ export function analyze(input) {
       ...Object.keys(census.base.families ?? {}),
       ...Object.keys(census.head.families ?? {}),
     ])) {
-      if ((census.head.families?.[fam] ?? 0) > (census.base.families?.[fam] ?? 0)) {
-        fail("r", `manual census growth in family ${fam}`, `retire a ${fam} manual same PR`);
+      if (
+        (census.head.families?.[fam] ?? 0) > (census.base.families?.[fam] ?? 0)
+      ) {
+        fail(
+          "r",
+          `manual census growth in family ${fam}`,
+          `retire a ${fam} manual same PR`,
+        );
       }
     }
   }
@@ -436,13 +500,17 @@ export function analyze(input) {
     const coveringAdded = trulyAddedTests.filter((p) => {
       const names = testNames(headContent.get(p));
       return (
-        (paired.has(`${del}\0${p}`) || exactCovers(oldNames, names)) && fuzzyCovers(oldNames, names)
+        (paired.has(`${del}\0${p}`) || exactCovers(oldNames, names)) &&
+        fuzzyCovers(oldNames, names)
       );
     });
     if (coveringAdded.length) continue;
     const coveringRenamed = renamed
       .map(([, n]) => n)
-      .filter((p) => isTestFile(p) && fuzzyCovers(oldNames, testNames(headContent.get(p))));
+      .filter(
+        (p) =>
+          isTestFile(p) && fuzzyCovers(oldNames, testNames(headContent.get(p))),
+      );
     if (coveringRenamed.length) {
       fail(
         "i",
@@ -455,7 +523,10 @@ export function analyze(input) {
       );
     } else {
       const missing = oldNames.filter(
-        (n) => !trulyAddedTests.some((p) => testNames(headContent.get(p)).includes(n)),
+        (n) =>
+          !trulyAddedTests.some((p) =>
+            testNames(headContent.get(p)).includes(n),
+          ),
       );
       fail(
         "i",
@@ -474,7 +545,8 @@ export function analyze(input) {
       const touchedSet = new Set(touched);
       for (const rule of map.rules) {
         const pattern = rule.code ?? rule.pattern ?? rule.match;
-        const docs = rule.docs ?? rule.documents ?? (rule.doc ? [rule.doc] : []);
+        const docs =
+          rule.docs ?? rule.documents ?? (rule.doc ? [rule.doc] : []);
         if (!pattern || !docs.length) continue;
         const re = new RegExp(
           "^" +
@@ -551,7 +623,11 @@ export function analyze(input) {
         "restore the lost outcome codes (union with current main) before filing",
       );
     }
-    if (catalog.pinTouched && catalog.pin != null && catalog.pin !== catalog.headCount) {
+    if (
+      catalog.pinTouched &&
+      catalog.pin != null &&
+      catalog.pin !== catalog.headCount
+    ) {
       fail(
         "catalog-union",
         `catalog pin ${catalog.pin} != head count ${catalog.headCount}`,
@@ -562,7 +638,10 @@ export function analyze(input) {
 
   // ---- migration registry (only if the slice touches it) ----
   const migration = input.migration;
-  if (migration?.touched && (migration.dups?.length || migration.lost?.length)) {
+  if (
+    migration?.touched &&
+    (migration.dups?.length || migration.lost?.length)
+  ) {
     fail(
       "migration-registry",
       `migration registry dups=[${(migration.dups ?? []).join(", ")}] lost=[${(migration.lost ?? []).join(", ")}] (base=${migration.baseCount} head=${migration.headCount})`,
@@ -601,7 +680,9 @@ function show(ref, path, cwd) {
   }
 }
 function manualCensus(ref, cwd) {
-  const files = git(["ls-tree", "-r", "--name-only", ref], cwd).split("\n").filter(Boolean);
+  const files = git(["ls-tree", "-r", "--name-only", ref], cwd)
+    .split("\n")
+    .filter(Boolean);
   const manual = files.filter(
     (p) =>
       isTestFile(p) &&
@@ -616,9 +697,19 @@ function manualCensus(ref, cwd) {
   }
   return { total: manual.length, families };
 }
-export function fixtureFromGit({ base, head, body, title, labels, cwd = process.cwd() }) {
+export function fixtureFromGit({
+  base,
+  head,
+  body,
+  title,
+  labels,
+  cwd = process.cwd(),
+}) {
   const mergeBase = git(["merge-base", base, head], cwd).trim();
-  const status = git(["diff", "--name-status", "-M", `${mergeBase}...${head}`], cwd);
+  const status = git(
+    ["diff", "--name-status", "-M", `${mergeBase}...${head}`],
+    cwd,
+  );
   const entries = status
     .split("\n")
     .filter(Boolean)
@@ -629,7 +720,8 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
         : { status: parts[0], path: parts[1] };
       if (entry.status[0] === "D" || entry.oldPath)
         entry.baseContent = show(mergeBase, entry.oldPath ?? entry.path, cwd);
-      if (entry.status[0] !== "D") entry.headContent = show(head, entry.path, cwd);
+      if (entry.status[0] !== "D")
+        entry.headContent = show(head, entry.path, cwd);
       return entry;
     });
   // Archive candidates already on head (already-archived allowance).
@@ -652,7 +744,9 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     .map((p) => [p[1], p[2]]);
   let docSyncMap = null;
   try {
-    docSyncMap = JSON.parse(show(base, "config/doc-sync-map.json", cwd) ?? "null");
+    docSyncMap = JSON.parse(
+      show(base, "config/doc-sync-map.json", cwd) ?? "null",
+    );
   } catch {
     /* gate: invalid JSON fails there */
   }
@@ -676,16 +770,21 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
   const catalogKeys = (ref) => {
     try {
       return Object.keys(
-        JSON.parse(show(ref, "src/outcomes/outcomeCatalog.json", cwd) ?? "{}").outcomes ?? {},
+        JSON.parse(show(ref, "src/outcomes/outcomeCatalog.json", cwd) ?? "{}")
+          .outcomes ?? {},
       );
     } catch {
       return [];
     }
   };
   const catalogTouched = touchedPaths.has("src/outcomes/outcomeCatalog.json");
-  const catalogPinTouched = touchedPaths.has("tests/outcome_catalog_2381.test.ts");
+  const catalogPinTouched = touchedPaths.has(
+    "tests/outcome_catalog_2381.test.ts",
+  );
   const pinMatch = catalogPinTouched
-    ? (show(head, "tests/outcome_catalog_2381.test.ts", cwd) ?? "").match(/toHaveLength\((\d+)\)/)
+    ? (show(head, "tests/outcome_catalog_2381.test.ts", cwd) ?? "").match(
+        /toHaveLength\((\d+)\)/,
+      )
     : null;
   const catalog = {
     touched: catalogTouched,
@@ -733,7 +832,9 @@ function main(argv) {
   } else {
     const bodyFile = arg("--body-file");
     if (!bodyFile) {
-      console.error("PREFLIGHT_FAIL cannot evaluate: --body-file required (fail-closed)");
+      console.error(
+        "PREFLIGHT_FAIL cannot evaluate: --body-file required (fail-closed)",
+      );
       return 2;
     }
     input = fixtureFromGit({
@@ -752,14 +853,18 @@ function main(argv) {
       `PREFLIGHT_PASS generated=${result.summary.generatedAdded} pairedRetired=${result.summary.pairedRetired}`,
     );
   } else {
-    for (const f of result.failures) console.log(`PREFLIGHT_FAIL (${f.check}) ${f.message}`);
+    for (const f of result.failures)
+      console.log(`PREFLIGHT_FAIL (${f.check}) ${f.message}`);
     console.log("FIX PLAN (apply all before push):");
     for (const fix of result.fixes) console.log(`  FIX: ${fix}`);
   }
   return result.ok ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   try {
     process.exit(main(process.argv.slice(2)));
   } catch (e) {
