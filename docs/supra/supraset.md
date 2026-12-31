@@ -382,3 +382,5 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+DB backup retention (#9153) is externalized in `config/db-evolution.json` `backupRetention` with env overrides (`DB_BACKUP_MAX_BACKUPS`, `DB_BACKUP_MAX_AGE_DAYS`, `DB_BACKUP_EXTERNAL_DIR`); effective values are visible in `backup-status.json` and `--status` output from the db-evolution entrypoint.

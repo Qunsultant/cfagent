@@ -1996,3 +1996,5 @@ Architecture QA: a capability barrel re-exporting its own generated definition h
 ## Baseline idempotence (#8399)
 
 Delivery rule: a PR touching schema regenerates the baseline in the same PR; mechanism and gate codes live in `docs/supra/supraops.md` (Baseline idempotence).
+
+DB backup completion (#9153): scheduled backup, retention, external copy, status and restore verification live in the one db-evolution mechanism; CI proof is the existing `qa:db-evolution --proof` planted cases, and merge remains queue-serial with required checks by name.
