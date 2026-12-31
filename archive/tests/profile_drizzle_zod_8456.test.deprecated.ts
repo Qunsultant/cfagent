@@ -1,3 +1,4 @@
+// superseded-by: src/generated/data/tableSchemas.generated.ts
 // @vitest-environment node
 /**
  * Issue #8456 — accountProfile full view survives SupraVia
