@@ -62,7 +62,7 @@ Way: one generator, one census, one artifact; lanes enhance this component inste
 
 Way: generated output lives with its capability, separated by kind;
 tests, fixtures, and proof never share a folder. Playwright:
-`tests/supra/supraivv/playwright/` specs,
-`tests/supra/supraivv/fixtures/playwright/` baselines,
-`tests/supra/supraivv/proof/playwright/` automated artifact.
+`tests/supra/supraivv/playwright/specs/` specs,
+`tests/supra/supraivv/playwright/fixtures/` baselines,
+`tests/supra/supraivv/playwright/proof/` automated artifact.
 Definition: suprahub-solution.md section 8.2.

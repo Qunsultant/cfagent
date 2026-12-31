@@ -40,7 +40,7 @@ import {
   loadPlaywrightConfig,
   routeUniverse,
   partition,
-} from "../../../../scripts/ci/selection/playwright-route-universe.mjs";
+} from "../../../../../scripts/ci/selection/playwright-route-universe.mjs";
 
 const cfg = loadPlaywrightConfig();
 const universe = routeUniverse(undefined, cfg);
