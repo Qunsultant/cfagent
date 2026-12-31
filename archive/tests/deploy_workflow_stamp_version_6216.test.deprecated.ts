@@ -1,3 +1,8 @@
+/* superseded-by: tests/ci/pr_closure/pr_closure_8843_mechanism_test.py
+   Harvested: deploy version stamp assertions (#6216) preserved in the
+   planted mechanism suite DeployStampHarvestedTest, run in SupraOps QA
+   ci-planted; Residue: none — manual flat test retired on planted
+   equivalence (#8843). */
 /**
  * Issue #6216 — [#6167 follow-up] the stillborn gate never fires in
  * production: host_version is always NULL because CF_VERSION_METADATA
@@ -15,15 +20,12 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
-const workflow = readFileSync(
-  new URL("../.github/workflows/deploy.yml", import.meta.url),
-  "utf-8",
-);
+const workflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf-8");
 const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf-8");
-const worker = readFileSync(
-  new URL("../scripts/ci/deploy/worker.mjs", import.meta.url), "utf-8");
-const policy = JSON.parse(readFileSync(
-  new URL("../config/ci/deploy.json", import.meta.url), "utf-8"));
+const worker = readFileSync(new URL("../scripts/ci/deploy/worker.mjs", import.meta.url), "utf-8");
+const policy = JSON.parse(
+  readFileSync(new URL("../config/ci/deploy.json", import.meta.url), "utf-8"),
+);
 
 describe("deploy.yml — deploy version stamp (#6216)", () => {
   it("has a step that stamps the deployed SHA into wrangler.jsonc", () => {
@@ -31,9 +33,7 @@ describe("deploy.yml — deploy version stamp (#6216)", () => {
   });
 
   it("stamps the commit selected and validated by load-environment", () => {
-    expect(workflow).toContain(
-      "DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}",
-    );
+    expect(workflow).toContain("DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}");
     expect(workflow).toContain("node scripts/ci/deploy/worker.mjs stamp");
   });
 

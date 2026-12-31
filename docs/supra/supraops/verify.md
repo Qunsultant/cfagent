@@ -251,6 +251,10 @@ harvest issue closed.
   `workflow_dispatch` replay naming an already-merged successor
   runs the same closure retroactively.
 
+## Mechanism completion (#8843)
+
+Mechanism completion (#8843): one successor-set resolver serves close, watchdog, preview, and sweep; it seeds from the old PR, joint declarations, and the triggering merged PR, then follows successor bodies and comments to a fixed point and tries the joint union before singleton fallbacks. Absorption is judged over the union of merged successor trees with per-tree multiplicity, successor-touch attribution, evolved/import-rewire classification (including alias, multiline, specifier-resolution, superset long-line, and formatting-rewrap cases), one generated-path predicate with generator/source proof, and `absorbed-by-installation` for config-declared staged files installed at a named target (for example a staged Docker workflow installed as `.github/workflows/ci.yml`); sensitive workflow/Docker targets fail closed on discard. Declaration grammar accepts issue-form headings, bullets, colons, full repository references, plural/list successors, following-line joint lists, and `Installed: <staged> -> <target>`; only the old author, a repo MEMBER/OWNER/COLLABORATOR, or a successor PR's own text can declare. Closure disposition is structured, head-bound, latest-valid-decides, and self-disposition requires a named merged successor plus proof. Cross-source conflicting records fail closed, record and bundle identities exclude volatile main/evidence facts, proof markers carry the full successor set and head, and every missing or exceptional file is named. The planted Python suites under `tests/ci/pr_closure/` plus watchdog replay run in SupraOps QA full verification (`ci-planted`), so the mechanism is proven in CI rather than by manual invocation.
+
 ## Pre-merge review gate (owner direction 2026-12-30)
 
 CEO-aimp is the single owner of the automatic pre-merge gate;

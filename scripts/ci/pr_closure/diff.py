@@ -64,9 +64,19 @@ def check_unmerged_diff(
     changed_files: List[Dict[str, str]] = []
     if diff_out:
         for line in diff_out.splitlines():
-            parts = line.strip().split(maxsplit=1)
-            if len(parts) == 2:
-                status, path = parts[0], parts[1]
+            # name-status is tab-separated; rename/copy lines carry
+            # two paths (R100\told\tnew) and the changed path is
+            # the new one. Splitting on whitespace glued old+new
+            # into a bogus path allowance/proof could never match.
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) >= 2 and parts[0].strip():
+                status = parts[0].strip()
+                path = parts[2] if (
+                    status[:1] in ("R", "C") and len(parts) >= 3
+                ) else parts[1]
+                path = path.strip().strip('"')
+                if not path:
+                    continue
                 if ignore_changelog and path.startswith("changelog.d/"):
                     continue
                 # If the file on base is byte-for-byte identical to target, it was fully merged

@@ -18,57 +18,7 @@ from pr_closure.parsers import CLOSURE_POLICY, extract_issue_refs, is_allowance_
 from pr_closure.proof_absorption import judge_absorption
 from pr_closure.proof_declaration import declaration_state
 
-
-def _successor_set(bundle: Dict[str, object]) -> List[Dict[str, object]]:
-    """Normalize the bundle's successor set (joint or legacy single)."""
-    successors: List[Dict[str, object]] = []
-    raw = bundle.get("successors")
-    if isinstance(raw, list) and raw:
-        for entry in raw:
-            if not isinstance(entry, dict):
-                continue
-            successors.append(
-                {
-                    "pr": int(entry.get("pr") or entry.get("successor_pr") or 0),
-                    "merged": entry.get("merged") is True,
-                    "merge_commit": str(
-                        entry.get("merge_commit")
-                        or entry.get("successor_merge_commit")
-                        or ""
-                    ).strip(),
-                    "files": list(dict.fromkeys(str(f) for f in entry.get("files") or [])),
-                    "text": str(entry.get("text") or ""),
-                }
-            )
-    if not successors:
-        successors.append(
-            {
-                "pr": int(bundle.get("successor_pr") or 0),
-                "merged": bundle.get("successor_merged") is True,
-                "merge_commit": str(
-                    bundle.get("successor_merge_commit") or ""
-                ).strip(),
-                "files": list(dict.fromkeys(str(f) for f in bundle.get("successor_files") or [])),
-                "text": str(bundle.get("successor_text") or ""),
-            }
-        )
-    # De-duplicate by PR number, first entry wins; a duplicate with a
-    # different merged state is ambiguity the proof must not paper over.
-    seen: Dict[int, Dict[str, object]] = {}
-    for entry in successors:
-        pr = int(entry["pr"])  # type: ignore[arg-type]
-        if pr in seen and seen[pr] != entry:
-            entry = dict(entry)
-            entry["merged"] = False
-            entry["merge_commit"] = ""
-            seen[pr] = entry
-        else:
-            seen.setdefault(pr, entry)
-    # Canonical order (#8843): successor input order must not change
-    # the verdict, reasons, or bundle_hash.
-    return [seen[pr] for pr in sorted(seen)]
-
-
+from pr_closure.proof_successors import _successor_set
 
 
 def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
@@ -122,14 +72,14 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
 
     (
         absorbed, unabsorbed, absorption_reasons,
-        generated_records, old_only_functional,
+        generated_records, old_only_functional, absorption_errors,
     ) = judge_absorption(
         bundle, old_files, successor_set, successor_prs, old_only
     )
 
     (
         undeclared, missing_joint, declared, declaration_source,
-        declaration_sources, declared_joint,
+        declaration_sources, declared_joint, declaration_authors,
     ) = declaration_state(
         bundle, successors, successor_prs, old_pr, successor_pr
     )
@@ -175,6 +125,22 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             + ", ".join(unabsorbed)
         )
     reasons.extend(absorption_reasons)
+    # G5: bundle errors surface as named reasons and fail closed;
+    # a bundle that contradicts itself or failed to build cleanly
+    # never passes on the surviving evidence alone.
+    bundle_errors: List[str] = []
+    raw_errors = bundle.get("bundle_errors") or []
+    if isinstance(raw_errors, str):
+        raw_errors = [raw_errors]
+    if isinstance(raw_errors, dict):
+        raw_errors = [
+            f"{key}: {value}" for key, value in sorted(raw_errors.items())
+        ]
+    for error in list(raw_errors) + absorption_errors:
+        text = str(error).strip()
+        if text and text not in bundle_errors:
+            bundle_errors.append(text)
+    reasons.extend(f"bundle error: {error}" for error in bundle_errors)
 
     safe = not reasons
     successor_label = (
@@ -191,6 +157,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "mode": "successor-proof",
         "old_pr": old_pr,
         "old_head_sha": str(bundle.get("old_head_sha") or ""),
+        "old_base_sha": str(bundle.get("old_base_sha") or ""),
         "main_sha": str(bundle.get("main_sha") or ""),
         "successor_pr": successor_pr,
         "successor_prs": successor_prs,
@@ -205,6 +172,13 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
                 "declaration_source": declaration_sources.get(
                     str(s["pr"]), "none"
                 ),
+                "author": str(s.get("author") or ""),
+                "author_association": str(
+                    s.get("author_association") or ""
+                ),
+                "declaration_author": declaration_authors.get(
+                    str(s["pr"]), ""
+                ),
             }
             for s in successors
         ],
@@ -213,6 +187,9 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "successor_merge_commit": successor_merge_commit,
         "declared": declared,
         "declaration_source": declaration_source,
+        "declaration_sources": declaration_sources,
+        "declaration_authors": declaration_authors,
+        "bundle_errors": bundle_errors,
         "safe_to_close": safe,
         "shared_issues": shared_issues,
         "old_issues": old_issues,
@@ -225,17 +202,57 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         "absorption": absorbed,
         "unabsorbed_functional": unabsorbed,
         "generated_obsolete": list(generated_records.values()),
-        # Audit record only (#8818): deterministic bundle hash, binds
-        # old/successors/files/absorption; approves nothing.
+        # Audit record only (#8818): normalized bundle hash v2
+        # (#8843 R2). Excludes evidence wording and main_sha (main
+        # moving must not change identity); binds old head/base,
+        # declaration sources/authors, successor merge commits and
+        # the semantic absorption claims (record_id_v2).
         "bundle_hash": hashlib.sha256(json.dumps({
-            "old_pr": old_pr, "successor_prs": sorted(successor_prs),
+            "v": 2,
+            "old_pr": old_pr,
+            "old_head_sha": str(bundle.get("old_head_sha") or ""),
+            "old_base_sha": str(bundle.get("old_base_sha") or ""),
+            "successor_prs": sorted(successor_prs),
             "merge_commits": [
-                str(s["merge_commit"])
+                [int(s["pr"]), str(s["merge_commit"])]  # type: ignore[arg-type]
                 for s in sorted(successors, key=lambda s: int(s["pr"]))  # type: ignore[arg-type]
             ],
+            "declaration_sources": declaration_sources,
+            "declaration_authors": declaration_authors,
+            "shared_issues": sorted(shared_issues),
             "old_files": sorted(old_files),
-            "absorption": sorted(absorbed, key=lambda a: str(a["path"])),
+            "successor_files": sorted(successor_files),
+            "absorption": sorted(
+                (
+                    {
+                        key: a[key]
+                        for key in (
+                            "path", "kind", "moved_to",
+                            "successor_prs", "hunks_total",
+                            "hunks_covered", "delta_lines_total",
+                            "delta_lines_covered", "record_id_v2",
+                        )
+                        if key in a
+                    }
+                    for a in absorbed
+                ),
+                key=lambda a: str(a["path"]),
+            ),
             "unabsorbed": sorted(unabsorbed),
+            "generated_obsolete": sorted(
+                (
+                    {
+                        "path": str(r.get("path") or ""),
+                        "sensitive": bool(r.get("sensitive")),
+                        "record_id_v2": str(
+                            r.get("record_id_v2") or ""
+                        ),
+                    }
+                    for r in generated_records.values()
+                ),
+                key=lambda r: r["path"],
+            ),
+            "bundle_errors": sorted(bundle_errors),
         }, sort_keys=True).encode("utf-8")).hexdigest()[:16],
         "approval": CLOSURE_POLICY.get("approval", "none"),
         "exceptions": CLOSURE_POLICY.get("exceptions", "fail-closed-harvest-or-proven-absorbed"),
@@ -264,7 +281,6 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
             else "Refusing automatic closure: " + "; ".join(reasons)
         ),
     }
-
 
 
 # Rejected-work disposition: a PR closed because its delta is
