@@ -6,7 +6,7 @@
 // required checks green by name (missing fails closed), GraphQL flip only,
 // a flip leaving the PR draft fails the run.
 import { gh, ghJson, graphql } from "../shared/gh.mjs";
-import { evaluateEnrollmentVerdict, contextsFromState } from "./verdict.mjs";
+import { allContextsFromState, evaluateEnrollmentVerdict } from "./verdict.mjs";
 
 export function eligibleDrafts(prs, excluded = []) {
   return prs.filter(
@@ -15,21 +15,29 @@ export function eligibleDrafts(prs, excluded = []) {
       ![pr.author?.login ?? "", pr.author?.name ?? ""].some((a) => excluded.includes(a)),
   );
 }
-const STATE_QUERY = `query($id: ID!) { node(id: $id) { ... on PullRequest {
+function stateQuery(pageSize) {
+  return `query($id: ID!) { node(id: $id) { ... on PullRequest {
   commits(last: 1) { nodes { commit { statusCheckRollup {
-    contexts(first: 100) { nodes { __typename
+    contexts(first: ${pageSize}) { nodes { __typename
       ... on CheckRun { name status conclusion }
-      ... on StatusContext { context state } } } } } } } } } }`;
+      ... on StatusContext { context state } }
+    pageInfo { hasNextPage endCursor } } } } } } } } }`;
+}
 const DRAFT_QUERY = `query($id: ID!) { node(id: $id) { ... on PullRequest { isDraft } } }`;
 
 export function verdictFor(prId, required, policy, runGraphql = graphql) {
-  let state;
+  const pageSize = policy?.contextsPageSize;
+  if (!Number.isInteger(pageSize) || pageSize < 1) {
+    return { verdict: "MISSING", pending: false };
+  }
+  let contexts;
   try {
-    state = runGraphql(STATE_QUERY, { id: prId });
+    const state = runGraphql(stateQuery(pageSize), { id: prId });
+    contexts = allContextsFromState(state, prId, pageSize, runGraphql);
   } catch {
     return { verdict: "MISSING", pending: false };
   }
-  return evaluateEnrollmentVerdict(contextsFromState(state), required, policy);
+  return evaluateEnrollmentVerdict(contexts, required, policy);
 }
 
 export function main(env = process.env) {
