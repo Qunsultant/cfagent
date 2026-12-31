@@ -40,11 +40,7 @@ import type { CanonicalReportRow } from "../../src/data/auditReportPorts";
 const PARENT_AT = Date.parse("2026-12-20T14:00:00.000Z");
 const CHILD_AT = PARENT_AT - 60_000;
 
-function row(
-  reportId: string,
-  createdAtMs: number,
-  body: string,
-): CanonicalReportRow {
+function row(reportId: string, createdAtMs: number, body: string): CanonicalReportRow {
   return {
     tenantId: "tenant-contract",
     workspaceId: "workspace-contract",
@@ -196,19 +192,11 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
     expect(run.universe).toBe("NASDAQ100");
     expect(run.totalScanned).toBe(100);
     expect(run.success).toBe(true);
-    expect(run.opportunities.map((o) => o.symbol).sort()).toEqual([
-      "AAA",
-      "BBB",
-    ]);
+    expect(run.opportunities.map((o) => o.symbol).sort()).toEqual(["AAA", "BBB"]);
     expect(run.matchedCount).toBe(2);
     // Live defect 2026-12-31: every evaluated symbol, lossless,
     // matched flagged — not counts with empty tables.
-    expect(run.allStocks?.map((o) => o.symbol).sort()).toEqual([
-      "AAA",
-      "AAAX",
-      "BBB",
-      "BBBX",
-    ]);
+    expect(run.allStocks?.map((o) => o.symbol).sort()).toEqual(["AAA", "AAAX", "BBB", "BBBX"]);
     expect(run.allStocks?.find((o) => o.symbol === "AAA")).toMatchObject({
       matched: true,
       candidate: true,
@@ -240,9 +228,7 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
     );
     expect(run.pdfStatus).toBe("generated");
     expect(run.pdfKey).toBe("screener/2026-12-20/run.pdf");
-    expect(run.reportUrl).toContain(
-      encodeURIComponent("screener/2026-12-20/run.pdf"),
-    );
+    expect(run.reportUrl).toContain(encodeURIComponent("screener/2026-12-20/run.pdf"));
     expect(run.xlsxStatus).toBe("generated");
     expect(run.xlsxKey).toBe("screener/2026-12-20/run.xlsx");
     expect(run.csvKey).toBe("screener/2026-12-20/run.csv");
@@ -278,28 +264,28 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
       pdfStatus: "generated",
       xlsxStatus: "generated",
     });
-      const [run] = await collateScreenerRuns(
-        [{ row: row("parent-1", PARENT_AT, body), body }],
-        childOpportunities,
-        20,
-      );
-      expect(run.pdfKey).toBeUndefined();
-      expect(run.pdfStatus).not.toBe("generated");
-      expect(run.xlsxKey).toBeUndefined();
-      expect(run.xlsxStatus).not.toBe("generated");
+    const [run] = await collateScreenerRuns(
+      [{ row: row("parent-1", PARENT_AT, body), body }],
+      childOpportunities,
+      20,
+    );
+    expect(run.pdfKey).toBeUndefined();
+    expect(run.pdfStatus).not.toBe("generated");
+    expect(run.xlsxKey).toBeUndefined();
+    expect(run.xlsxStatus).not.toBe("generated");
   });
 
   it("leg 6 — status vocabulary: generated requires a stored key", () => {
-      expect(
-        resolveStockReportFormatStatus({ status: "generated", requested: true }),
-      ).not.toBe("generated");
-      expect(
-        resolveStockReportFormatStatus({
-          key: null,
-          status: "generated",
-          requested: true,
-        }),
-      ).not.toBe("generated");
+    expect(resolveStockReportFormatStatus({ status: "generated", requested: true })).not.toBe(
+      "generated",
+    );
+    expect(
+      resolveStockReportFormatStatus({
+        key: null,
+        status: "generated",
+        requested: true,
+      }),
+    ).not.toBe("generated");
   });
 
   it("leg 7 — unreadable rows are skipped, never fabricated into runs", async () => {

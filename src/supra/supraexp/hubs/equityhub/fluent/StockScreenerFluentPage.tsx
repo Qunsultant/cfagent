@@ -19,16 +19,9 @@ import {
   Field,
   tokens,
 } from "../../../seam";
-import {
-  GeneratedFormSection,
-  GeneratedTableSection,
-  bindCatalogueEnum,
-} from "../../../generated";
+import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
-import {
-  ScreenerResultsView,
-  type ScreenerResultData,
-} from "../run-report/custom";
+import { ScreenerResultsView, type ScreenerResultData } from "../run-report/custom";
 import {
   UNIVERSES,
   PROVIDERS,
@@ -47,10 +40,7 @@ import {
   apiScreenerPresetsList,
   apiScreenerScreenRun,
 } from "../../../../../client/v2/operationClient.generated";
-import {
-  codedMessage,
-  resolveOutcome,
-} from "../../../../../outcomes/outcomeAspects";
+import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
 import {
   buildPaidScreenBody,
   isMonetizationWorkflowError,
@@ -62,17 +52,10 @@ import {
  * copy. Canonical SupraReg pickers bound into derived fields. */
 export function deriveRunSchema(doc: any): any {
   const schema =
-    doc?.paths?.["/api/v2/screener/screens"]?.post?.requestBody?.content?.[
-      "application/json"
-    ]?.schema;
+    doc?.paths?.["/api/v2/screener/screens"]?.post?.requestBody?.content?.["application/json"]
+      ?.schema;
   if (!schema?.properties) return null;
-  const pick = [
-    "universe",
-    "providerId",
-    "dataMode",
-    "pushToSlack",
-    "generatePdf",
-  ];
+  const pick = ["universe", "providerId", "dataMode", "pushToSlack", "generatePdf"];
   const properties: Record<string, unknown> = {};
   for (const key of pick)
     if (schema.properties[key]) properties[key] = { ...schema.properties[key] };
@@ -103,9 +86,9 @@ export function deriveRunSchema(doc: any): any {
       UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName })),
     ),
     "providerId",
-    PROVIDERS.filter((e) =>
-      (STOCK_SCREEN_PROVIDER_IDS as readonly string[]).includes(e.id),
-    ).map((e) => ({ value: e.id, label: e.shortName })),
+    PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDER_IDS as readonly string[]).includes(e.id)).map(
+      (e) => ({ value: e.id, label: e.shortName }),
+    ),
   );
 }
 const RUN_FORM_DATA: Record<string, unknown> = {
@@ -123,9 +106,7 @@ export function screenerOutcomeMessage(
   fallback: string,
 ): { code?: string; message: string } {
   const record =
-    body !== null && typeof body === "object"
-      ? (body as Record<string, unknown>)
-      : undefined;
+    body !== null && typeof body === "object" ? (body as Record<string, unknown>) : undefined;
   const code =
     typeof record?.code === "string"
       ? record.code
@@ -144,18 +125,14 @@ export function screenerOutcomeMessage(
     const entry = resolveOutcome(code).entry!;
     return {
       code,
-      message: codedMessage(
-        code,
-        detail && detail !== entry.businessMessage ? detail : undefined,
-      ),
+      message: codedMessage(code, detail && detail !== entry.businessMessage ? detail : undefined),
     };
   }
   if (code) return { code, message: `[${code}] ${detail ?? fallback}` };
   return { message: detail ?? fallback };
 }
 
-type ClientResult<T> =
-  { ok: true; value: T } | { ok: false; code?: string; message: string };
+type ClientResult<T> = { ok: true; value: T } | { ok: false; code?: string; message: string };
 
 /** Generated-client consumption (#8157): run via apiScreenerScreenRun;
  * monetization 402 resubmits paid body through same generated client,
@@ -174,20 +151,14 @@ export async function runStockScreenGenerated(
   const payload = {
     universe: selection.universe,
     dataMode: selection.dataMode,
-    providerId:
-      selection.dataMode === "yahoo-only" ? "yahoo" : selection.providerId,
+    providerId: selection.dataMode === "yahoo-only" ? "yahoo" : selection.providerId,
     pushToSlack: selection.pushToSlack,
     generatePdf: selection.generatePdf,
   };
   try {
     let out: any = await call({ body: payload as never });
     let body: any = out.data ?? out.error ?? {};
-    if (
-      isMonetizationWorkflowError(
-        out.response.status,
-        String(body.error ?? body.code ?? ""),
-      )
-    ) {
+    if (isMonetizationWorkflowError(out.response.status, String(body.error ?? body.code ?? ""))) {
       out = await call({
         body: buildPaidScreenBody(
           { ...payload },
@@ -207,14 +178,10 @@ export async function runStockScreenGenerated(
         message: failure.message,
       };
     }
-    if (isPaymentStarted(body))
-      return { ok: true, value: { ...body, async: true } };
+    if (isPaymentStarted(body)) return { ok: true, value: { ...body, async: true } };
     return { ok: true, value: body };
   } catch (cause) {
-    const detail =
-      cause instanceof Error
-        ? `${cause.name}: ${cause.message}`
-        : String(cause);
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
     return {
       ok: false,
       code: "FAILURE_SCREEN_RUN_NETWORK",
@@ -248,10 +215,7 @@ export async function listStockScreenerRunsGenerated(
           : [];
     return { ok: true, value: list };
   } catch (cause) {
-    const detail =
-      cause instanceof Error
-        ? `${cause.name}: ${cause.message}`
-        : String(cause);
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
     return {
       ok: false,
       code: "FAILURE_SCREEN_RUNS_NETWORK",
@@ -291,10 +255,7 @@ export async function listStockScreenerPresetsGenerated(
           : [];
     return { ok: true, value: list };
   } catch (cause) {
-    const detail =
-      cause instanceof Error
-        ? `${cause.name}: ${cause.message}`
-        : String(cause);
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
     return {
       ok: false,
       code: "FAILURE_PRESETS_NETWORK",
@@ -307,18 +268,13 @@ export async function listStockScreenerPresetsGenerated(
  * opportunities plus every candidate-flagged evaluated symbol, so a
  * run whose payload carries candidates only in allStocks still
  * populates the section from that same run — never a prior run. */
-export function opportunityRows(
-  full: ScreenerResultData | null,
-): Array<Record<string, unknown>> {
+export function opportunityRows(full: ScreenerResultData | null): Array<Record<string, unknown>> {
   if (!full) return [];
   const bySymbol = new Map<string, Record<string, unknown>>();
   for (const row of (full.allStocks ?? []) as Array<Record<string, unknown>>) {
-    if (row.candidate === true || row.matched === true)
-      bySymbol.set(String(row.symbol ?? ""), row);
+    if (row.candidate === true || row.matched === true) bySymbol.set(String(row.symbol ?? ""), row);
   }
-  for (const row of (full.opportunities ?? []) as Array<
-    Record<string, unknown>
-  >) {
+  for (const row of (full.opportunities ?? []) as Array<Record<string, unknown>>) {
     bySymbol.set(String(row.symbol ?? ""), {
       ...bySymbol.get(String(row.symbol ?? "")),
       ...row,
@@ -341,16 +297,9 @@ export function patternRows(): Array<Record<string, unknown>> {
 
 /** Full evaluated result, lossless: every symbol with ranking/scoring, signal, indicators, factor grades, technicals preserved for the one ScreenerResultsView. Matched flagged candidate. Counts from same object. */
 export function normalizeFullScreenerResult(d: any): ScreenerResultData {
-  const src =
-    d?.result && typeof d.result === "object"
-      ? { ...d.result, ...d }
-      : (d ?? {});
-  const opportunities = Array.isArray(src.opportunities)
-    ? src.opportunities
-    : [];
-  const matched = new Set(
-    opportunities.map((x: any) => String(x?.symbol ?? "")),
-  );
+  const src = d?.result && typeof d.result === "object" ? { ...d.result, ...d } : (d ?? {});
+  const opportunities = Array.isArray(src.opportunities) ? src.opportunities : [];
+  const matched = new Set(opportunities.map((x: any) => String(x?.symbol ?? "")));
   const rawAll = src.allStocks ?? src.stocks ?? src.results ?? opportunities;
   const allStocks = (Array.isArray(rawAll) ? rawAll : []).map((x: any) => ({
     ...x,
@@ -364,8 +313,7 @@ export function normalizeFullScreenerResult(d: any): ScreenerResultData {
     sector: String(src.sector ?? src.universe ?? ""),
     success: src.success !== false && !src.error,
     totalScanned: Number(src.totalScanned) || allStocks.length,
-    matchedCount:
-      Number(src.matchedCount ?? opportunities.length) || opportunities.length,
+    matchedCount: Number(src.matchedCount ?? opportunities.length) || opportunities.length,
     opportunities,
     allStocks,
   } as ScreenerResultData;
@@ -373,27 +321,20 @@ export function normalizeFullScreenerResult(d: any): ScreenerResultData {
 /** Counts without rows is a coded incomplete result, never
  * "no matches": scanned/matched > 0 with empty opportunities and
  * allStocks means the read surface dropped the evaluated rows. */
-export function incompleteResultMessage(
-  full: ScreenerResultData | null,
-): string | null {
+export function incompleteResultMessage(full: ScreenerResultData | null): string | null {
   if (!full || !full.success) return null;
-  const rows =
-    (full.allStocks?.length ?? 0) + (full.opportunities?.length ?? 0);
-  if (rows > 0 || (full.totalScanned === 0 && full.matchedCount === 0))
-    return null;
+  const rows = (full.allStocks?.length ?? 0) + (full.opportunities?.length ?? 0);
+  if (rows > 0 || (full.totalScanned === 0 && full.matchedCount === 0)) return null;
   return `[FAILURE_SCREEN_RESULT_INCOMPLETE] Run scanned ${full.totalScanned} and matched ${full.matchedCount}, but no evaluated symbol rows were returned. The result is incomplete — not an empty screen.`;
 }
-export function recentRunRows(
-  list: Array<any>,
-): Array<Record<string, unknown>> {
+export function recentRunRows(list: Array<any>): Array<Record<string, unknown>> {
   return list.slice(0, 100).map((x: any) => {
     const full = normalizeFullScreenerResult(x);
     return {
       run: String(x.runId ?? x.id ?? x.timestamp ?? ""),
       universe: String(x.universe ?? x.label ?? full.sector ?? ""),
       status: String(
-        x.status ??
-          (x.error ? "failed" : x.success === false ? "failed" : "completed"),
+        x.status ?? (x.error ? "failed" : x.success === false ? "failed" : "completed"),
       ),
       scanned: full.totalScanned,
       matched: full.matchedCount,
@@ -420,24 +361,18 @@ export function StockScreenerV2FluentSurface() {
   const [page, setPage] = useState(0);
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
   const [openApiError, setOpenApiError] = useState<string | null>(null);
-  const [presetRows, setPresetRows] = useState<Array<Record<string, unknown>>>(
-    [],
-  );
+  const [presetRows, setPresetRows] = useState<Array<Record<string, unknown>>>([]);
   const [presetError, setPresetError] = useState<string | null>(null);
   // Shared URL-synced-tabs hook (#2027): view param read/write and
   // back/forward sync are the one platform behavior, not hand-rolled.
-  const { activeTab: view, handleTabChange: setView } = useUrlSyncedTabs<
-    "screener" | "runs"
-  >({
+  const { activeTab: view, handleTabChange: setView } = useUrlSyncedTabs<"screener" | "runs">({
     param: "view",
-    isValid: (value): value is "screener" | "runs" =>
-      value === "screener" || value === "runs",
+    isValid: (value): value is "screener" | "runs" => value === "screener" || value === "runs",
     defaultTab: "screener",
   });
   const run = async (fd: Record<string, unknown>) => {
     if (running) return;
-    const dataMode =
-      String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
+    const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
     setRunning(true);
     setRunError(null);
     setFullResult(null);
@@ -446,10 +381,7 @@ export function StockScreenerV2FluentSurface() {
       `Running ${String(fd.universe)} — ${dataMode === "yahoo-only" ? "Yahoo only (no broker)" : "Broker + Yahoo"}…`,
     );
     const t0 = Date.now();
-    const tick = setInterval(
-      () => setElapsed(Math.round((Date.now() - t0) / 1000)),
-      1000,
-    );
+    const tick = setInterval(() => setElapsed(Math.round((Date.now() - t0) / 1000)), 1000);
     try {
       const out = await runStockScreenGenerated({
         universe: String(fd.universe),
@@ -466,10 +398,7 @@ export function StockScreenerV2FluentSurface() {
         checkoutEmail,
       });
       if (!out.ok) {
-        if (
-          out.code === "checkout_email_required" ||
-          /checkout/i.test(out.message)
-        )
+        if (out.code === "checkout_email_required" || /checkout/i.test(out.message))
           setNeedsCheckout(true);
         setRunError(out.message);
         setStatus("Run failed");
@@ -488,11 +417,7 @@ export function StockScreenerV2FluentSurface() {
           const runs = await load();
           const mine = runs.find((h: any) => {
             const at = Date.parse(String(h.timestamp ?? h.createdAt ?? ""));
-            return (
-              Number.isFinite(at) &&
-              at >= startedAt &&
-              Number(h.totalScanned ?? 0) > 0
-            );
+            return Number.isFinite(at) && at >= startedAt && Number(h.totalScanned ?? 0) > 0;
           });
           if (mine) {
             clearInterval(poll);
@@ -525,18 +450,20 @@ export function StockScreenerV2FluentSurface() {
     setError(null);
     try {
       const out = await listStockScreenerRunsGenerated();
-        if (!out.ok) {
-          setError(out.message);
+      if (!out.ok) {
+        setError(out.message);
         return [];
-        }
-        setHistory(out.value);
-        setRows(recentRunRows(out.value));
+      }
+      setHistory(out.value);
+      setRows(recentRunRows(out.value));
       return out.value;
     } finally {
       setLoading(false);
     }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+  }, []);
   // Generated equity surface derives from the published operation
   // schemas; until the document loads (or if it is unavailable) the
   // run sections render the fallback form below, never invented fields.
@@ -619,10 +546,7 @@ export function StockScreenerV2FluentSurface() {
             marginTop: tokens.spacingVerticalM,
           }}
         >
-          <Badge
-            appearance="tint"
-            color={running ? "warning" : runError ? "danger" : "success"}
-          >
+          <Badge appearance="tint" color={running ? "warning" : runError ? "danger" : "success"}>
             {running ? "Running" : runError ? "Failed" : "Ready"}
           </Badge>
           <Button appearance="secondary" onClick={() => void load()} disabled={loading}>
@@ -630,10 +554,7 @@ export function StockScreenerV2FluentSurface() {
           </Button>
         </div>
         {presetError && (
-          <MessageBar
-            intent="error"
-            style={{ marginTop: tokens.spacingVerticalM }}
-          >
+          <MessageBar intent="error" style={{ marginTop: tokens.spacingVerticalM }}>
             <MessageBarBody>{presetError}</MessageBarBody>
           </MessageBar>
         )}
@@ -644,9 +565,7 @@ export function StockScreenerV2FluentSurface() {
             onRun={run}
             formData={RUN_FORM_DATA}
             rowsBySection={{
-              stocks: (fullResult?.allStocks ?? []) as unknown as Array<
-                Record<string, unknown>
-              >,
+              stocks: (fullResult?.allStocks ?? []) as unknown as Array<Record<string, unknown>>,
               research: rows,
               presets: presetRows,
               "opportunity-hunt": opportunityRows(fullResult),
@@ -673,13 +592,8 @@ export function StockScreenerV2FluentSurface() {
           />
         )}
         {incompleteResultMessage(fullResult) && (
-          <MessageBar
-            intent="error"
-            style={{ marginTop: tokens.spacingVerticalM }}
-          >
-            <MessageBarBody>
-              {incompleteResultMessage(fullResult)}
-            </MessageBarBody>
+          <MessageBar intent="error" style={{ marginTop: tokens.spacingVerticalM }}>
+            <MessageBarBody>{incompleteResultMessage(fullResult)}</MessageBarBody>
           </MessageBar>
         )}
         {fullResult && <ScreenerResultsView result={fullResult} />}
@@ -706,14 +620,10 @@ export function StockScreenerV2FluentSurface() {
               Payment required for this run
             </Text>
             <Text block>
-              Add credits or a subscription for your account, then run again —
-              the run consumes that entitlement. Or enter a checkout email and
-              run again to pay for this run.
+              Add credits or a subscription for your account, then run again — the run consumes that
+              entitlement. Or enter a checkout email and run again to pay for this run.
             </Text>
-            <Field
-              label="Checkout email"
-              style={{ marginTop: tokens.spacingVerticalM }}
-            >
+            <Field label="Checkout email" style={{ marginTop: tokens.spacingVerticalM }}>
               <Input
                 type="email"
                 value={checkoutEmail}
@@ -728,18 +638,10 @@ export function StockScreenerV2FluentSurface() {
                 marginTop: tokens.spacingVerticalM,
               }}
             >
-              <Button
-                appearance="primary"
-                as="a"
-                href="?tab=checkout&checkoutTab=topup"
-              >
+              <Button appearance="primary" as="a" href="?tab=checkout&checkoutTab=topup">
                 Add credits
               </Button>
-              <Button
-                appearance="secondary"
-                as="a"
-                href="?tab=checkout&checkoutTab=subscriptions"
-              >
+              <Button appearance="secondary" as="a" href="?tab=checkout&checkoutTab=subscriptions">
                 Subscribe
               </Button>
             </div>
@@ -767,9 +669,7 @@ export function StockScreenerV2FluentSurface() {
             ) : (
               <>
                 <div>
-                  {history
-                    .slice(page * 10, page * 10 + 10)
-                    .map((h: any, i: number) => (
+                  {history.slice(page * 10, page * 10 + 10).map((h: any, i: number) => (
                     <Button
                       key={String(h.runId ?? h.timestamp ?? i)}
                       appearance="secondary"
@@ -806,8 +706,7 @@ export function StockScreenerV2FluentSurface() {
                     Previous
                   </Button>
                   <Text>
-                    Page {page + 1} of{" "}
-                    {Math.max(1, Math.ceil(rows.length / 10))}
+                    Page {page + 1} of {Math.max(1, Math.ceil(rows.length / 10))}
                   </Text>
                   <Button
                     appearance="secondary"

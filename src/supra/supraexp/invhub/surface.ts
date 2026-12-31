@@ -129,15 +129,10 @@ export function projectFormDataToSchema(
   const properties = schema.properties;
   if (typeof properties !== "object" || properties === null) return formData;
   const declared = properties as Record<string, unknown>;
-  return Object.fromEntries(
-    Object.entries(formData).filter(([key]) => key in declared),
-  );
+  return Object.fromEntries(Object.entries(formData).filter(([key]) => key in declared));
 }
 
-function pickProperties(
-  schema: JsonSchema,
-  pick: ReadonlyArray<string>,
-): JsonSchema {
+function pickProperties(schema: JsonSchema, pick: ReadonlyArray<string>): JsonSchema {
   const properties = schema.properties;
   if (typeof properties !== "object" || properties === null) return schema;
   const picked: Record<string, unknown> = {};
@@ -148,9 +143,7 @@ function pickProperties(
   }
   if (Object.keys(picked).length === 0) return schema;
   const required = Array.isArray(schema.required)
-    ? schema.required.filter(
-        (name) => typeof name === "string" && name in picked,
-      )
+    ? schema.required.filter((name) => typeof name === "string" && name in picked)
     : undefined;
   return { ...schema, properties: picked, ...(required ? { required } : {}) };
 }
@@ -182,21 +175,13 @@ export function deriveGeneratedSection(
     // Section heading renders once (GeneratedSectionView); the
     // operation schema's internal title/description must not leak
     // into the form (live defect: request-body text shown twice).
-    const {
-      title: _t,
-      description: _d,
-      ...formRest
-    } = formSchema as Record<string, unknown>;
+    const { title: _t, description: _d, ...formRest } = formSchema as Record<string, unknown>;
     formSchema = formRest as JsonSchema;
     for (const binding of descriptor.form.pickers ?? []) {
       const options = pickerEntries(binding.kind)
-        .filter(
-          (entry) =>
-            !binding.includeIds || binding.includeIds.includes(entry.id),
-        )
+        .filter((entry) => !binding.includeIds || binding.includeIds.includes(entry.id))
         .map((entry) => ({
-          value:
-            binding.valueCase === "upper" ? entry.id.toUpperCase() : entry.id,
+          value: binding.valueCase === "upper" ? entry.id.toUpperCase() : entry.id,
           label: entry.shortName,
         }));
       if (options.length > 0) {
@@ -207,9 +192,7 @@ export function deriveGeneratedSection(
   return {
     descriptor,
     formSchema,
-    rowSchema: descriptor.table
-      ? rowSchemaOf(response, descriptor.table.rowProperty)
-      : null,
+    rowSchema: descriptor.table ? rowSchemaOf(response, descriptor.table.rowProperty) : null,
     run: descriptor.form
       ? {
           path: descriptor.operation.path,
