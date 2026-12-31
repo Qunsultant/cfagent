@@ -41,11 +41,11 @@ import {
 import type { ETradeTokenIdentity, ETradeTokenSet } from "@supra/sec/identity/etradeOAuth";
 import type { PublicTokenSet } from "@supra/sec/identity/publicOAuth";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+} from "../../supraobs/ports/observabilityPorts";
 
 export type TokenLister = (
   prefix: string,

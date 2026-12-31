@@ -187,9 +187,9 @@ import {
   copilotStockScreenPort,
   type CopilotPortsDeps,
 } from "../../supravia/core/copilotPorts";
-import { observeDoRouteDispatch } from "../../../observability/scheduledJobOutcomes";
-import { createAlertingPort } from "../../../observability/otelAlerting";
-import { OBS_ALERTING_STUCK_RUN } from "../../../observability/otelMessages";
+import { observeDoRouteDispatch } from "../../supraobs/core/scheduledJobOutcomes";
+import { createAlertingPort } from "../../supraobs/core/otelAlerting";
+import { OBS_ALERTING_STUCK_RUN } from "../../supraobs/core/otelMessages";
 import { renderChannelText } from "../../../outcomes/outcomeAspects";
 import {
   readResearchConfigD1,
@@ -329,8 +329,8 @@ import type {
   AsyncJobSubmission,
   RouteDecision,
 } from "../../../types";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

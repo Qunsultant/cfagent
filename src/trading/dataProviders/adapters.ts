@@ -90,8 +90,8 @@ import { fetchAllUsStockListings } from "@supra/tap";
 import {
   BreakerWrappedMarketDataProvider,
   yahooQuoteCacheFallback,
-} from "../../breakers/marketDataBreakerWrapper";
-import type { CircuitBreaker } from "../../breakers/breakerPorts";
+} from "../../supra/suprabrk/core/marketDataBreakerWrapper";
+import type { CircuitBreaker } from "../../supra/suprabrk/ports/breakerPorts";
 import type {
   DataNewsArticle,
   DataProvider,

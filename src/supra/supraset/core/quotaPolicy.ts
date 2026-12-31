@@ -24,8 +24,8 @@
  * a value (the recorded default is the last layer, so this fires
  * only when the canonical definition itself is incomplete).
  */
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 
 /** Issue #7322 — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

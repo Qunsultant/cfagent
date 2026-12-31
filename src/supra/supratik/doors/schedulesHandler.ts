@@ -292,8 +292,8 @@ import {
   type ReplayStore,
 } from "@supra/sec/throttle/webhookReplay";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import { handleCronDispatchRecordRoute } from "../../../server/routes/handlers/cronDispatchRecord";
 import { RECORDED_SCHEDULE_CALLBACKS } from "../core/scheduleCallbacks";
 import type { UniversalEnvContext } from "../../../config/environment";

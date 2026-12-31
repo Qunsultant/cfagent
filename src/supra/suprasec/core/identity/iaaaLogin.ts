@@ -143,8 +143,8 @@ import {
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
+} from "../../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
 import { createProfileAdapter } from "../../adapters/createProfilePorts";
 
 export const GITHUB_ISSUER = "https://github.com";

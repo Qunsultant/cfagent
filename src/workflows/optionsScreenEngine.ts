@@ -53,7 +53,7 @@ import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import { createInMemoryJobPipelineStores } from "../data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
-import type { OtelJobPipelineObservers } from "../observability/otelJobPipelineObservers";
+import type { OtelJobPipelineObservers } from "../supra/supraobs/core/otelJobPipelineObservers";
 import {
   jobRunRecorderFromStore,
   type JobRunRecorder,

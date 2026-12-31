@@ -38,7 +38,7 @@ import {
   CheckoutPortValidationError,
   isCheckoutPortGuardError,
 } from "../src/services/checkoutPortErrors";
-import { createBreakerRegistry, type BreakerRegistry } from "../src/breakers/breakerPorts";
+import { createBreakerRegistry, type BreakerRegistry } from "../src/supra/suprabrk/ports/breakerPorts";
 import { codedMessage, resolveOutcome } from "../src/outcomes/outcomeAspects";
 import type { CheckoutPort } from "../src/services/checkoutPorts";
 

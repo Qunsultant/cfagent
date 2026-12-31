@@ -31,7 +31,7 @@ const { observed, throwing } = vi.hoisted(() => ({
   throwing: { value: false },
 }));
 
-vi.mock("../src/observability/otelJobPipelineObservers", () => ({
+vi.mock("../src/supra/supraobs/core/otelJobPipelineObservers", () => ({
   getOtelJobPipelineObservers: () => ({
     runSettledObserver: async (info: Record<string, unknown>) => {
       if (throwing.value) throw new Error("observer boom");

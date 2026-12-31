@@ -4,7 +4,7 @@ import { getSession } from "./session";
 import type {
   ResourceAttribution,
   ResourceUsagePort,
-} from "../../../../telemetry/resourceUsagePorts";
+} from "../../../supraobs/ports/resourceUsagePorts";
 
 /**
  * In-isolate cache in front of `getSession` (issue #329).

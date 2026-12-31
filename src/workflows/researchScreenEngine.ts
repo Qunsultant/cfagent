@@ -13,8 +13,8 @@ import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
 import { createInMemoryJobPipelineStores } from "../data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { type JobPipelineDeps, type JobStageView } from "../supra/supraflo/core/jobPipelineEngine";
 import {
   jobRunRecorderFromStore,
@@ -57,7 +57,7 @@ import {
 // same logger that emits `job.run.settled`, proven to reach Grafana). This
 // module is server-only, so importing the observer deps as a value is safe
 // here — the browser-bundle ban binds the factory, not this module.
-import { getOtelJobPipelineObserverDeps } from "../observability/otelJobPipelineObservers";
+import { getOtelJobPipelineObserverDeps } from "../supra/supraobs/core/otelJobPipelineObservers";
 import { newRunId } from "../services/executionTreeIds";
 import { researchEngineJobId } from "./researchJobId";
 import { codedMessage } from "../outcomes/outcomeAspects";

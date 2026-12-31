@@ -20,7 +20,7 @@ import { applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import type {
   BreakerPersistedState,
   BreakerStateStore,
-} from "../src/breakers/breakerStateStorePorts";
+} from "../src/supra/suprabrk/ports/breakerStateStorePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice 1). */
 class MockD1Database {

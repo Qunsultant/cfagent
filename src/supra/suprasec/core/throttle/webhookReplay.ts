@@ -20,11 +20,11 @@
 import type { DatabaseORM } from "../../../../orm";
 import type { ScheduleWebhookFollowupBody } from "../../../../api/ingressSchemas";
 import { canonicalJson } from "../../../../services/scheduleDedupe";
-import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../../../../observability/observabilityPorts";
+} from "../../../supraobs/ports/observabilityPorts";
 
 /** Nonce lifetime in durable storage: 24h, well beyond any timestamp window. */
 export const WEBHOOK_REPLAY_TTL_MS = 24 * 60 * 60 * 1000;

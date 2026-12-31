@@ -7,8 +7,8 @@
  */
 import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
 import { createStockCopilotActivityD1Db } from "../../../data/d1StockCopilotActivityAdapter";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import {
   resolveAgentDbBinding,
   type AsyncSettingsPort,

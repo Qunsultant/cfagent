@@ -40,9 +40,9 @@ import {
 } from "../../supraflo/core/jobRunRecords";
 import { buildLedgerLinkage } from "../../../services/consolidatedScheduling";
 import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { OBS_LEDGER_WRITE_FAILED, formatCatalogMessage } from "../../../observability/otelMessages";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { OBS_LEDGER_WRITE_FAILED, formatCatalogMessage } from "../../supraobs/core/otelMessages";
 import {
   checkScheduleFiringRate,
   resolveEffectiveScheduleFiringEnabled,

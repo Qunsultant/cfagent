@@ -18,7 +18,7 @@ import { createOrmPorts } from "../../../data/createOrmPorts";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import { resolveErrorAspect } from "../../../aspects/errorCodes";
 import { logAspectEvent } from "../../../aspects/loggingAspect";
-import { formatTraceparent, newTraceContext } from "../../../observability/observabilityPorts";
+import { formatTraceparent, newTraceContext } from "../../supraobs/ports/observabilityPorts";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { PendingChatTurn, ChatTurnContextDeps } from "./chatTurnContextTypes";
 import { runBeforeTurn } from "./chatTurnBeforeTurn";

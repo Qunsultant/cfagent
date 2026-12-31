@@ -18,11 +18,11 @@
  * object, including the Durable Object adapter in `durableKv.ts`.
  */
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+} from "../../supraobs/ports/observabilityPorts";
 
 export interface KvLike {
   get(key: string): Promise<string | null>;

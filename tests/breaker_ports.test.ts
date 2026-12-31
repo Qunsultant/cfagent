@@ -15,8 +15,8 @@ import {
   toBreakerStateChangeEnvelope,
   type BreakerPolicy,
   type BreakerStateChangeEvent,
-} from "../src/breakers/breakerPorts";
-import { InMemoryCircuitBreaker } from "../src/breakers/inMemoryBreakerAdapter";
+} from "../src/supra/suprabrk/ports/breakerPorts";
+import { InMemoryCircuitBreaker } from "../src/supra/suprabrk/adapters/inMemoryBreakerAdapter";
 
 const policy: BreakerPolicy = {
   failureThreshold: 3,

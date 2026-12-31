@@ -71,11 +71,11 @@ import {
   tripSessionQuotaBreaker,
 } from "../throttle/sessionQuotaResilience";
 import type { SessionData } from "../../../../types";
-import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../../../../observability/observabilityPorts";
+} from "../../../supraobs/ports/observabilityPorts";
 
 /** Store operations the wired validation path needs, injectable for tests. */
 export interface WiredSessionQuotaDeps {

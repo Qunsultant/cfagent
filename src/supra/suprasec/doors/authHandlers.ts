@@ -83,8 +83,8 @@ import { sendProvisioningWelcome } from "@supra/pub";
 
 import { commercialPath } from "../../../data/commercialUrlCatalog";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 
 /**
  * Slice 3 of Qunsultant/cfagent#2902 (Auth & IAAA) — moves only.

@@ -11,8 +11,8 @@ import {
 } from "@supra/flo/gateway-operations";
 import type { ShardJobRow } from "../../../data/shardJobPorts";
 import { type PaidScreenStorePorts } from "../../../services/paidScreenSubmission";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 export const structuredLog = createStructuredLogger(createObservabilitySink({}), {

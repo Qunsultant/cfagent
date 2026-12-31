@@ -70,7 +70,7 @@ import type { Env, SessionData } from "../../../types";
 import type {
   ResourceAttribution,
   ResourceUsagePort,
-} from "../../../telemetry/resourceUsagePorts";
+} from "../../supraobs/ports/resourceUsagePorts";
 import type { IdentityBinding, IdentityBindingStore } from "@supra/sec/identity/identityBinding";
 import type { SessionRegistryEntry } from "@supra/sec/sessions/iaaaSessionRegistry";
 import type {

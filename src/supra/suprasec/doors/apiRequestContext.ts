@@ -48,9 +48,9 @@
  */
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { traceContextFromHeaders } from "../../../observability/observabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { traceContextFromHeaders } from "../../supraobs/ports/observabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
 import { authenticateRequest } from "./auth";
 import {
   executionContextMode,

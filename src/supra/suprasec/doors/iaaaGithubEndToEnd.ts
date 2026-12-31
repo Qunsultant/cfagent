@@ -113,11 +113,11 @@ import { membershipIsLive } from "../core/authz/runRevocationGate";
 import { SESSION_TTL } from "../core/sessions/session";
 import type { KvLike } from "../ports/kvResilience";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
-import { createStructuredLogger, type StructuredLogger } from "../../../observability/structuredLogger";
+import { createStructuredLogger, type StructuredLogger } from "../../supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+} from "../../supraobs/ports/observabilityPorts";
 
 /** The documented single-tenant default tenant id. */
 export const IAAA_DEFAULT_TENANT_ID = DEPLOYMENT_DEFAULT_TENANT_ID;

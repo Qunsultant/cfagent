@@ -101,8 +101,8 @@ import { exchangeAuthorizationCodeConfidential, OAuth2Error } from "./oauth2Core
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
+} from "../../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
 
 /** Error carrying the HTTP status the callback should answer with. */
 export class OidcAuthError extends Error {

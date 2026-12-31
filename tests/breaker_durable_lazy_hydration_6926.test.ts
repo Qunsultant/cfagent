@@ -14,11 +14,11 @@ import { describe, it, expect } from "vitest";
 import {
   BREAKER_PROVIDER_IDS,
   type BreakerPolicy,
-} from "../src/breakers/breakerPorts";
-import { DurableCircuitBreaker } from "../src/breakers/durableBreakerAdapter";
-import { createDurableBreakerRegistry } from "../src/breakers/createBreakerPorts";
+} from "../src/supra/suprabrk/ports/breakerPorts";
+import { DurableCircuitBreaker } from "../src/supra/suprabrk/adapters/durableBreakerAdapter";
+import { createDurableBreakerRegistry } from "../src/supra/suprabrk/ports/createBreakerPorts";
 import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerStateStoreAdapter";
-import type { BreakerStateStore } from "../src/breakers/breakerStateStorePorts";
+import type { BreakerStateStore } from "../src/supra/suprabrk/ports/breakerStateStorePorts";
 
 const policy: BreakerPolicy = {
   failureThreshold: 3,
