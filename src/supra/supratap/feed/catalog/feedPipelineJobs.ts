@@ -73,10 +73,9 @@ import type { IndexListFetchService } from "../../core/indexListProducer";
 import type {
   JobDefinition,
   JobDefinitionStore,
-  JobPipelineStores,
-} from "../../../../data/jobPipelinePorts";
-import { createInMemoryJobPipelineStores } from "../../../../data/inMemoryJobPipelineAdapter";
-import { createLayeredJobDefinitionStore } from "../../../../data/layeredJobDefinitionStore";
+  JobPipelineStores } from "@supra/flo/data/ports/jobPipelinePorts";
+import { createInMemoryJobPipelineStores  } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { createLayeredJobDefinitionStore  } from "@supra/flo/data/core/layeredJobDefinitionStore";
 import type { JobPipelineControl, JobStatusView } from "../../../supraflo/core/jobPipelineEngine";
 import { withSchedulePreserved } from "../../../supraflo/core/jobPipelineEngine";
 import { JobPipelineError, resolveJobDefinition } from "../../../supraflo/core/jobPipelineConfig";

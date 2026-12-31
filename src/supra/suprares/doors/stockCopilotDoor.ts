@@ -26,7 +26,7 @@ import {
   projectCopilotLedgerRowToLastCycle,
 } from "../../../services/stockCopilotLedger";
 import { createAutopilotPorts } from "../../../data/createAutopilotPorts";
-import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import {
   createStockCopilotActivityPort,
   createStockCopilotControlPort,

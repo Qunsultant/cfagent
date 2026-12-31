@@ -19,8 +19,8 @@
 import type { Env } from "../../../types";
 import type { AsyncJobChannel } from "../../../types";
 import { createD1DeliverySuppressor } from "../core/suppressor";
-import { recordScreeningActivityD1 } from "../../../data/d1ScreeningActivity";
-import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
+import { recordScreeningActivityD1   } from "@supra/res/data/adapters/d1ScreeningActivity";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { auditEventPort } from "@supra/aud";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";

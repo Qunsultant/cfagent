@@ -1,5 +1,5 @@
 /** Market-screen callback payload (#7614 split, owner SupraRes). */
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { ETradeEnvironment } from "@supra/exe/scheduled";
 export interface MarketScreenPayload {
   sector?: string;

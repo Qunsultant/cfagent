@@ -9,7 +9,7 @@
 import type {
   StrategyPolicySqlExecutor,
   StrategyPolicyStore,
-} from "../../../data/strategyPolicyPorts";
+} from "../ports/strategyPolicyPorts";
 
 export class D1StrategyPolicyStore {
   constructor(private readonly db: D1Database) {}

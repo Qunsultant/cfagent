@@ -43,8 +43,7 @@
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
-  resolveLedgerAttribution,
-} from "../../../data/createJobRunRecordPorts";
+  resolveLedgerAttribution  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { resolveEffectiveMissedScheduleGrace } from "../../../services/scheduleControls";
 

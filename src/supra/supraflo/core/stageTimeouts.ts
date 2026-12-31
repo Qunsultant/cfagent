@@ -22,7 +22,7 @@
  * S3 wires that; this slice's global default is the env knob.
  */
 import { DEFAULT_SHARD_TIMEOUT_MS } from "../ports/workflowConstants";
-import type { JobNodeConfig } from "../../../data/jobPipelinePorts";
+import type { JobNodeConfig } from "../ports/jobPipelinePorts";
 
 /**
  * The DEFAULTS table for the stage per-unit deadline, in

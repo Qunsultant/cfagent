@@ -88,7 +88,7 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
-    file: "src/data/asyncJobPorts.ts",
+    file: "src/supra/supraflo/ports/asyncJobPorts.ts",
     kind: "framework-alarm-pairing",
     what: "The mas_async_jobs port family: the record half whose other half is the framework alarm row in cf_agents_jobs (ADR 0022 D-0).",
     documentedGap:
@@ -96,7 +96,7 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
-    file: "src/data/frameworkQueueIndexSchema.ts",
+    file: "src/supra/supraque/core/frameworkQueueIndexSchema.ts",
     kind: "framework-queue-index",
     what: "The framework-queue index array for #2280's seek indexes; the index statements now live in the ORM catalogue (ormCatalogue.ts) and this module only assembles them via ormIndexSql.",
     documentedGap:

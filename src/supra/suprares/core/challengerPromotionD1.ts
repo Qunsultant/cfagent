@@ -26,7 +26,7 @@
 import { D1ChallengerStore } from "../adapters/d1ChallengerAdapter";
 import { D1StrategyPolicyStore } from "../adapters/d1StrategyPolicyAdapter";
 import { D1StrategyWeightsStore } from "../adapters/d1StrategyWeightsAdapter";
-import { weightsV2Key } from "../../../data/strategyWeightsPorts";
+import { weightsV2Key } from "../ports/strategyWeightsPorts";
 import type { Challenger } from "../../../data/challengerPorts";
 
 export const CHALLENGER_SYSTEM_ACTORS = [

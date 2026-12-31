@@ -18,7 +18,7 @@ import type {
   DataCaptureRetentionClass,
   RecordCaptureInput,
 } from "../../../trading/dataProviders/captureStore";
-import type { ProviderCaptureStore } from "../../../data/providerCapturePorts";
+import type { ProviderCaptureStore  } from "@supra/tap/data/ports/providerCapturePorts";
 
 /** Tag a wrapped result with its provenance envelope (payload by reference). */
 export function tag<T>(
@@ -76,7 +76,7 @@ export class FeedCaptureUnwiredError extends Error {
 /**
  * #2303: one capture write through the deps — the D1 capture port,
  * the only row path since the #7530 DO-exit. Same never-throws
- * contract as the shared flows in src/data/providerCapturePorts.ts.
+ * contract as the shared flows in src/supra/supratap/ports/providerCapturePorts.ts.
  */
 export async function recordCaptureViaDeps(
   capture: AdapterCaptureDeps,

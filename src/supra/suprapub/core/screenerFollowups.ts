@@ -18,7 +18,7 @@
  */
 
 import type { AsyncJobChannel, AsyncJobSubmission, StageChainConfig } from "../../../types";
-import type { LedgerLinkage, JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { LedgerLinkage, JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { OptionsPartialQualification } from "../../../trading";
 import {
   formatTraceBlock,

@@ -4,8 +4,8 @@ import {
   ScheduledTasksService,
   type AutonomousOptionsAnalysisOptions,
 } from "../../../services/scheduledTasks";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildOptionsDiscoveryPorts } from "../ports/createOptionsDiscoveryPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ScheduledCallbackOutcome, ScheduledCallbacksDeps } from "@supra/tik/callbacks";
 import { ETradeEnvironment } from "@supra/exe/scheduled";

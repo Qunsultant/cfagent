@@ -55,7 +55,7 @@ import {
 import type { AsyncDeliverySuppressor, DeliverySuppressor } from "../ports/claimStorePorts";
 import { unitPartitionSymbols, FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { GENERATE_PIPELINE_CATALOG } from "../../supraflo/adapters/generatePipelineJobs";
-import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { JobPipelineControl, JobStatusView } from "../../supraflo/core/jobPipelineEngine";
 import { withSchedulePreserved } from "../../supraflo/core/jobPipelineEngine";
 import {

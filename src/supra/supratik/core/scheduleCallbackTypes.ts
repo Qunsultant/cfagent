@@ -9,7 +9,7 @@
  * (screener, broker, workflow) in the orchestrator folder. The
  * rider file imports these types; it no longer defines them.
  */
-import type { JobRunOutcome } from "../../../data/jobRunRecordPorts";
+import type { JobRunOutcome   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { EffectiveModeSource } from "../../../services/scheduledEffectiveMode";
 import type { ScheduleWatchdogSweepResult } from "./scheduleWatchdog";
 

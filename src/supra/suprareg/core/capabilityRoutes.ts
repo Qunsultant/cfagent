@@ -6,7 +6,7 @@
  * into agent_data_provider_routes; SupraFlo executes. No route
  * for `news`: nothing serves it yet, resolution fails explicitly.
  */
-import type { CapabilityRouteInput } from "../../../data/providerConfigPorts";
+import type { CapabilityRouteInput   } from "@supra/tap/data/ports/providerConfigPorts";
 
 export const DEFAULT_CAPABILITY_ROUTES: readonly CapabilityRouteInput[] = [
   {

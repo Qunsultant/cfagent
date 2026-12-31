@@ -17,8 +17,7 @@ import {
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
-  resolveLedgerAttribution,
-} from "../../../data/createJobRunRecordPorts";
+  resolveLedgerAttribution  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { createD1PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
 import { createD1ScheduleTickHistoryAdapter } from "../adapters/d1ScheduleTickHistoryAdapter";

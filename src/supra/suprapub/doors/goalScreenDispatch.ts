@@ -22,7 +22,7 @@ import type { DatabaseORM } from "../../../orm";
 import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen";
 import { recordGoalRunOutcome } from "@supra/doc";
 import type { Env } from "../../../types";
-import { recordScreeningActivityD1 } from "../../../data/d1ScreeningActivity";
+import { recordScreeningActivityD1   } from "@supra/res/data/adapters/d1ScreeningActivity";
 import { yahooDataModeLabel } from "../../../workflows/stockScreenPlanner";
 import {
   createScreeningDeliverySenders,

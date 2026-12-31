@@ -15,8 +15,7 @@ import {
   type JobOutcomeSqlExecutor,
   type JobOutcomeStore,
   type PruneJobOutcomesOptions,
-  type PruneJobOutcomesResult,
-} from "../../../data/jobOutcomePorts";
+  type PruneJobOutcomesResult } from "@supra/flo/data/ports/jobOutcomePorts";
 
 import {
   createStructuredLogger,

@@ -67,8 +67,8 @@ import {
   type PersistedSentiment,
 } from "../ports/feedDatasetPorts";
 import type { IndexListStore } from "../../../../data/indexListPorts";
-import type { JobRunKind, JobRunTrigger } from "../../../../data/jobRunRecordPorts";
-import { normalizeJobRunKind, normalizeJobRunTrigger } from "../../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { executeIndexListRefreshJob } from "../../core/indexListJob";
 import { withVerificationAspect } from "../../../supraflo/core/verificationAspect";
 import {

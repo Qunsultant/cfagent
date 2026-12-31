@@ -19,14 +19,13 @@
  * reconcile pass covers the most recent rails jobs only.
  * That bound is honest and documented, not hidden.
  */
-import { createShardJobAdapter } from "../../../data/createShardJobPorts";
+import { createShardJobAdapter   } from "@supra/flo/data/ports/createShardJobPorts";
 import { recordAuditEventBestEffort } from "../../../data/createAuditReportPorts";
-import { ensureShardJobSchema } from "../../../data/d1ShardJobAdapter";
+import { ensureShardJobSchema   } from "@supra/flo/data/adapters/d1ShardJobAdapter";
 import {
   reconcileShardJobs,
   type RailsJobState,
-  type ReconcileShardJobsReport,
-} from "../../../data/shardJobProjection";
+  type ReconcileShardJobsReport  } from "@supra/flo/data/core/shardJobProjection";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

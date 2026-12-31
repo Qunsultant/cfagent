@@ -32,9 +32,8 @@ import { runPipelineJob } from "../../supraflo/core/scheduledTasksPipeline";
 import type { TradingMode } from "../../../config/modeSwitch";
 import {
   createJobRunRecordAdapter,
-  resolveLedgerAttribution,
-} from "../../../data/createJobRunRecordPorts";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+  resolveLedgerAttribution  } from "@supra/flo/data/ports/createJobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { wiredMembershipStore } from "@supra/sec";
