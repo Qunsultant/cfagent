@@ -5,7 +5,7 @@
  * the SLO read endpoint evaluates through the SAME recorder.
  *
  * The pattern is the premiumQuota module-level cached handle
- * (src/services/premiumQuota.ts): create once per isolate,
+ * (src/supra/suprasub/core/premiumQuota.ts): create once per isolate,
  * never per request (a MeterProvider per request would leak a
  * periodic reader per request). A creation failure returns null
  * (the recording is a no-op) — metrics never fail a request.

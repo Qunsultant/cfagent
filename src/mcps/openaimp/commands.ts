@@ -49,7 +49,7 @@ import {
   isSupportedGateway,
   SUPPORTED_GATEWAYS,
   type SupportedGateway,
-} from "../../services/payments";
+} from "@supra/pay";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   paymentsConfigErrorEvent,
@@ -60,11 +60,10 @@ import {
   PREMIUM_SCREENER_MODE_SWITCH,
   resolvePaymentsSwitchByKey,
   type PaymentsModeValues,
-  type PaymentsSurfaceMode,
-} from "../../config/agenticPaymentsModes";
+  type PaymentsSurfaceMode } from "@supra/pay/modes";
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "../../agents/did";
 import { executeNaturalLanguageQuery } from "../../agents/nlq";
-import { registerDraftOwner } from "../../payments/draftOwners";
+import { registerDraftOwner } from "@supra/pay";
 import {
   ETradeMarketScanCommand,
   ETradeGetQuoteCommand,

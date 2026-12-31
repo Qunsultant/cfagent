@@ -32,8 +32,8 @@ import { resolveAdsTier, resolveServerAdsConfig } from "../../../services/adsTie
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
+import { resolveEffectiveTier } from "@supra/sub";
 import {
   ADS_REVENUE_SWITCHES,
   adsRevenueConfigErrorEvent,
@@ -53,7 +53,7 @@ import {
   resolveAdsRevenueMode,
   type AdsRevenueDomain,
   type AdsRevenueMode,
-} from "../../../config/adsRevenueModes";
+} from "@supra/rev";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 

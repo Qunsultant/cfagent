@@ -78,13 +78,13 @@
       "kind": "census",
       "triggers": [
         "config/lifecycle-defaults.json",
-        "src/data/billingPolicyPorts.ts",
+        "src/supra/suprasub/ports/billingPolicyPorts.ts",
         "src/data/inMemoryLifecycleAdapter.ts",
         "src/data/priceCataloguePorts.ts",
         "src/data/productMarketing.ts",
         "src/data/refundPorts.ts",
         "src/server/routes/handlers/adsRevenueReferrals.ts",
-        "src/services/agenticPayments.ts",
+        "src/supra/suprapay/core/agenticPayments.ts",
         "src/supra/suprapub/adapters/digestContentProvider.ts",
         "src/supra/suprapub/adapters/lifecycleEmail.ts"
       ]
@@ -449,7 +449,7 @@
         "src/agents/orchestrator/meshScreenDoor.ts",
         "src/agents/orchestrator/nlqPorts.ts",
         "src/agents/orchestrator/researchPublish.ts",
-        "src/data/subscriptionPorts.ts",
+        "src/supra/suprasub/ports/subscriptionPorts.ts",
         "src/security/platformContext.ts",
         "src/server/routes/handlers/adsRevenueReferrals.ts",
         "src/server/routes/handlers/agenticPayments.ts",

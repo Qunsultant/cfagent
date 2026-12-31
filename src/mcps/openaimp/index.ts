@@ -549,7 +549,7 @@ export async function executeMCPTool(
     /** #1724: JOB_LIST_ENVELOPE carrier, spread through to the tool context. */
     scopedJobListModes?: import("../../supra/supraflo/core/asyncJobModes").JobListScopedModes;
     /** #1728: agentic-payments / premium-gating carriers, spread likewise. */
-    scopedPaymentsModes?: import("../../config/agenticPaymentsModes").PaymentsScopedModes;
+    scopedPaymentsModes?: import("@supra/pay").PaymentsScopedModes;
     /** #1729: GOAL_COMPILE_MODE carrier, spread likewise. */
     scopedGoalChainModes?: import("../../config/goalChainModes").GoalChainScopedModes;
     /** #1686: optional DO blob handle, spread through to the tool context like the scoped carriers (the factory spread forwards it to the tool command). */

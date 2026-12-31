@@ -20,7 +20,7 @@ import type {
   AlpacaMarketSnapshot,
 } from "../types";
 import type { DatabaseORM } from "../data/ormFacade";
-import type { AdsRevenueScopedModes } from "../config/adsRevenueModes";
+import type { AdsRevenueScopedModes } from "@supra/rev";
 import type {
   SupportedGateway,
   CreateCheckoutParams,
@@ -28,7 +28,7 @@ import type {
   RefundParams,
   RefundResult,
   GatewayStatus,
-} from "../services/payments";
+} from "@supra/pay";
 import type { DidAttestationProof } from "../agents/did";
 
 /**
@@ -158,10 +158,10 @@ export interface McpToolContext {
    * premium-gating switches (run comes from the per-call `mode`
    * input, global env from `env`). Populated by the execution-context
    * owner; unset carriers fall through to env. See
-   * src/config/agenticPaymentsModes.ts. The confirm gap and the
+   * src/supra/suprapay/config/agenticPaymentsModes.ts. The confirm gap and the
    * premium gate are never carried here — they are not configurable.
    */
-  scopedPaymentsModes?: import("../config/agenticPaymentsModes").PaymentsScopedModes;
+  scopedPaymentsModes?: import("@supra/pay").PaymentsScopedModes;
   /**
    * #1729: optional session/user carriers for the GOAL_COMPILE_MODE
    * switch (run comes from the per-call `mode` input, global env from

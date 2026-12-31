@@ -21,7 +21,7 @@
  * drift: tier validation, credit rounding and floors, and the
  * failure messages the endpoints map to status codes.
  */
-import type { CommercialAccount } from "../services/cfpayMonetization";
+import type { CommercialAccount } from "@supra/rev";
 
 // Issue #3289: the segment is an explicit operator assignment
 // on the account row; the single segment rules live in

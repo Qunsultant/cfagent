@@ -21,7 +21,7 @@ import {
   type RefundResult,
   type GatewayStatus,
   type SupportedGateway,
-} from "../services/payments";
+} from "@supra/pay";
 import {
   createDidAttestation,
   getUserDid,

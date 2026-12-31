@@ -5,7 +5,7 @@
  *
  * Five levels, all externalized (config/otel.json + env vars),
  * following the PAYMENTS_FLOW_MODE resolver pattern
- * (src/config/paymentsFlowModes.ts):
+ * (src/supra/suprapay/config/paymentsFlowModes.ts):
  *  1. GLOBAL MASTER — OTEL_ENABLED / OTEL_SDK_DISABLED (the OTel
  *     standard kill switch). Master off = nothing emitted,
  *     nothing exported, no cost.

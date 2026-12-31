@@ -183,11 +183,11 @@ export function resolveEffectiveVersion<T extends EffectiveVersionCandidate>(
 }
 
 /** Billing period for a version (from billingPolicyPorts — the single definition, never redeclared here). */
-export type { BillingPeriod } from "./billingPolicyPorts";
-import { assertBillingPeriod as assertBillingPeriodValue } from "./billingPolicyPorts";
+export type { BillingPeriod } from "@supra/sub/billing-policy";
+import { assertBillingPeriod as assertBillingPeriodValue } from "@supra/sub/billing-policy";
 
 /** Validate a version's billing period (monthly | annual). */
-export function assertVersionBillingPeriod(value: unknown): import("./billingPolicyPorts").BillingPeriod {
+export function assertVersionBillingPeriod(value: unknown): import("@supra/sub/billing-policy").BillingPeriod {
   return assertBillingPeriodValue(value, "billingPeriod");
 }
 
@@ -198,7 +198,7 @@ export function assertVersionBillingPeriod(value: unknown): import("./billingPol
  * (monthly x 12 x (1 - discount)) is a price suggestion, not
  * this — this is only the period label.
  */
-export function deriveBillingPeriod(periodDays: number): import("./billingPolicyPorts").BillingPeriod {
+export function deriveBillingPeriod(periodDays: number): import("@supra/sub/billing-policy").BillingPeriod {
   return periodDays === 365 ? "annual" : "monthly";
 }
 

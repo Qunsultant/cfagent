@@ -29,7 +29,7 @@ import type {
   UsageBillingProvenance,
   UsageBillingRefundRow,
   UsageBillingSubscriptionRow,
-} from "../data/usageBilling";
+} from "@supra/sub";
 import { CardHeader } from "./components/ui";
 
 function usd(amountUSD: number): string {

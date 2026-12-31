@@ -55,7 +55,7 @@ import {
   type AdsRevenueDomain,
   type AdsRevenueScopedModes,
   type ResolvedAdsRevenueMode,
-} from "./adsRevenueModes";
+} from "@supra/rev";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   PAYMENTS_CONFIRM_MODE_SWITCH,
@@ -66,8 +66,7 @@ import {
   resolvePaymentsSwitchByKey,
   type PaymentsModeValues,
   type PaymentsScopedModes,
-  type ResolvedPaymentsSwitch,
-} from "./agenticPaymentsModes";
+  type ResolvedPaymentsSwitch } from "@supra/pay/modes";
 import {
   levelsForApiIngressModeFromScoped,
   resolveApiIngressMode,
@@ -189,8 +188,7 @@ import {
   levelsForPaymentsFlowMode,
   resolvePaymentsFlowModeScoped,
   type PaymentsFlowScopedModes,
-  type ResolvedPaymentsFlowModeScoped,
-} from "./paymentsFlowModes";
+  type ResolvedPaymentsFlowModeScoped } from "@supra/pay/modes";
 import {
   PRIVACY_DSAR_MODE_SWITCH,
   resolvePrivacyModeScoped,

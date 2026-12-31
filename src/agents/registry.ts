@@ -614,11 +614,11 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
       "OrchestratorAgent (the system_webhook_receiver instance receives; settlement re-routes to the draft's owning instance)",
     posture: "FORWARDER",
     identity:
-      "No edge session by design and no identity taken from the payload: settlement routing derives only from the server-written draft-owner registry (src/payments/draftOwners.ts) — the payload contributes nothing but the draftId to routing.",
+      "No edge session by design and no identity taken from the payload: settlement routing derives only from the server-written draft-owner registry (src/supra/suprapay/core/draftOwners.ts) — the payload contributes nothing but the draftId to routing.",
     gate: "Per-gateway HMAC verification inside the DO listener (Stripe / PayPal / Lemon Squeezy); verification fails closed when a secret is unconfigured (#140). Trading webhooks verify via ETradeWebhookService (unconfigured → 503).",
     parity:
       "Not an NLQ channel: terminates on the payments settlement pipeline, not the NLQ/approval pipeline.",
-    adapter: "src/server.ts — webhook routes; settlement routing via src/payments/draftOwners.ts.",
+    adapter: "src/server.ts — webhook routes; settlement routing via src/supra/suprapay/core/draftOwners.ts.",
   },
   {
     id: "nlq-webhook",
@@ -1152,7 +1152,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "payments-tools",
     name: "Payments tools and services",
-    source: "src/services/payments.ts + src/agents/payments-agent.ts",
+    source: "src/supra/suprapay/core/payments.ts + src/agents/payments-agent.ts",
     status: "live",
     commands: [],
     notes:
@@ -1270,7 +1270,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
 // is the SubrequestBudget one-ledger/hard-cap shape (#1204):
 // a cap is recorded ONLY where a real enforcing surface charges
 // a real ledger — today that is exactly the PaymentsAgent
-// BudgetGuard (src/payments/budget-guard.ts), restored from
+// BudgetGuard (src/supra/suprapay/core/budget-guard.ts), restored from
 // mas_transactions on every check, whose DEFAULT_BUDGET caps
 // the S19 suite pins this record against. Where a door's cost
 // cannot be measured, the record says so in `gaps` and carries
@@ -1302,12 +1302,12 @@ export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
     unit: "usd-cents (paid-action spend)",
     caps: { perCall: 1000, perDay: 5000 },
     accountingSource:
-      "mas_transactions (the ledger of record, src/payments/ledger.ts), read through PaymentsAgent.todaySpent / listPayments (src/agents/payments-agent.ts)",
+      "mas_transactions (the ledger of record, src/supra/suprapay/core/ledger.ts), read through PaymentsAgent.todaySpent / listPayments (src/agents/payments-agent.ts)",
     accountingScope:
       "Spend is bucketed by agentId — AGENTIC_SPEND_AGENT_ID for orchestrator-attributed spend — not by door: the same bucket is charged by chat-initiated and schedule-initiated paid actions, so a ledger row's door attribution is partial (the S16 caller attribution and the S17 trace id ride the payment audit record, not the bucket).",
     enforcement: "enforced",
     enforcingSurface:
-      "BudgetGuard (src/payments/budget-guard.ts) restored from the ledger inside PaymentsAgent.budgetCheck / processPaidRequest, fail-closed; the chat paid path reaches it through the S5 budget door (check_payment_budget) and the S10 paid-screen flow (src/supra/supravia/core/copilotPorts.ts)",
+      "BudgetGuard (src/supra/suprapay/core/budget-guard.ts) restored from the ledger inside PaymentsAgent.budgetCheck / processPaidRequest, fail-closed; the chat paid path reaches it through the S5 budget door (check_payment_budget) and the S10 paid-screen flow (src/supra/supravia/core/copilotPorts.ts)",
     gaps: [
       "Model/token cost of a chat turn is not metered anywhere in the turn path (the doors-and-layers §7.1 named gap): no per-turn usage record exists to price, so no token cap can honestly be recorded for this door. AI Gateway (#1741) is not activated (no AI_GATEWAY_ID set), so gateway-side metering is unavailable either.",
     ],
@@ -1317,7 +1317,7 @@ export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
     unit: "usd-cents (x402 settled charges)",
     caps: null,
     accountingSource:
-      "Native ledger rows written from verified x402 facilitator settlements (S11, #2396; the three priced endpoints verified end-to-end by #2406) — src/payments/ledger.ts / mas_transactions",
+      "Native ledger rows written from verified x402 facilitator settlements (S11, #2396; the three priced endpoints verified end-to-end by #2406) — src/supra/suprapay/core/ledger.ts / mas_transactions",
     accountingScope:
       "Only the priced endpoints are metered: a settled charge is recorded per request with its amount. Unpriced routes record no cost at all.",
     enforcement: "accounting-only",

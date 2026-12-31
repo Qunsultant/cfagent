@@ -79,7 +79,7 @@
  * in this module moves funds.
  */
 
-import { TRADING_PAID_SERVICES } from "../services/agenticPayments";
+import { TRADING_PAID_SERVICES } from "@supra/pay";
 import {
   PRICE_FAMILIES,
   type PremiumPriceFamily,
@@ -101,7 +101,7 @@ import {
 import {
   isPlanPriceApproved,
   type SubscriptionPlanRecord,
-} from "./subscriptionPorts";
+} from "@supra/sub";
 
 export type ProductTier = StoreTier;
 export type ProductAvailability =

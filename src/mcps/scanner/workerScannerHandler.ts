@@ -33,8 +33,8 @@ import {
   submitSupraFloMcpJob,
 } from "../../supra/supraflo/doors/supraFloJobs";
 import { dispatchHonoMcpRequest } from "../v2/mcpHonoBridge";
-import { verifyOnChainClaim } from "../../services/x402Verifier";
-import { resolveX402Network, usdToAtomic } from "../../services/x402Networks";
+import { verifyOnChainClaim } from "@supra/pay";
+import { resolveX402Network, usdToAtomic } from "@supra/pay";
 import { executePlatformMcpTool } from "../openaimp/commands";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

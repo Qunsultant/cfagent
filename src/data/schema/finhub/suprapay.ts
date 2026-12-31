@@ -438,7 +438,7 @@ export const agentBillingCustomers = sqliteTable("agent_billing_customers", {
  * — DDL authority lives in migration 0012
  * (src/data/migrationRunner.ts), and a test pins that this
  * mapping and that DDL agree on columns. Row shape mirrors
- * the cfpay twin (src/services/cfpayLedger.ts) with the
+ * the cfpay twin (src/supra/suprapay/core/cfpayLedger.ts) with the
  * native session prefix, a truthful per-rail gateway, and
  * tenantId + family carried natively. Unlike the cfpay rows
  * (DO mas_transactions), native rows live in D1, never in

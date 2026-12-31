@@ -44,7 +44,7 @@
  */
 import { assertSegment, DEFAULT_SEGMENT } from "./productPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import type { PlanPriceApprovalStatus } from "./subscriptionPorts";
+import type { PlanPriceApprovalStatus } from "@supra/sub";
 import { assertTopUpRail, type TopUpRail } from "./topUpPorts";
 
 /** The pack rail, as the public API names it — the top-up rail, reused (one rail vocabulary). */

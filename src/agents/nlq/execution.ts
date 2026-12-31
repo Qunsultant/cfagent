@@ -11,9 +11,9 @@ import {
   TradingPlatformRegistry,
   resolveChannelBroker,
 } from "../../trading";
-import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES } from "../../services/agenticPayments";
+import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES } from "@supra/pay";
 import { getApprovedPremiumPrice } from "../../data/createPriceCataloguePorts";
-import { describeX402PaymentPath } from "../../services/x402PaymentPath";
+import { describeX402PaymentPath } from "@supra/pay";
 import { BrowserService } from "../../services/browserAgent";
 import {
   requireETradeServiceFactory,
