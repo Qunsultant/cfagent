@@ -11,7 +11,7 @@
 // | import { describe, expect, it } from "vitest";
 // | import { FEED_JOB_DEFAULTS } from "@supra/tap";
 // | import { resolveFeedJobConfig } from "@supra/tap";
-// | 
+// |
 // | describe("#7654 stored definitions mandatory", () => {
 // |   it("file default is stored definitions ON", () => {
 // |     expect(FEED_JOB_DEFAULTS.useStoredDefinitions).toBe(true);

@@ -41,9 +41,7 @@ export interface NoneDeclaration {
 export type DeclaredOrNone<T> = T | NoneDeclaration;
 
 export const isNoneDeclaration = (value: unknown): value is NoneDeclaration =>
-  typeof value === "object" &&
-  value !== null &&
-  (value as { none?: unknown }).none === true;
+  typeof value === "object" && value !== null && (value as { none?: unknown }).none === true;
 
 /** Section keys every definition must declare (standard 2.1). */
 export const CAPABILITY_SECTION_KEYS = [
@@ -214,36 +212,221 @@ export interface RequiredClassificationAspect {
  * instances inherit defaults unless rationale records otherwise.
  */
 export const REQUIRED_CLASSIFICATION_ASPECTS: readonly RequiredClassificationAspect[] = [
-  { aspectId: "api.operation-identity-schemas", domain: "api", defaultClassification: "generated", generatedPart: "Identity, schema projections, coded errors", manualPart: "Declared values are data, not authored code" },
-  { aspectId: "api.surfaces", domain: "api", defaultClassification: "generated", generatedPart: "REST, OpenAPI, MCP tools, A2A agent cards, typed client, catalogue from one operation identity", manualPart: "None" },
-  { aspectId: "api.examples-guides", domain: "api", defaultClassification: "hybrid", generatedPart: "Reference examples from schemas/fixtures", manualPart: "Narrative purpose/how-to" },
-  { aspectId: "services.ports-wiring", domain: "services", defaultClassification: "generated", generatedPart: "Port/adapter contracts, wiring, catalogue dependency view", manualPart: "None" },
-  { aspectId: "services.business-algorithm", domain: "services", defaultClassification: "manual-custom", generatedPart: "None", manualPart: "Algorithm behind declared port" },
-  { aspectId: "services.provider-adapter", domain: "services", defaultClassification: "hybrid", generatedPart: "Contract, wiring, retry/limit/audit scaffolding", manualPart: "Provider mapping and quirks behind the port" },
-  { aspectId: "services.dependency-choice", domain: "services", defaultClassification: "manual-custom", generatedPart: "Dependency graph/catalogue from declaration", manualPart: "Choice itself, declared by immutable ID" },
-  { aspectId: "data.schemas-tables-migrations", domain: "data", defaultClassification: "generated", generatedPart: "Canonical schemas, tables, Zod/Drizzle bindings, migrations", manualPart: "None" },
-  { aspectId: "data.entity-modelling-lineage", domain: "data", defaultClassification: "hybrid", generatedPart: "Lineage records, data catalogue", manualPart: "Modelling judgment, derivation meaning" },
-  { aspectId: "data.retention-residency-policy", domain: "data", defaultClassification: "hybrid", generatedPart: "Retention/residency enforcement, expiry, census", manualPart: "Policy values and legal judgment, declared" },
-  { aspectId: "data.seed-reference", domain: "data", defaultClassification: "hybrid", generatedPart: "Seed loading, validation, versioning", manualPart: "Curated seed content" },
-  { aspectId: "identity.permission-matrix-audit", domain: "identity", defaultClassification: "generated", generatedPart: "Permission matrix, scope catalogue, tenant isolation checks, audit records; default-deny", manualPart: "None" },
-  { aspectId: "identity.roles-auth-flows", domain: "identity", defaultClassification: "hybrid", generatedPart: "Auth-flow wiring, role/scope catalogue", manualPart: "Role/flow design judgment, declared" },
-  { aspectId: "identity.approval-judgment", domain: "identity", defaultClassification: "manual-custom", generatedPart: "Approval routing, attestation, audit", manualPart: "Human decision itself; proposer is not approver" },
-  { aspectId: "identity.provisioning", domain: "identity", defaultClassification: "hybrid", generatedPart: "Provisioning wiring and records", manualPart: "Onboarding judgment/exceptions" },
-  { aspectId: "events.registration-sla", domain: "events", defaultClassification: "generated", generatedPart: "Event schemas, queue/topic/schedule registration, SLA monitors/alerts", manualPart: "None" },
-  { aspectId: "events.workflow-scaffolding", domain: "events", defaultClassification: "generated", generatedPart: "Stage wiring, retry/timeout/cancel, approval gates, generated tests", manualPart: "None" },
-  { aspectId: "events.workflow-stage-logic", domain: "events", defaultClassification: "hybrid", generatedPart: "Workflow scaffolding and contracts", manualPart: "Stage services, non-declarative predicates, compensation" },
-  { aspectId: "events.sla-targets-triggers", domain: "events", defaultClassification: "hybrid", generatedPart: "SLA monitors from declared targets", manualPart: "Target/trigger judgment, declared as data" },
-  { aspectId: "config.env-docker-health-links", domain: "config", defaultClassification: "generated", generatedPart: "Env schema/example, Docker services, health endpoints, links, effective-config view", manualPart: "None" },
-  { aspectId: "config.values-defaults-topology", domain: "config", defaultClassification: "hybrid", generatedPart: "Config schema, validation, effective view", manualPart: "Values/defaults/topology judgment, externalized" },
-  { aspectId: "config.secret-values", domain: "config", defaultClassification: "manual-custom", generatedPart: "Secret reference and rotation wiring", manualPart: "Secret value itself, never in definition or repo" },
-  { aspectId: "config.runbook", domain: "config", defaultClassification: "hybrid", generatedPart: "Runbook links, health/proof checks", manualPart: "Narrative procedure" },
-  { aspectId: "ui.routes-nav-forms", domain: "ui", defaultClassification: "generated", generatedPart: "Routes, deep links, nav/Ctrl+K, forms, schema components from surfaces and operation schemas", manualPart: "None" },
-  { aspectId: "ui.experience-journeys", domain: "ui", defaultClassification: "hybrid", generatedPart: "Generated components/contracts, journey tests", manualPart: "Experience design consuming generated contracts" },
-  { aspectId: "ui.bespoke-visualization", domain: "ui", defaultClassification: "manual-custom", generatedPart: "Data/contract generated", manualPart: "Bespoke component behind declared seam" },
-  { aspectId: "ui.copy-guides", domain: "ui", defaultClassification: "hybrid", generatedPart: "Labels/reference from definition", manualPart: "Narrative copy" },
-  { aspectId: "governance.catalogue-codeowners-census", domain: "governance", defaultClassification: "generated", generatedPart: "Catalogue, CODEOWNERS/owner-reviews, conformance census, deprecation checks from ownership", manualPart: "None" },
-  { aspectId: "governance.ownership-decisions", domain: "governance", defaultClassification: "manual-custom", generatedPart: "Ownership census/routing from declaration", manualPart: "Ownership/hub/conformance decision itself, declared metadata" },
-  { aspectId: "governance.deprecation-migration", domain: "governance", defaultClassification: "hybrid", generatedPart: "Deprecation notices, sunset/migration checks", manualPart: "Successor/sunset judgment" },
+  {
+    aspectId: "api.operation-identity-schemas",
+    domain: "api",
+    defaultClassification: "generated",
+    generatedPart: "Identity, schema projections, coded errors",
+    manualPart: "Declared values are data, not authored code",
+  },
+  {
+    aspectId: "api.surfaces",
+    domain: "api",
+    defaultClassification: "generated",
+    generatedPart:
+      "REST, OpenAPI, MCP tools, A2A agent cards, typed client, catalogue from one operation identity",
+    manualPart: "None",
+  },
+  {
+    aspectId: "api.examples-guides",
+    domain: "api",
+    defaultClassification: "hybrid",
+    generatedPart: "Reference examples from schemas/fixtures",
+    manualPart: "Narrative purpose/how-to",
+  },
+  {
+    aspectId: "services.ports-wiring",
+    domain: "services",
+    defaultClassification: "generated",
+    generatedPart: "Port/adapter contracts, wiring, catalogue dependency view",
+    manualPart: "None",
+  },
+  {
+    aspectId: "services.business-algorithm",
+    domain: "services",
+    defaultClassification: "manual-custom",
+    generatedPart: "None",
+    manualPart: "Algorithm behind declared port",
+  },
+  {
+    aspectId: "services.provider-adapter",
+    domain: "services",
+    defaultClassification: "hybrid",
+    generatedPart: "Contract, wiring, retry/limit/audit scaffolding",
+    manualPart: "Provider mapping and quirks behind the port",
+  },
+  {
+    aspectId: "services.dependency-choice",
+    domain: "services",
+    defaultClassification: "manual-custom",
+    generatedPart: "Dependency graph/catalogue from declaration",
+    manualPart: "Choice itself, declared by immutable ID",
+  },
+  {
+    aspectId: "data.schemas-tables-migrations",
+    domain: "data",
+    defaultClassification: "generated",
+    generatedPart: "Canonical schemas, tables, Zod/Drizzle bindings, migrations",
+    manualPart: "None",
+  },
+  {
+    aspectId: "data.entity-modelling-lineage",
+    domain: "data",
+    defaultClassification: "hybrid",
+    generatedPart: "Lineage records, data catalogue",
+    manualPart: "Modelling judgment, derivation meaning",
+  },
+  {
+    aspectId: "data.retention-residency-policy",
+    domain: "data",
+    defaultClassification: "hybrid",
+    generatedPart: "Retention/residency enforcement, expiry, census",
+    manualPart: "Policy values and legal judgment, declared",
+  },
+  {
+    aspectId: "data.seed-reference",
+    domain: "data",
+    defaultClassification: "hybrid",
+    generatedPart: "Seed loading, validation, versioning",
+    manualPart: "Curated seed content",
+  },
+  {
+    aspectId: "identity.permission-matrix-audit",
+    domain: "identity",
+    defaultClassification: "generated",
+    generatedPart:
+      "Permission matrix, scope catalogue, tenant isolation checks, audit records; default-deny",
+    manualPart: "None",
+  },
+  {
+    aspectId: "identity.roles-auth-flows",
+    domain: "identity",
+    defaultClassification: "hybrid",
+    generatedPart: "Auth-flow wiring, role/scope catalogue",
+    manualPart: "Role/flow design judgment, declared",
+  },
+  {
+    aspectId: "identity.approval-judgment",
+    domain: "identity",
+    defaultClassification: "manual-custom",
+    generatedPart: "Approval routing, attestation, audit",
+    manualPart: "Human decision itself; proposer is not approver",
+  },
+  {
+    aspectId: "identity.provisioning",
+    domain: "identity",
+    defaultClassification: "hybrid",
+    generatedPart: "Provisioning wiring and records",
+    manualPart: "Onboarding judgment/exceptions",
+  },
+  {
+    aspectId: "events.registration-sla",
+    domain: "events",
+    defaultClassification: "generated",
+    generatedPart: "Event schemas, queue/topic/schedule registration, SLA monitors/alerts",
+    manualPart: "None",
+  },
+  {
+    aspectId: "events.workflow-scaffolding",
+    domain: "events",
+    defaultClassification: "generated",
+    generatedPart: "Stage wiring, retry/timeout/cancel, approval gates, generated tests",
+    manualPart: "None",
+  },
+  {
+    aspectId: "events.workflow-stage-logic",
+    domain: "events",
+    defaultClassification: "hybrid",
+    generatedPart: "Workflow scaffolding and contracts",
+    manualPart: "Stage services, non-declarative predicates, compensation",
+  },
+  {
+    aspectId: "events.sla-targets-triggers",
+    domain: "events",
+    defaultClassification: "hybrid",
+    generatedPart: "SLA monitors from declared targets",
+    manualPart: "Target/trigger judgment, declared as data",
+  },
+  {
+    aspectId: "config.env-docker-health-links",
+    domain: "config",
+    defaultClassification: "generated",
+    generatedPart:
+      "Env schema/example, Docker services, health endpoints, links, effective-config view",
+    manualPart: "None",
+  },
+  {
+    aspectId: "config.values-defaults-topology",
+    domain: "config",
+    defaultClassification: "hybrid",
+    generatedPart: "Config schema, validation, effective view",
+    manualPart: "Values/defaults/topology judgment, externalized",
+  },
+  {
+    aspectId: "config.secret-values",
+    domain: "config",
+    defaultClassification: "manual-custom",
+    generatedPart: "Secret reference and rotation wiring",
+    manualPart: "Secret value itself, never in definition or repo",
+  },
+  {
+    aspectId: "config.runbook",
+    domain: "config",
+    defaultClassification: "hybrid",
+    generatedPart: "Runbook links, health/proof checks",
+    manualPart: "Narrative procedure",
+  },
+  {
+    aspectId: "ui.routes-nav-forms",
+    domain: "ui",
+    defaultClassification: "generated",
+    generatedPart:
+      "Routes, deep links, nav/Ctrl+K, forms, schema components from surfaces and operation schemas",
+    manualPart: "None",
+  },
+  {
+    aspectId: "ui.experience-journeys",
+    domain: "ui",
+    defaultClassification: "hybrid",
+    generatedPart: "Generated components/contracts, journey tests",
+    manualPart: "Experience design consuming generated contracts",
+  },
+  {
+    aspectId: "ui.bespoke-visualization",
+    domain: "ui",
+    defaultClassification: "manual-custom",
+    generatedPart: "Data/contract generated",
+    manualPart: "Bespoke component behind declared seam",
+  },
+  {
+    aspectId: "ui.copy-guides",
+    domain: "ui",
+    defaultClassification: "hybrid",
+    generatedPart: "Labels/reference from definition",
+    manualPart: "Narrative copy",
+  },
+  {
+    aspectId: "governance.catalogue-codeowners-census",
+    domain: "governance",
+    defaultClassification: "generated",
+    generatedPart:
+      "Catalogue, CODEOWNERS/owner-reviews, conformance census, deprecation checks from ownership",
+    manualPart: "None",
+  },
+  {
+    aspectId: "governance.ownership-decisions",
+    domain: "governance",
+    defaultClassification: "manual-custom",
+    generatedPart: "Ownership census/routing from declaration",
+    manualPart: "Ownership/hub/conformance decision itself, declared metadata",
+  },
+  {
+    aspectId: "governance.deprecation-migration",
+    domain: "governance",
+    defaultClassification: "hybrid",
+    generatedPart: "Deprecation notices, sunset/migration checks",
+    manualPart: "Successor/sunset judgment",
+  },
 ] as const;
 
 /** The one capability definition (standard 2.1 sections). */

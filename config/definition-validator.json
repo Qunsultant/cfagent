@@ -12,8 +12,44 @@
   "sectionKinds": ["generated", "custom"],
   "suprakit": {
     "_comment": "SupraKit validator vocabulary (#9162): lanes/review domains mirror src/supra/supraops/generation/reviewOwners.ts registry; hubs mirror docs/agents/skills.md hub table. Widening is a config change reviewed like code.",
-    "lanes": ["CEO-aimp", "CBO-mlops", "CPO-dhmp", "COO-spr9", "CTO-mbshr", "CDO-mha7", "CAIO-quns", "CFO-qunso", "CLO-arsi", "CIO-prot", "CISO-bhdm"],
-    "reviewDomains": ["security", "data", "investment", "technology", "operations", "finance", "business", "experience", "ai", "governance", "org"],
-    "hubs": ["OrgHub", "BizHub", "ExpHub", "OpsHub", "TekHub", "WisHub", "RSIHub", "FinHub", "GRCHub", "InvHub", "SecHub"]
+    "lanes": [
+      "CEO-aimp",
+      "CBO-mlops",
+      "CPO-dhmp",
+      "COO-spr9",
+      "CTO-mbshr",
+      "CDO-mha7",
+      "CAIO-quns",
+      "CFO-qunso",
+      "CLO-arsi",
+      "CIO-prot",
+      "CISO-bhdm"
+    ],
+    "reviewDomains": [
+      "security",
+      "data",
+      "investment",
+      "technology",
+      "operations",
+      "finance",
+      "business",
+      "experience",
+      "ai",
+      "governance",
+      "org"
+    ],
+    "hubs": [
+      "OrgHub",
+      "BizHub",
+      "ExpHub",
+      "OpsHub",
+      "TekHub",
+      "WisHub",
+      "RSIHub",
+      "FinHub",
+      "GRCHub",
+      "InvHub",
+      "SecHub"
+    ]
   }
 }

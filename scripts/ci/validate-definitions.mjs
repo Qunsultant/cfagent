@@ -467,20 +467,20 @@ async function main(argv) {
   if (kit) {
     const schemaPath = path.join(
       root,
-      "src/supra/suprakit/definition/capability-definition.schema.json",
+      "src/supra/suprakit/definition/capability-definition.schema.generated.json",
     );
     try {
       const committed = JSON.parse(readFileSync(schemaPath, "utf8"));
       if (JSON.stringify(committed) !== JSON.stringify(kit.capabilityDefinitionJsonSchema()))
         errors.push({
           code: "CAP_SCHEMA_DRIFT",
-          path: "src/supra/suprakit/definition/capability-definition.schema.json",
+          path: "src/supra/suprakit/definition/capability-definition.schema.generated.json",
           message: "committed JSON Schema drifts from the Zod definition schema; regenerate it",
         });
     } catch (error) {
       errors.push({
         code: "CAP_SCHEMA_DRIFT",
-        path: "src/supra/suprakit/definition/capability-definition.schema.json",
+        path: "src/supra/suprakit/definition/capability-definition.schema.generated.json",
         message: `canonical JSON Schema unreadable: ${String(error?.message ?? error)}`,
       });
     }

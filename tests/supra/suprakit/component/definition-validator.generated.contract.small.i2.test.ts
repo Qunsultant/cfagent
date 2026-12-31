@@ -199,7 +199,7 @@ describe("SupraKit definition validator (#9162)", () => {
     const committed = JSON.parse(
       readFileSync(
         new URL(
-          "../../../../src/supra/suprakit/definition/capability-definition.schema.json",
+          "../../../../src/supra/suprakit/definition/capability-definition.schema.generated.json",
           import.meta.url,
         ),
         "utf8",

@@ -75,7 +75,9 @@ describe("#8016 vocabulary singularity — one catalogue definition", () => {
       (p) => p.id,
     );
     expect([...STOCK_SCREEN_PROVIDERS].sort()).toEqual([...derived].sort());
-    expect(read("src/supra/suprareg/client/stockScreenProviders.ts")).not.toMatch(/\[\s*"etrade"\s*,\s*"yahoo"/);
+    expect(read("src/supra/suprareg/client/stockScreenProviders.ts")).not.toMatch(
+      /\[\s*"etrade"\s*,\s*"yahoo"/,
+    );
   });
 
   it("capabilities: every provider capability token is a declared capability", () => {

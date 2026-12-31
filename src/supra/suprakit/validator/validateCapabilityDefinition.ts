@@ -73,8 +73,7 @@ export function classificationCensus(
 
 const isObject = (v: unknown): v is Record<string, any> =>
   v !== null && typeof v === "object" && !Array.isArray(v);
-const isNonEmptyString = (v: unknown): v is string =>
-  typeof v === "string" && v.trim().length > 0;
+const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const CLASS_RANK: Record<string, number> = {
   generated: 3,
   hybrid: 2,
@@ -111,7 +110,10 @@ export function validateCapabilityDefinition(
   for (const section of CAPABILITY_SECTION_KEYS) {
     if (!(section in definition) || definition[section] === undefined)
       fail("CAP_SECTION_MISSING", section, `section ${section} must be declared or explicit none`);
-    else if (isNoneDeclaration(definition[section]) && !isNonEmptyString(definition[section].reason))
+    else if (
+      isNoneDeclaration(definition[section]) &&
+      !isNonEmptyString(definition[section].reason)
+    )
       fail("CAP_SECTION_NONE_NO_REASON", section, `section ${section} none requires a reason`);
   }
 
@@ -145,7 +147,8 @@ export function validateCapabilityDefinition(
         fail("OWN_LANE_UNKNOWN", path, `unknown lane ${value}`);
     };
     const declaredOrNoneLane = (value: unknown, path: string) => {
-      if (value === undefined) fail("OWN_FIELD_MISSING", path, `${path} must be declared or explicit none`);
+      if (value === undefined)
+        fail("OWN_FIELD_MISSING", path, `${path} must be declared or explicit none`);
       else if (isNoneDeclaration(value)) {
         if (!isNonEmptyString(value.reason))
           fail("OWN_NONE_NO_REASON", path, `${path} none requires a reason`);
@@ -154,15 +157,32 @@ export function validateCapabilityDefinition(
     for (const field of ["product", "feature"] as const) {
       const value = ownership[field];
       if (value === undefined)
-        fail("OWN_FIELD_MISSING", `ownership.${field}`, `ownership.${field} must be declared or explicit none`);
+        fail(
+          "OWN_FIELD_MISSING",
+          `ownership.${field}`,
+          `ownership.${field} must be declared or explicit none`,
+        );
       else if (isNoneDeclaration(value)) {
         if (!isNonEmptyString(value.reason))
-          fail("OWN_NONE_NO_REASON", `ownership.${field}`, `ownership.${field} none requires a reason`);
+          fail(
+            "OWN_NONE_NO_REASON",
+            `ownership.${field}`,
+            `ownership.${field} none requires a reason`,
+          );
       } else if (isObject(value)) {
         if (!isNonEmptyString(value.id) || !isNonEmptyString(value.name))
-          fail("OWN_FIELD_MISSING", `ownership.${field}`, `ownership.${field} requires id and name`);
+          fail(
+            "OWN_FIELD_MISSING",
+            `ownership.${field}`,
+            `ownership.${field} requires id and name`,
+          );
         lane(value.ownerLane, `ownership.${field}.ownerLane`);
-      } else fail("OWN_FIELD_MISSING", `ownership.${field}`, `ownership.${field} must be an object or explicit none`);
+      } else
+        fail(
+          "OWN_FIELD_MISSING",
+          `ownership.${field}`,
+          `ownership.${field} must be an object or explicit none`,
+        );
     }
     if (!isObject(ownership.capability))
       fail("OWN_FIELD_MISSING", "ownership.capability", "capability ownership is required");
@@ -194,9 +214,17 @@ export function validateCapabilityDefinition(
     for (const field of ["issue", "supraOneId"] as const) {
       const value = ownership[field];
       if (value === undefined)
-        fail("OWN_FIELD_MISSING", `ownership.${field}`, `ownership.${field} must be declared or explicit none`);
+        fail(
+          "OWN_FIELD_MISSING",
+          `ownership.${field}`,
+          `ownership.${field} must be declared or explicit none`,
+        );
       else if (isNoneDeclaration(value) && !isNonEmptyString(value.reason))
-        fail("OWN_NONE_NO_REASON", `ownership.${field}`, `ownership.${field} none requires a reason`);
+        fail(
+          "OWN_NONE_NO_REASON",
+          `ownership.${field}`,
+          `ownership.${field} none requires a reason`,
+        );
     }
   }
 
@@ -205,7 +233,11 @@ export function validateCapabilityDefinition(
   const operations = definition.operations;
   if (Array.isArray(operations)) {
     if (operations.length === 0)
-      fail("OP_OPERATIONS_EMPTY", "operations", "declared operations must not be empty; declare none with reason instead");
+      fail(
+        "OP_OPERATIONS_EMPTY",
+        "operations",
+        "declared operations must not be empty; declare none with reason instead",
+      );
     const seen = new Set<string>();
     operations.forEach((operation, index) => {
       const at = `operations[${index}]`;
@@ -215,7 +247,11 @@ export function validateCapabilityDefinition(
       }
       const canonical = `api_${operation.slug}_${operation.operation}`;
       if (operation.operationId !== canonical)
-        fail("OP_ID_NONCANONICAL", `${at}.operationId`, `operationId must be generated ${canonical}`);
+        fail(
+          "OP_ID_NONCANONICAL",
+          `${at}.operationId`,
+          `operationId must be generated ${canonical}`,
+        );
       else if (seen.has(operation.operationId))
         fail("OP_DUPLICATE", `${at}.operationId`, `duplicate operation ${operation.operationId}`);
       else seen.add(operation.operationId);
@@ -224,24 +260,44 @@ export function validateCapabilityDefinition(
       if (!isNonEmptyString(operation.path) || !operation.path.startsWith("/api/v2/"))
         fail("OP_PATH_INVALID", `${at}.path`, "path must be under /api/v2/");
       if (!isObject(operation.permission))
-        fail("OP_PERMISSION_MISSING", `${at}.permission`, "permission is required with no default (fail-closed)");
+        fail(
+          "OP_PERMISSION_MISSING",
+          `${at}.permission`,
+          "permission is required with no default (fail-closed)",
+        );
       else if ("public" in operation.permission) {
         if (!isNonEmptyString(operation.permission.reason))
-          fail("OP_PERMISSION_MISSING", `${at}.permission.reason`, "public operation requires a reviewable reason");
+          fail(
+            "OP_PERMISSION_MISSING",
+            `${at}.permission.reason`,
+            "public operation requires a reviewable reason",
+          );
       } else if (!isNonEmptyString(operation.permission.scope))
         fail("OP_PERMISSION_MISSING", `${at}.permission.scope`, "permission.scope is required");
       if (!isNonEmptyString(operation.service?.name))
-        fail("OP_SERVICE_UNNAMED", `${at}.service.name`, "named service is required, never anonymous");
+        fail(
+          "OP_SERVICE_UNNAMED",
+          `${at}.service.name`,
+          "named service is required, never anonymous",
+        );
       const input = operation.schema?.input;
       const inputNamed =
         isObject(input) &&
         ["params", "query", "body", "tool"].some((part) => isNonEmptyString(input[part]));
       if (!inputNamed && !isNonEmptyString(operation.schema?.output))
-        fail("OP_SCHEMA_UNNAMED", `${at}.schema`, "operation must name its input and/or output schema");
+        fail(
+          "OP_SCHEMA_UNNAMED",
+          `${at}.schema`,
+          "operation must name its input and/or output schema",
+        );
       if (!["sync", "supraflo"].includes(operation.execution))
         fail("OP_EXECUTION_INVALID", `${at}.execution`, "execution must be sync/supraflo");
       if (!["deterministic", "agentic", "hybrid"].includes(operation.executionKind))
-        fail("OP_EXECUTION_KIND_MISSING", `${at}.executionKind`, "executionKind must be declared (2.5)");
+        fail(
+          "OP_EXECUTION_KIND_MISSING",
+          `${at}.executionKind`,
+          "executionKind must be declared (2.5)",
+        );
       if (!["free", "credits-or-subscription"].includes(operation.payment))
         fail("OP_PAYMENT_MISSING", `${at}.payment`, "payment or explicit free is required");
       if (!isNonEmptyString(operation.audit?.event))
@@ -263,31 +319,53 @@ export function validateCapabilityDefinition(
       continue;
     }
     if (byAspect.has(entry.aspectId))
-      fail("CLASS_UNCLASSIFIED", `classification.${entry.aspectId}`, "aspect classified more than once");
+      fail(
+        "CLASS_UNCLASSIFIED",
+        `classification.${entry.aspectId}`,
+        "aspect classified more than once",
+      );
     byAspect.set(entry.aspectId, entry);
   }
   for (const aspect of REQUIRED_CLASSIFICATION_ASPECTS)
     if (!byAspect.has(aspect.aspectId))
-      fail("CLASS_UNCLASSIFIED", `classification.${aspect.aspectId}`, `aspect ${aspect.aspectId} is unclassified; silence fails validation`);
+      fail(
+        "CLASS_UNCLASSIFIED",
+        `classification.${aspect.aspectId}`,
+        `aspect ${aspect.aspectId} is unclassified; silence fails validation`,
+      );
   for (const entry of classification) {
     if (!isObject(entry) || !isNonEmptyString(entry.aspectId)) continue;
     const at = `classification.${entry.aspectId}`;
     if (entry.classification === "none") {
       if (!isNonEmptyString(entry.noneReason))
-        fail("CLASS_UNCLASSIFIED", at, "none classification requires a reason (applicability, 2.8.1)");
+        fail(
+          "CLASS_UNCLASSIFIED",
+          at,
+          "none classification requires a reason (applicability, 2.8.1)",
+        );
       continue;
     }
     if (!isNonEmptyString(entry.rationale))
       fail(
-        entry.classification === "manual-custom" ? "CLASS_MANUAL_NO_RATIONALE" : "CLASS_UNCLASSIFIED",
+        entry.classification === "manual-custom"
+          ? "CLASS_MANUAL_NO_RATIONALE"
+          : "CLASS_UNCLASSIFIED",
         `${at}.rationale`,
         "classification rationale against 2.8.3 criteria is required",
       );
     if (!isNonEmptyString(entry.migrationTarget))
-      fail("CLASS_UNCLASSIFIED", `${at}.migrationTarget`, "migration target or terminal reason is required");
+      fail(
+        "CLASS_UNCLASSIFIED",
+        `${at}.migrationTarget`,
+        "migration target or terminal reason is required",
+      );
     if (entry.classification === "generated" || entry.classification === "hybrid") {
       if (!isNonEmptyString(entry.generatorId) || !isNonEmptyString(entry.generatorVersion))
-        fail("CLASS_GENERATED_NO_GENERATOR", at, "generated/hybrid aspect requires generatorId and generatorVersion");
+        fail(
+          "CLASS_GENERATED_NO_GENERATOR",
+          at,
+          "generated/hybrid aspect requires generatorId and generatorVersion",
+        );
       if (entry.proofStatus === "proven" && !isNonEmptyString(entry.driftProof))
         fail(
           "CLASS_GENERATED_DRIFT_UNPROVEN",
@@ -304,9 +382,19 @@ export function validateCapabilityDefinition(
         fail("OWN_LANE_UNKNOWN", `${at}.manualOwnerLane`, `unknown lane ${entry.manualOwnerLane}`);
     }
     if (entry.classification === "hybrid") {
-      if (!isNonEmptyString(entry.enhancementSeam?.name) || !isNonEmptyString(entry.enhancementSeam?.contract))
-        fail("CLASS_HYBRID_NO_SEAM", at, "hybrid requires a named enhancement seam and its contract");
-      else if (Array.isArray(entry.enhancementSeam.widens) && entry.enhancementSeam.widens.length > 0)
+      if (
+        !isNonEmptyString(entry.enhancementSeam?.name) ||
+        !isNonEmptyString(entry.enhancementSeam?.contract)
+      )
+        fail(
+          "CLASS_HYBRID_NO_SEAM",
+          at,
+          "hybrid requires a named enhancement seam and its contract",
+        );
+      else if (
+        Array.isArray(entry.enhancementSeam.widens) &&
+        entry.enhancementSeam.widens.length > 0
+      )
         fail(
           "CLASS_HYBRID_WIDENS_DEFINITION",
           at,
