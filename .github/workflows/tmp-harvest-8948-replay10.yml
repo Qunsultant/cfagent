@@ -1,0 +1,49 @@
+name: tmp-harvest-8948-replay10
+on:
+  push:
+    branches: [cbo/8719-supraone-proof-v15]
+permissions:
+  contents: write
+concurrency:
+  group: tmp-harvest-8948-replay10
+  cancel-in-progress: false
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Diagnose union and predecessors
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ORIG=e3e970572308c6e273448c70aa5858dcb91dc579
+          echo "HEAD=$(git rev-parse HEAD) ORIG=$ORIG"
+          git fetch origin main '+refs/pull/*/head:refs/tmp/pr/*' 2>/dev/null || git fetch origin main
+          for n in 8937 8932 8909 8907 8905 8898 8884 8877 8873 8852; do git fetch origin "refs/pull/$n/head:refs/tmp/pr$n" || echo "fetch fail $n"; done
+          echo "MAIN=$(git rev-parse origin/main) $(git log -1 --oneline origin/main)"
+          MB=$(git merge-base origin/main $ORIG); echo "MERGE_BASE=$MB $(git log -1 --oneline $MB)"
+          echo '=== 8948 delta vs merge-base name-status ==='; git diff --name-status $MB $ORIG
+          echo '=== 8948 delta stat ==='; git diff --stat $MB $ORIG
+          echo '=== main..8948 name-status (two-dot tree diff) ==='; git diff --name-status origin/main $ORIG | head -200
+          for n in 8937 8932 8909 8907 8905 8898 8884 8877 8873 8852; do
+            H=$(git rev-parse refs/tmp/pr$n 2>/dev/null || echo missing); B=$(git merge-base origin/main $H 2>/dev/null || echo none)
+            echo "=== PR $n head=$H base_vs_main=$B ==="
+            git diff --name-status $B $H 2>/dev/null | head -80
+            echo "-- tree diff main..pr$n (residue candidates) --"; git diff --name-status origin/main $H 2>/dev/null | head -40
+          done
+          echo '=== package scripts main ==='; git show origin/main:package.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps(d.get('scripts',{}),indent=1))"
+          echo '=== package scripts 8948 ==='; git show $ORIG:package.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps(d.get('scripts',{}),indent=1))" || true
+          for f in scripts/ci/archive-census.mjs scripts/ci/gen-check.mjs src/supra/supraops/component/supraOneProof.ts config/archive-census-baseline.json src/generated/supraone-proof.generated.json; do echo "=== MAIN $f ==="; git show origin/main:$f 2>/dev/null | head -220; echo "=== 8948 $f ==="; git show $ORIG:$f 2>/dev/null | head -220; done
+          echo '=== grep doors main ==='; git grep -n -E 'suiteTemplates|fail-on-unnamed|unnamed|evidenceRecordGaps|archive.*door|handDoor' origin/main -- ':!*.json' | head -200 || true
+          echo '=== grep doors 8948 ==='; git grep -n -E 'suiteTemplates|fail-on-unnamed|unnamed|evidenceRecordGaps|archive.*door|handDoor' $ORIG -- ':!*.json' | head -200 || true
+          git checkout -B work origin/main
+          echo '=== attempt merge 8948 ==='
+          git merge --no-commit --no-ff $ORIG || true
+          echo '--- status ---'; git status --porcelain
+          echo '--- unmerged ---'; git diff --name-only --diff-filter=U
+          for f in $(git diff --name-only --diff-filter=U); do echo "=== CONFLICT $f ==="; grep -n -C 4 -E '^(<<<<<<<|=======|>>>>>>>)' "$f" | head -160; done
+          echo '--- staged/unstaged diff stat vs main ---'; git diff --stat origin/main | tail -60
