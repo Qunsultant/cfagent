@@ -24,9 +24,9 @@ import type {
   ScreenedStockItem,
 } from "../types";
 import type { DatabaseORM } from "../orm";
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
 import {
   resolveRunBrokerContext,
@@ -83,7 +83,7 @@ import { type ScannedStock, type OpportunityStock, type StockScreenProvider } fr
 import { ETradeService } from "./etrade";
 import { generationId, newRunId } from "./executionTreeIds";
 import { hasActiveChain } from "../supra/supraflo/core/asyncJobGate";
-import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { auditEventPort } from "@supra/aud";
 import { isPortfolioContextEnabled, settingReadFromEnv } from "./screeningFlags";
 import {
@@ -140,7 +140,7 @@ import {
   type StartOptionsScreenWorkflowOpts,
 } from "../supra/supraflo/adapters/optionsWorkflowHost";
 import { panelResultToPipelineResult } from "../workflows/strategyScreenPorts";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import type { PanelDiscoveryResult } from "./recommendationKernel";
 import type { PipelineResult } from "../trading";
@@ -1372,7 +1372,7 @@ export class ScheduledTasksService {
       try {
         // #2358 (#1976 step 4a): the gate's payload scan serves
         // through the async-job read port (activeJobPayloads in
-        // src/data/asyncJobPorts.ts executes the same statement).
+        // src/supra/supraflo/ports/asyncJobPorts.ts executes the same statement).
         const rows = (await createAsyncJobPorts(
           this.env,
         ).read.activeJobPayloads()) as unknown as Array<Record<string, unknown>>;

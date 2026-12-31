@@ -49,8 +49,8 @@ import {
 import type { ObservabilitySink } from "../observability/observabilityPorts";
 import { timestampIsoFor } from "../observability/observabilityPorts";
 import { gatherMissText } from "../observability/alertingList";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../data/providerCapturePorts";
+import type { ProviderConfigStore   } from "@supra/tap/data/ports/providerConfigPorts";
+import type { ProviderCaptureStore   } from "@supra/tap/data/ports/providerCapturePorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 export const GATHER_REQUEST_MARKER = "goal-gather-1998";

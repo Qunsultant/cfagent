@@ -58,7 +58,7 @@ import {
 } from "./screenerTaskLedger";
 import { goalStockSpecFromPlan } from "../workflows/goalStockScreenSpec";
 import { type StockScreenRunSpec } from "../workflows/stockScreenSpecTypes";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { GoalScreenCommand } from "../supra/supraflo/ports/workflowPorts";
 
 /**

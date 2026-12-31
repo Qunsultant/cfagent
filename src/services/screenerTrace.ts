@@ -12,7 +12,7 @@
  * block carries which run it belongs to.
  */
 
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 export interface ScreenerTrace {
   /** The arming schedule's id, when the caller knows it (see the

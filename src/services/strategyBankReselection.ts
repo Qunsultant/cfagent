@@ -41,8 +41,7 @@ import { DEFAULT_RESEARCH_JOB_CONFIG } from "../config/researchJobConfig";
 import { D1ReselectionStore } from "../supra/suprares/adapters";
 import {
   requireAgentDb,
-  type StrategyClusterEnv,
-} from "../data/createStrategyClusterPorts";
+  type StrategyClusterEnv  } from "@supra/res/data/ports/createStrategyClusterPorts";
 import type {
   ReselectionActiveEntry,
   ReselectionLogEntry,

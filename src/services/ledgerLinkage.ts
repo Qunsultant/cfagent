@@ -4,7 +4,7 @@
  * build/normalize shared by the record builder, schedule
  * resolvers, and read normalizers.
  */
-import type { JobRunLedgerTrigger, JobRunTrigger, LedgerLinkage } from "../data/jobRunRecordPorts";
+import type { JobRunLedgerTrigger, JobRunTrigger, LedgerLinkage   } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 /** The eight-valued ledger trigger vocabulary, in derivation order. */
 export const LEDGER_TRIGGERS: readonly JobRunLedgerTrigger[] = [

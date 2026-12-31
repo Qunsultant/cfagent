@@ -75,8 +75,8 @@ import {
   type GeneratedFormatRecord,
   type GeneratedReportRecord,
 } from "../../../data/generatedDatasetPorts";
-import type { JobRunKind, JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { normalizeJobRunKind, normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

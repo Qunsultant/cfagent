@@ -40,7 +40,7 @@ import type {
   WorkflowRunOutcomeRow,
 } from "../supra/supraflo/ports/workflowRunRows";
 import { listD1JobRunRecords } from "../supra/supraflo/core/jobRunRecordReads";
-import type { JobRunRecord } from "../data/jobRunRecordPorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { Env } from "../types";
 
 /** A projected D1 report row as the DO read's hit shape. */
@@ -192,7 +192,7 @@ export function carriesOutcomeFacts(record: JobRunRecord): boolean {
 
 /**
  * Issue #6103 (Q1) — one D1 job run record as the DO outcomes
- * list's row shape (`JobOutcomeRow`, `src/data/jobOutcomePorts.ts`,
+ * list's row shape (`JobOutcomeRow`, `src/supra/supraflo/ports/jobOutcomePorts.ts`,
  * → `WorkflowRunOutcomeRow`). Field-for-field, with the fold's
  * losses stated, never guessed:
  * - id: fold-created rows carry the outcome id as jobId. Attached

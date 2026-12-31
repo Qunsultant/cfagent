@@ -16,10 +16,9 @@ import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import type {
   StrategyCandidateInput,
-  StrategyCandidateReview,
-} from "../data/strategyReviewPorts";
+  StrategyCandidateReview  } from "@supra/res/data/ports/strategyReviewPorts";
 
-export type { StrategyCandidateReview } from "../data/strategyReviewPorts";
+export type { StrategyCandidateReview  } from "@supra/res/data/ports/strategyReviewPorts";
 
 export type AgentDbEnv = { AGENT_DB?: unknown } | null | undefined;
 

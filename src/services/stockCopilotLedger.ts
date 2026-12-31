@@ -34,8 +34,8 @@
  * refused) and are documented as such; they predate the
  * outcome-class descriptor.
  */
-import type { JobRunRecord } from "../data/jobRunRecordPorts";
-import type { D1JobRunRecordStore } from "../data/createJobRunRecordPorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
+import type { D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import type { StockCopilotActivityRecord } from "../client/stockCopilotApi";
 import { STOCK_COPILOT_TASK_ID } from "../supra/suprares/core/stockCopilotCycle";
 

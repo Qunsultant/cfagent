@@ -49,7 +49,7 @@
  * the screen itself.
  */
 
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 export type ScreenerTaskStatus =
   | "queued"

@@ -52,8 +52,7 @@ import {
 } from "./cfpayMonetization";
 import {
   isAttendedTrigger,
-  type JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+  type JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   toCommercialAccount,
   type CommercialAccountRecord,
