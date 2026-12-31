@@ -48,15 +48,15 @@ describe("SupraExe trading Declared Doors parity", () => {
         d.execution,
       ]),
     ).toEqual([
-      ["propose_stock_trade", "mcp:trade", "none", "sync"],
-      ["propose_options_trade", "mcp:trade", "none", "sync"],
-      ["get_trading_accounts", "mcp:read", "none", "supraflo"],
-      ["get_trading_positions", "mcp:read", "none", "supraflo"],
-      ["get_trading_quote", "mcp:read", "none", "supraflo"],
-      ["start_trade_approval", "mcp:trade", "approval", "sync"],
-      ["decide_trade_approval", "mcp:trade", "approval", "sync"],
-      ["get_trade_approval_status", "mcp:read", "none", "supraflo"],
-      ["slack_send_pre_trade_approval", "mcp:trade", "approval", "sync"],
+      ["mcp_exe_propose_stock_trade", "mcp:trade", "none", "sync"],
+      ["mcp_exe_propose_options_trade", "mcp:trade", "none", "sync"],
+      ["mcp_exe_get_trading_accounts", "mcp:read", "none", "supraflo"],
+      ["mcp_exe_get_trading_positions", "mcp:read", "none", "supraflo"],
+      ["mcp_exe_get_trading_quote", "mcp:read", "none", "supraflo"],
+      ["mcp_exe_start_trade_approval", "mcp:trade", "approval", "sync"],
+      ["mcp_exe_decide_trade_approval", "mcp:trade", "approval", "sync"],
+      ["mcp_exe_get_trade_approval_status", "mcp:read", "none", "supraflo"],
+      ["mcp_exe_slack_send_pre_trade_approval", "mcp:trade", "approval", "sync"],
     ]);
     expect(TRADING_OPERATIONS).toHaveLength(9);
   });
@@ -71,7 +71,6 @@ describe("supraexe seeding conformance (#7827)", () => {
 });
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
-import { TRADING_DOORS } from "../../../../src/supra/supraexe/doors/tradingMcpTools";
 
 describe("supraexe gateway definitions (#8769)", () => {
   it("every operation is one defineOperation definition with api/mcp names", () => {

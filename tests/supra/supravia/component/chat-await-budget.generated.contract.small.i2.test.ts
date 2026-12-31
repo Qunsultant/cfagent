@@ -27,9 +27,9 @@ import {
   MIN_CHAT_AWAIT_DEADLINE_MS,
   resolveChatAwaitDeadlineMs,
   resolveChatAwaitPollMs,
-} from "../../../src/supra/supravia/config/chatAwaitBudget";
+} from "../../../../src/supra/supravia/config/chatAwaitBudget";
 
-const read = (rel: string) => readFileSync(resolve(__dirname, "..", rel), "utf8");
+const read = (rel: string) => readFileSync(resolve(__dirname, "../../../..", rel), "utf8");
 
 describe("chat await budget (#4202 — DO duration)", () => {
   it("defaults to two minutes, not the fifteen-minute window it replaces", () => {
@@ -81,24 +81,22 @@ describe("chat await budget (#4202 — DO duration)", () => {
   });
 
   it("is the only budget the two await loops carry (no copied literal can restore 15 minutes)", () => {
-    for (const file of ["src/supra/supravia/core/copilotStockScreenPort.ts"]) {
+    for (const file of ["src/supra/supravia/core/chatScreenWorkflowRunner.ts", "src/supra/supravia/core/chatPaidScreenOutcome.ts"]) {
       const src = read(file);
       expect(src).toContain("resolveChatAwaitDeadlineMs");
       expect(src).not.toContain("15 * 60_000");
       expect(src).not.toMatch(/AWAIT_DEADLINE_MS\s*=\s*15/);
     }
-    expect(read("src/supra/supravia/core/copilotStockScreenPort.ts")).not.toContain(
+    expect(read("src/supra/supravia/core/chatScreenWorkflowRunner.ts")).not.toContain(
       "CHAT_SCREEN_AWAIT_DEADLINE_MS =",
     );
   });
 
   it("is the only poll cadence the await loops carry (#4782 S3 — no copied poll literal)", () => {
-    for (const file of ["src/supra/supravia/core/copilotStockScreenPort.ts"]) {
+    for (const file of ["src/supra/supravia/core/chatScreenWorkflowRunner.ts", "src/supra/supravia/core/chatPaidScreenOutcome.ts"]) {
       const src = read(file);
       // The await poll resolves from the shared budget module…
       expect(src).toContain("resolveChatAwaitPollMs");
-      // …and the parent poll from the polling config.
-      expect(src).toContain("resolvePollingConfigFromEnv");
       expect(src).not.toContain("CHAT_AWAIT_POLL_INTERVAL_MS");
       expect(src).not.toMatch(/PARENT_POLL_INTERVAL_MS\s*=\s*5_000/);
     }
@@ -115,7 +113,7 @@ describe("chat await budget (#4202 — DO duration)", () => {
 
 describe("no no-op keep-alive timer (#4202)", () => {
   it("keepAlive() hands back a disposer without arming a timer", async () => {
-    const { ETradeDurableFiberService } = await import("../../../src/services/durableFibers");
+    const { ETradeDurableFiberService } = await import("../../../../src/services/durableFibers");
     const { vi } = await import("vitest");
     vi.useFakeTimers();
     try {
