@@ -5,7 +5,8 @@
  * planted invalid/missing category assertions preserved via validator spawn.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
 const config = JSON.parse(readFileSync("config/ci/pr-scope.json", "utf8"));
@@ -51,4 +52,19 @@ describe("categorization mechanism", () => {
   it("test_missing_build_fields_named_with_phase", () => { expect(validate(BODY.replace("Scope-Tests:", "X-Tests:"))).toBe(1); });
   it("test_placeholder_and_unknown_capability_fail", () => { expect(validate(BODY.replace("categorization", "<feature>"))).toBe(1); });
   it("test_incomplete_definition_also_fails_verify_check", () => { expect(validate("Scope-Product: SupraHub\n")).toBe(1); });
+});
+
+describe("ApprovalWorkflow port retired (#8470)", () => {
+  it("port+adapter archived path-mirrored, zero src copies", () => {
+    for (const f of ["approvalWorkflowPorts", "cloudflareApprovalWorkflow"]) {
+      expect(existsSync(`src/services/${f}.ts`)).toBe(false);
+      expect(existsSync(`archive/src/services/${f}.deprecated.ts`)).toBe(true);
+    }
+  });
+  it("trading executor routes start/decide through workflowInstanceSeam, not SDK doors", () => {
+    const source = readFileSync("src/agents/trading-agent.ts", "utf8");
+    expect(source).not.toMatch(/runWorkflow|sendWorkflowEvent|approvalWorkflow\(\)/);
+    expect(source).toContain("startManagedWorkflowInstance");
+    expect(source).toContain("sendManagedWorkflowEvent");
+  });
 });
