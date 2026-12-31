@@ -21,7 +21,13 @@
 //   - duplicate runs of one required name keep the #4501 rule: SUCCESS
 //     wins, then NEUTRAL, then SKIPPED; a cancelled run never decides
 //     unless it is the only run (then NOT_GREEN, never silently green);
-//   - pending is computed over required names only.
+//   - pending is computed over required names only;
+//   - the rollup is paginated to exhaustion (collectContexts): a
+//     required check past the first page (contexts(first: N) alone
+//     truncated at N) is seen, never read as MISSING forever. Page
+//     size is declared in config/ci/enrollment.json
+//     `enrollment.contextsPageSize`; a cursor that does not advance
+//     fails closed instead of looping or truncating silently.
 //
 // One mechanism, consumed by auto-merge-trusted.yml (enroll + watchdog)
 // and auto-ready-drafts.yml. CLI: GraphQL PR state JSON on stdin,
@@ -31,8 +37,59 @@
 const GREEN = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
 const PENDING = new Set(["IN_PROGRESS", "QUEUED", "PENDING", "EXPECTED", "WAITING", "REQUESTED"]);
 
+export function contextsConnectionFromState(state) {
+  return (
+    state?.data?.node?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts ?? {
+      nodes: [],
+      pageInfo: { hasNextPage: false, endCursor: null },
+    }
+  );
+}
+
 export function contextsFromState(state) {
-  return state?.data?.node?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes ?? [];
+  return contextsConnectionFromState(state).nodes ?? [];
+}
+
+const CONTEXT_FIELDS = `nodes { __typename
+      ... on CheckRun { name status conclusion }
+      ... on StatusContext { context state } }
+    pageInfo { hasNextPage endCursor }`;
+
+/** Next-page query for the one pagination mechanism (queue + auto-ready). */
+export function contextsPageQuery(pageSize) {
+  return `query($id: ID!, $cursor: String) { node(id: $id) { ... on PullRequest {
+  commits(last: 1) { nodes { commit { statusCheckRollup {
+    contexts(first: ${pageSize}, after: $cursor) { ${CONTEXT_FIELDS} } } } } } } } }`;
+}
+
+/**
+ * Collect every rollup context across pages. fetchNextPage(cursor)
+ * returns the next contexts connection. Fails closed (throws) when
+ * hasNextPage is set but the cursor is missing or does not advance:
+ * a truncated rollup must never read as a verdict.
+ */
+export function collectContexts(firstConnection, fetchNextPage) {
+  const nodes = [...(firstConnection?.nodes ?? [])];
+  let pageInfo = firstConnection?.pageInfo ?? { hasNextPage: false, endCursor: null };
+  const seen = new Set();
+  while (pageInfo.hasNextPage) {
+    const cursor = pageInfo.endCursor;
+    if (!cursor || seen.has(cursor)) {
+      throw new Error("enrollment contexts pagination cursor did not advance; failing closed");
+    }
+    seen.add(cursor);
+    const next = fetchNextPage(cursor);
+    nodes.push(...(next?.nodes ?? []));
+    pageInfo = next?.pageInfo ?? { hasNextPage: false, endCursor: null };
+  }
+  return nodes;
+}
+
+/** All contexts for a PR state, paginating via runGraphql when needed. */
+export function allContextsFromState(state, prId, pageSize, runGraphql) {
+  return collectContexts(contextsConnectionFromState(state), (cursor) =>
+    contextsConnectionFromState(runGraphql(contextsPageQuery(pageSize), { id: prId, cursor })),
+  );
 }
 
 function normalize(context) {
