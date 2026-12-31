@@ -7,7 +7,7 @@ import {
   WorkflowError,
   type WorkflowPort,
 } from "@supra/flo/gateway-operations";
-import { readJobHistory } from "../../../data/createShardJobPorts";
+import { readJobHistory   } from "@supra/flo/data/ports/createShardJobPorts";
 import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "../config/chatAwaitBudget";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import {

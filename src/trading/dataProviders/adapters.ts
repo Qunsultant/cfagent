@@ -137,7 +137,7 @@ import type {
   DataCaptureRetentionClass,
   RecordCaptureInput,
 } from "./captureStore";
-import type { ProviderCaptureStore } from "../../data/providerCapturePorts";
+import type { ProviderCaptureStore   } from "@supra/tap/data/ports/providerCapturePorts";
 
 
 /**

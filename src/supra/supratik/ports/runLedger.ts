@@ -20,5 +20,4 @@ export {
 export {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
-  resolveLedgerAttribution,
-} from "../../../data/createJobRunRecordPorts";
+  resolveLedgerAttribution } from "@supra/flo/data/ports/createJobRunRecordPorts";

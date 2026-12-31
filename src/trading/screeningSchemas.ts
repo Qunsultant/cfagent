@@ -54,7 +54,7 @@
  */
 import { z } from "zod";
 import type { OptionScreenerFilter, StockScreenerFilter } from "../types";
-import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../data/jobRunRecordPorts";
+import { JOB_RUN_TRIGGERS, type JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { UNIVERSES } from "./universes";
 import { PROVIDER_DEFINITIONS } from "../supra/supratap/seeds/providers";
 import { defaultUniverseId } from "../config/defaultUniverse";

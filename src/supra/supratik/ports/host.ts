@@ -44,10 +44,9 @@ import type { HaltReader } from "../../../data/governancePorts";
 import type {
   JobDefinition,
   JobInstanceRecord,
-  JobRunProvenance,
-} from "../../../data/jobPipelinePorts";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
+  JobRunProvenance  } from "@supra/flo/data/ports/jobPipelinePorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
+import type { JobStageEventRecord   } from "@supra/flo/data/ports/jobStageEventPorts";
 import type { CompiledChain, CompiledChainStep } from "../../../orchestrate";
 import type { ScheduledGoal, ScheduleTick } from "../../../schedule";
 import type {
@@ -643,7 +642,7 @@ export interface ScheduledAgentServiceSurface {
       stageParams?: Record<string, Record<string, unknown>>;
       stageModes?: Record<
         string,
-        Partial<import("../../../data/jobPipelinePorts").JobExecutionMode>
+        Partial<import("@supra/flo/data/ports/jobPipelinePorts").JobExecutionMode>
       >;
       /** Issue #4479 — per-stage cadence: minutes or a cron expression. */
       stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;

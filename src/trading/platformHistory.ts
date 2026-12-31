@@ -39,8 +39,8 @@ import type {
   ProviderConfigRecord,
 } from "./dataProviders/providerConfigStore";
 import { transitionProviderViaPort } from "./dataProviders/lifecycle";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../data/providerCapturePorts";
+import type { ProviderConfigStore   } from "@supra/tap/data/ports/providerConfigPorts";
+import type { ProviderCaptureStore   } from "@supra/tap/data/ports/providerCapturePorts";
 import { DataProviderRegistry } from "./dataProviders/registry";
 import {
   computeTechnicals,

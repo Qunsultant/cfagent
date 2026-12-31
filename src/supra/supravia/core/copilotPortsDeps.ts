@@ -9,7 +9,7 @@ import {
   type WorkflowJobCommand,
   type PaymentWorkflowBinding,
 } from "@supra/flo/gateway-operations";
-import type { ShardJobRow } from "../../../data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import { type PaidScreenStorePorts } from "../../../services/paidScreenSubmission";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

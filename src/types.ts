@@ -3202,7 +3202,7 @@ export interface ShardChainContext {
    * claim "paper" while the run executed live under a pin.
    */
   modeSource?: "pin" | "selection" | "inference";
-  trigger?: import("./data/jobRunRecordPorts").JobRunTrigger;
+  trigger?: import("@supra/flo/data/ports/jobRunRecordPorts").JobRunTrigger;
   /** Issue #4415: the schedule that dispatched the chain, when known. */
   scheduleId?: string;
   maxItems?: number;
@@ -3404,7 +3404,7 @@ export type AsyncJobSubmission =
          * chain-parent main job id). Stamped by the planner; the
          * executor ignores it.
          */
-        ledgerLinkage?: import("./data/jobRunRecordPorts").LedgerLinkage;
+        ledgerLinkage?: import("@supra/flo/data/ports/jobRunRecordPorts").LedgerLinkage;
         /** Consolidation C3 (#1277): when this job is a chain's serve
          *  stage, the chain config + id ride the payload so the
          *  deliver hop planned at its completion can read its own
@@ -3431,7 +3431,7 @@ export type AsyncJobSubmission =
         skipReason?: string;
         approvedConfirmationId?: string;
         /** Issue #3121 S1 — the §4 linkage for this chain step (see followup.report). */
-        ledgerLinkage?: import("./data/jobRunRecordPorts").LedgerLinkage;
+        ledgerLinkage?: import("@supra/flo/data/ports/jobRunRecordPorts").LedgerLinkage;
         /** Consolidation C3 (#1277): set on a per-stage retry — the
          *  job id of the failed job this submission retries. */
         retryOf?: string;
@@ -3448,7 +3448,7 @@ export type AsyncJobSubmission =
         channel: AsyncJobChannel;
         detail?: string;
         /** Issue #3121 S1 — the §4 linkage for this chain step (see followup.report). */
-        ledgerLinkage?: import("./data/jobRunRecordPorts").LedgerLinkage;
+        ledgerLinkage?: import("@supra/flo/data/ports/jobRunRecordPorts").LedgerLinkage;
       };
     } & AsyncJobGraphFields)
   | ({
@@ -3472,7 +3472,7 @@ export type AsyncJobSubmission =
        *  to the discovery trigger route); without it, the job is a
        *  standalone refresh. */
       capability: "feed.snapshot";
-      payload: import("./data/feedSnapshotPayload").FeedSnapshotJobPayload;
+      payload: import("@supra/tap/data/core/feedSnapshotPayload").FeedSnapshotJobPayload;
     } & AsyncJobGraphFields);
 
 export interface TWAPOrderConfig {

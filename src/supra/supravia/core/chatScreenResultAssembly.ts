@@ -5,7 +5,7 @@ import {
   type WorkflowCollation,
   type WorkflowJobCommand,
 } from "@supra/flo/gateway-operations";
-import type { ShardJobRow } from "../../../data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec";
 import { CopilotPortsDeps } from "./copilotPortsDeps";

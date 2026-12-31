@@ -43,10 +43,10 @@ import type {
   ProviderConfigRecord,
 } from "./dataProviders/providerConfigStore";
 import { transitionProviderViaPort } from "./dataProviders/lifecycle";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../data/providerCapturePorts";
+import type { ProviderConfigStore   } from "@supra/tap/data/ports/providerConfigPorts";
+import type { ProviderCaptureStore   } from "@supra/tap/data/ports/providerCapturePorts";
 import type { FeedSentimentRow } from "@supra/tap";
-import type { DataProviderPorts } from "../data/buildDataProviderPorts";
+import type { DataProviderPorts  } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { createNasdaqDataProvider, verifyNasdaqDataProvider } from "./dataProviders/adapters";
 import { DataProviderNotFoundError, DataProviderRegistry } from "./dataProviders/registry";
 import { computeScreeningIndicators } from "./screeningIndicators";
