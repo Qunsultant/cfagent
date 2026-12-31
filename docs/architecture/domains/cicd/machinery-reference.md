@@ -29,7 +29,7 @@ not from reading 13 YAML files.
 
 ## PR-closure package (#8758 slice 1)
 
-`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module ≤300 lines), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
+`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module ≤300 lines), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Closure-proof determinism (#8843): the generated-source proof compares generator blobs at `old_head_sha`/`old_base_sha` (a generated-only watchdog leg reads change-dict paths, never crashes), duplicate conflicting absorption/old-delta/generated records fail closed named instead of last-wins shadowing (identical duplicates pass), and the bundle builder emits canonical order with an order-insensitive `bundle_hash`, so successor-order permutation cannot change the verdict or hash. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
 
 ## Workflow census
 
@@ -672,5 +672,3 @@ DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated unde
 Policy Gate check (ab) (#9035): capability-touching diffs declare owning capability + owner-consultation reference; added legacy/data-migration intruders fail by name.
 
 Policy Gate check (r) (#7772) classifies `tests/supra/supraivv/playwright/**/*.spec.ts` as Playwright acceptance/journey.
-
-Archive census baseline regenerated with the SupraFlo catalogue operation (#8141): nonResident 1784->1783; ratchet counts only fall.
