@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 126. Documents listed in folder indexes: 851.
+Folders: 126. Documents listed in folder indexes: 852.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -244,7 +244,7 @@ Folders: 126. Documents listed in folder indexes: 851.
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
 | docs/architecture/adr/UX/ | 3 | [architecture/adr/UX/index.md](architecture/adr/UX/index.md) |
 | docs/architecture/adr/agentic/ | 5 | [architecture/adr/agentic/index.md](architecture/adr/agentic/index.md) |
-| docs/architecture/adr/application/ | 7 | [architecture/adr/application/index.md](architecture/adr/application/index.md) |
+| docs/architecture/adr/application/ | 8 | [architecture/adr/application/index.md](architecture/adr/application/index.md) |
 | docs/architecture/adr/business/ | 3 | [architecture/adr/business/index.md](architecture/adr/business/index.md) |
 | docs/architecture/adr/cicd/ | 4 | [architecture/adr/cicd/index.md](architecture/adr/cicd/index.md) |
 | docs/architecture/adr/data/ | 15 | [architecture/adr/data/index.md](architecture/adr/data/index.md) |
