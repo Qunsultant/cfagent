@@ -21,7 +21,7 @@ import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { stubBroker, simpleOrder } from "./cancelTestPort";
 
 function limitsWith(cancelMaxCount: number | null, symbol?: string) {

@@ -62,13 +62,13 @@ const DATA_LAYER_FILES: Array<[string, number]> = [
   // Docs retry marker needs, in the adapter so the service stays at 0);
   // 47 after #4623 (+1: the tenant_id probed column); 48 after #6167
   // (+1: the host_version probed column — the claim-time host version).
-  ["src/data/d1AsyncJobAdapter.ts", 0],
+  ["src/supra/supraflo/adapters/d1AsyncJobAdapter.ts", 0],
   // #7530 DO-exit: doSqliteAsyncJobAdapter.deprecated.ts and
   // doSqliteJobOutcomeAdapter.ts are deleted (archived); the D1
   // adapters hold the statements (prepare(), not storage exec).
-  ["src/data/inMemoryAsyncJobAdapter.ts", 0],
-  ["src/data/asyncJobPorts.ts", 0],
-  ["src/data/createAsyncJobPorts.ts", 0],
+  ["src/supra/supraflo/adapters/inMemoryAsyncJobAdapter.ts", 0],
+  ["src/supra/supraflo/ports/asyncJobPorts.ts", 0],
+  ["src/supra/supraflo/ports/createAsyncJobPorts.ts", 0],
 ];
 
 describe("step-4a family census (#2358)", () => {

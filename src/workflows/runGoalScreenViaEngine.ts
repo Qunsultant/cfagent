@@ -35,8 +35,8 @@
  * with the collation's error — never a fabricated result.
  */
 import type { Env } from "../types";
-import type { ShardJobRow } from "../data/shardJobPorts";
-import { readJobHistory } from "../data/createShardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
+import { readJobHistory   } from "@supra/flo/data/ports/createShardJobPorts";
 import { createWorkflowPorts } from "../supra/supraflo/adapters/createWorkflowPorts";
 import {
   buildGoalScreenCommand,

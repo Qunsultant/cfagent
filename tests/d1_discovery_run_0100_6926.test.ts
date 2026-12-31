@@ -29,7 +29,7 @@ import {
   D1DiscoveryRunStore,
   ensureDiscoveryRunSchema,
 } from "../src/data/d1DiscoveryRunAdapter";
-import { buildOptionsDiscoveryPorts } from "../src/data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {

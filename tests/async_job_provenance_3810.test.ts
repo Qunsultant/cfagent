@@ -26,7 +26,7 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { MockD1Database } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import type { AsyncJobSubmission } from "../src/types";

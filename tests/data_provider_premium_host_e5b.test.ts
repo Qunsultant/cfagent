@@ -88,7 +88,7 @@ import {
   listCapturesByProvider,
 } from "../src/trading/dataProviders/captureStore";
 import { listScheduledReports } from "../src/services/scheduledReports";
-import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
+import { createProviderCaptureAdapter  } from "@supra/tap/data/adapters/createProviderCapturePorts";
 import type { Env } from "../src/types";
 
 const LOGIN = "e5b_premium_trader";

@@ -8,7 +8,7 @@
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
 import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
-import type { ShardJobRow } from "../data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import type { StockScreenRunSpec } from "./stockScreenSpecTypes";
 import type { BrokerId } from "../trading/brokerCatalog";
 import type {

@@ -54,9 +54,8 @@ import {
 } from "../src/trading/dataProviders/registry";
 import {
   createD1ProviderConfigDb,
-  D1ProviderConfigAdapter,
-} from "../src/data/d1ProviderConfigAdapter";
-import type { ProviderConfigRecord, ProviderConfigStore } from "../src/data/providerConfigPorts";
+  D1ProviderConfigAdapter  } from "@supra/tap/data/adapters/d1ProviderConfigAdapter";
+import type { ProviderConfigRecord, ProviderConfigStore   } from "@supra/tap/data/ports/providerConfigPorts";
 import {
   createETradeDataProvider,
   createYahooDataProvider,

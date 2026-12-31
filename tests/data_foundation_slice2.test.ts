@@ -35,20 +35,18 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
   createD1ShardJobDb,
   D1ShardJobAdapter,
-  ensureShardJobSchema,
-} from "../src/data/d1ShardJobAdapter";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+  ensureShardJobSchema  } from "@supra/flo/data/adapters/d1ShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
 import { applyMigrations } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { agentShardJobs } from "../src/data/drizzleSchema";
-import type { LegOutcome, ShardJobRow, ShardJobStore } from "../src/data/shardJobPorts";
+import type { LegOutcome, ShardJobRow, ShardJobStore   } from "@supra/flo/data/ports/shardJobPorts";
 import {
   projectLegOutcomes,
   reconcileShardJobs,
   SHARD_JOB_RESULT_JSON_MAX,
-  type RailsJobState,
-} from "../src/data/shardJobProjection";
-import { projectRunLegs, readJobHistory } from "../src/data/createShardJobPorts";
+  type RailsJobState  } from "@supra/flo/data/core/shardJobProjection";
+import { projectRunLegs, readJobHistory   } from "@supra/flo/data/ports/createShardJobPorts";
 import { handleJobHistoryRoute, handleReconcileJobsRoute } from "../src/data/shardJobRoute";
 import { TEST_TIMEOUTS } from "../config/timeouts";
 
@@ -752,7 +750,7 @@ describe("port purity (#1676, R1/R9)", () => {
   });
 
   it("no projection writer accepts auth material of any kind", () => {
-    const text = readFileSync(resolve(__dirname, "../src/data/shardJobPorts.ts"), "utf8");
+    const text = readFileSync(resolve(__dirname, "../src/supra/supraflo/ports/shardJobPorts.ts"), "utf8");
     expect(text).not.toMatch(/session|credential/i);
   });
 

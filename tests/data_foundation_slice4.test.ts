@@ -57,15 +57,14 @@ import {
 import {
   createD1ShardJobDb,
   D1ShardJobAdapter,
-  ensureShardJobSchema,
-} from "../src/data/d1ShardJobAdapter";
+  ensureShardJobSchema  } from "@supra/flo/data/adapters/d1ShardJobAdapter";
 import {
   createD1AuditReportDb,
   D1AuditReportAdapter,
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
 import type { ChainRow, ScheduleRow } from "../src/supra/supratik/ports/chainSchedulePorts";
-import type { ShardJobRow } from "../src/data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import type { AuditEventRow, CanonicalReportRow } from "../src/data/auditReportPorts";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";

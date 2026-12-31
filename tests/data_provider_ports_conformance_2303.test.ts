@@ -40,22 +40,20 @@ import {
   agentDataProviderRoutes,
   agentDataProviders,
 } from "../src/data/drizzleSchema";
-import type { ProviderConfigStore, ProviderConfigWrite } from "../src/data/providerConfigPorts";
+import type { ProviderConfigStore, ProviderConfigWrite   } from "@supra/tap/data/ports/providerConfigPorts";
 import {
   createD1ProviderConfigDb,
   D1ProviderConfigAdapter,
-  ensureProviderConfigSchema,
-} from "../src/data/d1ProviderConfigAdapter";
-import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
-import type { ProviderCaptureStore } from "../src/data/providerCapturePorts";
+  ensureProviderConfigSchema  } from "@supra/tap/data/adapters/d1ProviderConfigAdapter";
+import { InMemoryProviderConfigAdapter   } from "@supra/tap/data/adapters/inMemoryProviderConfigAdapter";
+import type { ProviderCaptureStore   } from "@supra/tap/data/ports/providerCapturePorts";
 import {
   createD1ProviderCaptureDb,
   D1ProviderCaptureAdapter,
-  ensureProviderCaptureSchema,
-} from "../src/data/d1ProviderCaptureAdapter";
-import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
+  ensureProviderCaptureSchema  } from "@supra/tap/data/adapters/d1ProviderCaptureAdapter";
+import { InMemoryProviderCaptureAdapter   } from "@supra/tap/data/adapters/inMemoryProviderCaptureAdapter";
 import { transitionProviderViaPort } from "../src/trading/dataProviders/lifecycle";
-import type { CaptureBlobStorage } from "../src/data/providerCapturePorts";
+import type { CaptureBlobStorage   } from "@supra/tap/data/ports/providerCapturePorts";
 
 /* ------------------------------------------------------------------ */
 /* Mock D1 (the substrate-suite shape, over node:sqlite)               */
@@ -624,7 +622,7 @@ describe("#2303 structural pins", () => {
   });
 
   it("port modules import no store client", () => {
-    for (const file of ["src/data/providerConfigPorts.ts", "src/data/providerCapturePorts.ts"]) {
+    for (const file of ["src/supra/supratap/ports/providerConfigPorts.ts", "src/supra/supratap/ports/providerCapturePorts.ts"]) {
       const text = readFileSync(file, "utf8");
       expect(text).not.toMatch(/from\s+["']drizzle-orm/);
       expect(text).not.toMatch(/from\s+["']\.\.\/orm["']/);
@@ -635,10 +633,10 @@ describe("#2303 structural pins", () => {
 
   it("the legacy store modules are re-export shims naming the data layer (no deletions, §22)", () => {
     const configShim = readFileSync("src/trading/dataProviders/providerConfigStore.ts", "utf8");
-    expect(configShim).toContain('from "../../data/providerConfigPorts"');
-    expect(configShim).toContain('from "../../data/d1ProviderConfigAdapter"');
+    expect(configShim).toContain('from "@supra/tap"');
+    expect(configShim).toContain('from "@supra/tap"');
     const captureShim = readFileSync("src/trading/dataProviders/captureStore.ts", "utf8");
-    expect(captureShim).toContain('from "../../data/providerCapturePorts"');
-    expect(captureShim).toContain('from "../../data/d1ProviderCaptureAdapter"');
+    expect(captureShim).toContain('from "@supra/tap"');
+    expect(captureShim).toContain('from "@supra/tap"');
   });
 });

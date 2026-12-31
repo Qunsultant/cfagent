@@ -99,8 +99,8 @@ import {
   normalizeJobRunRecord,
   type JobRunRecord,
 } from "../src/supra/supraflo/core/jobRunRecords";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { accountBindingAuditFields } from "../src/services/accountBindings";

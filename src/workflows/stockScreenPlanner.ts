@@ -52,7 +52,7 @@
 
 import type { StockScreenProvider, UniverseId } from "../trading";
 import { defaultUniverseId } from "../config/defaultUniverse";
-import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
+import { normalizeJobRunTrigger, type JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import { type StockScreenRunSpec } from "./stockScreenSpecTypes";
 import type { YahooDataMode } from "@supra/tap";

@@ -17,13 +17,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TEST_TIMEOUTS } from "../config/timeouts";
 import { MockD1Database } from "./mock-d1";
-import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import {
   jobRunRecorderFromD1,
-  resolveLedgerAttribution,
-} from "../src/data/createJobRunRecordPorts";
-import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
+  resolveLedgerAttribution  } from "@supra/flo/data/ports/createJobRunRecordPorts";
+import { createD1JobStageEventStore   } from "@supra/flo/data/adapters/d1JobStageEventAdapter";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { D1FeedDatasetStore, createD1FeedDatasetDb } from "@supra/tap";
 import {

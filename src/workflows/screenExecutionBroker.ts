@@ -42,7 +42,7 @@
 import type { TradingMode } from "../config/modeSwitch";
 import { shardableUniverses } from "../trading/universes";
 import type { BrokerId } from "../trading/brokerCatalog";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { Env, StageChainConfig } from "../types";
 import {
   manualWorkflowJobId,

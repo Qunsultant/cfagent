@@ -23,8 +23,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   createD1ScreenerTaskStoreDb,
   D1ScreenerTaskStore,
-  ensureScreenerTaskEntriesSchema,
-} from "../src/data/d1ScreenerTaskStoreAdapter";
+  ensureScreenerTaskEntriesSchema  } from "@supra/res/data/adapters/d1ScreenerTaskStoreAdapter";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";

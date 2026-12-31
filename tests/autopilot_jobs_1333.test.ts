@@ -9,7 +9,7 @@ import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { handleAutopilotRoutes } from "../src/server/routes/handlers/autopilot";
 import { MockD1Database } from "./mock-d1";
-import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 describe("GET /autopilot/jobs (#1333)", () => {

@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { resolveCaptureUserLogin } from "../src/data/providerCapturePorts";
+import { resolveCaptureUserLogin   } from "@supra/tap/data/ports/providerCapturePorts";
 import {
   createD1ProviderCaptureDb,
-  D1ProviderCaptureAdapter,
-} from "../src/data/d1ProviderCaptureAdapter";
+  D1ProviderCaptureAdapter  } from "@supra/tap/data/adapters/d1ProviderCaptureAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
 
 describe("Require userLogin on mas_data_captures (#4617)", () => {

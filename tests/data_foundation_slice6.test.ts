@@ -38,10 +38,9 @@ import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import {
   createD1ShardJobDb,
   D1ShardJobAdapter,
-  ensureShardJobSchema,
-} from "../src/data/d1ShardJobAdapter";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import type { ShardJobRow } from "../src/data/shardJobPorts";
+  ensureShardJobSchema  } from "@supra/flo/data/adapters/d1ShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import {
   RETENTION_PURGE_TABLES,
   RETENTION_SHARD_JOB_CAP_ROWS,

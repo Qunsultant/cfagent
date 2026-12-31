@@ -40,16 +40,16 @@
 import type { TradingMode } from "../config/modeSwitch";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { projectLegOutcomes } from "../data/shardJobProjection";
-import type { LegOutcome, ShardJobStore } from "../data/shardJobPorts";
+import { projectLegOutcomes   } from "@supra/flo/data/core/shardJobProjection";
+import type { LegOutcome, ShardJobStore   } from "@supra/flo/data/ports/shardJobPorts";
 import type { GoalDrivenScreenResult } from "../services/goalDrivenScreen";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { ScenarioDefinition } from "../services/goalScenarioEngine";
 import {
   type ScreenIntentInterpreter,
   type ScreenInterpretationAuditRecord,
 } from "./screenCriteriaArtifact";
-import type { JobDefinition, JobPipelineStores } from "../data/jobPipelinePorts";
+import type { JobDefinition, JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   JobPipelineControl,
   vocabularyStageForNodeKind,

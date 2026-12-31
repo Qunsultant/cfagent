@@ -35,9 +35,8 @@ import {
 } from "../src/data/createResearchStorePorts";
 import {
   createD1ScreenRunLockPort,
-  createInMemoryScreenRunLockPort,
-} from "../src/data/createScreenRunLockPorts";
-import { SCREEN_RUN_LOCK_STALE_MS } from "../src/data/screenRunLockPorts";
+  createInMemoryScreenRunLockPort  } from "@supra/res/data/ports/createScreenRunLockPorts";
+import { SCREEN_RUN_LOCK_STALE_MS   } from "@supra/res/data/ports/screenRunLockPorts";
 import { MockD1Database } from "./mock-d1";
 
 /** Counting D1 wrapper: records every prepared statement (R-7 pins). */
