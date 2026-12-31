@@ -23,9 +23,9 @@
  * (ADR-0004): the panel's own chrome is the PageShell primitive, and every
  * control on the surface comes from the primitive-built queues.
  */
-import { PageShell, PageSection } from "./components/ui";
-import { TradingApprovalsQueue } from "./TradingApprovalsQueue";
-import { PendingReviewQueue } from "./PendingReviewQueue";
+import { PageShell, PageSection } from "../../../src/client/components/ui";
+import { TradingApprovalsQueue } from "../../../src/client/TradingApprovalsQueue";
+import { PendingReviewQueue } from "../../../src/client/PendingReviewQueue";
 
 export function ApprovalsPanel() {
   return (

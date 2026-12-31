@@ -31,3 +31,7 @@ src/supra/suprareg/*.generated.ts
 src/supra/suprareg/**/*.generated.ts
 __pycache__/
 *.pyc
+# Playwright proof artifacts (#7772): automated run output, never committed
+tests/supra/supraivv/playwright/proof/*
+!tests/supra/supraivv/playwright/proof/.gitkeep
+!tests/supra/supraivv/playwright/proof/README.md
