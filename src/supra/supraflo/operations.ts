@@ -648,8 +648,7 @@ export const asyncJobsCatalogueOperation = defineOperation({
   operation: "async_jobs_catalogue",
   method: "get",
   path: "/api/v2/flo/async-jobs",
-  description:
-    "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
+  description: "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
   schema: {
     input: { query: z.object({}) },
     output: SupraFloAsyncJobsCatalogueSchema,
