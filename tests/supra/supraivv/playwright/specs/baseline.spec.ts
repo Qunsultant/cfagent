@@ -232,10 +232,12 @@ for (const state of states) {
     });
     await expect(page.locator("body")).not.toBeEmpty();
     await expect(page.locator("body")).not.toContainText(/try again later/i);
-    // Identity renders in the Sign Out title attribute, not body text.
-    await expect(
-      page.locator(`[title*="${baseline.session.identityText}"]`).first(),
-    ).toBeAttached();
+    // Identity renders in the Sign Out title attribute, not body text. Embedded checkout has no shell.
+    if (state.url.includes("tab=checkout") === false) {
+      await expect(
+        page.locator(`[title*="${baseline.session.identityText}"]`).first(),
+      ).toBeAttached();
+    }
     await page.waitForTimeout(250);
     const geometry = await page.evaluate(() => ({
       noOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
