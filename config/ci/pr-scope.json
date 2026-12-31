@@ -1,7 +1,5 @@
 {
-  "alwaysAllowedPaths": [
-    "changelog.d/**"
-  ],
+  "alwaysAllowedPaths": ["changelog.d/**"],
   "capabilities": [
     "supraaud",
     "suprabox",
@@ -63,19 +61,8 @@
       "coo-spr9",
       "ciso-bhdm"
     ],
-    "Category-Priority": [
-      "P0",
-      "P1",
-      "P2",
-      "P3"
-    ],
-    "Category-Size": [
-      "XS",
-      "S",
-      "M",
-      "L",
-      "XL"
-    ],
+    "Category-Priority": ["P0", "P1", "P2", "P3"],
+    "Category-Size": ["XS", "S", "M", "L", "XL"],
     "Category-Status": [
       "triage",
       "ready",
@@ -84,11 +71,7 @@
       "blocked",
       "done"
     ],
-    "Category-Type": [
-      "Task",
-      "Bug",
-      "Feature"
-    ]
+    "Category-Type": ["Task", "Bug", "Feature"]
   },
   "enabled": true,
   "fieldPhases": {
