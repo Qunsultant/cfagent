@@ -5385,8 +5385,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "door": {
-          "name": "door",
+        "gateway": {
+          "name": "gateway",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

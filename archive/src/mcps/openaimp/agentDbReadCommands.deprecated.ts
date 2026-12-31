@@ -49,7 +49,7 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import type { Env } from "../../types";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { readChainStatus } from "../../data/createChainSchedulePorts";
 import { readJobHistory } from "../../data/createShardJobPorts";
 import {
@@ -497,7 +497,7 @@ export class AgentDbTraceGetCommand implements IMcpToolCommand<{
 }> {
   readonly name = "agentdb.trace.get";
   readonly description =
-    "Assemble one mesh trace from AgentDB by its W3C trace id: the ordered hops a request left across the chat turn, mesh doors, async jobs, workflow starts/steps, projections, and A2A calls, with named breaks when the chain is incomplete. Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments; hops recorded under another tenant are excluded.";
+    "Assemble one mesh trace from AgentDB by its W3C trace id: the ordered hops a request left across the chat turn, mesh gateway, async jobs, workflow starts/steps, projections, and A2A calls, with named breaks when the chain is incomplete. Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments; hops recorded under another tenant are excluded.";
   readonly zodSchema = z.object({
     traceId: z.string().min(1).describe("The W3C trace id (32 lowercase hex)"),
   });

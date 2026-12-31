@@ -16,7 +16,7 @@
  * chain "pipeline chain" to "feedsrc chain"; the tool NAMES
  * are unchanged — a name is an identifier clients call by.)
  *
- * Each command is a thin dispatch over the ScheduledAgent door
+ * Each command is a thin dispatch over the ScheduledAgent gateway
  * (src/supra/supraflo/core/pipelineGatewayOperations.ts) — the pipeline's host
  * owns the control plane (#3543), and these tools are invoking
  * surfaces over it, never a second engine entry. A chain run
@@ -29,7 +29,7 @@
  *
  * Identity follows the mesh rules: the tools take NO login
  * input — identity rides the turn context (context.actingLogin),
- * and the door refuses before dispatch when none is supplied.
+ * and the gateway refuses before dispatch when none is supplied.
  */
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
