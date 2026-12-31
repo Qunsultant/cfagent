@@ -6,6 +6,7 @@ on any missing or mistyped field.
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 from pathlib import Path
@@ -64,6 +65,11 @@ def load_pr_closure_policy(path: str | None = None) -> Dict[str, Any]:
         and bool(labels["unmerged_work_detected"]),
         "labels.unmerged_work_detected must be a non-empty string",
     )
+    for field in ("fetch_timeout_seconds", "module_line_bound"):
+        _require(
+            isinstance(policy.get(field), int) and policy[field] > 0,
+            f"{field} must be a positive integer",
+        )
     delays = policy.get("gh_retry_delays_seconds")
     _require(
         isinstance(delays, list)
@@ -120,3 +126,15 @@ def load_pr_closure_policy(path: str | None = None) -> Dict[str, Any]:
         "generated.generator_path_pattern must be a non-empty string",
     )
     return policy
+
+
+@functools.lru_cache(maxsize=1)
+def fetch_timeout_seconds() -> int:
+    """Externalized GitHub fetch timeout (config/ci/pr-closure.json)."""
+    return int(load_pr_closure_policy()["fetch_timeout_seconds"])
+
+
+@functools.lru_cache(maxsize=1)
+def module_line_bound() -> int:
+    """Externalized pr_closure module line bound (same config home)."""
+    return int(load_pr_closure_policy()["module_line_bound"])

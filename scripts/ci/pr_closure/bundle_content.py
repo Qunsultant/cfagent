@@ -21,6 +21,7 @@ import urllib.parse
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from shared.config import fetch_timeout_seconds
 from shared.gh import gh_api, gh_api_json
 from shared.git import run_git, run_git_bytes
 
@@ -163,13 +164,13 @@ class BundleContext:
         try:
             if sha:
                 data = gh_api_json(
-                    f"repos/{self.repo}/git/blobs/{sha}", timeout=120
+                    f"repos/{self.repo}/git/blobs/{sha}", timeout=fetch_timeout_seconds()
                 )
             else:
                 quoted = urllib.parse.quote(path)
                 data = gh_api_json(
                     f"repos/{self.repo}/contents/{quoted}?ref={ref}",
-                    timeout=120,
+                    timeout=fetch_timeout_seconds(),
                 )
         except Exception:
             return None
@@ -177,3 +178,42 @@ class BundleContext:
         if not encoded:
             return "" if data.get("size") == 0 else None
         return base64.b64decode(encoded).decode("utf-8", errors="replace")
+
+
+def successor_touched(successor: Successor, path: str) -> bool:
+    """Successor changed path itself or renamed from/to it (#8843 J6):
+    inherited merge-tree presence alone is not successor work."""
+    return path in successor.files or any(
+        r.get("from") == path or r.get("to") == path
+        for r in successor.renames
+    )
+
+
+def actual_contributors(pairs, judge, added_lines=()):
+    """PRs actually contributing to a joint-union judgement (#8843 J4).
+
+    pairs: [(pr, merge_text)] already restricted to touched
+    successors; judge(merge_texts, selected_pairs) -> outcome or
+    None, so per-tree evidence (tree path sets) stays aligned with
+    the texts under judgement. A contributor
+    is necessary (removing its text breaks the judgement); when
+    coverage is redundant so none is necessary, contributors are
+    those whose text carries an old added line, else all pairs.
+    """
+    if len(pairs) <= 1:
+        return [pr for pr, _ in pairs]
+    necessary = [
+        pr for index, (pr, _) in enumerate(pairs)
+        if not judge(
+            [t for i, (_, t) in enumerate(pairs) if i != index],
+            [pair for i, pair in enumerate(pairs) if i != index],
+        )
+    ]
+    if necessary:
+        return necessary
+    added = set(added_lines)
+    carrying = [
+        pr for pr, text in pairs
+        if added & {line.strip() for line in text.splitlines()}
+    ]
+    return carrying or [pr for pr, _ in pairs]

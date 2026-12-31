@@ -1435,3 +1435,8 @@ declaration in `config/ci/enrollment.json`, including
 generated enrollment contract test derive from that declaration,
 and enrollment itself requires reviewer PASS on the exact head —
 process home [verify.md](supraops/verify.md), pointer only here.
+
+**Addition 2026-12-31 (#8843):** closure proof of a generated file is
+judged only by its generator/source proof (mapped) or header-generator
+blob proof (unmapped), never by allowance or artifact evolution;
+mechanism home [verify.md](supraops/verify.md), pointer only here.
