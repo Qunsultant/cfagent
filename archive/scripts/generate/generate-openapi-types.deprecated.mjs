@@ -1,4 +1,4 @@
-// superseded-by: scripts/generate/operations/generate-operations.mjs
+// superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs
 // Duplicate generator of src/generated/openapi/platformV2.ts retired
 // 2026-12-27 (#8116): the one operations pipeline owns that output.
 #!/usr/bin/env node
