@@ -1,0 +1,41 @@
+// @vitest-environment node
+/**
+ * @generated from config/ci/pr-scope.json — categorization contract.
+ * Retires tests/ci/policy_gate/check_ad_pr_scope_test.py (manual census -1);
+ * planted invalid/missing category assertions preserved via validator spawn.
+ */
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+
+const config = JSON.parse(readFileSync("config/ci/pr-scope.json", "utf8"));
+const BODY = [
+  "Scope-Product: SupraHub","Scope-Feature: categorization","Scope-Capability: supraops",
+  "Scope-Paths: config/ci/pr-scope.json","Scope-Generated: none — config",
+  "Scope-Tests: tests/supra/supraops/component/pr-scope-categorization.generated.contract.small.i2.test.ts",
+  "Scope-Docs: docs/agents/gitops.md","Scope-Acceptance: validator passes",
+  "Category-Priority: P1","Category-Size: M","Category-Type: Task",
+  "Category-Owner: ciso-bhdm","Category-Status: in-progress","",
+].join("\n");
+function validate(body: string): number {
+  try {
+    execFileSync("python3", ["scripts/supraops/verify/validate_issue_definition.py"], { input: body, encoding: "utf8" });
+    return 0;
+  } catch { return 1; }
+}
+describe("categorization mechanism", () => {
+  it("controlled values are config parameters", () => {
+    expect(config.controlledValues["Category-Priority"]).toEqual(["P0","P1","P2","P3"]);
+    expect(config.controlledValues["Category-Size"]).toEqual(["XS","S","M","L","XL"]);
+    expect(config.controlledValues["Category-Type"]).toEqual(["Task","Bug","Feature"]);
+    expect(config.requiredFields).toContain("Category-Owner");
+    expect(config.requiredFields).toContain("Category-Status");
+  });
+  it("complete definition passes validator", () => { expect(validate(BODY)).toBe(0); });
+  it("planted invalid category fails", () => {
+    expect(validate(BODY.replace("Category-Priority: P1", "Category-Priority: urgent"))).toBe(1);
+  });
+  it("missing category fails", () => {
+    expect(validate(BODY.replace("Category-Owner: ciso-bhdm\n", ""))).toBe(1);
+  });
+});
