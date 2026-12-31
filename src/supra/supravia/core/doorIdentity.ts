@@ -1,7 +1,7 @@
 /**
  * SupraVia door identity + coded refusals (#8128 slice 6c-1, General
  * Copilot extraction) — moved verbatim from
- * src/agents/orchestrator/meshDoors.ts into the SupraVia core home.
+ * src/supra/supraflo/core/pipelineGatewayOperations.ts into the SupraVia core home.
  *
  * One door discipline for every capability door (doors-and-layers
  * section 11.1): identity resolves first, gates second, dispatch
@@ -16,7 +16,6 @@
  * @supra/sec/doors/*, @supra/pub/jobs). The @supra/via barrel also
  * re-exports these symbols for catalogue consumers.
  */
-
 
 // ---------------------------------------------------------------------------
 // Errors — honest, typed, coded (doors-and-layers §11.1)
@@ -94,9 +93,7 @@ export class MeshDoorError extends Error {
  * The door's identity gate. Returns the trimmed acting login, or
  * throws identity_required — before the caller resolves any stub.
  */
-export function requireActingLogin(
-  actingLogin: string | undefined | null,
-): string {
+export function requireActingLogin(actingLogin: string | undefined | null): string {
   const login = typeof actingLogin === "string" ? actingLogin.trim() : "";
   if (!login || login === "default") {
     throw new MeshDoorError(

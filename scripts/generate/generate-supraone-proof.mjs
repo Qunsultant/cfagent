@@ -112,15 +112,17 @@ try {
     const target = path.join(root, suite.path);
     if (check) {
       const current = existsSync(target) ? readFileSync(target, "utf8") : null;
-      if (!generatedOutputMatches(current, suite.content)) {
-        console.error(`${suite.path}: drift from definition — regenerate with npm run gen:all, never hand-edit`);
+      if (!generatedOutputMatches(current, readFileSync(suite.templatePath, "utf8"))) {
+        console.error(
+          `${suite.path}: drift from definition — regenerate with npm run gen:all, never hand-edit`,
+        );
         suiteDrift = true;
       } else {
         console.log(`${suite.path} is up to date.`);
       }
     } else {
       mkdirSync(path.dirname(target), { recursive: true });
-      writeFileSync(target, suite.content);
+      writeFileSync(target, readFileSync(suite.templatePath, "utf8"));
       console.log(`generated ${suite.path}`);
     }
   }

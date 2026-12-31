@@ -157,7 +157,7 @@ that reader's validation, not copied into this document as a second list.
 | Price catalogue | Per-run families `stock`, `goal`, `options`, `strategy`; premium families `options-scan`, `market-research`, `stock-signals`; entry `id`, `family`, `priceUSD`, `updatedAtMs`, `approvalStatus` (`proposed`/`approved`), `approvedBy`, `approvedAtMs`, `productId`, `segment`, `version`, `effectiveFromMs`, `effectiveToMs`; `getPrice`, `getEntry`, `getApprovedPrice`; proposed/missing/invalid price fails closed | `src/data/priceCataloguePorts.ts` |
 | Payments ledger translation | `PaymentRecord` `id`, `agentId`, `operation`, `amountCents`, `timestamp`, `idempotencyKey`, `status` (`pending`/`verified`/`failed`); ledger row session `payments-agent:<agentId>`, action `micropayment`, gateway `x402`, gatewayRef idempotency key, status `completed`; fail-loud ledger-owner unbound/unreachable | `src/payments/ledger.ts` |
 | BudgetGuard derivation | Derive daily spend and seen idempotency keys from `mas_transactions`; PaymentsAgent rows scoped by agent; agentic outbound x402/mpp spend attributed to `orchestrator`; inbound earnings and simulated rows excluded | `deriveBudgetGuardState` |
-| Paid-run submission | Catalogue price resolution; PaymentsAgent budget check; receipt-email in-turn/seam resolution; malformed/missing receipt-email refusal; one PaymentWorkflow per run-request; terminal outcomes `payment_required`, coverage-required, approval-rejected, expired, covered/paid-but-screen-failed credit, free-code no-credit, started | `src/agents/orchestrator/meshScreenDoor.ts`, `src/services/paymentWorkflowSubmission.ts` |
+| Paid-run submission | Catalogue price resolution; PaymentsAgent budget check; receipt-email in-turn/seam resolution; malformed/missing receipt-email refusal; one PaymentWorkflow per run-request; terminal outcomes `payment_required`, coverage-required, approval-rejected, expired, covered/paid-but-screen-failed credit, free-code no-credit, started | `src/agents/orchestrator/meshScreenDoor.ts`, `src/supra/supraflo/ports/paymentWorkflowSubmission.ts` |
 | Receipts/attribution | Verified payer only; receipt email source stamped; usage reconciliation by `receiptId`/`tx_<receiptId>`; tenant never invented for x402/legacy rows | #4435, `src/agents/orchestrator/usageEventsReconcile.ts` |
 | Saga payment leg | Stage families `payment` and `saga`; saga blocks/legs; journey gate saga-id mismatch refusal; compensation disclosure single source; terminal outcome notice; trade leg never places order itself | `src/workflows/blocks/sagaBlocks.ts`, `src/workflows/saga*`, #2041 open |
 | One-engine adoption | Payment stages onto one engine and saga stages onto one engine — open targets | #3554, #3555 |
@@ -178,3 +178,19 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+
+## SupraPay one-definition operations (#8030 successor, gateway #8769)
+
+The ten payment operations (draft_payment, confirm_payment_draft,
+get_payment_gateways, get_transactions, paid_options_screener,
+paid_market_research, agentic_wallet_status, check_payment_budget,
+get_payment_budget, get_payments_overview) are defined once in
+`src/supra/suprapay/operations.ts` (schema + permission + service);
+the one Hono middleware gateway generates `api_pay_<operation>`
+REST/OpenAPI and `registerMcpOperations` generates the MCP tool
+from the same definition. Scope stays `mcp:payments` exactly;
+confirm_payment_draft keeps HITL confirm. Served MCP names are canonical `mcp_pay_<operation>`; chat, catalogue, budget-product and scope consumers rerouted in the same PR, no grandfathered names. Handlers live in `src/supra/suprapay/core/paymentOperations.ts`
+(moved, never copied); the emptied agentic-payment command file is
+archived path-mirrored zero-live. Legacy census shrinks by exactly
+these ten MCP entries (268 -> 258).

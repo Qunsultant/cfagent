@@ -334,3 +334,14 @@ slice stay archived path-mirrored with superseded-by markers
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
 QA masking fix (#8109): chain authority matrix is function-built (`chainOperationMatrix()`) so Stryker mutation proves verdicts; behaviour unchanged.
+
+## Orchestrator home exit (#7614)
+
+`src/agents/orchestrator/` is eliminated (17 files to 0). Scheduled-callback
+handlers live in `src/supra/supratik/core/scheduledCallbackHandlers*.ts`
+behind the Facade barrel; screener schedule maintenance and stock-Copilot
+cycle live in SupraRes, pipeline gateway operations in SupraFlo, chat/Copilot
+ports in SupraExp, A2A dispatch and worker table schema in SupraVia, skill
+packs in SupraKno. Deprecated bodies are archived path-mirrored under
+`archive/src/agents/orchestrator/`. Gateway only; NLQ surface is Copilot+MCP
+through the gateway.

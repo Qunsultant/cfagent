@@ -34,7 +34,10 @@ const GREEN = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
 const PENDING = new Set(["IN_PROGRESS", "QUEUED", "PENDING", "EXPECTED", "WAITING", "REQUESTED"]);
 
 export function contextsFromState(state) {
-  return state?.data?.node?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes ?? [];
+  return (
+    state?.data?.node?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts
+      ?.nodes ?? []
+  );
 }
 
 function normalize(context) {
@@ -87,16 +90,11 @@ export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {})
     missing.length > 0 ? "MISSING" : failing.length > 0 || pending ? "NOT_GREEN" : "SUCCESS";
   // Missing = not yet reported = pending (#8454): the enroll job must
   // fail loud-pending and retry, never exit green without a queue entry.
-  return {
-    verdict,
-    pending: pending || (missingIsPending && missing.length > 0),
-    missing,
-    failing,
-    advisoryIgnored,
-  };
+  return { verdict, pending: pending || (missingIsPending && missing.length > 0), missing, failing, advisoryIgnored };
 }
 
-const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
+const isMain =
+  process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
 if (isMain) {
   let input = "";
   process.stdin.setEncoding("utf8");

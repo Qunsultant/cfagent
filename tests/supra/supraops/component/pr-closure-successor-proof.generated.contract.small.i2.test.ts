@@ -331,7 +331,10 @@ describe("successor-proof verifier (#8112)", () => {
           reason:
             "present at old base, absent in successor merge tree mergesha (moved/deleted by successor merge)",
         },
-        { path: "src/identical.ts", reason: "identical in successor merge tree mergesha" },
+        {
+          path: "src/identical.ts",
+          reason: "identical in successor merge tree mergesha",
+        },
       ],
     });
     expect(status).toBe(0);
@@ -354,7 +357,10 @@ describe("successor-proof verifier (#8112)", () => {
       ...base,
       old_files: [...base.old_files, "src/unique.ts"],
       old_only_absorbed: [
-        { path: "src/other.ts", reason: "identical in successor merge tree mergesha" },
+        {
+          path: "src/other.ts",
+          reason: "identical in successor merge tree mergesha",
+        },
       ],
     });
     expect(status).toBe(1);
@@ -527,7 +533,9 @@ describe("successor-proof verifier (#8112)", () => {
         "src/legacy-widget.ts@mergesha": "blobNew",
         "src/legacy-widget.ts@oldbase": "blobBase",
       },
-      contents: { "src/legacy-widget.ts@mergesha": "export const widget = 2;\n" },
+      contents: {
+        "src/legacy-widget.ts@mergesha": "export const widget = 2;\n",
+      },
       trees: { mergesha: [["blobNew", "src/legacy-widget.ts"]] },
       compare: {
         files: [
@@ -599,7 +607,11 @@ describe("successor-proof verifier (#8112)", () => {
     // current main blobB (diverged after merge). Old code compared to
     // main and produced no evidence; merge-tree compare must produce
     // identical evidence naming the merge commit.
-    const bundle = runBundle({ merged: true, mergeBlob: "blobA", mainBlob: "blobB" });
+    const bundle = runBundle({
+      merged: true,
+      mergeBlob: "blobA",
+      mainBlob: "blobB",
+    });
     expect(bundle.successor_merge_commit).toBe("mergesha");
     expect(bundle.absorption).toEqual([
       {
@@ -614,11 +626,19 @@ describe("successor-proof verifier (#8112)", () => {
     // evidence naming main — closing loses nothing, and the verifier
     // still requires successor merged + declared + same issue. It is
     // never mislabelled as successor absorption.
-    const late = runBundle({ merged: true, mergeBlob: "blobC", mainBlob: "blobA" });
+    const late = runBundle({
+      merged: true,
+      mergeBlob: "blobC",
+      mainBlob: "blobA",
+    });
     expect(late.absorption.map((a: any) => a.kind)).toEqual(["main-absorbed"]);
     expect(late.absorption[0].evidence).toContain("current main");
     // Unmerged successor fails closed: no merge commit, no evidence.
-    const unmerged = runBundle({ merged: false, mergeBlob: "blobA", mainBlob: "blobA" });
+    const unmerged = runBundle({
+      merged: false,
+      mergeBlob: "blobA",
+      mainBlob: "blobA",
+    });
     expect(unmerged.successor_merged).toBe(false);
     expect(unmerged.successor_merge_commit).toBe("");
     expect(unmerged.absorption).toEqual([]);
@@ -743,7 +763,10 @@ describe("successor-proof verifier (#8112)", () => {
         });
         return { status: 0, stdout };
       } catch (e: any) {
-        return { status: e.status as number, stdout: (e.stdout ?? "").toString() };
+        return {
+          status: e.status as number,
+          stdout: (e.stdout ?? "").toString(),
+        };
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
       }
@@ -813,7 +836,10 @@ describe("successor-proof verifier (#8112)", () => {
     expect(result.absorption[0].kind).toBe("successor-evolved");
     expect(result.absorption[0].hunks_covered).toBe(2);
     const md = runProof(
-      { ...base, absorption: [evolved("src/a.ts"), identical("tests/a.test.ts")] },
+      {
+        ...base,
+        absorption: [evolved("src/a.ts"), identical("tests/a.test.ts")],
+      },
       ["--proof-markdown"],
     );
     expect(md.stdout).toContain("old-delta hunks 2/2");
@@ -974,16 +1000,71 @@ describe("successor-proof verifier (#8112)", () => {
       file,
       "Joint-Successors: #8242, #8296\n" +
         "Supersedes #7813 jointly with #8300\n" +
-        "Prose about joint successors #9999 does not count.\n",
+        "Prose about joint successors #9999 does not count.\n" +
+        "Superseded by merged #8953. Joint-Successors: #8953, #8967\n",
     );
     try {
       const stdout = execFileSync("python3", [...scriptArgs, "--parse-joint-successors", file], {
         encoding: "utf-8",
       });
-      expect(stdout.trim().split("\n")).toEqual(["8242", "8296", "8300"]);
+      expect(stdout.trim().split("\n")).toEqual(["8242", "8296", "8953", "8967", "8300"]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("deletion-only delta absorbed when successor deleted same path; generated file does not block", () => {
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": {
+          json: {
+            head: { sha: "oldhead" },
+            base: { sha: "oldbase" },
+            title: "Old (#8112)",
+            body: "Refs #8112",
+            labels: [],
+          },
+          files: [
+            "archive/archive/src/x.deprecated.ts",
+            "tests/y.generated.contract.small.i2.test.ts",
+          ],
+        },
+        "2": {
+          json: {
+            merged: true,
+            merge_commit_sha: "mergesha",
+            base: { ref: "main" },
+            title: "New (#8112)",
+            body: "Fixes #8112\nSupersedes #1",
+          },
+          files: ["archive/archive/src/x.deprecated.ts"],
+        },
+      },
+      blobs: {
+        "archive/src/x.deprecated.ts@mergesha": "blobX",
+        "archive/src/x.deprecated.ts@main": "blobX",
+      },
+      contents: {},
+      trees: {
+        mergesha: [["blobX", "archive/src/x.deprecated.ts"]],
+        main: [["blobX", "archive/src/x.deprecated.ts"]],
+      },
+      compare: {
+        files: [
+          {
+            filename: "archive/archive/src/x.deprecated.ts",
+            patch: "@@ -1,2 +0,0 @@\n-export const x = 1;\n-export const y = 2;",
+          },
+          {
+            filename: "tests/y.generated.contract.small.i2.test.ts",
+            patch: "@@ -1 +1 @@\n-old\n+new",
+          },
+        ],
+      },
+    });
+    expect(bundle.absorption).toHaveLength(1);
+    expect(bundle.absorption[0].kind).toBe("deleted");
+    expect(runProof(bundle).status).toBe(0);
   });
 
   it("bundle builder emits successor-evolved evidence from old-delta hunks", () => {
@@ -1019,6 +1100,76 @@ describe("successor-proof verifier (#8112)", () => {
     });
     expect(dropped.absorption.map((a: any) => a.kind)).toEqual(["obsolete-generated"]);
     expect(runProof(dropped).status).toBe(1);
+  });
+
+  it("generated-evolved: generated delta absorbed by source/generator proof, absent generator fails closed", () => {
+    const genPath = "src/x.generated.ts";
+    const generator = "scripts/generate/x.mjs";
+    const oldText =
+      "// GENERATED by `scripts/generate/x.mjs` — do not edit.\n" + "export const value = 1;\n";
+    const patch =
+      "@@ -1,2 +1,2 @@\n // GENERATED by `scripts/generate/x.mjs` — do not edit.\n" +
+      "-export const value = 0;\n+export const value = 1;\n";
+    const scenario = (withGenerator: boolean): BundleScenario => ({
+      pulls: {
+        "1": {
+          json: {
+            head: { sha: "oldhead" },
+            base: { sha: "oldbase" },
+            title: "Old (#8112)",
+            body: "Refs #8112",
+            labels: [],
+          },
+          files: [genPath],
+        },
+        "2": {
+          json: {
+            merged: true,
+            merge_commit_sha: "mergesha",
+            base: { ref: "main" },
+            title: "New (#8112)",
+            body: "Fixes #8112\nSupersedes #1",
+          },
+          files: [generator],
+        },
+      },
+      blobs: {
+        [`${genPath}@oldhead`]: "blobGenOld",
+        [`${genPath}@mergesha`]: "blobGenNew",
+        [`${genPath}@main`]: "blobGenNew",
+        [`${genPath}@oldbase`]: "blobGenBase",
+        ...(withGenerator
+          ? {
+              [`${generator}@mergesha`]: "blobGenScript",
+              [`${generator}@main`]: "blobGenScript",
+            }
+          : {}),
+      },
+      contents: {
+        [`${genPath}@oldhead`]: oldText,
+        [`${genPath}@mergesha`]:
+          "// GENERATED by `scripts/generate/x.mjs` — do not edit.\n" + "export const value = 2;\n",
+      },
+      trees: {
+        mergesha: [
+          ["blobGenNew", genPath],
+          ...(withGenerator ? [["blobGenScript", generator] as [string, string]] : []),
+        ],
+        main: [
+          ["blobGenNew", genPath],
+          ...(withGenerator ? [["blobGenScript", generator] as [string, string]] : []),
+        ],
+      },
+      compare: { files: [{ filename: genPath, patch }] },
+    });
+    const proven = runBundleScenario("1", "2", scenario(true));
+    expect(proven.absorption.map((a: any) => a.kind)).toEqual(["generated-evolved"]);
+    expect(proven.absorption[0].evidence).toContain("generator");
+    expect(runProof(proven).status).toBe(0);
+
+    const unproven = runBundleScenario("1", "2", scenario(false));
+    expect(unproven.absorption.map((a: any) => a.kind)).not.toContain("generated-evolved");
+    expect(runProof(unproven).status).toBe(1);
   });
 
   it("bundle builder unions joint successors and fails closed on any unmerged", () => {
@@ -1072,7 +1223,10 @@ describe("successor-proof verifier (#8112)", () => {
       },
       compare: {
         files: [
-          { filename: "src/a.ts", patch: "@@ -1 +1 @@\n+export const a = 1;\n" },
+          {
+            filename: "src/a.ts",
+            patch: "@@ -1 +1 @@\n+export const a = 1;\n",
+          },
           {
             filename: "src/b.ts",
             patch: "@@ -1,2 +1,3 @@\n keep();\n+export const joint = true;\n",
@@ -1135,7 +1289,9 @@ describe("successor-proof verifier (#8112)", () => {
         },
       },
       blobs,
-      trees: { mergesha: files.map((f, i) => [`blob${i}`, f] as [string, string]) },
+      trees: {
+        mergesha: files.map((f, i) => [`blob${i}`, f] as [string, string]),
+      },
       compare: { files: [] },
     });
     expect(bundle.old_files).toHaveLength(500);
@@ -1158,7 +1314,12 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
       }),
     );
   const run = (patch: string, merge: string, baseText = "") =>
-    classify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: baseText });
+    classify({
+      path: "src/x.ts",
+      patch,
+      merge_texts: [merge],
+      base_text: baseText,
+    });
 
   it("obsolete-import: symbols absent in merge tree (#8067 meshDoorCommands)", () => {
     const out = run(
@@ -1501,13 +1662,23 @@ describe("permanent mechanical classification (#8478)", () => {
     // Self-approval by old PR author: still fails (sensitive rule intact).
     const selfApproved = runProof({
       ...bundle,
-      old_comments: [{ author: "alice", body: `Obsolete-Approval: record=${record.record_id}` }],
+      old_comments: [
+        {
+          author: "alice",
+          body: `Obsolete-Approval: record=${record.record_id}`,
+        },
+      ],
     });
     expect(selfApproved.status).toBe(1);
     // Approval by someone else: still fails, zero approval.
     const approved = runProof({
       ...bundle,
-      old_comments: [{ author: "bob", body: `Obsolete-Approval: record=${record.record_id}` }],
+      old_comments: [
+        {
+          author: "bob",
+          body: `Obsolete-Approval: record=${record.record_id}`,
+        },
+      ],
     });
     expect(approved.status).toBe(1);
   });
@@ -1552,12 +1723,22 @@ describe("permanent mechanical classification (#8478)", () => {
     expect(runProof(bundle).status).toBe(1);
     const selfApproved = runProof({
       ...bundle,
-      old_comments: [{ author: "alice", body: `Obsolete-Approval: record=${record.record_id}` }],
+      old_comments: [
+        {
+          author: "alice",
+          body: `Obsolete-Approval: record=${record.record_id}`,
+        },
+      ],
     });
     expect(selfApproved.status).toBe(1);
     const approved = runProof({
       ...bundle,
-      old_comments: [{ author: "bob", body: `Obsolete-Approval: record=${record.record_id}` }],
+      old_comments: [
+        {
+          author: "bob",
+          body: `Obsolete-Approval: record=${record.record_id}`,
+        },
+      ],
     });
     expect(approved.status).toBe(1);
   });
@@ -1595,7 +1776,10 @@ describe("permanent mechanical classification (#8478)", () => {
     // Self-approval still fails: approver != proposer on every path.
     const selfApproved = mk([
       { author: "bob", body: claim },
-      { author: "alice", body: `Obsolete-Approval: record=${record.record_id}` },
+      {
+        author: "alice",
+        body: `Obsolete-Approval: record=${record.record_id}`,
+      },
     ]);
     expect(runProof(selfApproved).status).toBe(1);
   });
@@ -1782,7 +1966,10 @@ describe("CAIO second-review negatives (#8112)", () => {
       },
       compare: {
         files: [
-          { filename: "src/a.ts", patch: "@@ -1 +1,2 @@\n const a = 1;\n+const feature = 2;\n" },
+          {
+            filename: "src/a.ts",
+            patch: "@@ -1 +1,2 @@\n const a = 1;\n+const feature = 2;\n",
+          },
         ],
       },
     });
@@ -1794,7 +1981,12 @@ describe("multiline census/import evolved (#8112)", () => {
   const run = (patch: string, merge: string) =>
     JSON.parse(
       execFileSync("python3", [...scriptArgs, "classify"], {
-        input: JSON.stringify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: "" }),
+        input: JSON.stringify({
+          path: "src/x.ts",
+          patch,
+          merge_texts: [merge],
+          base_text: "",
+        }),
         encoding: "utf-8",
       }),
     );
@@ -1846,7 +2038,10 @@ describe("multiline census/import evolved (#8112)", () => {
       trees: { mergesha: [["dddd", "src/a.ts"]] },
       compare: {
         files: [
-          { filename: "src/a.ts", patch: "@@ -1 +1,2 @@\n const a = 1;\n+const feature = 2;\n" },
+          {
+            filename: "src/a.ts",
+            patch: "@@ -1 +1,2 @@\n const a = 1;\n+const feature = 2;\n",
+          },
         ],
       },
     });
@@ -1984,7 +2179,8 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 // pre-split verifier must be identical from the pr_closure
 // entrypoint. Fixtures live in tests/ci/pr_closure/fixtures/.
 describe("pr_closure replay fixtures (#8758)", () => {
-  const fixture = (name: string) => path.resolve(__dirname, "../../../ci/pr_closure/fixtures", name);
+  const fixture = (name: string) =>
+    path.resolve(__dirname, "../../../ci/pr_closure/fixtures", name);
   const run = (args: string[]) => {
     try {
       const stdout = execFileSync("python3", [...scriptArgs, ...args], {
@@ -1992,7 +2188,10 @@ describe("pr_closure replay fixtures (#8758)", () => {
       });
       return { status: 0, stdout };
     } catch (e: any) {
-      return { status: e.status as number, stdout: (e.stdout ?? "").toString() };
+      return {
+        status: e.status as number,
+        stdout: (e.stdout ?? "").toString(),
+      };
     }
   };
 
@@ -2040,42 +2239,80 @@ describe("pr_closure replay fixtures (#8758)", () => {
 
 function zeroBundle(absorption: unknown[], comments: unknown[] = []) {
   return {
-    old_pr: 10, old_author: "alice", old_text: "Fixes #5 Superseded by #11",
-    successor_pr: 11, successor_merged: true, successor_merge_commit: "m",
-    successor_text: "Fixes #5 Supersedes #10", successor_files: ["src/x.ts"],
-    old_files: ["src/x.ts", "src/payment/flow.ts"], absorption, old_comments: comments,
-    generated_obsolete: [{ path: "src/payment/flow.ts", record_id: "aaaaaaaaaaaaaaaa", sensitive: true, facts: {} }],
+    old_pr: 10,
+    old_author: "alice",
+    old_text: "Fixes #5 Superseded by #11",
+    successor_pr: 11,
+    successor_merged: true,
+    successor_merge_commit: "m",
+    successor_text: "Fixes #5 Supersedes #10",
+    successor_files: ["src/x.ts"],
+    old_files: ["src/x.ts", "src/payment/flow.ts"],
+    absorption,
+    old_comments: comments,
+    generated_obsolete: [
+      {
+        path: "src/payment/flow.ts",
+        record_id: "aaaaaaaaaaaaaaaa",
+        sensitive: true,
+        facts: {},
+      },
+    ],
   };
 }
 function zeroVerify(b: unknown) {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "closure-")), "bundle.json");
   fs.writeFileSync(file, JSON.stringify(b));
   try {
-    const out = execFileSync("python3", ["-m", "pr_closure", "--successor-proof", file],
-      { cwd: process.cwd(), encoding: "utf8", env: { ...process.env, PYTHONPATH: "scripts/ci" } });
+    const out = execFileSync("python3", ["-m", "pr_closure", "--successor-proof", file], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      env: { ...process.env, PYTHONPATH: "scripts/ci" },
+    });
     return JSON.parse(out);
-  } catch (e: any) { return JSON.parse(e.stdout); }
+  } catch (e: any) {
+    return JSON.parse(e.stdout);
+  }
 }
 describe("zero-approval closure (#8818)", () => {
   it("mechanical absorption PASSes, builder self-close, bundle audit hash", () => {
-    const r = zeroVerify(zeroBundle([
-      { path: "src/x.ts", kind: "identical", evidence: "blob identical" },
-      { path: "src/payment/flow.ts", kind: "identical", evidence: "blob identical" },
-    ]));
+    const r = zeroVerify(
+      zeroBundle([
+        { path: "src/x.ts", kind: "identical", evidence: "blob identical" },
+        {
+          path: "src/payment/flow.ts",
+          kind: "identical",
+          evidence: "blob identical",
+        },
+      ]),
+    );
     expect(r.safe_to_close).toBe(true);
     expect(r.approval).toBe("none");
     expect(r.self_close_on_pass).toBe(true);
     expect(r.bundle_hash).toMatch(/^[0-9a-f]{16}$/);
   });
   it("discard exceptions fail closed even with approval/claim comments", () => {
-    const r = zeroVerify(zeroBundle([
-      { path: "src/x.ts", kind: "obsolete", evidence: "gone" },
-      { path: "src/payment/flow.ts", kind: "obsolete-generated", evidence: "gen", record_id: "aaaaaaaaaaaaaaaa" },
-    ], [
-      { author: "bob", body: "Obsolete-Approval: record=aaaaaaaaaaaaaaaa" },
-      { author: "bob", body: "Closure-Approval: bundle=x sensitive=1:y" },
-      { author: "bob", body: "Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=gone" },
-    ]));
+    const r = zeroVerify(
+      zeroBundle(
+        [
+          { path: "src/x.ts", kind: "obsolete", evidence: "gone" },
+          {
+            path: "src/payment/flow.ts",
+            kind: "obsolete-generated",
+            evidence: "gen",
+            record_id: "aaaaaaaaaaaaaaaa",
+          },
+        ],
+        [
+          { author: "bob", body: "Obsolete-Approval: record=aaaaaaaaaaaaaaaa" },
+          { author: "bob", body: "Closure-Approval: bundle=x sensitive=1:y" },
+          {
+            author: "bob",
+            body: "Obsolete-Evidence: path=src/x.ts proposed-by=@alice equivalence=gone",
+          },
+        ],
+      ),
+    );
     expect(r.safe_to_close).toBe(false);
     expect(r.reasons.join(" ")).toContain("zero approval");
     expect(r.reasons.join(" ")).toContain("harvest");
@@ -2092,7 +2329,9 @@ describe("zero-approval closure (#8818)", () => {
   it("preview subcommand exists; closure policy externalized", () => {
     const main = fs.readFileSync(path.resolve(root, "scripts/ci/pr_closure/__main__.py"), "utf8");
     expect(main).toContain('"preview": _preview_main');
-    const config = JSON.parse(fs.readFileSync(path.resolve(root, "config/ci/pr-closure.json"), "utf8"));
+    const config = JSON.parse(
+      fs.readFileSync(path.resolve(root, "config/ci/pr-closure.json"), "utf8"),
+    );
     expect(config.closure.approval).toBe("none");
     expect(config.closure.exceptions).toContain("fail-closed");
     expect(config.bundle_approval).toBeUndefined();
@@ -2105,11 +2344,25 @@ describe("zero-approval closure (#8818)", () => {
 // local git checkout first, gh reads retry transient rate limits, and
 // the alert must name the exact proof failure reason.
 describe("policy gate trusted extraction (#8843)", () => {
-  it("runs from a /tmp copy without parents[2] crash", () => {
+  it("runs from a /tmp copy without parents crash", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-"));
-    const copy = path.join(dir, "trusted_policy_gate.py");
-    fs.copyFileSync(path.resolve(__dirname, "../../../../scripts/ci/policy_gate.py"), copy);
-    const out = execFileSync("python3", [copy, "--help"], { encoding: "utf-8" });
+    const root = path.resolve(__dirname, "../../../..");
+    fs.cpSync(
+      path.join(root, "scripts/supraops/verify/policy_gate"),
+      path.join(dir, "scripts/supraops/verify/policy_gate"),
+      { recursive: true },
+    );
+    fs.cpSync(path.join(root, "scripts/ci/shared"), path.join(dir, "scripts/ci/shared"), {
+      recursive: true,
+    });
+    fs.cpSync(path.join(root, "config/ci"), path.join(dir, "config/ci"), {
+      recursive: true,
+    });
+    const copy = path.join(dir, "scripts/supraops/verify/policy_gate/__main__.py");
+    const out = execFileSync("python3", [copy, "--help"], {
+      encoding: "utf-8",
+      cwd: dir,
+    });
     expect(out).toContain("Evaluate cfagent Policy Gate");
   });
 });
@@ -2119,7 +2372,10 @@ describe("closure watchdog determinism (#8843)", () => {
     execFileSync("python3", ["-c", code], {
       encoding: "utf-8",
       cwd,
-      env: { ...process.env, PYTHONPATH: path.resolve(__dirname, "../../../../scripts/ci") },
+      env: {
+        ...process.env,
+        PYTHONPATH: path.resolve(__dirname, "../../../../scripts/ci"),
+      },
     });
 
   it("alert body names the exact proof failure reason", () => {
@@ -2158,7 +2414,9 @@ describe("closure watchdog determinism (#8843)", () => {
       // gh stub that always fails: local git must serve tree + content.
       const bin = path.join(dir, "bin");
       fs.mkdirSync(bin);
-      fs.writeFileSync(path.join(bin, "gh"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      fs.writeFileSync(path.join(bin, "gh"), "#!/bin/sh\nexit 1\n", {
+        mode: 0o755,
+      });
       const out = execFileSync(
         "python3",
         [
@@ -2166,7 +2424,9 @@ describe("closure watchdog determinism (#8843)", () => {
           "from pr_closure.bundle_content import BundleContext;" +
             `ctx=BundleContext(repo='o/r',old_pr=1,old_files=['src/a.ts'],old_comments=[],old_base_sha='${sha}',old_head_sha='${sha}',successors=[]);` +
             `ctx.fetch_tree('${sha}','old-head');` +
-            "print(ctx.blob_sha('src/a.ts','" + sha + "','old-head') != '');" +
+            "print(ctx.blob_sha('src/a.ts','" +
+            sha +
+            "','old-head') != '');" +
             `print(repr(ctx.content_text('src/a.ts','${sha}','old-head')))`,
         ],
         {

@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 // @deprecated superseded-by: scripts/qa/tokens/token-contrast.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/qa/tokens/token-contrast.mjs. No bridge; do not import or run.
+#!/usr/bin/env node
 /**
  * WCAG contrast audit for the semantic token maps (Phase 0, #468; epic #137).
  *
@@ -18,10 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const css = readFileSync(join(ROOT, "src", "client", "tokens.css"), "utf8").replace(
-  /\/\*[\s\S]*?\*\//g,
-  "",
-);
+const css = readFileSync(join(ROOT, "src", "client", "tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 function extractBlock(selectorRe) {
   const m = css.match(selectorRe);
@@ -65,22 +62,12 @@ function parseColor(value) {
   if (hex) {
     let h = hex[1];
     if (h.length === 3) h = [...h].map((c) => c + c).join("");
-    return {
-      r: parseInt(h.slice(0, 2), 16),
-      g: parseInt(h.slice(2, 4), 16),
-      b: parseInt(h.slice(4, 6), 16),
-      a: 1,
-    };
+    return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 };
   }
   const fn = value.match(/^rgba?\(([^)]*)\)$/);
   if (fn) {
     const parts = fn[1].split(",").map((s) => s.trim());
-    return {
-      r: +parts[0],
-      g: +parts[1],
-      b: +parts[2],
-      a: parts[3] === undefined ? 1 : parseFloat(parts[3]),
-    };
+    return { r: +parts[0], g: +parts[1], b: +parts[2], a: parts[3] === undefined ? 1 : parseFloat(parts[3]) };
   }
   return null;
 }
@@ -151,15 +138,7 @@ for (const [theme, vars] of Object.entries(themes)) {
     const fg = resolve(vars, fgName);
     const bg = resolve(vars, bgName);
     if (fg === undefined || bg === undefined) {
-      results.push({
-        theme,
-        fg: fgName,
-        bg: bgName,
-        status: "missing-token",
-        fgValue: fg ?? null,
-        bgValue: bg ?? null,
-        ratio: null,
-      });
+      results.push({ theme, fg: fgName, bg: bgName, status: "missing-token", fgValue: fg ?? null, bgValue: bg ?? null, ratio: null });
       continue;
     }
     const ratio = contrast(fg, bg);
@@ -184,7 +163,5 @@ if (process.argv.includes("--json")) {
     );
   }
   const fails = results.filter((r) => r.status === "fail-aa");
-  console.log(
-    `\n${results.length} pairs, ${fails.length} below WCAG AA (4.5:1), ${results.filter((r) => r.status === "manual-review").length} need manual review, ${results.filter((r) => r.status === "missing-token").length} missing tokens.`,
-  );
+  console.log(`\n${results.length} pairs, ${fails.length} below WCAG AA (4.5:1), ${results.filter((r) => r.status === "manual-review").length} need manual review, ${results.filter((r) => r.status === "missing-token").length} missing tokens.`);
 }

@@ -88,11 +88,13 @@ interface Harness {
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
-function makeHarness(options: {
-  env?: Record<string, string>;
-  notify?: (info: StuckRunAlertInfo) => Promise<void>;
-  withNotify?: boolean;
-} = {}): Harness {
+function makeHarness(
+  options: {
+    env?: Record<string, string>;
+    notify?: (info: StuckRunAlertInfo) => Promise<void>;
+    withNotify?: boolean;
+  } = {},
+): Harness {
   const db = new DatabaseSync(":memory:");
   const sql = makeSql(db);
   const alerts: StuckRunAlertInfo[] = [];
@@ -115,9 +117,11 @@ function makeHarness(options: {
     },
     ...(withNotify
       ? {
-          notifyStuckRun: options.notify ?? (async (info: StuckRunAlertInfo) => {
-            alerts.push(info);
-          }),
+          notifyStuckRun:
+            options.notify ??
+            (async (info: StuckRunAlertInfo) => {
+              alerts.push(info);
+            }),
         }
       : {}),
   } as unknown as AsyncJobsDeps;
@@ -151,41 +155,84 @@ async function seedRow(
 }
 
 function rowStatus(db: DatabaseSync, jobId: string): { status: string; error: string | null } {
-  return db.prepare(
-    "SELECT status, error FROM mas_async_jobs WHERE job_id = ?",
-  ).get(jobId) as { status: string; error: string | null };
+  return db.prepare("SELECT status, error FROM mas_async_jobs WHERE job_id = ?").get(jobId) as {
+    status: string;
+    error: string | null;
+  };
 }
 
 describe("isHeartbeatStale (#3907)", () => {
   it("a heartbeat 1 minute ago is fresh (never stale)", async () => {
     const nowMs = Date.now();
-    expect(isHeartbeatStale({ last_activity_at: new Date(nowMs - MIN).toISOString(), started_at: isoAgo(3 * HOUR) }, nowMs)).toBe(false);
+    expect(
+      isHeartbeatStale(
+        {
+          last_activity_at: new Date(nowMs - MIN).toISOString(),
+          started_at: isoAgo(3 * HOUR),
+        },
+        nowMs,
+      ),
+    ).toBe(false);
   });
 
   it("a heartbeat 30 minutes ago is stale (3x the 2-min interval = 6 min)", async () => {
     const nowMs = Date.now();
-    expect(isHeartbeatStale({ last_activity_at: new Date(nowMs - 30 * MIN).toISOString(), started_at: isoAgo(3 * HOUR) }, nowMs)).toBe(true);
+    expect(
+      isHeartbeatStale(
+        {
+          last_activity_at: new Date(nowMs - 30 * MIN).toISOString(),
+          started_at: isoAgo(3 * HOUR),
+        },
+        nowMs,
+      ),
+    ).toBe(true);
   });
 
   it("the bound is exactly three heartbeat intervals", async () => {
     expect(HEARTBEAT_STALE_MS).toBe(6 * MIN);
     const nowMs = Date.now();
     // Exactly at the bound: silence equals the bound, not more — fresh.
-    expect(isHeartbeatStale({ last_activity_at: new Date(nowMs - HEARTBEAT_STALE_MS).toISOString(), started_at: isoAgo(3 * HOUR) }, nowMs)).toBe(false);
-    expect(isHeartbeatStale({ last_activity_at: new Date(nowMs - HEARTBEAT_STALE_MS - 1).toISOString(), started_at: isoAgo(3 * HOUR) }, nowMs)).toBe(true);
+    expect(
+      isHeartbeatStale(
+        {
+          last_activity_at: new Date(nowMs - HEARTBEAT_STALE_MS).toISOString(),
+          started_at: isoAgo(3 * HOUR),
+        },
+        nowMs,
+      ),
+    ).toBe(false);
+    expect(
+      isHeartbeatStale(
+        {
+          last_activity_at: new Date(nowMs - HEARTBEAT_STALE_MS - 1).toISOString(),
+          started_at: isoAgo(3 * HOUR),
+        },
+        nowMs,
+      ),
+    ).toBe(true);
   });
 
   it("a pre-heartbeat row falls back to started_at age (the #3784 backstop)", async () => {
     const nowMs = Date.now();
-    expect(isHeartbeatStale({ last_activity_at: null, started_at: isoAgo(3 * HOUR) }, nowMs)).toBe(true);
-    expect(isHeartbeatStale({ last_activity_at: null, started_at: isoAgo(30 * MIN) }, nowMs)).toBe(false);
+    expect(isHeartbeatStale({ last_activity_at: null, started_at: isoAgo(3 * HOUR) }, nowMs)).toBe(
+      true,
+    );
+    expect(isHeartbeatStale({ last_activity_at: null, started_at: isoAgo(30 * MIN) }, nowMs)).toBe(
+      false,
+    );
   });
 
   it("an unparseable last_activity_at falls back to started_at, never throws", async () => {
     const nowMs = Date.now();
-    expect(isHeartbeatStale({ last_activity_at: "not-a-date", started_at: isoAgo(3 * HOUR) }, nowMs)).toBe(true);
-    expect(isHeartbeatStale({ last_activity_at: "not-a-date", started_at: isoAgo(30 * MIN) }, nowMs)).toBe(false);
-    expect(isHeartbeatStale({ last_activity_at: "not-a-date", started_at: "also-not-a-date" }, nowMs)).toBe(true);
+    expect(
+      isHeartbeatStale({ last_activity_at: "not-a-date", started_at: isoAgo(3 * HOUR) }, nowMs),
+    ).toBe(true);
+    expect(
+      isHeartbeatStale({ last_activity_at: "not-a-date", started_at: isoAgo(30 * MIN) }, nowMs),
+    ).toBe(false);
+    expect(
+      isHeartbeatStale({ last_activity_at: "not-a-date", started_at: "also-not-a-date" }, nowMs),
+    ).toBe(true);
   });
 });
 
@@ -193,7 +240,11 @@ describe("heartbeat-aware sweep (#3907)", () => {
   it("NEVER reaps a live, heartbeating job at 2h+ (the incident case)", async () => {
     const h = makeHarness();
     // The incident shape: started 3h ago, heartbeat 1 minute ago.
-    await seedRow(h.db, { jobId: "job-live", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
+    await seedRow(h.db, {
+      jobId: "job-live",
+      startedAt: isoAgo(3 * HOUR),
+      lastActivityAt: isoAgo(MIN),
+    });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     // The stuck alert still fires on started_at age (its #2567
@@ -217,7 +268,10 @@ describe("heartbeat-aware sweep (#3907)", () => {
       startedAt,
       lastActivityAt,
       capability: "mcp.tool",
-      payloadJson: JSON.stringify({ toolName: "paid_options_screener", arguments: { paymentSignature: "sig" } }),
+      payloadJson: JSON.stringify({
+        toolName: "mcp_pay_paid_options_screener",
+        arguments: { paymentSignature: "sig" },
+      }),
     });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
@@ -234,7 +288,7 @@ describe("heartbeat-aware sweep (#3907)", () => {
       capability: "mcp.tool",
       // Issue #3907: the tool name, so a reaped paid job traces to
       // its x402 receipt.
-      tool: "paid_options_screener",
+      tool: "mcp_pay_paid_options_screener",
       error: REAP_MESSAGE,
       errorCode: "FAILURE_ASYNC_JOB_FAILED",
       lastActivityAt,
@@ -244,7 +298,11 @@ describe("heartbeat-aware sweep (#3907)", () => {
   it("a pre-heartbeat row past 2h still reaps (the #3784 backstop is preserved)", async () => {
     const h = makeHarness();
     const startedAt = isoAgo(3 * HOUR);
-    await seedRow(h.db, { jobId: "job-legacy", startedAt, lastActivityAt: null });
+    await seedRow(h.db, {
+      jobId: "job-legacy",
+      startedAt,
+      lastActivityAt: null,
+    });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 1 });
@@ -259,18 +317,26 @@ describe("heartbeat-aware sweep (#3907)", () => {
 describe("heartbeat-aware read-path reap (#3907)", () => {
   it("a fresh-heartbeat row reads back as running, never reaped", async () => {
     const h = makeHarness();
-    await seedRow(h.db, { jobId: "job-live-read", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
+    await seedRow(h.db, {
+      jobId: "job-live-read",
+      startedAt: isoAgo(3 * HOUR),
+      lastActivityAt: isoAgo(MIN),
+    });
 
-    const row = (await getAsyncJob(undefined, undefined, h.ctx, "job-live-read"));
+    const row = await getAsyncJob(undefined, undefined, h.ctx, "job-live-read");
     expect(row?.status).toBe("running");
     expect(rowStatus(h.db, "job-live-read").status).toBe("running");
   });
 
   it("a stale-heartbeat row reads back as failed", async () => {
     const h = makeHarness();
-    await seedRow(h.db, { jobId: "job-dead-read", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
+    await seedRow(h.db, {
+      jobId: "job-dead-read",
+      startedAt: isoAgo(3 * HOUR),
+      lastActivityAt: isoAgo(30 * MIN),
+    });
 
-    const row = (await getAsyncJob(undefined, undefined, h.ctx, "job-dead-read"));
+    const row = await getAsyncJob(undefined, undefined, h.ctx, "job-dead-read");
     expect(row?.status).toBe("failed");
     expect(rowStatus(h.db, "job-dead-read").status).toBe("failed");
   });
@@ -282,7 +348,11 @@ describe("execution deadline (#3907)", () => {
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "120" })).toBe(120 * MIN);
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "0" })).toBe(0);
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "-5" })).toBe(0);
-    expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "not-a-number" })).toBe(90 * MIN);
+    expect(
+      resolveAsyncJobMaxRuntimeMs({
+        ASYNC_JOB_MAX_RUNTIME_MINUTES: "not-a-number",
+      }),
+    ).toBe(90 * MIN);
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "" })).toBe(90 * MIN);
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: " 45 " })).toBe(45 * MIN);
   });
@@ -307,7 +377,10 @@ describe("execution deadline (#3907)", () => {
     deadline.cancel();
     // After cancel the timer never fires: the promise stays pending.
     const outcome = await Promise.race([
-      deadline.promise.then(() => "fired" as const, () => "fired" as const),
+      deadline.promise.then(
+        () => "fired" as const,
+        () => "fired" as const,
+      ),
       new Promise((resolve) => setTimeout(() => resolve("no-fire" as const), 30)),
     ]);
     expect(outcome).toBe("no-fire");
@@ -316,7 +389,10 @@ describe("execution deadline (#3907)", () => {
   it("a disabled deadline (0) never fires", async () => {
     const deadline = createExecutionDeadline(0);
     const outcome = await Promise.race([
-      deadline.promise.then(() => "fired" as const, () => "fired" as const),
+      deadline.promise.then(
+        () => "fired" as const,
+        () => "fired" as const,
+      ),
       new Promise((resolve) => setTimeout(() => resolve("no-fire" as const), 30)),
     ]);
     expect(outcome).toBe("no-fire");
@@ -327,8 +403,16 @@ describe("execution deadline (#3907)", () => {
 describe("orphaned-running recovery (#3907)", () => {
   it("fails fast only stale-heartbeat rows, leaves live ones running, never re-runs a generic row", async () => {
     const h = makeHarness();
-    await seedRow(h.db, { jobId: "job-orphan", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
-    await seedRow(h.db, { jobId: "job-alive", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
+    await seedRow(h.db, {
+      jobId: "job-orphan",
+      startedAt: isoAgo(3 * HOUR),
+      lastActivityAt: isoAgo(30 * MIN),
+    });
+    await seedRow(h.db, {
+      jobId: "job-alive",
+      startedAt: isoAgo(3 * HOUR),
+      lastActivityAt: isoAgo(MIN),
+    });
 
     const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 2, failed: 1, rearmed: 0 });
@@ -352,8 +436,16 @@ describe("orphaned-running recovery (#3907)", () => {
 
   it("is idempotent: a second run fails nothing", async () => {
     const h = makeHarness();
-    await seedRow(h.db, { jobId: "job-orphan-2", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
-    await seedRow(h.db, { jobId: "job-alive-2", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
+    await seedRow(h.db, {
+      jobId: "job-orphan-2",
+      startedAt: isoAgo(3 * HOUR),
+      lastActivityAt: isoAgo(30 * MIN),
+    });
+    await seedRow(h.db, {
+      jobId: "job-alive-2",
+      startedAt: isoAgo(3 * HOUR),
+      lastActivityAt: isoAgo(MIN),
+    });
 
     await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     const second = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
@@ -371,7 +463,10 @@ describe("paid-job retry guard (#3907)", () => {
       lastActivityAt: isoAgo(30 * MIN),
       status: "failed",
       capability: "mcp.tool",
-      payloadJson: JSON.stringify({ toolName: "paid_market_research", arguments: { paymentSignature: "x402-sig" } }),
+      payloadJson: JSON.stringify({
+        toolName: "mcp_pay_paid_market_research",
+        arguments: { paymentSignature: "x402-sig" },
+      }),
     });
 
     await expect(retryAsyncJob(undefined, undefined, h.ctx, "job-paid")).rejects.toThrow(
@@ -388,7 +483,10 @@ describe("paid-job retry guard (#3907)", () => {
       lastActivityAt: isoAgo(30 * MIN),
       status: "failed",
       capability: "mcp.tool",
-      payloadJson: JSON.stringify({ toolName: "get_async_job", arguments: {} }),
+      payloadJson: JSON.stringify({
+        toolName: "mcp_flo_get_async_job",
+        arguments: {},
+      }),
     });
 
     const submitted = await retryAsyncJob(undefined, undefined, h.ctx, "job-free");
@@ -410,12 +508,24 @@ describe("Queues-page status helpers (#3907)", () => {
     expect(asyncJobsStatusLabel({ active: 0, failed: 5, error: null })).toBe("5 failed");
     expect(asyncJobsStatusLabel({ active: 0, failed: 1, error: null })).toBe("1 failed");
     expect(asyncJobsStatusLabel({ active: 1, failed: 3, error: null })).toBe("1 task running");
-    expect(asyncJobsStatusLabel({ active: 0, failed: 0, error: "Could not load async jobs." })).toBe("Could not load");
+    expect(
+      asyncJobsStatusLabel({
+        active: 0,
+        failed: 0,
+        error: "Could not load async jobs.",
+      }),
+    ).toBe("Could not load");
   });
 
   it("dlqHeaderStatus: load failure never reads as Queue clear", async () => {
     expect(dlqHeaderStatus({ loading: true, error: null, count: 0 })).toBe("Loading…");
-    expect(dlqHeaderStatus({ loading: false, error: "The dead-letter queue could not be loaded.", count: 0 })).toBe("Could not load");
+    expect(
+      dlqHeaderStatus({
+        loading: false,
+        error: "The dead-letter queue could not be loaded.",
+        count: 0,
+      }),
+    ).toBe("Could not load");
     expect(dlqHeaderStatus({ loading: false, error: null, count: 0 })).toBe("Queue clear");
     expect(dlqHeaderStatus({ loading: false, error: null, count: 1 })).toBe("1 unreplayed record");
     expect(dlqHeaderStatus({ loading: false, error: null, count: 3 })).toBe("3 unreplayed records");

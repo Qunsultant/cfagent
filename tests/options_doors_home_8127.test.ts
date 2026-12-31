@@ -34,8 +34,8 @@ function walk(dir: string, out: string[] = []): string[] {
 
 describe("options copilot doors home (#8127)", () => {
   it("new SupraRes homes exist and carry the door entry points", () => {
-    expect(readFileSync(NEW_HOMES[0], "utf8")).toContain("runOptionsStrategyScreenViaDoor");
-    expect(readFileSync(NEW_HOMES[1], "utf8")).toContain("controlOptionsStageViaDoor");
+    expect(readFileSync(NEW_HOMES[0], "utf8")).toContain("runOptionsStrategyScreenViaGateway");
+    expect(readFileSync(NEW_HOMES[1], "utf8")).toContain("controlOptionsStageViaGateway");
   });
 
   it("old Orchestrator homes are absent and archived with superseded-by markers", () => {
@@ -51,7 +51,10 @@ describe("options copilot doors home (#8127)", () => {
     for (const file of [...walk("src"), ...walk("tests")]) {
       if (file.endsWith("options_doors_home_8127.test.ts")) continue;
       const text = readFileSync(file, "utf8");
-      if (text.includes("orchestrator/meshOptionsStrategyDoor") || text.includes("orchestrator/meshOptionsStageControlDoor")) {
+      if (
+        text.includes("orchestrator/meshOptionsStrategyDoor") ||
+        text.includes("orchestrator/meshOptionsStageControlDoor")
+      ) {
         offenders.push(file);
       }
     }
@@ -68,7 +71,7 @@ describe("options copilot doors home (#8127)", () => {
     const door = readFileSync(NEW_HOMES[2], "utf8");
     // #8167: registration goes through the SupraVia framework
     // wrapper; the door home declares, it does not register.
-    expect(door).toContain("registerDoors");
+    expect(door).toContain("registerMcpOperations");
     expect(door).not.toMatch(/\.registerTool\s*\(/);
     expect(door).not.toContain("PlatformCommandRegistry");
     expect(door).not.toContain("McpToolFactory");

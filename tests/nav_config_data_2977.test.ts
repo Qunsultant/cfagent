@@ -13,10 +13,7 @@ import { describe, expect, it } from "vitest";
 import { navConfigData as navData } from "@supra/exp";
 import { ROUTES } from "../src/client/routes";
 import { buildDefaultLeftNavConfig } from "../src/client/navConfig";
-import {
-  DEEP_LINK_OVERRIDES,
-  SURFACE_TAB_DEFS,
-} from "../src/client/deepLinks";
+import { DEEP_LINK_OVERRIDES, SURFACE_TAB_DEFS } from "../src/client/deepLinks";
 import {
   expectedNavOrders,
   navEntryRoutes,
@@ -68,7 +65,9 @@ describe("nav-config.json shape (issue #2977)", () => {
     const groups = Object.keys(navData.subMenus as Record<string, unknown[]>);
     expect([...groups].sort()).toEqual([...subMenuGroupIds].sort());
     expect(new Set(groups).size).toBe(groups.length);
-    for (const items of Object.values(navData.subMenus as Record<string, { id: string; label: string }[]>)) {
+    for (const items of Object.values(
+      navData.subMenus as Record<string, { id: string; label: string }[]>,
+    )) {
       for (const item of items) {
         expect(item.id).toBeTruthy();
         expect(item.label).toBeTruthy();
@@ -100,10 +99,10 @@ describe("nav-config.json shape (issue #2977)", () => {
       page: string | null;
       values: string[];
     }[];
-    expect(surfaces.map((s) => s.surface)).toEqual(
-      registryDeepLinkSurfaces.map((s) => s.surface),
-    );
-    expect(new Set(surfaces.map((s) => s.surface)).size).toBe(surfaces.length);
+    expect(surfaces.map((s) => s.surface)).toEqual(registryDeepLinkSurfaces.map((s) => s.surface));
+    expect(
+      new Set(surfaces.map((s) => `${s.surface}:${(s as { param: string }).param}`)).size,
+    ).toBe(surfaces.length);
     for (const s of surfaces) {
       if (s.page !== null) expect(ids.has(s.page)).toBe(true);
       expect(s.values.length).toBeGreaterThan(0);
@@ -140,5 +139,34 @@ describe("nav-config.json loaders (issue #2977)", () => {
     expect(built.slice(0, 5).map((s) => s.title)).toEqual(
       (navData.sections as { title: string }[]).map((s) => s.title),
     );
+  });
+});
+
+describe("nav-config holistic schema (owner 2026-12-30)", () => {
+  it("strict schema: every field validated, unknown/missing/unmapped rejected, actions derived complete", async () => {
+    const { navConfigSchema, navActions } =
+      await import("../src/supra/supraexp/config/navConfigSchema");
+    const cfg = navConfigSchema.parse(navData);
+    const actions = navActions(cfg);
+    const expected =
+      cfg.routes.length +
+      Object.values(cfg.subMenus).flat().length +
+      cfg.deepLinkSurfaces.reduce((n, s) => n + s.values.length, 0) +
+      Object.keys(cfg.deepLinks).length;
+    expect(actions).toHaveLength(expected);
+    expect(actions.every((a) => "hub" in a && "capability" in a)).toBe(true);
+    const clone = () => JSON.parse(JSON.stringify(navData));
+    const unknown = clone();
+    unknown.routes[0].unvalidatedField = true;
+    expect(navConfigSchema.safeParse(unknown).success).toBe(false);
+    const missing = clone();
+    delete missing.routes[0].capability;
+    expect(navConfigSchema.safeParse(missing).success).toBe(false);
+    const unmapped = clone();
+    unmapped.subMenus.billing[0].url = "?tab=billing&view=no-such-view";
+    expect(navConfigSchema.safeParse(unmapped).success).toBe(false);
+    const badPreset = clone();
+    badPreset.personaDefaults.paid = "no-such-preset";
+    expect(navConfigSchema.safeParse(badPreset).success).toBe(false);
   });
 });

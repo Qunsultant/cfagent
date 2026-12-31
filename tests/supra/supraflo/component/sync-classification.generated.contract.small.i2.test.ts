@@ -11,6 +11,8 @@ describe("sync classification generated from door definitions", () => {
   it("retired legacy names are not synchronous; renamed door keeps its class", () => {
     expect(isSynchronousMcpTool("manage_tenants")).toBe(false);
     expect(isSynchronousMcpTool("mcp_soc_manage_tenants")).toBe(true);
+    expect(isSynchronousMcpTool("get_payment_budget")).toBe(false);
+    expect(isSynchronousMcpTool("mcp_pay_get_payment_budget")).toBe(true);
   });
 });
 

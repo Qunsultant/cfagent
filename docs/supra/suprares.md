@@ -407,3 +407,5 @@ barrel (named follow-on). Retiring the legacy `options:last_runs`
 writer cache is likewise a named follow-on, not claimed here.
 
 Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
+
+EquityHub generation (#8823): `scripts/generate/operations/generate-operations.mjs` registration names the one `SCREENER_DOOR_DEFINITIONS` export in `src/supra/suprares/core/screenerOperations.ts` directly — `scripts/generate/operations/generate-operations.mjs` discovers it mechanically and `scripts/generate/generate-operation-contract-tests.mjs` imports the same export for contract cases. No projection registry, per-capability generator, or hand-kept catalogue entry exists. Thirteen screener operations migrate (37 total); legacy census shrinks to 512 api + 298 mcp.

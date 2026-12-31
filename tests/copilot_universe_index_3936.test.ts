@@ -28,8 +28,8 @@ import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { createD1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { MockD1Database } from "./mock-d1";
 import {
-  controlStockCopilotViaDoor,
-  getStockCopilotStatusViaDoor,
+  controlStockCopilotViaGateway,
+  getStockCopilotStatusViaGateway,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { IndexMember } from "../src/trading";
 import type { Env } from "../src/types";
@@ -249,9 +249,7 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       derivedFromHoldings: false,
     });
 
-    const settings = new Map<string, string>([
-      ["stock_copilot:universe", "SP500"],
-    ]);
+    const settings = new Map<string, string>([["stock_copilot:universe", "SP500"]]);
     const ctx = {
       env: { STOCK_COPILOT_PAPER_ENABLED: "true", AGENT_DB: d1 } as unknown as Env,
       sql: sql as never,
@@ -261,14 +259,14 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       },
     };
 
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "owner");
     expect(status.universeSource).toBe("stored-index");
     expect(status.universePreset).toBe("SP500");
     expect(status.universe).toHaveLength(100);
     expect(status.universeSnapshotDate).toBe(snapshotDate);
     expect(status.universeFallbackReason).toBeNull();
 
-    const control = await controlStockCopilotViaDoor(undefined, undefined, ctx, "owner", {});
+    const control = await controlStockCopilotViaGateway(undefined, undefined, ctx, "owner", {});
     expect(control.universeSource).toBe("stored-index");
     expect(control.universePreset).toBe("SP500");
     expect(control.universe).toHaveLength(100);
@@ -278,7 +276,10 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
     const sql = new SqliteTestStorage();
     const settings = new Map<string, string>([["stock_copilot:universe", "DOW"]]);
     const ctx = {
-      env: { STOCK_COPILOT_PAPER_ENABLED: "true", AGENT_DB: new MockD1Database() } as unknown as Env,
+      env: {
+        STOCK_COPILOT_PAPER_ENABLED: "true",
+        AGENT_DB: new MockD1Database(),
+      } as unknown as Env,
       sql: sql as never,
       readSettingRaw: (key: string) => settings.get(key) ?? null,
       writeSetting: (key: string, value: string) => {
@@ -286,7 +287,7 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       },
     };
 
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "owner");
     expect(status.universeSource).toBe("preset-fallback");
     expect(status.universePreset).toBe("DOW");
     expect(status.universe).toEqual([...INDEX_PRESET_FALLBACKS.DOW]);

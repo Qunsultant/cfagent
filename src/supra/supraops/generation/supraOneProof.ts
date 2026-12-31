@@ -97,15 +97,13 @@ export function deriveSupraOneProof(
         failures.push(`gap count rose vs census baseline: ${k} +${deltaVsPrior[k]}`);
     }
   }
-  const rose = deltaVsPrior
-    ? RATCHET.some((k) => (deltaVsPrior[k] ?? 0) > 0)
-    : false;
+  const rose = deltaVsPrior ? RATCHET.some((k) => (deltaVsPrior[k] ?? 0) > 0) : false;
   return {
     generator: "supraone-proof",
     // PASS = mechanically generated proof is intact and no gap
     // count rose vs the census baseline; absolute gaps stay named
     // in failures/gaps until they reach zero.
-    verdict: rose ? "FAIL" : "PASS",
+    verdict: rose || failures.length > 0 ? "FAIL" : "PASS",
     counts: fullCounts,
     gaps: {
       successorLess: [...detail.unmarked, ...detail.missingSuccessor].sort(),
@@ -123,7 +121,6 @@ export function deriveSupraOneProof(
 export function supraOneProofRatchetFailures(proof: SupraOneProof): string[] {
   if (!proof.deltaVsPrior) return [];
   return RATCHET.filter((k) => (proof.deltaVsPrior?.[k] ?? 0) > 0).map(
-    (k) =>
-      `SUPRAONE_PROOF_FAIL ${k} rose +${proof.deltaVsPrior?.[k]} vs census baseline (#8719)`,
+    (k) => `SUPRAONE_PROOF_FAIL ${k} rose +${proof.deltaVsPrior?.[k]} vs census baseline (#8719)`,
   );
 }

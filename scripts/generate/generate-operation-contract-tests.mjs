@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Issue #8645 / pipeline #8163 — operation-contract test generation
+ * Issue #8645 / pipeline #8163 — operation + component contract test generation
  * in the one gen:all/gen:check set.
  *
  * The one GenerationRunner (#8612/#8631) derives the generated
@@ -38,9 +38,10 @@ try {
   await build({
     stdin: {
       contents: [
-        'import { SUPRATAP_DOOR_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
+        'import { SUPRATAP_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
         'import { operationContractArtifacts } from "./src/supra/supraops/generation/operationContractDefinitions.ts";',
-        "export const artifacts = operationContractArtifacts(SUPRATAP_DOOR_OPERATIONS);",
+        'import { PANEL_CONTRACTS } from "./src/supra/supraexp/hubs/exphub/security/panelContracts.contractDefinition.ts";',
+        "export const artifacts = operationContractArtifacts(SUPRATAP_OPERATIONS, PANEL_CONTRACTS);",
       ].join("\n"),
       resolveDir: root,
       loader: "ts",
@@ -54,6 +55,18 @@ try {
     logLevel: "error",
   });
   const { artifacts } = await import(pathToFileURL(bundle).href);
+  for (const artifact of artifacts) {
+    const seenImports = new Set();
+    artifact.content = artifact.content
+      .split("\n")
+      .filter((line) => {
+        if (!line.startsWith("import ")) return true;
+        if (seenImports.has(line)) return false;
+        seenImports.add(line);
+        return true;
+      })
+      .join("\n");
+  }
   let drift = false;
   for (const artifact of artifacts) {
     const target = path.join(root, artifact.path);

@@ -13,13 +13,13 @@ SecHub is the independently deployable security platform of SupraHub: one
 hub, two capabilities — the substrate security core. It decides trust
 for the whole platform and carries the validated execution context.
 Audit verdicts and independent verification live in GRCHub (SupraAud,
-SupraIVV) and are consumed through doors. Every other hub consumes
-SecHub through doors; no hub reaches into its internals, and no security
+SupraIVV) and are consumed through generated gateway operations. Every other hub consumes
+SecHub through generated gateway operations; no hub reaches into its internals, and no security
 logic lives outside it.
 
 **Hub-document pattern:** this is the first hub document. The same pattern
 is proposed for every hub — one `docs/supra/hubs/<hub>.md` per hub defining the
-hub, its capabilities, doors, deployment, and ownership, indexed once from
+hub, its capabilities, generated gateway operations, deployment, and ownership, indexed once from
 `suprahub.md`, with capability detail staying in the capability documents.
 No duplication: this document defines the hub; capability documents define
 the capabilities.
@@ -33,24 +33,24 @@ the capabilities.
 
 Capability detail lives in those documents and is not repeated here.
 
-## 2. Doors
+## 2. Generated gateway operations
 
-Consumers reach SecHub only through doors — V2 API and MCP generated from
+Consumers reach SecHub only through generated gateway operations — V2 API and MCP generated from
 one field-level zod schema per operation, same validation, authorization,
 and audit on both transports:
 
-- **Identity doors** — federated login, step-up, session lifecycle,
+- **Identity operations** — federated login, step-up, session lifecycle,
   revocation. The identity-provider layer sits behind the SupraSec identity
   port (adapter per provider; Zitadel leading, Logto comparator, #7722), so
   the provider is replaceable without touching consumers.
-- **Authorization doors** — PDP decisions with obligations, membership and
+- **Authorization operations** — PDP decisions with obligations, membership and
   role administration, bounded agent delegation.
-- **Evidence doors** — every security decision stamps actor/context
+- **Evidence operations** — every security decision stamps actor/context
   evidence into SupraRec; verdicts over that evidence are GRCHub's
-  (SupraAud), consumed through its doors. SecHub writes no verdicts.
-- **Administration doors** — operator surfaces for membership, sessions,
+  (SupraAud), consumed through its generated gateway operations. SecHub writes no verdicts.
+- **Administration operations** — operator surfaces for membership, sessions,
   logged-in users, and policy, admin-gated and audited.
-- **Door paths (#7780)** — security JSON doors live under
+- **Operation paths (#7780)** — security JSON operations live under
   `/api/v2/sec/...`, registered only from
   `src/supra/suprasec/doors/`; legacy security URLs are removed (no
   aliases/redirects). Browser/callback paths (`/login`, `/auth/*`,
@@ -72,7 +72,7 @@ enabling the `sechub` profile with `SECHUB_MODE=standalone`
 (exact commands: technical documentation,
 `docs/architecture/technical/`).
 Prerequisite before enabling: table ownership settled (#7911) —
-one owner per table, non-owners via doors only, no
+one owner per table, non-owners via generated gateway operations only, no
 projections/read-models; today the 36 security tables exist in
 both `agentdb` and `sechubdb`, so standalone must not be enabled
 until duplication is removed.
@@ -93,7 +93,7 @@ own service configuration (loopback
 `docs/architecture/technical/`), own database `sechubdb` (the 36 security tables,
 `src/supra/suprasec/data/`), own volume, zero stateful-actor /
 workflow / queue bindings. The entry serves only the existing
-SupraSec doors — `/login`, `/auth/*`,
+SupraSec generated gateway operations — `/login`, `/auth/*`,
 `/.well-known/oauth-client-id-metadata-document`, `/api/v2/sec/*`,
 `/api/v2/me`, `/api/v2/tokens/*`, `/api/v2/auth/*`, the internal
 `POST /api/v2/sec/session/resolve`, and `/healthz`; everything else
@@ -103,7 +103,7 @@ request must present it (`x-sechub-internal-token`, fail-closed
 
 SupraHub consumption is one config switch (`SECHUB_MODE`,
 `defaults.sechub` in `src/config/environment.config.json`):
-`in-process` (default) dispatches the doors inside SupraHub,
+`in-process` (default) dispatches the operations inside SupraHub,
 unchanged; `standalone` proxies security paths to SecHub through
 the client port (`src/supra/suprasec/doors/sechubClient.ts`),
 fail-closed 503 when unconfigured/unreachable — never a silent
@@ -112,7 +112,7 @@ databases. An unrecognized mode value fails closed to standalone.
 
 Honest remainder: in standalone mode the security *paths* cross
 only through the client port, but SupraHub code still imports
-SupraSec doors/core in-process for non-path consumers (caller
+SupraSec operation handlers/core in-process for non-path consumers (caller
 resolution, execution context, MCP tools, PDP checks inside other
 capabilities); those move behind the port (session-resolve is the
 first) in follow-on slices. Independence proof still owed at
@@ -131,13 +131,13 @@ verify session/membership state lands only in `sechubdb`.
 
 ## 5. Boundaries
 
-- Within SecHub: SupraSec decides trust (allowed), SupraWho carries the validated context (who) — one security boundary, no duplicate logic. Verdicts and independent proof are GRCHub's (SupraAud, SupraIVV), consumed through doors.
-- SecHub enforces policy at the door; SupraPre refuses on safety
+- Within SecHub: SupraSec decides trust (allowed), SupraWho carries the validated context (who) — one security boundary, no duplicate logic. Verdicts and independent proof are GRCHub's (SupraAud, SupraIVV), consumed through generated gateway operations.
+- SecHub enforces policy at the generated gateway operation; SupraPre refuses on safety
   invariants. A trust decision is not a risk refusal.
 - Sign-in gates every surface; SupraExp renders identity state, never
   decides it.
 - GRCHub proves change correctness before merge (SupraIVV) and keeps
-  audit verdict records (SupraAud). SecHub consumes both through doors;
+  audit verdict records (SupraAud). SecHub consumes both through generated gateway operations;
   neither writes security state, and SecHub writes neither verdicts nor
   verification evidence.
 ## Consolidation note

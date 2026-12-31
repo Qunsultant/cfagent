@@ -82,7 +82,10 @@ describe("Stateless Worker /mcp & /api/mcp (#6770)", () => {
       principalKind: "session",
     });
     expect(getResp.status).toBe(200);
-    const discovery = (await getResp.json()) as { server: { name: string }; tools: unknown[] };
+    const discovery = (await getResp.json()) as {
+      server: { name: string };
+      tools: unknown[];
+    };
     expect(discovery.server.name).toBe("openaimp");
     expect(discovery.tools.length).toBeGreaterThan(20);
 
@@ -109,7 +112,9 @@ describe("Stateless Worker /mcp & /api/mcp (#6770)", () => {
       },
     });
     expect(syncResp.status).toBe(200);
-    const syncJson = (await syncResp.json()) as { result: { content: Array<{ text: string }> } };
+    const syncJson = (await syncResp.json()) as {
+      result: { content: Array<{ text: string }> };
+    };
     const parsedTables = JSON.parse(syncJson.result.content[0].text);
     expect(parsedTables.count).toBeGreaterThan(0);
 
@@ -133,8 +138,13 @@ describe("Stateless Worker /mcp & /api/mcp (#6770)", () => {
       },
     });
     expect(queuedResp.status).toBe(200);
-    const queuedJson = (await queuedResp.json()) as { result: { content: Array<{ text: string }> } };
-    const receipt = JSON.parse(queuedJson.result.content[0].text) as { jobId: string; status: string };
+    const queuedJson = (await queuedResp.json()) as {
+      result: { content: Array<{ text: string }> };
+    };
+    const receipt = JSON.parse(queuedJson.result.content[0].text) as {
+      jobId: string;
+      status: string;
+    };
     expect(receipt.status).toBe("queued");
     expect(receipt.jobId.startsWith("job:")).toBe(true);
 
@@ -148,7 +158,10 @@ describe("Stateless Worker /mcp & /api/mcp (#6770)", () => {
           jsonrpc: "2.0",
           id: 3,
           method: "tools/call",
-          params: { name: "get_async_job", arguments: { jobId: receipt.jobId } },
+          params: {
+            name: "mcp_flo_get_async_job",
+            arguments: { jobId: receipt.jobId },
+          },
         }),
       }),
       env,
@@ -156,8 +169,13 @@ describe("Stateless Worker /mcp & /api/mcp (#6770)", () => {
       principalKind: "api-key",
     });
     expect(statusResp.status).toBe(200);
-    const statusJson = (await statusResp.json()) as { result: { content: Array<{ text: string }> } };
-    const jobRecord = JSON.parse(statusJson.result.content[0].text) as { status: string; ownerLogin: string };
+    const statusJson = (await statusResp.json()) as {
+      result: { content: Array<{ text: string }> };
+    };
+    const jobRecord = JSON.parse(statusJson.result.content[0].text) as {
+      status: string;
+      ownerLogin: string;
+    };
     expect(jobRecord.status).toBe("completed");
     expect(jobRecord.ownerLogin).toBe("alice");
   });
@@ -230,7 +248,9 @@ describe("Stateless Worker /mcp/scanner (#6770)", () => {
       },
     });
     expect(paidResp.status).toBe(200);
-    const paidJson = (await paidResp.json()) as { result: { content: Array<{ text: string }> } };
+    const paidJson = (await paidResp.json()) as {
+      result: { content: Array<{ text: string }> };
+    };
     const receiptPayload = JSON.parse(paidJson.result.content[0].text) as {
       jobId: string;
       receiptToken: string;
@@ -248,12 +268,17 @@ describe("Stateless Worker /mcp/scanner (#6770)", () => {
           jsonrpc: "2.0",
           id: 2,
           method: "tools/call",
-          params: { name: "get_scan_job", arguments: { jobId: receiptPayload.jobId } },
+          params: {
+            name: "get_scan_job",
+            arguments: { jobId: receiptPayload.jobId },
+          },
         }),
       }),
       env,
     });
-    const unauthJson = (await unauthResp.json()) as { result: { isError: boolean; content: Array<{ text: string }> } };
+    const unauthJson = (await unauthResp.json()) as {
+      result: { isError: boolean; content: Array<{ text: string }> };
+    };
     expect(unauthJson.result.isError).toBe(true);
     expect(unauthJson.result.content[0].text).toContain("FAILURE_MCP_SCANNER_RECEIPT_REQUIRED");
 
@@ -277,7 +302,9 @@ describe("Stateless Worker /mcp/scanner (#6770)", () => {
       }),
       env,
     });
-    const authJson = (await authResp.json()) as { result: { isError?: boolean; content: Array<{ text: string }> } };
+    const authJson = (await authResp.json()) as {
+      result: { isError?: boolean; content: Array<{ text: string }> };
+    };
     expect(authJson.result.isError).not.toBe(true);
     expect(JSON.parse(authJson.result.content[0].text).id).toBe(receiptPayload.jobId);
 

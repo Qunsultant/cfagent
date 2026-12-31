@@ -22,6 +22,7 @@ through TRADING_OPERATIONS. No per-operation catalogue list edit.
 ## SupraPub uniform fields (#8446)
 
 Design: aggregator reads uniform fields from SUPRAPUB_DOOR_OPERATIONS entries; scope read stays read, write/trade map write. CLO #8394 generator reads same fields.
+
 ## #8436 Clean+reseed chain design (2026-12-24)
 
 Problem: no schedulable/UI-runnable full clean+reseed job
@@ -87,6 +88,7 @@ direction); parallel migrate implementation in SupraReg
 caller-supplied role param (forgeable — role is door-stamped
 only); hardcoded expected table count (config zero-in-code,
 drifts with migrations — pre-clean census + journal instead).
+
 ## Screener old-naming/door removal (#7949)
 
 Capability document: [docs/supra/suprareg.md](../../supra/suprareg.md). The operation catalogue derives the 13 screener entries through OPERATION_CATALOGUE / operationEntries() from the one SupraRes definition (#7949 old-naming/door removal); screener door names are never hand-carried in the catalogue. SupraReg is information-only; generation is build-time from the one schema (CISO #8116, CTO consumes via #8157).
@@ -105,5 +107,9 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateCanonical=0 (#8823).
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
-- Consumption (#8157): generated operation client consumed by EquityHub screener; screener definitions in one generator (37 migrated); hand client archived zero-caller.
 Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
+
+Legacy deletion (#9035): baseline creates 248 canonical tables,
+legacy 0; existing volumes drop populated `*_legacy` tables in
+apply-baseline recover() with no row transform, journal adopts
+1=1, non-legacy divergence fails closed by name.

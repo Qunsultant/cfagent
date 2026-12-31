@@ -9,7 +9,7 @@
  *
  * Pins:
  *  - carriage end-to-end: door (McpToolContext.traceparent
- *    resolver, server-side only) → startTradeApprovalViaDoor →
+ *    resolver, server-side only) → startTradeApprovalViaGateway →
  *    TradingAgent.startTradeApproval → workflow params;
  *  - a settled run's hops join the door's trace id (operations
  *    await-approval / settle-trade), parented on the carried
@@ -57,10 +57,7 @@ import { TradingAgent, settleTradingOrder } from "../src/agents/trading-agent";
 import { getTradingAgentConfig } from "../src/config/tradingAgentConfig";
 import { TradingPlatformRegistry } from "../src/trading";
 import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
-import {
-  meshTraceStoreForEnv,
-  readTraceHops,
-} from "../src/data/createMeshTracePorts";
+import { meshTraceStoreForEnv, readTraceHops } from "../src/data/createMeshTracePorts";
 import { deterministicSpanId } from "../src/observability/meshTrace";
 import { MESH_TRACE_SPINE } from "../src/agents/registry";
 import type { McpToolContext } from "../src/patterns/interfaces";
@@ -71,19 +68,23 @@ const CARRIED_SPAN_ID = "00f067aa0ba902b7";
 const TRACEPARENT = `00-${TRACE_ID}-${CARRIED_SPAN_ID}-01`;
 
 const executions: any[] = [];
-TradingPlatformRegistry.register("faketrace2730" as any, () => ({
-  platformId: "faketrace2730",
-  name: "Fake Trace 2730",
-  getStatus: async () => ({}),
-  getQuote: async () => ({}),
-  getAccounts: async () => [],
-  getPositions: async () => ({ account: {}, positions: [] }),
-  previewOrder: async (params: any) => ({ id: "draft-2730", ...params }),
-  executeOrder: async (orderId: string, authorizerDid: string, decision: string) => {
-    executions.push({ orderId, authorizerDid, decision });
-    return { orderId, status: decision === "approved" ? "placed" : "cancelled", authorizerDid };
-  },
-}) as any);
+TradingPlatformRegistry.register(
+  "faketrace2730" as any,
+  () =>
+    ({
+      platformId: "faketrace2730",
+      name: "Fake Trace 2730",
+      getStatus: async () => ({}),
+      getQuote: async () => ({}),
+      getAccounts: async () => [],
+      getPositions: async () => ({ account: {}, positions: [] }),
+      previewOrder: async (params: any) => ({ id: "draft-2730", ...params }),
+      executeOrder: async (orderId: string, authorizerDid: string, decision: string) => {
+        executions.push({ orderId, authorizerDid, decision });
+        return { orderId, status: decision === "approved" ? "placed" : "cancelled", authorizerDid };
+      },
+    }) as any,
+);
 
 const coreEnv = {
   TRADING_AGENT_PROVIDERS: "faketrace2730",
@@ -158,7 +159,7 @@ describe("issue #2730 — traceparent carriage into the trade workflow params", 
   it("the door stamps the turn's traceparent into the workflow params", async () => {
     const { captured, context } = makeDoorHarness(true);
     const result: any = await executeTradingTool(
-      "start_trade_approval",
+      "mcp_exe_start_trade_approval",
       { orderId: "draft-2730" },
       context,
     );
@@ -176,7 +177,7 @@ describe("issue #2730 — traceparent carriage into the trade workflow params", 
   it("a door call with no traceparent carrier produces params with no traceparent field", async () => {
     const { captured, context } = makeDoorHarness(false);
     const result: any = await executeTradingTool(
-      "start_trade_approval",
+      "mcp_exe_start_trade_approval",
       { orderId: "draft-2730" },
       context,
     );
@@ -199,9 +200,7 @@ describe("issue #2730 — traceparent carriage into the trade workflow params", 
       traceparent: TRACEPARENT,
     });
     await agent.startTradeApproval({ orderId: "draft-2730", userLogin: "alice" });
-    expect(captured[0]).toEqual(
-      expect.objectContaining({ traceparent: TRACEPARENT }),
-    );
+    expect(captured[0]).toEqual(expect.objectContaining({ traceparent: TRACEPARENT }));
     expect(captured[1]).not.toHaveProperty("traceparent");
   });
 });
@@ -251,8 +250,7 @@ describe("issue #2730 — TradingTradeWorkflow step hops join the door's trace",
       userLogin: "alice",
       traceparent: TRACEPARENT,
     };
-    const step = () =>
-      fakeStep({ decision: "approved", authorizerDid: "did:web:venus" });
+    const step = () => fakeStep({ decision: "approved", authorizerDid: "did:web:venus" });
     await runTradeApprovalFlow(env, params, step());
     await runTradeApprovalFlow(env, params, step());
     const hops = await readTraceHops(env, TRACE_ID);
@@ -338,10 +336,7 @@ describe("issue #2730 — TradingTradeWorkflow step hops join the door's trace",
     );
     expect(outcome.status).toBe("settled");
     const hops = await readTraceHops(env, TRACE_ID);
-    expect(hops.map((h) => h.operation).sort()).toEqual([
-      "await-approval",
-      "settle-trade",
-    ]);
+    expect(hops.map((h) => h.operation).sort()).toEqual(["await-approval", "settle-trade"]);
   });
 });
 

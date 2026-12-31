@@ -5,9 +5,7 @@
     {
       "test": "tests/adr_structure_pin_8051.test.ts",
       "kind": "pin",
-      "triggers": [
-        "docs/architecture/adr/"
-      ]
+      "triggers": ["docs/architecture/adr/"]
     },
     {
       "test": "tests/aop_migration_pins_2363.test.ts",
@@ -60,14 +58,9 @@
       "triggers": [
         ".github/workflows",
         "config/ci/enrollment.json",
-        "config/watchdogs.json",
+        "config/ci/watchdog.json",
         "docs/architecture/domains/cicd/machinery-reference.md"
       ]
-    },
-    {
-      "test": "tests/codeql_workflow_pin.test.ts",
-      "kind": "pin",
-      "triggers": []
     },
     {
       "test": "tests/command_registry_deprecation_pin_7793.test.ts",
@@ -147,12 +140,9 @@
       "triggers": []
     },
     {
-      "test": "tests/supra/supraops/component/auto-merge-excluded-paths.generated.contract.small.i2.test.ts",
+      "test": "tests/deprecated_dependency_census.test.ts",
       "kind": "census",
-      "triggers": [
-        "package.json",
-        "package-lock.json"
-      ]
+      "triggers": ["package.json", "package-lock.json"]
     },
     {
       "test": "tests/di_bag_reappearance_pin_6983.test.ts",
@@ -167,28 +157,26 @@
     {
       "test": "tests/do_exit_zero_do_pin_7533.test.ts",
       "kind": "pin",
-      "triggers": [
-        "src/supra"
-      ]
+      "triggers": ["src/supra"]
     },
     {
       "test": "tests/docsync_pin.test.ts",
       "kind": "pin",
       "triggers": [
         "config/doc-sync-map.json",
-        "scripts/ci/policy_gate.py",
+        "scripts/supraops/verify/policy_gate/",
         "src/supra/",
         ".github/workflows/"
       ]
     },
     {
-      "test": "tests/document_index_pin_8051.test.ts",
+      "test": "tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts",
       "kind": "pin",
       "triggers": [
         "docs",
         "scripts/generate/generate-document-index.mjs",
         "config/document-index.json",
-        "scripts/ci/select-affected-tests.mjs"
+        "scripts/ci/selection/affected-tests.mjs"
       ]
     },
     {
@@ -437,9 +425,7 @@
     {
       "test": "tests/pin_catalogue.test.ts",
       "kind": "pin",
-      "triggers": [
-        "config/pin-registry.json"
-      ]
+      "triggers": ["config/pin-registry.json"]
     },
     {
       "test": "tests/platform_context_catalogue_census_7758.test.ts",
@@ -509,7 +495,7 @@
       ]
     },
     {
-      "test": "tests/required_check_names_pin_7096.test.ts",
+      "test": "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts",
       "kind": "pin",
       "triggers": []
     },
@@ -671,13 +657,13 @@
         "config/platform-context.json",
         "config/profile-limits.json",
         "config/public-data.json",
-        "config/quality-gates.json",
+        "config/ci/quality-gates.json",
         "config/session-limits.json",
         "config/shard-pacing.json",
         "config/social-rewards.json",
         "src/supra/supratik/config/system-schedules.json",
         "config/vocabulary.json",
-        "config/watchdogs.json",
+        "config/ci/watchdog.json",
         "config/webhook-endpoints.json",
         "src/actors/actorPorts.ts",
         "src/agentic/chainExecutor.ts",
@@ -701,7 +687,7 @@
       "test": "tests/universal_resolver_census_6528.test.ts",
       "kind": "census",
       "triggers": [
-        "scripts/ci/lint-changed.mjs",
+        "scripts/ci/selection/lint-changed.mjs",
         "scripts/ci/enrollment/delivery-state.mjs",
         "src/a2a/resolution.ts",
         "src/actors/agentEmailRouting.ts",

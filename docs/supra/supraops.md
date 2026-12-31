@@ -35,10 +35,53 @@ derives the capability-residency census outside
 `src/supra/<capability>/` (allowlist `config/residency.json`,
 trusted-base read): per-family and total never increase, and a
 capability-code PR shrinks the total strictly down until zero.
+Static `.html` assets/entry shell are not capability code and are
+not counted (#8960).
+The SupraOps home barrel (`src/supra/supraops/index.ts`, #9061)
+exports the generation surface; `generation/` and `qa/` are the
+resident surfaces recorded in the one-way register. The same PR
+retires the flat merge-queue auto-enqueue manual test into the
+generated mirrored suite under `tests/supra/supraops/component/`
+(titles preserved) and archives the deprecated, zero-caller
+`src/config/shardPacing.ts` path-mirrored on its named SupraFlo
+successor, shrinking outside-home residency by one.
+SupraOps QA is a required check by name
+(owner direction 2026-12-27): enrollment and auto-ready gate on
+it through `config/ci/enrollment.json` / `config/auto-merge.json`,
+with the same name added by the owner to ruleset `protectmain`.
+Policy Gate check (ac) (`scripts/supraops/verify/policy_gate/
+boundary/standards.py`, dispatched from the verify registry)
+enforces the externalized standards allow/block in `config/full-verification.json` — trusted-base,
+diff-scoped, block wins, expired allow fails — covering
+Stock-hub naming, PII telemetry, unstructured logs, raw hex in
+`src/client`, and the business PR fields; delivery wording lives
+in `docs/agents/gitops.md`.
+Policy Gate check (ad) (`scripts/supraops/verify/policy_gate/checks/check_ad_pr_scope.py`,
+separate script, parameters externalized in `config/ci/pr-scope.json`:
+enabled, requireDeclaration, alwaysAllowedPaths, capabilityPathTemplates,
+capabilities) enforces the PR scope boundary: every PR declares
+Scope-Product/Scope-Feature/Scope-Capability/Scope-Paths/Scope-Generated/Scope-Tests/Scope-Docs/Scope-Acceptance in its body — the same Plan/Design/Build/Verify definition declared in the issue at creation (task template) and validated before build by `scripts/supraops/verify/validate_issue_definition.py`
+(gitops §9), and the generated changed-file census must be 100% inside
+the owning capability home plus declared paths, failing undeclared or
+out-of-scope files by name with total/in/out/conformance % (owner
+direction 2026-12-29, issue #9080).
+Enrollment verdicts are required-by-name only with the rollup
+paginated to exhaustion (advisory planted through `enrollDecision`
+never blocks), the format check is line-scoped with baseline debt
+named, and full verification annotates each failing sub-step by
+name with the planted CI suites as its `ci-planted` step (#9080).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
-SupraOps owns delivery automation: CI/CD machinery, the
+SupraOps owns delivery automation: CI/CD machinery (#8758 slice 3,
+behavior-identical — Policy Gate one module per check (a-aa) under
+`scripts/supraops/verify/policy_gate/checks/` with `registry.py` preserving
+evaluation order and thresholds in `config/ci/policy-gate.json`;
+test/route selection under `scripts/ci/selection/`; summaries,
+coverage, release-notes, and changelog under `scripts/ci/reporting/`;
+quality gates in `config/ci/quality-gates.json`; replay fixtures in
+`tests/ci/`; workflow YAML thins to trigger + env + one entrypoint
+per job), the
 SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
 the one generation pipeline. Generation is build-time, the
 SupraVia gateway is runtime: one definition per capability
@@ -100,6 +143,14 @@ Partial, named: persona/audience, tenant binding, HITL,
 audit, and immutable operationId wait for #8578 definition
 fields; strict mode fails closed on missing security metadata.
 
+Component-contract family (#9007): capability owners author
+panel contract definitions as structured scenarios in their
+own home (SupraExp security:
+`panelContracts.contractDefinition.ts`); the registered
+`component-contract-tests` generator in the same registry
+emits the mirrored generated suites, drift-checked by the
+same `gen:check` door. Invalid definitions fail closed.
+
 ## Derived zero-DO invariant (#8477)
 
 Policy Gate check (s) ratchets Durable Objects derived from
@@ -118,6 +169,20 @@ The SupraOps QA generated-tests step executes generated suites
 (drift-checked); Policy Gate check (r) consumes the derived
 manual census and family pairing verdict in CI. One pipeline,
 one gate — no lane-local census, runner, or registry.
+
+## OrgHub dashboard generation and archive (#6195)
+
+SupraOps mechanism, OrgHub/CEO definition: the one modular scorecard
+mechanism (`scripts/metrics/scorecard/governance-scorecard.mjs`,
+`collect.mjs`, `render.mjs`, `core.mjs`) regenerates the exact OrgHub
+Operational Excellence Dashboard format with collected current readings.
+`.github/workflows/cobit-scorecard.yml` archives daily and posts the
+monthly COBIT scorecard, uploading `org-dashboard-archive` (dated
+HTML/JSON, latest `org-dashboard.html`, `index.html`) for daily,
+monthly, quarterly, and annual comparison. The dashboard contract suite
+is generated from the template by
+`scripts/metrics/scorecard/generate-dashboard-test.mjs` and retires the
+flat manual scorecard test; no second dashboard, script, or workflow.
 
 ## Docker workerd optional dependency (#8679)
 
@@ -152,7 +217,7 @@ tool configs), `src/generated/`, `src/data/evaluations/`,
 `config/root-layout.json`; Policy Gate check (t) reads it from the
 trusted base and rejects new root files/folders outside the
 allowlist. Residual root entries are named there with owner/blocker
-and move on touch; root entries only shrink. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
+and move on touch; root entries only shrink. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
 
 ## Allocation (owner via CIO, 2026-12-25 21:58 EST)
 
@@ -622,7 +687,7 @@ implement.
   `changelog.d/`, `src/`, `tests/`, `scripts/`, or `.github/` — is a
   pure documentation PR: the gate bypasses the linked-issue, lane
   label, agent-hashtag, §23 process-line, and CHANGELOG requirements
-  for it (the `is_pure_docs` test in `scripts/ci/policy_gate.py` is
+  for it (the `is_pure_docs` test in `scripts/supraops/verify/policy_gate/context.py` is
   the operative definition). The docs-scope rule and the no-deletion
   rule above remain strictly enforced for pure documentation PRs.
 - **Gate evaluation (owner direction 2026-10-27, #1894).** The gate
@@ -910,7 +975,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 
 - Self-review the complete diff.
 - Verify the linked issue title uses the SupraHub grammar, the PR SupraHub fields match the issue body mirror lines, capability names validate against `docs/supra/supralab.md`, and product/feature names validate against SupraReg.
-- Request the appropriate code owners.
+- Request the appropriate code owners. Roles, automatic proof first (manual-approval gate OFF), duty-roster approval where a manual approval is required, and approval rules: [`../agents/roles-and-review.md`](../agents/roles-and-review.md) (one home; do not restate).
 - Address substantive comments.
 - Do not equate silence with approval.
 - Do not self-approve where independent review is required.
@@ -1560,7 +1625,7 @@ Scripts first (#8669/#8682), then root folders/files (#8698):
 allowlist + named residuals in `config/root-layout.json`, check (t)
 ratchet, generated mirrored contract. Residual sequence (#8956):
 changelog.d -> docs/changelog/fragments (CDO #8162) and e2e ->
-tests/e2e (CISO #7772) real-git renames; .gitleaks.toml +
+tests/supra/supraivv/playwright (CISO #7772) real-git renames; .gitleaks.toml +
 drizzle.config.ts -> config/ via workflow GUI packet under CTO
 #8516 (exact diff in machinery-reference). tmp/temp gone.
 Generation pipeline (#8163/#8645): one gen:all/gen:check
@@ -1590,7 +1655,11 @@ modules), shared one-way helpers `scripts/ci/shared/`, policy in
 `config/ci/pr-closure.json`, `pr-closed.yml` thin (trigger +
 permissions + env + one entrypoint call), no Bash JSON assembly
 in the closure path, replay fixtures in `tests/ci/pr_closure/`.
-Slices 2-5 (watchdog, ci/policy-gate, deploy, remaining) follow
+Slice 2: `scripts/ci/watchdog/` targets + cadence gate, policy in
+`config/ci/watchdog.json`, `watchdog.yml` thin, replay fixtures in
+`tests/ci/watchdog/`; `config/watchdogs.json` and
+`scripts/ci/closed_pr_sweep.py` deprecated/archived path-mirrored.
+Slices 3-5 (ci/policy-gate, deploy, remaining) follow
 the target architecture; documentation updates ride every PR.
 CEO verification requested for this Supra doc update.
 Closure bundle determinism (#8843): bundle trees/blobs/content read
@@ -1615,7 +1684,7 @@ parameterized mode=door|watchdog|sweep, old PR, successor set,
 head/main SHA) consumed by the close door, the closed-unmerged
 watchdog, and the hourly reconciliation sweep
 (`pr_closure.workflow_sweep`, cadence
-`config/watchdogs.json` closed-pr-sweep.cadenceMinutes=60).
+`config/ci/watchdog.json` closed-pr-sweep.cadenceMinutes=60).
 All policy externalized in `config/ci/pr-closure.json`
 `enforcement.*`: modes, proof/alert markers, blocked label,
 sweep window/max/page, alert limits, fail_closed=true,
@@ -1656,7 +1725,7 @@ SupraOps enforces vendor/cloud/technology-agnostic, cloud/API/AI/MCP/service/obs
 
 Persistent DB, evolving forever, never recreated, never journal-mismatch fatal.
 Schema changes only via `drizzle-kit generate` (expand-contract: add nullable/backfill in seeding/contract later; merged migrations immutable, hash-verified). Apply only via `drizzle-kit migrate`. No hand SQL, no custom migration engine, no comment-only migrations (drizzle-kit exits 1 on zero statements — RCA of the Dec 26 Docker fatal, 0012).
-Mechanism `scripts/ci/db-evolution.mjs` + `config/db-evolution.json`: backup (VACUUM INTO + integrity_check) before migrate, restore = rollback on any failure; empty/short journal with existing tables recovers by schema-fingerprint equality against a tool-built reference DB and adopts the tool journal, else `DB_EVOLUTION_SCHEMA_DIVERGED` naming differing objects; valid prefix journal resumes upgrade. Exact coded errors: DB_EVOLUTION_MIGRATE_FAILED / _SCHEMA_DIVERGED / _JOURNAL_MISMATCH / _MIGRATION_IMMUTABLE_VIOLATION / _BACKUP_FAILED / _RESTORE_FAILED.
+Mechanism `scripts/data/apply-baseline.mjs` + `config/db-evolution.json`: backup (VACUUM INTO + integrity_check) before migrate, restore = rollback on any failure; empty/short journal with existing tables recovers by schema-fingerprint equality against a tool-built reference DB and adopts the tool journal, else `DB_EVOLUTION_SCHEMA_DIVERGED` naming differing objects; valid prefix journal resumes upgrade. Exact coded errors: DB_EVOLUTION_MIGRATE_FAILED / _SCHEMA_DIVERGED / _JOURNAL_MISMATCH / _MIGRATION_IMMUTABLE_VIOLATION / _BACKUP_FAILED / _RESTORE_FAILED.
 CI proof every PR (`qa:db-evolution` in SupraOps QA): clean install, upgrade from old journal, partial-failure empty-journal recovery, planted divergence fails coded, backup/restore fingerprint equal.
 Baseline squash (#8399): 24 pre-baseline migrations folded mechanically in journal order into one baseline `20261226214246_baseline_8399.sql`, zero old migration/snapshot files; journal+snapshot drizzle-kit generated (schema-only generated baseline dropped 10 tables, 259 vs 249, rejected). Clean fingerprint equals pre-squash; existing DB upgrade adopts baseline journal by fingerprint equality, data preserved; future `drizzle-kit generate` reports no schema changes.
 Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-only-migration.yml` (anchored full-text regex; ast-grep has no SQL grammar, `.sql` mapped in `config/sgconfig.yml` only as root container), `no-hand-ddl{,-js}`, `no-migration-sql-import`, `no-drizzle-kit-import{,-js}` — planted violations fail, real tree passes; one named legacy exception (#8485 lift) shrink-on-retirement. dependency-cruiser `only-db-evolution-drizzle-kit` + `no-hand-migration-imports` (only generated `migrations/index.ts` imports migration SQL/journal). fast-check property test `db-evolution-migrations.property` proves every journal prefix non-empty/sequential/unique and journal exactly covers SQL files. Full CFO QA stack proof: spectral, syncpack, size-limit, stryker, knip, jscpd, prettier, fast-check, ast-grep, dependency-cruiser.
@@ -1665,7 +1734,7 @@ Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-on
 
 Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) additionally proves, in `bundle_mechanical` after archived/moved-evolved/main-absorbed and before the generated discard exception: (1) successor-evolved added-lines — a merged successor touched the file and every substantive old added line is covered in the successor merge tree (exact multiplicity vs old head, import-by-symbol, census key, site-keyed count closing; removed lines not judged because composed delta retained successor/main evolution; deletion-only delta never qualifies; sensitive paths never qualify on absent symbols or obsolete-import); and (2) stale-base main-absorbed — the old-head blob is a historical blob on main for the same path (ancestor history of the current main sha) and current main carries a different, evolved blob at that path. Anything else remains an `obsolete-generated` discard exception, fail closed with the exact remainder named. Motivated by #8070 reopening after successor #8763 merged: 281 discard exceptions, census 92 historical-blob and 189 composed successor delta.
 
-Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
+Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/ci/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
 
 Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also proves `main-absorbed` when every substantive old added line was present at the same path in current main ancestor history (first-parent merge diffs) or is covered in current main (exact/import/census), and current main evolved to a different blob. Never-on-main added lines, deletion-only delta, absent current main, unknown history, and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
 
@@ -1673,7 +1742,7 @@ Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also 
 
 Baseline is
 final-schema idempotent DDL, regenerated each PR
-(`scripts/ci/baseline-idempotent.mjs --regenerate`); CI gate
+(`scripts/data/regenerate-baseline.mjs --regenerate`); CI gate
 `qa:baseline-idempotent` fails `BASELINE_NOT_IDEMPOTENT`,
 `BASELINE_ACCUMULATED_MIGRATIONS`, `BASELINE_REGEN_REQUIRED`.
 
@@ -1683,7 +1752,7 @@ No QA command masks failure (`|| true` is banned in `qa:*` scripts).
 Spectral lints the generated OpenAPI document
 (`src/generated/openapi/platformV2.json`, emitted by the one operations
 generator and drift-checked by `gen:check`) at error severity;
-warnings are named residue shrinking as definitions complete. Raw Spectral output is never stored: `scripts/supraops/spectral-summary.mjs` aggregates errors/warnings by rule into `src/generated/qa/spectral-summary.json` (generated QA home, all QA reports there), uploaded as a CI artifact with retention from `config/quality-gates.json` `ci.artifactRetentionDays`; parameters externalized in `ci.spectral`, errors gate, warnings ratchet down derived from the previous committed summary with delta-only output, no manual pin.
+warnings are named residue shrinking as definitions complete. Raw Spectral output is never stored: `scripts/supraops/spectral-summary.mjs` aggregates errors/warnings by rule into `src/generated/qa/spectral-summary.json` (generated QA home, all QA reports there), uploaded as a CI artifact with retention from `config/ci/quality-gates.json` `ci.artifactRetentionDays`; parameters externalized in `ci.spectral`, errors gate, warnings ratchet down derived from the previous committed summary with delta-only output, no manual pin.
 Size-limit (`@size-limit/file`) measures the built `dist/assets/*.js`
 brotlied against the 5 MB limit; missing dist fails coded
 `QA_SIZE_DIST_MISSING`. Stryker mutation runs scoped to the dedicated
@@ -1695,3 +1764,43 @@ stack ran. Knip (report artifact) and jscpd (threshold 100) remain
 named shrink-only residue, not gates.
 
 Proof status 2026-12-27 (#8719): generated artifact verdict PASS against census baseline (no rise), absolute gaps named including evidence-record gaps; daily scheduled CI consumes the same artifact.
+## Owner-review enforcement (#9007)
+
+Gate built but OFF by default (owner 2026-12-29): paths, roster
+and evidence enforcement are all disabled, CODEOWNERS requests
+nothing, and Policy Gate check (ab) passes on automatic
+generated proof. Turn on later by config only:
+`MANUAL_APPROVAL_ENABLED` in the one SupraReg definition
+(`src/supra/supraops/generation/reviewOwners.ts`),
+then regenerate `.github/CODEOWNERS` and
+`config/ci/owner-reviews.json` through the registered
+`codeowners` generator. When enabled, manual approval is
+must-have only: security/auth, workflows/CI gate, payments,
+live execution, and destructive/data-loss schema changes in
+the owning capability (schema belongs to each capability;
+additive schema is automatic, never blanket-sensitive).
+Approval then requires current-head APPROVED from domain owner
+or duty roster lead/co-lead 1/co-lead 2, author excluded, with
+`Review domain:` plus Conforming/Converging/Optimizing/
+Mission/Values evidence. Exactly one check (ab).
+Registered distinct: CISO @bdhmrs73, CDO @mha786sh-droid, CIO
+@bashree-sys, COO @coo-spr9; distinct logins owed fail-closed:
+CPO, CTO, CFO, CBO, CAIO, CLO, CEO. The gate re-runs on `pull_request_review`
+submitted/dismissed so approvals and their loss move the
+verdict; with no PR context (local, replay) the check skips.
+
+## Generated folder structure — execution (#7772, owner 2026-12-30)
+
+Definition: `docs/architecture/solution/suprahub-solution.md` section
+8.2 (capability-specific, by kind; no new root generated folder).
+Execution: the one pipeline emits into `src/supra/<capability>/generated/<kind>/`
+(api/mcp/client/ui/catalogue/config/jobs) and
+`tests/supra/<capability>/{generated,fixtures,proof}/`; `gen:check`
+drift-checks the same set, hand-edits fail by name, scattered legacy
+generated homes move into the owning capability kind folder on touch.
+Playwright executes from `tests/supra/supraivv/playwright/specs/`, compares
+against fixtures in `tests/supra/supraivv/playwright/fixtures/`, and
+writes the automated proof artifact to
+`tests/supra/supraivv/playwright/proof/` (gitignored, regenerated
+every run, never committed as closure evidence).
+Check (r) classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.

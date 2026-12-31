@@ -1,4 +1,4 @@
-// superseded-by: tests/tool_attribution_audit_1763.test.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: tests/supra/suprasec/component/tool-attribution-audit.generated.contract.small.i2.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #1763 — tool-attribution audit pin. The audit doc
  * (docs/architecture/security/todo/records/tool-attribution-audit-1763.md) must
@@ -35,7 +35,6 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     ];
     expect([...factory, ...generated].sort()).toEqual(declared);
   });
-
 
   it("audit doc names every factory tool and the 4 scanner tools", () => {
     const doc = readFileSync(

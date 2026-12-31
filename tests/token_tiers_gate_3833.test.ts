@@ -36,7 +36,7 @@ const CLIENT = join(ROOT, "src", "client");
 const TOKENS_CSS = join(CLIENT, "tokens.css");
 const PRIMITIVES_CSS = join(CLIENT, "components", "ui", "primitives.css");
 const DEPRECATED_CSS = join(CLIENT, "styles.css");
-const AUDIT_SCRIPT = join(ROOT, "scripts", "token-tiers-audit.mjs");
+const AUDIT_SCRIPT = join(ROOT, "scripts", "qa", "tokens", "token-tiers-audit.mjs");
 const BASELINE_PATH = join(ROOT, "tests", "token_tiers_baseline_3833.json");
 
 /** Check ids — must match CHECKS in scripts/qa/tokens/token-tiers-audit.mjs. */

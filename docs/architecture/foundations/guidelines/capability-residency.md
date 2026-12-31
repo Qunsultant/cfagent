@@ -65,6 +65,8 @@ lands, reviewers enforce this guideline by name and a violation blocks
 merge. A guideline with no mechanism is a named failure — #8117 is the
 mechanism, and its absence is tracked, not assumed away.
 
+Worked example (#8602): moving `ApiKeysPanel`/`ServiceTokensPanel` and their API modules from `src/client/` into `src/supra/supraexp/hubs/exphub/security/` applied rules 1-3 together — one SupraExp home, consumers (`PlatformAdminPage`, `PlatformAdminPanel`, `IaaaAdminPanel`) rewired to `@supra/exp` in the same PR, and the old `src/client` paths retired by rename with no shim left behind. The capability record is `docs/supra/supraexp.md`; this guideline states the rule, not the inventory.
+
 This guideline is vendor-independent and technology-neutral. Technology
 detail belongs only in [`../technical/`](../../technical/README.md).
 Listed once in the master index [`../../index.md`](../../../index.md);
@@ -76,3 +78,20 @@ here instead of restating it.
 #CISO-bhdm — Issue #8121
 
 - Residency (#8157): screener delivery config moved into `src/supra/supraexp/config/equityScreenerDelivery.ts` and the retired hand client is archived path-mirrored under the EquityHub fluent tree; no screener client code lives outside SupraExp residency.
+
+- Residency (#8027): the 36 SupraFlo JOB operations are defined once in
+  `src/supra/supraflo/operations.ts` with schemas and service run
+  functions in `src/supra/supraflo/core/jobOperations/`; the generated
+  operation client and catalogue entries derive from that definition,
+  and the nine retired command files are archived path-mirrored with
+  zero live callers.
+
+Residency example (#8141): a hand route outside the capability home retires into the generated operation inside the home; served path preserved, archive path-mirrored.
+
+Residency (owner 2026-12-30, nav-config completeness): the pure
+selection ∩ availability merge `mergeVisibleTabs` moves from
+`src/client/platformContextNav.ts` into its owning capability home
+`src/supra/supraexp/core/platformContextNav.ts`, consumed only through
+the `@supra/exp` barrel; outside-home residency shrinks by one file.
+The navigation registry itself stays in SupraExp config as the one
+schema-validated definition.

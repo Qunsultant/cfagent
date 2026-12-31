@@ -29,8 +29,8 @@ vi.mock("../src/supra/supraexe/doors/tradingDoor", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
     ...actual,
-    proposeStockTradeViaDoor: h.propose,
-    startTradeApprovalViaDoor: h.approval,
+    proposeStockTradeViaGateway: h.propose,
+    startTradeApprovalViaGateway: h.approval,
   };
 });
 

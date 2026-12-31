@@ -14,7 +14,7 @@
  *
  * These tests pin the entry points that were not yet pinned at the entry
  * level, so a future bypass is caught: the NLQ panel leg, the NLQ scan
- * leg (the mesh door `run_options_strategy_screen` dispatches to the NLQ
+ * leg (the mesh door `mcp_res_run_options_strategy_screen` dispatches to the NLQ
  * action, so pinning the action pins the door), and the manual panel
  * route. Each asserts the run defines exactly one strategy job, zero
  * options jobs, and a durable run record. The dispatch seam and the
@@ -92,10 +92,7 @@ function baseStrategyRequest() {
 }
 
 async function assertStrategyJobOnly(d1: MockD1Database) {
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
+  const engineStores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
   const definitions = await engineStores.stores.definitions.listDefinitions();
   const strategyJobs = definitions.filter(
     (definition) => (definition.root as { kind?: string }).kind === "strategy-screen",
@@ -145,7 +142,10 @@ describe("strategy entry-point routing (#4273)", () => {
   });
 
   it("the NLQ scan leg defines a strategy job (not an options job), durably", async () => {
-    DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL"), MSFT: makeChain("MSFT") });
+    DynamicOptionsScreener.setTestChainsFixture({
+      AAPL: makeChain("AAPL"),
+      MSFT: makeChain("MSFT"),
+    });
     const d1 = new MockD1Database();
     const saved: Array<Record<string, unknown>> = [];
     const scanRunStore = {

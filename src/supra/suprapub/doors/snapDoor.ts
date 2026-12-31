@@ -1,6 +1,6 @@
 /**
  * SupraPub dispatch door — moved from
- * src/agents/orchestrator/meshDoors.ts Batch C (#2351) into its
+ * src/supra/supraflo/core/pipelineGatewayOperations.ts Batch C (#2351) into its
  * SupraPub home (#8388, Orchestrator extraction; TekHub-owned,
  * CBO extraction coordinated). Mars correction 2026-12-23:
  * snap/capture/scrape are SupraRSI Browser tools, NOT SupraPub.
@@ -13,26 +13,22 @@
  * humanApproved flag. Identity
  * first, fail closed; results propagate verbatim.
  */
-import type {
-  Env,
-  TransactionSnapData,
-  BrowserAgentSnapResult,
-} from "../../../types";
+import type { Env, TransactionSnapData, BrowserAgentSnapResult } from "../../../types";
 import { requireActingLogin } from "@supra/via/door-identity";
 
-export interface SlackSnapDoorStub {
+export interface SlackSnapGatewayStub {
   dispatchTransactionSnap(
     tx: TransactionSnapData,
     options: { channel?: string; caption?: string },
   ): Promise<BrowserAgentSnapResult>;
 }
 
-export function getSlackSnapDoor(env: Env): SlackSnapDoorStub {
+export function getSlackSnapDoor(env: Env): SlackSnapGatewayStub {
   // #8143: Worker executor — SlackAgent DO retired, no binding.
-  const load = async () =>
-    (await import("./slackA2aDispatch")).createSlackWorkerExecutor(env);
+  const load = async () => (await import("./slackA2aDispatch")).createSlackWorkerExecutor(env);
   return {
-    dispatchTransactionSnap: async (tx, options) => (await load()).dispatchTransactionSnap(tx, options),
+    dispatchTransactionSnap: async (tx, options) =>
+      (await load()).dispatchTransactionSnap(tx, options),
   };
 }
 
@@ -94,7 +90,7 @@ export function buildTransactionSnap(input: TransactionSnapDoorInput): Transacti
  * to env configuration inside the class). The agent's result
  * propagates verbatim.
  */
-export async function dispatchTransactionSnapViaDoor(
+export async function dispatchTransactionSnapViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { transaction: TransactionSnapDoorInput; channel?: string; caption?: string },

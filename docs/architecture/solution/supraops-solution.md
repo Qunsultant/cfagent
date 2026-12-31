@@ -135,21 +135,16 @@ run-all executes gates automatically.
   first, rejects new root files/top-level folders outside the
   allowlist, and forces residual root files to move on touch. The
   generated mirrored contract derives the actual root from the
-  registry — no hand pin. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
+  registry — no hand pin. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
 
 ## AI-DLC generative SDLC
 
 Blueprint → producer → consumption → proof is the entire generative SDLC, not a QA process. Canonical `npm run preflight` orchestrates locally (gen:check, definition validator folded into check (u), archive census folded into checks (r)/(i), Policy Gate, typecheck, affected tests); SupraOps run-all confirms validator+census in CI every PR. Parallel producers retired; journeys generated from definition (#8800), no journeys-dry wiring.
 SupraOps QA (`supraops-qa.yml` → `qa:supraops` → `run-all.mjs`) runs archive-census, gen-check, definition validator every PR; staged named steps `docs/ci-staged/full-verification.yml` add pr-preflight + full-verification for owner GUI copy. Local same commands before push; CI confirms, never discovers. verify-tier1 is policy subset only. Full-verification PR-context steps (policy, pr-preflight) derive exact PR body/title/labels from the pull_request event payload in CI (PR_BODY/PR_TITLE/PR_LABELS locally) and skip by name when no PR body file exists (#8721).
 
-### Zero-approval closure (#8818, Mars 2026-12-26)
+### PR closure
 
-Superseded closure: zero approval, builder self-close on verifier
-PASS, bundle audit record only, discard exceptions fail closed
-until harvested/proven absorbed. Structured Supersedes dispatch
-posts a verdict per declared old PR. Policy:
-`config/ci/pr-closure.json` closure; logic
-`scripts/ci/pr_closure/`.
+PR closure process — one home: [`docs/supra/supraops/verify.md`](../../supra/supraops/verify.md). This document does not restate it.
 
 ## Amendments (owner 2026-12-25, #8604)
 
@@ -206,3 +201,11 @@ Solution view: the proof component sits in the SupraOps generation home and cons
 
 
 Solution view (#8719): the proof component lives in the SupraOps generation home; the census baseline is the single authoritative prior-count store, the generated artifact is the consumer summary, and PASS means integrity plus no rise versus baseline while absolute gaps stay named.
+## Generated folders — solution pointer (#7772, owner 2026-12-30)
+
+Capability-specific generated output by kind
+(`src/supra/<capability>/generated/<kind>/`,
+`tests/supra/<capability>/{generated,fixtures,proof}/`) is defined in
+suprahub-solution.md section 8.2 and executed per
+`docs/supra/supraops.md`; Playwright proof artifact lands in
+`tests/supra/supraivv/playwright/proof/`, generated every run.

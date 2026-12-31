@@ -513,7 +513,7 @@ is not live-proven.
 `permission` (SupraSec scope or public-with-reason, HITL,
 persona, audience), named `service { name, execute }`, and an
 immutable generated `operationId` (`api_<slug>_<operation>`,
-`mcp_<slug>_<operation>`; grandfathered names recorded once).
+`mcp_<slug>_<operation>`; no grandfathered names — Policy Gate (u) rejects authored names, defineOperation and the generator refuse non-canonical names).
 The definition is frozen; catalogue scope/auth/hitl/inputSchema/
 handler are derived projections. Retired parallel spellings
 (top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,
@@ -539,3 +539,19 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 `registerGatewayOperations` passes the verified caller to the handler fail-closed and shapes malformed JSON as the exact `invalid_json` envelope, so caller-needing generated operations keep identical gate/audit/session behaviour on REST and MCP (#7793).
 
 QA masking fix (#8109): research heartbeat constant now resident in SupraTik core; SupraVia import updated, behaviour unchanged.
+
+Solution note #7614: gateway composition absorbs chat turn submission; Copilot reaches operations only as MCP tools through the gateway.
+
+## A2A projection delta (#9100, 2026-12-30)
+
+The one definition now carries an optional A2A projection
+(`a2a: { agent, operation }`, validated and frozen at load).
+`registerA2aOperations` in the gateway derives card operations,
+envelope dispatch, error-token mapping and the { text, data }
+outcome from definitions; endpoint and per-surface auth remain in
+`src/a2a/index.ts` ahead of dispatch. The five hand A2A families
+(28 operations) consume the projection primitives, and the A2A
+agent cards moved into the SupraVia home
+(`src/supra/supravia/core/agentCards.ts`). Per-family
+definition authoring plus REST/MCP/OpenAPI/catalogue/client
+registration remains on #9100 with capability owners named there.

@@ -2,7 +2,7 @@
 /**
  * Issue #4066 — the Options Copilot per-stage control door.
  *
- * The mesh door for `options_copilot_stage_control`: given (runId,
+ * The mesh door for `mcp_res_options_copilot_stage_control`: given (runId,
  * stageId, operation) it drives ONE stage of one options run through
  * the engine's control plane (src/supra/supraflo/core/optionsStageControl.ts)
  * from the copilot turn. Issue #4272 (#3552 S2): the same door drives
@@ -63,15 +63,9 @@ export interface OptionsStageControlDoorDeps {
   storage?: NasdaqUniverseRouteBundleInput["storage"];
   orm?: DatabaseORM;
   createEtradeService?: (login: string) => ETradeService;
-  audit?: (
-    type: string,
-    agent: string,
-    payload: Record<string, unknown>,
-  ) => void;
+  audit?: (type: string, agent: string, payload: Record<string, unknown>) => void;
   /** Seam: the control function (tests fake it; production uses controlOptionsStage). */
-  controlStage?: (
-    input: OptionsStageControlInput,
-  ) => Promise<OptionsStageControlResult>;
+  controlStage?: (input: OptionsStageControlInput) => Promise<OptionsStageControlResult>;
 }
 
 export interface OptionsStageControlDoorInput {
@@ -80,7 +74,7 @@ export interface OptionsStageControlDoorInput {
   operation: OptionsStageControlDoorOperation;
 }
 
-export type OptionsStageControlDoorResult = OptionsStageControlResult;
+export type OptionsStageControlGatewayResult = OptionsStageControlResult;
 
 const CONTROL_OPERATIONS: readonly OptionsStageControlDoorOperation[] = [
   "run",
@@ -108,14 +102,14 @@ function defaultCreateEtradeService(
  * Drive one stage of one options or strategy run from the copilot turn.
  * The acting login rides the turn, never the arguments.
  */
-export async function controlOptionsStageViaDoor(
+export async function controlOptionsStageViaGateway(
   // #6983: the composed pair leads every handler signature (see defaultCreateEtradeService).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: OptionsStageControlDoorDeps,
   actingLogin: string | undefined | null,
   input: OptionsStageControlDoorInput,
-): Promise<OptionsStageControlDoorResult> {
+): Promise<OptionsStageControlGatewayResult> {
   void execution;
   void universal;
   const login = requireActingLogin(actingLogin);
@@ -133,9 +127,7 @@ export async function controlOptionsStageViaDoor(
       `options run ${runId}: options_copilot_stage_control requires a stage — one of the 8 addressable options/strategy stages; no stage was named.`,
     );
   }
-  if (
-    !(CONTROL_OPERATIONS as readonly string[]).includes(input.operation)
-  ) {
+  if (!(CONTROL_OPERATIONS as readonly string[]).includes(input.operation)) {
     throw new MeshDoorError(
       "door_unavailable",
       `options run ${runId}: unknown stage operation ${JSON.stringify(input.operation)} — the operations are ${CONTROL_OPERATIONS.join(", ")}.`,
@@ -148,9 +140,7 @@ export async function controlOptionsStageViaDoor(
     );
   }
   const needsExecution =
-    input.operation === "run" ||
-    input.operation === "rerun" ||
-    input.operation === "resume";
+    input.operation === "run" || input.operation === "rerun" || input.operation === "resume";
   const control = deps.controlStage ?? controlOptionsStage;
   const result = await control({
     ...(deps.d1Stores ? { d1Stores: deps.d1Stores } : {}),
@@ -166,13 +156,10 @@ export async function controlOptionsStageViaDoor(
     // it, and the turn's client stands as today.
     ...(needsExecution
       ? {
-          etradeClient: (deps.createEtradeService ??
-            defaultCreateEtradeService(execution, universal, deps))(login).client,
-          chainSourceFor: (
-            userLogin: string | undefined,
-            request: unknown,
-            controlRunId: string,
-          ) =>
+          etradeClient: (
+            deps.createEtradeService ?? defaultCreateEtradeService(execution, universal, deps)
+          )(login).client,
+          chainSourceFor: (userLogin: string | undefined, request: unknown, controlRunId: string) =>
             resolveChainSourceForRequest(deps.env, {
               userLogin,
               request,
@@ -198,9 +185,7 @@ export function meshOptionsStageControlDoorContextFromMcp(
   // The turn's env carries the same AGENT_DB binding the workflow
   // residency reads, so the door builds its stores from D1.
   const rawEnv = context.env as unknown as { AGENT_DB?: unknown } | undefined;
-  const d1Stores = rawEnv?.AGENT_DB
-    ? optionsWorkflowRunDepsFromEnv(context.env)
-    : undefined;
+  const d1Stores = rawEnv?.AGENT_DB ? optionsWorkflowRunDepsFromEnv(context.env) : undefined;
   if (!d1Stores) {
     throw new MeshDoorError(
       "door_unavailable",

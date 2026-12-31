@@ -130,7 +130,8 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "core-mcp-commands": "live",
   "cloudflare-agent-mcp-commands": "live",
   "etrade-mcp-commands": "live",
-  "agentic-payment-mcp-commands": "live",
+  "suprapay-gateway-doors": "live",
+  "supraflo-gateway-doors": "live",
   "goal-chain-mcp-commands": "live",
   "market-data-mcp-commands": "live",
   "agentdb-read-mcp-commands": "live",
@@ -169,6 +170,8 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   // stale pin on main, recorded in #8143 PR): both live.
   "supraexe-trading-doors": "live",
   "supradoc-report-doors": "live",
+  "suprapub-snap-doors": "live",
+  "suprarsi-browser-doors": "live",
 };
 
 describe("tool family status table (#2417)", () => {
@@ -314,7 +317,7 @@ describe("absent status evidence (#2417)", () => {
       .sort();
     expect(withHook).toEqual([
       "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
-      "src/agents/orchestrator/skillPacks.ts",
+      "src/supra/suprakno/core/skillPacks.ts",
     ]);
   });
 

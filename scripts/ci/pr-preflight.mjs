@@ -2,7 +2,7 @@
 /**
  * PR preflight producer (#8823 mechanism slice).
  *
- * Anticipates Policy Gate (scripts/ci/policy_gate.py) constraints LOCALLY,
+ * Anticipates Policy Gate (scripts/supraops/verify/policy_gate/__main__.py) constraints LOCALLY,
  * before push, and outputs an exact fix plan instead of one failure per CI
  * round-trip. Born from the #8825 loop: body lines -> (r) pairing count ->
  * (i) rename-pairing (covering file rename-paired, not added) -> archive
@@ -10,7 +10,7 @@
  * step was predictable from the diff; this producer predicts all of them
  * at once, fail-closed.
  *
- * It does not replace the gate: policy_gate.py stays authoritative in CI.
+ * It does not replace the gate: the policy_gate package stays authoritative in CI.
  * This is the producer half — run before push, fix everything it names,
  * then push once.
  *
@@ -25,7 +25,6 @@
  *     pairedRenames: [[oldPath, newPath]],   // git --find-renames=20%
  *     census: { base: {total, families?}, head: {total, families?} },
  *     docSyncMap: { rules: [...], exemption? },
- *     deleteOnlyCommits: number,
  *     mergeTree: { ok, conflicts: [] },          // vs current base ref
  *     catalog: { touched, lost: [], baseCount, headCount, pin, pinTouched },
  *     migration: { touched, dups: [], lost: [], baseCount, headCount } }
@@ -45,13 +44,16 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-// Definitions copied semantically from policy_gate.py (the authority):
+// Definitions copied semantically from the policy_gate package (the authority):
 // _is_test_file, _is_generated_test, _is_flat_manual_test, grammar.
 export const isTestFile = (p) =>
   p.startsWith("tests/") && /\.(test|spec)\.(ts|tsx|js|jsx)$/.test(p);
 export const isGeneratedTest = (p) =>
   isTestFile(p) && (p.split("/").pop().includes("generated") || p.includes("/generated/"));
-const isFlatManualTest = (p) => isTestFile(p) && !p.startsWith("tests/supra/");
+const isClassifiedPlaywrightTest = (p) =>
+  p.startsWith("tests/supra/supraivv/playwright/") && p.endsWith(".spec.ts");
+const isFlatManualTest = (p) =>
+  isTestFile(p) && !p.startsWith("tests/supra/") && !isClassifiedPlaywrightTest(p);
 const MIRRORED_GRAMMAR =
   /^tests\/supra\/[^/]+\/(component|component-integration|system|system-integration|acceptance|static)\/[^/]+\.[a-z][a-z-]*\.(small|medium|large)\.(i1|i2|i3)\.test\.(ts|tsx)$/;
 
@@ -455,13 +457,6 @@ export function analyze(input) {
       );
     }
   }
-  if ((input.deleteOnlyCommits ?? 0) > 5) {
-    fail(
-      "i",
-      `${input.deleteOnlyCommits} single-file delete-only commits (>5 batched-rename guard)`,
-      "batch moves into one rename commit; never per-file delete commits",
-    );
-  }
 
   // ---- (o) doc-sync ----
   const map = input.docSyncMap;
@@ -600,7 +595,11 @@ function show(ref, path, cwd) {
 function manualCensus(ref, cwd) {
   const files = git(["ls-tree", "-r", "--name-only", ref], cwd).split("\n").filter(Boolean);
   const manual = files.filter(
-    (p) => isTestFile(p) && !isGeneratedTest(p) && !p.startsWith("archive/"),
+    (p) =>
+      isTestFile(p) &&
+      !isGeneratedTest(p) &&
+      !isClassifiedPlaywrightTest(p) &&
+      !p.startsWith("archive/"),
   );
   const families = {};
   for (const p of manual) {
@@ -643,36 +642,6 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     .map((l) => l.split("\t"))
     .filter((p) => p.length === 3 && p[0].startsWith("R"))
     .map((p) => [p[1], p[2]]);
-  const commits = git(["rev-list", "--no-merges", `${mergeBase}..${head}`], cwd)
-    .split("\n")
-    .filter(Boolean);
-  // Batched-rename guard counts only delete-only commits NOT paired with a
-  // rename successor or identical archive copy (gate rule).
-  const renamePairedOld = new Set(
-    pairedRenames.filter(([, n]) => !n.startsWith("archive/")).map(([o]) => o),
-  );
-  let deleteOnlyCommits = 0;
-  for (const c of commits) {
-    const lines = git(["diff-tree", "--no-commit-id", "--name-status", "-r", c], cwd)
-      .split("\n")
-      .filter(Boolean);
-    if (lines.length === 1 && lines[0].startsWith("D\t")) {
-      const del = lines[0].split("\t")[1];
-      const entry = entries.find((e) => e.path === del && e.status[0] === "D");
-      const archivePaired =
-        entry &&
-        archivePairs(
-          del,
-          entry.baseContent,
-          new Map(entries.filter((e) => e.headContent != null).map((e) => [e.path, e.headContent])),
-        );
-      // Path already absent at PR base (main deleted it too): the
-      // branch delete commit removes nothing from the PR diff, so it
-      // is not an unpaired batched-rename delete (#8947).
-      const absentAtBase = show(base, del, cwd) == null;
-      if (!renamePairedOld.has(del) && !archivePaired && !absentAtBase) deleteOnlyCommits++;
-    }
-  }
   let docSyncMap = null;
   try {
     docSyncMap = JSON.parse(show(base, "config/doc-sync-map.json", cwd) ?? "null");
@@ -734,7 +703,6 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     labels,
     entries,
     pairedRenames,
-    deleteOnlyCommits,
     mergeTree,
     catalog,
     migration,

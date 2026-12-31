@@ -109,7 +109,15 @@ try {
       );
     if (!SLUG.test(def.slug ?? "")) bad("slug");
     if (!OPERATION.test(def.operation ?? "")) bad("operation");
-    if (!def.apiName || !def.mcpName) bad("apiName/mcpName");
+    // Names are generated, never authored: derive canonical when
+    // absent (object-form definitions), reject non-canonical authored.
+    def.apiName ??= `api_${def.slug}_${def.operation}`;
+    def.mcpName ??= `mcp_${def.slug}_${def.operation}`;
+    if (
+      def.apiName !== `api_${def.slug}_${def.operation}` ||
+      def.mcpName !== `mcp_${def.slug}_${def.operation}`
+    )
+      bad("apiName/mcpName");
     // Served scope semantics are preserved end-to-end: a definition
     // may declare the served mcp:-prefixed scope (SupraPub
     // mcp:read|mcp:write|mcp:trade); normalize the prefix only —
@@ -135,6 +143,14 @@ try {
   for (const def of definitions) {
     const operation = doc.paths?.[def.path]?.[def.method];
     if (operation && !operation.operationId) operation.operationId = def.apiName;
+    if (operation && !operation.description) operation.description = def.description;
+    if (operation && !operation.tags?.length) operation.tags = [def.capability ?? def.slug];
+    doc.tags ??= [];
+    if (operation && !doc.tags.some((t) => t.name === (def.capability ?? def.slug)))
+      doc.tags.push({
+        name: def.capability ?? def.slug,
+        description: `${def.capability ?? def.slug} operations`,
+      });
   }
   const apiServed = new Map();
   for (const [routePath, pathItem] of Object.entries(doc.paths ?? {})) {
@@ -174,11 +190,15 @@ try {
   const doors = [];
   for (const def of definitions) {
     const id = `${def.slug}:${def.operation}`;
+    // View operations share a collection route, distinguished by
+    // the declared ?view= query (screener runs?view=latest vs
+    // history): route identity includes the view, never path alone.
+    const view = def.resource?.view ?? def.definition?.resource?.view;
     const keys = {
       id,
       api: def.apiName,
       mcp: def.mcpName,
-      route: `${def.method.toUpperCase()} ${def.path}${def.resource?.view ? `?view=${def.resource.view}` : ""}`,
+      route: `${def.method.toUpperCase()} ${def.path}${view ? `?view=${view}` : ""}`,
       client: camel(def.apiName),
     };
     for (const [namespace, key] of Object.entries(keys)) {
@@ -223,11 +243,7 @@ try {
       // Served OpenAPI operationId for this route: view operations
       // share the non-view sibling's served id (types derive from it).
       servedOperationId: apiServed.get(routeKey),
-      api: {
-        name: def.apiName,
-        method: def.method.toUpperCase(),
-        path: def.path,
-      },
+      api: { name: def.apiName, method: def.method.toUpperCase(), path: def.path },
       mcp: { name: def.mcpName, scope: def.scope },
       canonicalApiName: def.canonicalApiName,
       canonicalMcpName: def.canonicalMcpName,

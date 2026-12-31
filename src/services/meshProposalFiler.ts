@@ -12,11 +12,11 @@
  * caller injects it with a token.
  *
  * Why new code (gitops §7, reuse justification): the repo's live
- * issue filer is scripts/qa/qa-smoke.mjs (`fileSelfHealIssues`) —
+ * issue filer is scripts/qa/smoke/qa-smoke.mjs (`fileSelfHealIssues`) —
  * a script, which service code cannot import; and the only
  * in-src predecessor (src/qa/self-healing.ts) was retired in
- * place by #2439 — superseded by scripts/qa/qa-smoke.mjs (filing)
- * and src/qa/investigate.ts (diagnosis) — with a pin asserting
+ * place by #2439 — superseded by scripts/qa/smoke/qa-smoke.mjs (filing)
+ * and src/supra/supraops/qa/investigate.ts (diagnosis) — with a pin asserting
  * it has no caller, so building on it would resurrect a
  * dispositioned module. This adapter is the minimal REST shape
  * both of those already use, scoped to exactly one operation:

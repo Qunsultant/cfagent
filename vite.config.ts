@@ -63,8 +63,8 @@ export default defineConfig({
         replacement: configPath("./src/client/schedulesHome.ts"),
       },
       {
-        find: "@supra/via/doors",
-        replacement: configPath("./src/supra/supravia/doors/index.ts"),
+        find: "@supra/via/gateway",
+        replacement: configPath("./src/supra/supravia/gateway/index.ts"),
       },
       {
         find: "@supra/via/door-identity",
@@ -72,11 +72,47 @@ export default defineConfig({
       },
       {
         find: "@supra/via/path-grammar",
-        replacement: configPath("./src/supra/supravia/core/pathGrammar.ts"),
+        replacement: configPath("./src/supra/supravia/gateway/pathGrammar.ts"),
       },
       {
-        find: "@supra/via/define-door",
-        replacement: configPath("./src/supra/supravia/doors/defineDoor.ts"),
+        find: "@supra/via/define-operation",
+        replacement: configPath("./src/supra/supravia/gateway/defineOperation.ts"),
+      },
+      {
+        find: "@supra/via/a2a-projection",
+        replacement: configPath("./src/supra/supravia/gateway/registerA2aOperations.ts"),
+      },
+      {
+        find: "@supra/via/copilot-ports",
+        replacement: configPath("./src/supra/supravia/core/copilotPorts.ts"),
+      },
+      {
+        find: "@supra/tik/callbacks",
+        replacement: configPath("./src/supra/supratik/core/callbackSurface.ts"),
+      },
+      {
+        find: "@supra/res/scheduled",
+        replacement: configPath("./src/supra/suprares/core/scheduledSurface.ts"),
+      },
+      {
+        find: "@supra/res/scheduled-handlers",
+        replacement: configPath("./src/supra/suprares/core/scheduledHandlersSurface.ts"),
+      },
+      {
+        find: "@supra/flo/gateway-operations",
+        replacement: configPath("./src/supra/supraflo/core/gatewaySurface.ts"),
+      },
+      {
+        find: "@supra/exe/scheduled",
+        replacement: configPath("./src/supra/supraexe/core/scheduledTokenRenewal.ts"),
+      },
+      {
+        find: "@supra/exp/reply-completeness",
+        replacement: configPath("./src/supra/supraexp/core/replyCompleteness.ts"),
+      },
+      {
+        find: "@supra/kno/skill-packs",
+        replacement: configPath("./src/supra/suprakno/core/skillPacks.ts"),
       },
       {
         find: "@supra/via",
@@ -85,10 +121,6 @@ export default defineConfig({
       {
         find: "@supra/tap/doors",
         replacement: configPath("./src/supra/supratap/doors/index.ts"),
-      },
-      {
-        find: "@supra/tap/commands",
-        replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
       },
       {
         find: "@supra/tap/registry",
@@ -125,6 +157,10 @@ export default defineConfig({
       {
         find: "@supra/flo/client",
         replacement: configPath("./src/supra/supraflo/client.ts"),
+      },
+      {
+        find: "@supra/flo/operations",
+        replacement: configPath("./src/supra/supraflo/operations.ts"),
       },
       {
         find: "@supra/flo",
@@ -181,6 +217,14 @@ export default defineConfig({
       {
         find: "@supra/srv",
         replacement: configPath("./src/supra/suprasrv/index.ts"),
+      },
+      {
+        find: "@supra/ops",
+        replacement: configPath("./src/supra/supraops/index.ts"),
+      },
+      {
+        find: "@supra/kit",
+        replacement: configPath("./src/supra/suprakit/index.ts"),
       },
       {
         find: "@supra/pub/doors",
@@ -267,6 +311,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprareg/catalogue/vocabulary.ts"),
       },
       {
+        find: "@supra/reg/providers",
+        replacement: configPath("./src/supra/suprareg/client/stockScreenProviders.ts"),
+      },
+      {
         find: "@supra/reg",
         replacement: configPath("./src/supra/suprareg/index.ts"),
       },
@@ -317,6 +365,10 @@ export default defineConfig({
       {
         find: "@supra/sub/seeds",
         replacement: configPath("./src/supra/suprasub/seeds/index.ts"),
+      },
+      {
+        find: "@supra/sub/tier-plans",
+        replacement: configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
       },
       {
         find: "@supra/sub",
@@ -919,6 +971,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprasub/seeds/index.ts"),
       },
       {
+        find: "@supra/sub/tier-plans",
+        replacement: configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
+      },
+      {
         find: "@supra/sub",
         replacement: configPath("./src/supra/suprasub/index.ts"),
       },
@@ -997,7 +1053,7 @@ export default defineConfig({
       "**/.git/**",
       "**/.worktrees/**",
       "dist/**",
-      "e2e/**",
+      "tests/supra/supraivv/playwright/**",
       "archive/**",
     ],
     // #411: hermetic suite — block outbound fetch in tests by default;
@@ -1007,14 +1063,26 @@ export default defineConfig({
     // under Node resolves `cloudflare:workers` — a scheme the ESM loader cannot
     // load. The stub only provides the base class; tests never instantiate one.
     alias: {
-      "@supra/via/doors": configPath("./src/supra/supravia/doors/index.ts"),
+      "@supra/via/gateway": configPath("./src/supra/supravia/gateway/index.ts"),
       "@supra/via/door-identity": configPath("./src/supra/supravia/core/doorIdentity.ts"),
-      "@supra/via/path-grammar": configPath("./src/supra/supravia/core/pathGrammar.ts"),
-      "@supra/via/doors": configPath("./src/supra/supravia/doors/index.ts"),
-      "@supra/via/define-door": configPath("./src/supra/supravia/doors/defineDoor.ts"),
+      "@supra/via/copilot-ports": configPath("./src/supra/supravia/core/copilotPorts.ts"),
+      "@supra/tik/callbacks": configPath("./src/supra/supratik/core/callbackSurface.ts"),
+      "@supra/res/scheduled": configPath("./src/supra/suprares/core/scheduledSurface.ts"),
+      "@supra/res/scheduled-handlers": configPath(
+        "./src/supra/suprares/core/scheduledHandlersSurface.ts",
+      ),
+      "@supra/flo/gateway-operations": configPath("./src/supra/supraflo/core/gatewaySurface.ts"),
+      "@supra/exe/scheduled": configPath("./src/supra/supraexe/core/scheduledTokenRenewal.ts"),
+      "@supra/exp/reply-completeness": configPath("./src/supra/supraexp/core/replyCompleteness.ts"),
+      "@supra/kno/skill-packs": configPath("./src/supra/suprakno/core/skillPacks.ts"),
+      "@supra/via/gateway": configPath("./src/supra/supravia/gateway/index.ts"),
+      "@supra/via/path-grammar": configPath("./src/supra/supravia/gateway/pathGrammar.ts"),
+      "@supra/via/define-operation": configPath("./src/supra/supravia/gateway/defineOperation.ts"),
+      "@supra/via/a2a-projection": configPath(
+        "./src/supra/supravia/gateway/registerA2aOperations.ts",
+      ),
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
       "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
-      "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
       "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),
       "@supra/tap/brokers/alpaca": configPath(
         "./src/supra/supratap/adapters/brokers/alpaca/index.ts",
@@ -1026,6 +1094,7 @@ export default defineConfig({
       "@supra/flo/vocabulary": configPath("./src/supra/supraflo/seeds/vocabulary.ts"),
       "@supra/flo/vocabulary-seed": configPath("./src/supra/supraflo/seeds/vocabularySeed.ts"),
       "@supra/flo/client": configPath("./src/supra/supraflo/client.ts"),
+      "@supra/flo/operations": configPath("./src/supra/supraflo/operations.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
       "@supra/exp/doors": configPath("./src/supra/supraexp/doors/index.ts"),
       "@supra/exp/config": configPath("./src/supra/supraexp/config/navConfigData.ts"),
@@ -1059,10 +1128,13 @@ export default defineConfig({
       "@supra/rsi": configPath("./src/supra/suprarsi/index.ts"),
       "@supra/ivv": configPath("./src/supra/supraivv/index.ts"),
       "@supra/srv": configPath("./src/supra/suprasrv/index.ts"),
+      "@supra/ops": configPath("./src/supra/supraops/index.ts"),
+      "@supra/kit": configPath("./src/supra/suprakit/index.ts"),
       "@supra/reg/client": configPath("./src/supra/suprareg/client/index.ts"),
       "@supra/reg/seeding": configPath("./src/supra/suprareg/seeding/index.ts"),
       "@supra/reg/operations": configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts"),
       "@supra/reg/catalogue": configPath("./src/supra/suprareg/catalogue/vocabulary.ts"),
+      "@supra/reg/providers": configPath("./src/supra/suprareg/client/stockScreenProviders.ts"),
       "@supra/reg": configPath("./src/supra/suprareg/index.ts"),
       "@supra/set/client": configPath("./src/supra/supraset/client.ts"),
       "@supra/set": configPath("./src/supra/supraset/index.ts"),
@@ -1076,6 +1148,7 @@ export default defineConfig({
       "@supra/pay/seeds": configPath("./src/supra/suprapay/seeds/index.ts"),
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
       "@supra/sub/seeds": configPath("./src/supra/suprasub/seeds/index.ts"),
+      "@supra/sub/tier-plans": configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
       "@supra/sku/seeds": configPath("./src/supra/suprasku/seeds/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
@@ -1407,6 +1480,7 @@ export default defineConfig({
       "@supra/lin": configPath("./src/supra/supralin/index.ts"),
       "@supra/rev": configPath("./src/supra/suprarev/index.ts"),
       "@supra/sub/seeds": configPath("./src/supra/suprasub/seeds/index.ts"),
+      "@supra/sub/tier-plans": configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
       "@supra/soc/seeds": configPath("./src/supra/suprasoc/seeds/index.ts"),
       "@supra/soc": configPath("./src/supra/suprasoc/index.ts"),

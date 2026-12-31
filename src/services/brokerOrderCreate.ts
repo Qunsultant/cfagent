@@ -4,18 +4,15 @@
  * "Create" here means exactly what the platform already means by it: the
  * broker's own proposal for the acting user's account, submitted to the
  * durable approval workflow. It PLACES NOTHING. Placement stays behind the
- * approval door, where `decide_trade_approval` delivers a human decision and
+ * approval door, where `mcp_exe_decide_trade_approval` delivers a human decision and
  * the workflow's settle step executes — the gate that the broker-tool mode
  * config records as not switchable.
  *
  * This composes the two door calls the platform already exposes
- * (`proposeStockTradeViaDoor`, `startTradeApprovalViaDoor`); it introduces no
+ * (`proposeStockTradeViaGateway`, `startTradeApprovalViaGateway`); it introduces no
  * second proposal path and no placement path of its own.
  */
-import {
-  proposeStockTradeViaDoor,
-  startTradeApprovalViaDoor,
-} from "@supra/exe";
+import { proposeStockTradeViaGateway, startTradeApprovalViaGateway } from "@supra/exe";
 import { resolveTenantBrokerSelection } from "./tenantProviders";
 import type { Env } from "../types";
 
@@ -52,17 +49,20 @@ function refusal(code: string, message: string): BrokerOrderCreateResult {
 export async function createOrderViaSelectedBroker(
   input: BrokerOrderCreateInput,
 ): Promise<BrokerOrderCreateResult> {
-  const login =
-    typeof input.userLogin === "string" ? input.userLogin.trim() : "";
+  const login = typeof input.userLogin === "string" ? input.userLogin.trim() : "";
   if (!login) {
     return refusal(
       "identity_required",
       "Creating an order needs the acting login; nothing was proposed.",
     );
   }
-  const symbol = String(input.symbol ?? "").trim().toUpperCase();
+  const symbol = String(input.symbol ?? "")
+    .trim()
+    .toUpperCase();
   if (!symbol) return refusal("invalid_symbol", "An order needs a symbol; nothing was proposed.");
-  const action = String(input.action ?? "").toUpperCase().trim();
+  const action = String(input.action ?? "")
+    .toUpperCase()
+    .trim();
   if (!(ACTIONS as readonly string[]).includes(action)) {
     return refusal(
       "invalid_action",
@@ -90,19 +90,15 @@ export async function createOrderViaSelectedBroker(
     undefined;
 
   try {
-    const proposal = await proposeStockTradeViaDoor(
-      input.env,
-      login,
-      {
-        symbol,
-        action: action as never,
-        quantity,
-        ...(input.orderType !== undefined ? { orderType: input.orderType as never } : {}),
-        ...(input.limitPrice !== undefined ? { limitPrice: input.limitPrice } : {}),
-        ...(input.stopPrice !== undefined ? { stopPrice: input.stopPrice } : {}),
-        ...(provider ? { provider } : {}),
-      } as never,
-    );
+    const proposal = await proposeStockTradeViaGateway(input.env, login, {
+      symbol,
+      action: action as never,
+      quantity,
+      ...(input.orderType !== undefined ? { orderType: input.orderType as never } : {}),
+      ...(input.limitPrice !== undefined ? { limitPrice: input.limitPrice } : {}),
+      ...(input.stopPrice !== undefined ? { stopPrice: input.stopPrice } : {}),
+      ...(provider ? { provider } : {}),
+    } as never);
     const orderId = (proposal as { proposal?: { orderId?: unknown } })?.proposal?.orderId;
     if (typeof orderId !== "string" || !orderId) {
       return {
@@ -116,7 +112,7 @@ export async function createOrderViaSelectedBroker(
       };
     }
 
-    const approval = await startTradeApprovalViaDoor(input.env, login, {
+    const approval = await startTradeApprovalViaGateway(input.env, login, {
       orderId,
       ...(provider ? { provider } : {}),
     });

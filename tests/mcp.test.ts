@@ -66,11 +66,11 @@ describe("Model Context Protocol (MCP) Server", () => {
       expect(resp.result?.tools?.length).toBe(MCP_TOOLS.length);
       const names = resp.result.tools.map((t: any) => t.name);
       expect(names).toContain("knowledge_search");
-      expect(names).toContain("draft_payment");
-      expect(names).toContain("confirm_payment_draft");
+      expect(names).toContain("mcp_pay_draft_payment");
+      expect(names).toContain("mcp_pay_confirm_payment_draft");
       expect(names).toContain("execute_nlq");
-      expect(names).toContain("get_async_job");
-      expect(names).toContain("list_async_jobs");
+      expect(names).toContain("mcp_flo_get_async_job");
+      expect(names).toContain("mcp_flo_list_async_jobs");
       expect(names).toContain("list_database_tables");
       expect(names).toContain("mcp_soc_manage_categories");
       expect(names).toContain("mcp_soc_manage_external_ads");
@@ -109,7 +109,13 @@ describe("Model Context Protocol (MCP) Server", () => {
           method: "tools/call",
           params: { name: "list_database_tables", arguments: {} },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob },
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "session_1",
+          audit: auditMock,
+          submitJob,
+        },
       );
 
       expect(submitJob).toHaveBeenCalledWith({
@@ -140,11 +146,18 @@ describe("Model Context Protocol (MCP) Server", () => {
           id: 31,
           method: "tools/call",
           params: {
-            name: "get_async_job",
+            name: "mcp_flo_get_async_job",
             arguments: { jobId: "d9643325-6195-4c4a-bc5a-9d9348070e5d" },
           },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob, getJob },
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "session_1",
+          audit: auditMock,
+          submitJob,
+          getJob,
+        },
       );
 
       expect(submitJob).not.toHaveBeenCalled();
@@ -185,7 +198,10 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 6,
           method: "tools/call",
-          params: { name: "mcp_soc_manage_categories", arguments: { action: "list" } },
+          params: {
+            name: "mcp_soc_manage_categories",
+            arguments: { action: "list" },
+          },
         },
         { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
@@ -255,7 +271,11 @@ describe("Model Context Protocol (MCP) Server", () => {
           method: "tools/call",
           params: {
             name: "manage_session_memory",
-            arguments: { action: "remember", key: "preferred_currency", value: "EUR" },
+            arguments: {
+              action: "remember",
+              key: "preferred_currency",
+              value: "EUR",
+            },
           },
         },
         { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },

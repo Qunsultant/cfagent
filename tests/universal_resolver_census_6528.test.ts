@@ -492,50 +492,68 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supraflo/core/asyncJobs.ts", "resolveStaleReapPolicy", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/core/asyncJobs.ts", "resolveSubmissionTenant", "standalone", 1, "CANONICAL"],
   [
-    "src/agents/orchestrator/chatAwaitBudget.ts",
+    "src/supra/supravia/config/chatAwaitBudget.ts",
     "resolveChatAwaitDeadlineMs",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/chatAwaitBudget.ts",
+    "src/supra/supravia/config/chatAwaitBudget.ts",
     "resolveChatAwaitPollMs",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
     "resolveAnalyzeJobOrThrow",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
     "resolveDeliverJobOrThrow",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/agents/orchestrator/meshDoors.ts", "resolveEnrichJobOrThrow", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/meshDoors.ts", "resolveFeedJobOrThrow", "standalone", 1, "CANONICAL"],
   [
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
+    "resolveEnrichJobOrThrow",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
+  [
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
+    "resolveFeedJobOrThrow",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
+  [
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
     "resolveGenerateJobOrThrow",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
     "resolvePipelineChainOrThrow",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/agents/orchestrator/meshDoors.ts", "resolveStub", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
+    "resolveStub",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   [
     "src/supra/suprares/doors/optionsStrategyDoor.ts",
     "resolveRiskProfile",
@@ -565,7 +583,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/scheduleMaintenance.ts",
+    "src/supra/suprares/core/screenerBaselineBinding.ts",
     "resolveScheduledLogin",
     "standalone",
     1,
@@ -1536,7 +1554,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ], // #7666 slice 1: moved from src/config/ into the SupraSec home
   ["src/config/genesisConfig.ts", "resolveGenesisConfig", "standalone", 1, "CANONICAL"], // #7385: replaces resolveSessionQuotaConfig (deleted)
-  ["src/config/shardPacing.ts", "resolveShardPacing", "standalone", 1, "CANONICAL"],
   ["src/config/sloThresholds.ts", "resolveSloThresholds", "standalone", 1, "CANONICAL"],
   [
     "src/supra/supratik/config/staleAsyncJobReap.ts",
@@ -1697,7 +1714,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ],
   ["src/gateway/gatewayConfig.ts", "resolveGatewayConfig", "standalone", 1, "CANONICAL"],
   [
-    "src/mcps/openaimp/agenticPaymentCommands.ts",
+    "src/supra/suprapay/core/paymentOperations.ts",
     "resolveAgenticPaymentsCommandMode",
     "standalone",
     1,
@@ -1713,7 +1730,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   ["src/supra/suprasoc/core/bizService.ts", "resolveCommandMode", "standalone", 1, "CANONICAL"],
-  ["src/mcps/openaimp/commands.ts", "resolveJobListEnvelopeForTool", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/supraflo/core/jobOperations/asyncJobs.ts",
+    "resolveJobListEnvelopeForTool",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   ["src/mcps/openaimp/commands.ts", "resolveKnowledgeForTool", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveMemoryReadForList", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveNlqCommandMode", "standalone", 1, "CANONICAL"],
@@ -2941,7 +2964,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/services/stockCopilotCadence.ts", "resolveCopilotCadence", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/suprares/core/stockCopilotCadence.ts",
+    "resolveCopilotCadence",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   [
     "src/services/stockCopilotConfiguration.ts",
     "resolveCopilotStrategies",
@@ -3417,8 +3446,8 @@ const QUESTION_RANGE_HIGH = 318;
  * with the issue, per the pin's convention.
  */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
-  ["scripts/ci/select-affected-tests.mjs", "resolveImport"],
-  ["scripts/ci/lint-changed.mjs", "resolveBase"],
+  ["scripts/ci/selection/affected-tests.mjs", "resolveImport"],
+  ["scripts/ci/selection/lint-changed.mjs", "resolveBase"],
   ["scripts/ci/enrollment/delivery-state.mjs", "resolveAllowedMethods"],
   ["scripts/ci/enrollment/delivery-state.mjs", "resolveExpectedMethod"],
 ];

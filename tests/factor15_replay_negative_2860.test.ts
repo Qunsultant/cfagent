@@ -34,20 +34,25 @@ import {
   ensureScheduledReportsTable,
   storeReportAtGeneration,
 } from "../src/services/scheduledReports";
-import {
-  handleReportsRoutes,
-  type ReportsRouteDeps,
-} from "../src/server/routes/handlers/reports";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/server/routes/handlers/reports";
 import { executeSupraDocTool } from "../src/supra/supradoc/doors/mcpTools";
-const reportCtx = (env: any, login: any) => ({ env, actingLogin: () => login, audit: () => {} }) as any;
-const listReportAssetsViaDoor = async (env: any, login: any) => {
-  const r: any = await executeSupraDocTool("list_report_assets", {}, reportCtx(env, login));
+const reportCtx = (env: any, login: any) =>
+  ({ env, actingLogin: () => login, audit: () => {} }) as any;
+const listReportAssetsViaGateway = async (env: any, login: any) => {
+  const r: any = await executeSupraDocTool("mcp_doc_list_report_assets", {}, reportCtx(env, login));
   if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code });
   return r;
 };
-const getReportAssetViaDoor = async (env: any, login: any, key: string) => {
-  const r: any = await executeSupraDocTool("get_report_asset", { key }, reportCtx(env, login));
-  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code === "SUPRADOC_ASSET_NOT_FOUND" ? "asset_not_found" : r.code });
+const getReportAssetViaGateway = async (env: any, login: any, key: string) => {
+  const r: any = await executeSupraDocTool(
+    "mcp_doc_get_report_asset",
+    { key },
+    reportCtx(env, login),
+  );
+  if (!r.ok)
+    throw Object.assign(new Error(r.error), {
+      code: r.code === "SUPRADOC_ASSET_NOT_FOUND" ? "asset_not_found" : r.code,
+    });
   return { key, fileName: r.fileName, byteLength: r.byteLength, bytesBase64: r.base64 };
 };
 import { MeshDoorError } from "@supra/via/door-identity";
@@ -138,7 +143,10 @@ function replayCtx(sql: MockSqlStorage, env: unknown): ReportsRouteDeps {
     createReportConfirmation: vi.fn(() => "conf-1"),
     confirmationDeliveryMeta: vi.fn(() => ({})),
     deliverStoredReportEmail: vi.fn(async () => "sent" as const),
-    deliverStoredReportWebhook: vi.fn(async () => ({ outcome: "sent" as const, result: { success: true, status: 200 } })),
+    deliverStoredReportWebhook: vi.fn(async () => ({
+      outcome: "sent" as const,
+      result: { success: true, status: 200 },
+    })),
     sendReportEmail: vi.fn(async () => true),
     sendReportWebhook: vi.fn(async () => ({ success: true, status: 200 })),
     storeResearchReportCanonicalAsync: vi.fn(async () => ({ reportId: "r1", generationId: "g1" })),
@@ -159,7 +167,15 @@ function replayReq(login: string | null, body: unknown) {
 }
 
 async function postReplay(sql: MockSqlStorage, env: unknown, login: string | null, body: unknown) {
-  const res = (await handleReportsRoutes(undefined, undefined, replayCtx(sql, env), replayReq(login, body), new URL("https://agent.internal/api/reports/replay"), "/api/reports/replay", "sess"))!;
+  const res = (await handleReportsRoutes(
+    undefined,
+    undefined,
+    replayCtx(sql, env),
+    replayReq(login, body),
+    new URL("https://agent.internal/api/reports/replay"),
+    "/api/reports/replay",
+    "sess",
+  ))!;
   return { status: res.status, json: (await res.json()) as Record<string, any> };
 }
 
@@ -280,27 +296,27 @@ async function seedMcpReportAssets() {
 describe("cross-owner replay refused on the MCP replay path (#2860 Factor 15)", () => {
   it("refuses another owner's asset by key (asset_not_found — the D1 row's owner must match the caller)", async () => {
     const { env } = await seedMcpReportAssets();
-    await expect(getReportAssetViaDoor(env, "alice", BOB_KEY)).rejects.toMatchObject({
+    await expect(getReportAssetViaGateway(env, "alice", BOB_KEY)).rejects.toMatchObject({
       code: "asset_not_found",
     });
   });
 
   it("returns the caller's own asset by key", async () => {
     const { env } = await seedMcpReportAssets();
-    const result = await getReportAssetViaDoor(env, "alice", ALICE_KEY);
+    const result = await getReportAssetViaGateway(env, "alice", ALICE_KEY);
     expect(result.fileName).toBe("alice-report.pdf");
     expect(result.byteLength).toBe(ALICE_BYTES.length);
   });
 
   it("lists only the caller's own assets (no cross-owner keys leak through list)", async () => {
     const { env } = await seedMcpReportAssets();
-    const { assets } = await listReportAssetsViaDoor(env, "alice");
+    const { assets } = await listReportAssetsViaGateway(env, "alice");
     expect(assets.map((a) => a.key)).toEqual([ALICE_KEY]);
   });
 
   it("refuses without an acting identity (fail-closed before any store read)", async () => {
     const { env } = await seedMcpReportAssets();
-    await expect(getReportAssetViaDoor(env, undefined, ALICE_KEY)).rejects.toThrow();
+    await expect(getReportAssetViaGateway(env, undefined, ALICE_KEY)).rejects.toThrow();
   });
 });
 

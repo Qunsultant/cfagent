@@ -18,7 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const PYTHON_BIN = process.platform === "win32" ? "python" : "python3";
-const SCRIPT_PATH = resolve(__dirname, "../../../../scripts/ci/policy_gate.py");
+const SCRIPT_PATH = resolve(__dirname, "../../../../scripts/supraops/verify/policy_gate/__main__.py");
 
 function git(dir: string, args: string[]): void {
   execFileSync("git", args, { cwd: dir, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
@@ -114,8 +114,8 @@ describe("registerTool ratchet (#8333)", () => {
 
   it("(v) passes the approved registrar home and rename-carried counts", () => {
     const registrar = gateFixture({
-      base: { "src/supra/supravia/doors/registerDoors.ts": HAND },
-      head: { "src/supra/supravia/doors/registerDoors.ts": HAND_TWO },
+      base: { "src/supra/supravia/gateway/registerMcpOperations.ts": HAND },
+      head: { "src/supra/supravia/gateway/registerMcpOperations.ts": HAND_TWO },
     });
     expect(registrar.stdout).not.toContain("(v) registerTool ratchet");
     const renamed = gateFixture({
@@ -139,8 +139,8 @@ describe("registerTool ratchet (#8333)", () => {
 describe("Declared Doors import order (#8421)", () => {
   it("barrel-first load still defines trading, options, and reports doors", async () => {
     const barrel = await import("@supra/via");
-    expect(typeof barrel.defineDoor).toBe("function");
-    expect(typeof barrel.registerDoors).toBe("function");
+    expect(typeof barrel.defineOperation).toBe("function");
+    expect(typeof barrel.registerMcpOperations).toBe("function");
 
     const trading = await import("../../../../src/supra/supraexe/doors/tradingMcpTools");
     expect(trading.TRADING_DOORS.length).toBeGreaterThan(0);

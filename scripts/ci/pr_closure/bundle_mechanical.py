@@ -24,7 +24,12 @@ from pr_closure.classify import (
     parse_hunks,
 )
 from pr_closure.classify_delta import classify_delta
-from pr_closure.parsers import is_allowance_file, is_sensitive_path
+from pr_closure.parsers import (
+    generated_generator_refs,
+    is_allowance_file,
+    is_sensitive_path,
+)
+from pr_closure.generated_source import generated_source_entry
 from shared.git import run_git_bytes
 
 
@@ -335,9 +340,9 @@ def mechanical_evidence(
                 classify_delta(path, patch, [text], base_text)
                 if hunks else None
             )
-            if (
-                outcome and outcome["kind"] == "obsolete-import"
-                and is_sensitive_path(path)
+            if outcome and is_sensitive_path(path) and (
+                outcome["kind"] == "obsolete-import"
+                or outcome.get("absent_symbols")
             ):
                 # Never relabel obsolescence on a sensitive path;
                 # fall through to the generated record (#8478).
@@ -414,11 +419,86 @@ def mechanical_evidence(
                 ctx, path, old_blob, main_tree, hunks, lines_total
             ) or _historical_lines_entry(
                 ctx, path, old_blob, main_tree, hunks, lines_total
-            )
+            ) or generated_source_entry(ctx, path, hunks, lines_total, successor_trees, main_tree)
+        if not outcome_entry and hunks and not any(
+            line for hunk in hunks for line in hunk["added"]
+        ):
+            # Deletion-only old delta (#8936/#8951): the old PR only
+            # removed this path, and a merged successor (or current
+            # main) also has it absent -- the deletion itself is the
+            # absorbed delta. Previously no clause judged this, so
+            # double-archive deletions a successor also performed
+            # fell through to the obsolete-generated discard record
+            # and blocked closure forever. Sensitive paths keep
+            # failing closed in proof_absorption (deleted kind).
+            absent_successors = [
+                pr for pr, _, tree in successor_trees if path not in tree
+            ]
+            touched = [
+                s.pr for s in ctx.successors if path in s.files
+            ]
+            if absent_successors and (touched or path not in main_tree):
+                outcome_entry = {
+                    "path": path, "kind": "deleted",
+                    "successor_prs": touched or absent_successors,
+                    "evidence": (
+                        "deleted: old delta is deletion-only and "
+                        f"{path} is absent in successor merge "
+                        f"tree(s) {absent_successors} and current "
+                        f"main {ctx.main_sha}; successor deletion "
+                        "absorbs the old deletion, no unique old "
+                        "content discarded"
+                    ),
+                }
         if outcome_entry:
             absorption.append(outcome_entry)
             absorbed_paths.add(path)
             continue
+        # Generated/evolving files must not block closure (owner
+        # 2026-12-27): proof compares source/generator, not the
+        # generated artifact. Absorbed only when the old-head
+        # header names its generator AND that generator is present
+        # in a successor merge tree or current main — the artifact
+        # is regenerated in CI, so an evolved/formatting delta is
+        # not work loss. No named/present generator: fail closed
+        # below, exactly like any other delta. Sensitive paths
+        # never take this route.
+        if not is_sensitive_path(path):
+            old_text = ctx.content_text(
+                path, ctx.old_head_sha, "old-head"
+            )
+            refs = generated_generator_refs(old_text or "")
+            if refs:
+                proven = None
+                for ref in refs:
+                    for pr, merge_commit, tree in successor_trees:
+                        if ref in tree:
+                            proven = (ref, f"successor merge tree #{pr}", [pr])
+                            break
+                    if proven is None and ref in main_tree:
+                        proven = (ref, "current main", [])
+                    if proven is not None:
+                        break
+                if proven is not None:
+                    ref, where, prs = proven
+                    absorption.append({
+                        "path": path,
+                        "kind": "generated-evolved",
+                        "successor_prs": prs,
+                        "hunks_total": max(len(hunks), 1),
+                        "hunks_covered": max(len(hunks), 1),
+                        "delta_lines_total": max(lines_total, 1),
+                        "delta_lines_covered": max(lines_total, 1),
+                        "evidence": (
+                            f"generated-evolved: hunk delta is generated "
+                            f"output; generator {ref} present in {where}; "
+                            "proof compares source/generator, artifact "
+                            "regenerated in CI — evolved generated delta "
+                            "is not work loss"
+                        ),
+                    })
+                    absorbed_paths.add(path)
+                    continue
         # Unknown delta or unproven rename fails closed with NO
         # generated record (#8475 residuals preserved).
         if not hunks:

@@ -20,8 +20,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
-import { controlPipelineStageViaDoor } from "../src/agents/orchestrator/meshDoors";
-import { StockCopilotStageControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
+import { controlPipelineStageViaGateway } from "../src/supra/supraflo/core/pipelineGatewayOperations";
+import { stockCopilotStageControlOperation } from "@supra/flo/operations";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -71,7 +71,9 @@ describe("4362-P01 the stage-control route", () => {
       undefined,
       undefined,
       controlCtx(RESULT) as never,
-      new Request("https://x/api/jobs/screen-4362/stages/enrich/rerun", { method: "POST" }),
+      new Request("https://x/api/jobs/screen-4362/stages/enrich/rerun", {
+        method: "POST",
+      }),
       new URL("https://x/api/jobs/screen-4362/stages/enrich/rerun"),
       "/api/jobs/screen-4362/stages/enrich/rerun",
     );
@@ -83,8 +85,13 @@ describe("4362-P01 the stage-control route", () => {
     const res = await handleJobStatusRoutes(
       undefined,
       undefined,
-      controlCtx(null, 'Stage "publish" is not part of job "screen-4362". Its stages are: job:root.') as never,
-      new Request("https://x/api/jobs/screen-4362/stages/publish/stop", { method: "POST" }),
+      controlCtx(
+        null,
+        'Stage "publish" is not part of job "screen-4362". Its stages are: job:root.',
+      ) as never,
+      new Request("https://x/api/jobs/screen-4362/stages/publish/stop", {
+        method: "POST",
+      }),
       new URL("https://x/api/jobs/screen-4362/stages/publish/stop"),
       "/api/jobs/screen-4362/stages/publish/stop",
     );
@@ -113,7 +120,9 @@ describe("4362-P02 no control door means a named refusal", () => {
       undefined,
       undefined,
       { readJobStatus: async () => null } as never,
-      new Request("https://x/api/jobs/screen-4362/stages/feed/run", { method: "POST" }),
+      new Request("https://x/api/jobs/screen-4362/stages/feed/run", {
+        method: "POST",
+      }),
       new URL("https://x/api/jobs/screen-4362/stages/feed/run"),
       "/api/jobs/screen-4362/stages/feed/run",
     );
@@ -125,7 +134,7 @@ describe("4362-P02 no control door means a named refusal", () => {
 describe("4362-P03 the chat tool", () => {
   it("requires the acting identity (the operator gate)", async () => {
     await expect(
-      controlPipelineStageViaDoor(
+      controlPipelineStageViaGateway(
         fakeEnv() as never,
         undefined,
         "screen-4362",
@@ -136,7 +145,7 @@ describe("4362-P03 the chat tool", () => {
   });
 
   it("returns the engine's result through the door", async () => {
-    const result = await new StockCopilotStageControlCommand().execute(
+    const result = await stockCopilotStageControlOperation.run(
       { jobId: "screen-4362", stage: "enrich", operation: "rerun" },
       { env: fakeEnv(), actingLogin: () => "owner", audit: () => {} } as never,
     );
@@ -150,7 +159,8 @@ describe("4362-P04 Workflow Runs carries the per-stage buttons", () => {
     expect(panel).toContain('header: "Actions"');
     expect(panel).toContain("stage.engineJobId ? (");
     expect(panel).toContain("controlJobStage(stage.engineJobId, stage.key, operation)");
-    for (const label of ["Re-run", "Stop", "Resume"]) expect(panel).toMatch(new RegExp(`>\\s*${label}\\s*<`));
+    for (const label of ["Re-run", "Stop", "Resume"])
+      expect(panel).toMatch(new RegExp(`>\\s*${label}\\s*<`));
     const api = readFileSync(join(root, "src/client/jobsApi.ts"), "utf8");
     expect(api).toContain("export async function controlJobStage(");
     expect(api).toContain("/stages/${encodeURIComponent(stage)}/${operation}");
@@ -166,19 +176,26 @@ describe("4362-P04 Workflow Runs carries the per-stage buttons", () => {
 
 describe("4362-P05 one engine control plane", () => {
   it("is registered, gated as a write, synchronous, and drives the engine's own ops", () => {
-    const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
-    expect(commands).toContain("new StockCopilotStageControlCommand()");
-    const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
-    expect(perms).toContain('stock_copilot_stage_control: "mcp:write"');
+    // #7793: generated SupraFlo definition, no platform command.
+    const ops = readFileSync(join(root, "src/supra/supraflo/operations.ts"), "utf8");
+    expect(ops).toContain("stockCopilotStageControlOperation");
+    const perms = readFileSync(
+      join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"),
+      "utf8",
+    );
+    expect(perms).toContain('mcp_flo_stock_copilot_stage_control: "mcp:write"');
     const modes = readFileSync(join(root, "src/supra/supraflo/core/asyncJobModes.ts"), "utf8");
-    expect(modes).toContain('"stock_copilot_stage_control"');
+    expect(modes).toContain('"mcp_flo_stock_copilot_stage_control"');
     const agent = readFileSync(join(root, "src/supra/supratik/doors/pipeline.ts"), "utf8");
     expect(agent).toContain("async controlPipelineStage(");
     expect(agent).toContain("control.controlPipelineStage".replace("control.", ""));
     // Issue #6796 — the DO method is a 1-line delegation; the five stage
     // ops live in the one module control-plane function, which the
     // dispatcher calls (and the DO delegates to).
-    const controlPlane = readFileSync(join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"), "utf8");
+    const controlPlane = readFileSync(
+      join(root, "src/supra/supraflo/core/scheduledTasksPipeline.ts"),
+      "utf8",
+    );
     for (const op of ["runStage", "rerunStage", "stopStage", "resumeStage", "cancelStage"]) {
       expect(controlPlane).toContain(`control.${op}(`);
     }

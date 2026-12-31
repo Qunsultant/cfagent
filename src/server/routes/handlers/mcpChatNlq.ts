@@ -142,7 +142,7 @@ export interface McpChatNlqRouteDeps {
    * the D1 social brief store; the route still withholds it from
    * webhook-originated requests (see below).
    */
-  nlqSocialBriefPort?(): NLQSocialBriefPort | null;
+  copilotSocialBriefPort?(): NLQSocialBriefPort | null;
 }
 
 /**
@@ -328,7 +328,7 @@ export async function handleMcpChatNlqRoutes(
       const socialBriefPort =
         request.headers.get("x-nlq-source") === "webhook"
           ? undefined
-          : (deps.nlqSocialBriefPort?.() ?? undefined);
+          : (deps.copilotSocialBriefPort?.() ?? undefined);
       // #1722: NLQ_MODE, run (body `mode`) > session > user >
       // global env > built-in "rest". An invalid winning value fails
       // closed to "rest" and is logged + audited as nlq.config_error.

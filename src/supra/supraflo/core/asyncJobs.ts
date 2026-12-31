@@ -1,6 +1,6 @@
 /** #7654 — single implementation in core (§4 layout); cataloged errors, config ports. */
 
-import { getPipelineDispatcher } from "../doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "./pipelineDispatcher";
 import type { AgentContext, ScheduleOptions } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry } from "../../../trading";
@@ -33,7 +33,7 @@ import { isFeedDispatchShape, parseRowPayload, resolveFeedDispatchJobId } from "
 import type { AsyncJobRecoveryResult } from "@supra/tik";
 import { createD1UnifiedSchedulePortsFromEnv } from "@supra/tik/data-ports";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "../adapters/gateway";
 import { resolveUniversalContext } from "../../../config/environment";
 import {
   buildLedgerLinkage,
@@ -138,7 +138,7 @@ import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supr
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "../adapters/gateway";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -214,7 +214,7 @@ export interface AsyncJobsDeps {
   engine?: JobPipelineControl;
   routeRequest: (request: Request) => Promise<Response>;
   nlqSchedulingPort: () => NLQSchedulingPort;
-  nlqStockScreenPort: () => NLQStockScreenPort;
+  copilotStockScreenPort: () => NLQStockScreenPort;
   /** #2331 slice 2: the membership store the dispatch guard checks
    *  service identities against. The orchestrator builder supplies the
    *  KV store; a context without one denies every service dispatch
@@ -3259,7 +3259,7 @@ async function executeNlqExecuteCapability(
                 ),
               },
             ),
-            stockScreenPort: ctx.nlqStockScreenPort(),
+            stockScreenPort: ctx.copilotStockScreenPort(),
             discoveryRunner: createDiscoveryService({
               env: ctx.env,
               userLogin: jobUserLoginForNlq,

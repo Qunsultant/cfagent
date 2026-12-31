@@ -196,14 +196,14 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #2731: web_search — read-only; provider-gated at the seam
   // (src/services/webSearch.ts), not by scope.
   web_search: "mcp:read",
-  get_async_job: "mcp:read",
+  mcp_flo_get_async_job: "mcp:read",
   // Issue #5175 slice 5: the id resolver — read-only, synchronous.
-  resolve_id: "mcp:read",
-  get_job_status: "mcp:read",
-  get_job_stage_status: "mcp:read",
-  stock_copilot_stage_control: "mcp:write",
+  mcp_flo_resolve_id: "mcp:read",
+  mcp_flo_get_job_status: "mcp:read",
+  mcp_flo_get_job_stage_status: "mcp:read",
+  mcp_flo_stock_copilot_stage_control: "mcp:write",
   // Issue #5739 — whole-job control rides the same scope as the stage tool.
-  stock_copilot_job_control: "mcp:write",
+  mcp_flo_stock_copilot_job_control: "mcp:write",
   // Issue #5765 — cancelling an order is a trade action on the trade tier.
   broker_order_cancel: "mcp:trade",
   // Issue #5806 — scoped cancel-ticker and cancel-all on the trade tier.
@@ -217,8 +217,10 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   broker_order_create: "mcp:trade",
   // Issue #5806 — listing orders on the selected broker is a read.
   broker_orders_list: "mcp:read",
-  set_job_execution_mode: "mcp:write",
-  list_async_jobs: "mcp:read",
+  mcp_flo_set_job_execution_mode: "mcp:write",
+  mcp_flo_list_async_jobs: "mcp:read",
+  // #8141: generated async-jobs catalogue operation — pure read.
+  mcp_flo_async_jobs_catalogue: "mcp:read",
   etrade_get_quote: "mcp:read",
   etrade_get_positions: "mcp:read",
   etrade_auth_status: "mcp:read",
@@ -266,49 +268,49 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   "agentdb.reports.list": "mcp:read",
   "agentdb.trace.get": "mcp:read",
   // #2341 (mesh S5): the ScheduledAgent door's read — a pure list/inspect.
-  list_scheduled_goals: "mcp:read",
+  mcp_flo_list_scheduled_goals: "mcp:read",
   // #3535: the ScheduledAgent pipeline door's reads — feed-job
   // status and the feed-job list (pure inspect of the host's
   // merged surface views).
-  get_feed_job_status: "mcp:read",
-  list_feed_jobs: "mcp:read",
+  mcp_flo_get_feed_job_status: "mcp:read",
+  mcp_flo_list_feed_jobs: "mcp:read",
   // #3530 slice B: the stored feed-job schedule — a pure inspect
   // read, like the status reads above.
-  get_feed_job_schedule: "mcp:read",
-  get_enrich_job_status: "mcp:read",
-  list_enrich_jobs: "mcp:read",
+  mcp_flo_get_feed_job_schedule: "mcp:read",
+  mcp_flo_get_enrich_job_status: "mcp:read",
+  mcp_flo_list_enrich_jobs: "mcp:read",
   // #3537: the analyze-job reads — pure inspect of the host's
   // merged surface views, like the feed/enrich reads above.
-  get_analyze_job_status: "mcp:read",
-  list_analyze_jobs: "mcp:read",
+  mcp_flo_get_analyze_job_status: "mcp:read",
+  mcp_flo_list_analyze_jobs: "mcp:read",
   // #3538: the generate-job reads — pure inspect of the host's
   // merged surface views, like the analyze reads above.
-  get_generate_job_status: "mcp:read",
-  list_generate_jobs: "mcp:read",
+  mcp_flo_get_generate_job_status: "mcp:read",
+  mcp_flo_list_generate_jobs: "mcp:read",
   // #3539: the deliver-job reads — pure inspect of the host's
   // merged surface views, like the generate reads above.
-  get_deliver_job_status: "mcp:read",
-  list_deliver_jobs: "mcp:read",
+  mcp_flo_get_deliver_job_status: "mcp:read",
+  mcp_flo_list_deliver_jobs: "mcp:read",
   // #3540: the pipeline-chain reads — pure inspect of the host's
   // end-to-end roll-up views, like the deliver reads above.
-  get_pipeline_chain_status: "mcp:read",
-  list_pipeline_chains: "mcp:read",
+  mcp_flo_get_pipeline_chain_status: "mcp:read",
+  mcp_flo_list_pipeline_chains: "mcp:read",
   // #2349 (mesh S6): the TradingAgent door's reads (accounts,
   // positions, quote) and the ReportAssetAgent door's list/get —
   // pure reads of the acting user's own data through their agents.
-  get_trading_accounts: "mcp:read",
-  get_trading_positions: "mcp:read",
-  get_trading_quote: "mcp:read",
-  list_report_assets: "mcp:read",
-  get_report_asset: "mcp:read",
-  generate_report_asset: "mcp:write",
+  mcp_exe_get_trading_accounts: "mcp:read",
+  mcp_exe_get_trading_positions: "mcp:read",
+  mcp_exe_get_trading_quote: "mcp:read",
+  mcp_doc_list_report_assets: "mcp:read",
+  mcp_doc_get_report_asset: "mcp:read",
+  mcp_doc_generate_report_asset: "mcp:write",
   // #2375 (mesh S9): the trade approval run's status read — a pure
   // read of the workflow binding's own status surface.
-  get_trade_approval_status: "mcp:read",
+  mcp_exe_get_trade_approval_status: "mcp:read",
   // #2351 (mesh S7): the BrowserAgent door's scrape — a pure read of
   // a rendered page through the agent (its snap/capture siblings
   // deliver to Slack, so they sit in write).
-  browser_scrape_tables: "mcp:read",
+  mcp_rsi_browser_scrape_tables: "mcp:read",
   // #3513: Stock Copilot loop telemetry and status read
   stock_copilot_status: "mcp:read",
   // #3588: Stock Copilot runtime tool introspection & self-explanation
@@ -326,42 +328,42 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   "goal.schedule": "mcp:write",
   // #2341 (mesh S5): firing a goal changes state (and is budget-gated
   // inside ScheduledAgent/PaymentsAgent); the trigger itself moves no money.
-  trigger_scheduled_goal: "mcp:write",
+  mcp_flo_trigger_scheduled_goal: "mcp:write",
   // #3535: the ScheduledAgent pipeline door's writes — running a
   // feed job pulls + persists a dataset; managing one changes
   // the job's run state (pause/resume/cancel/retry).
-  run_feed_job: "mcp:write",
-  manage_feed_job: "mcp:write",
+  mcp_flo_run_feed_job: "mcp:write",
+  mcp_flo_manage_feed_job: "mcp:write",
   // #3530 slice B: configuring a feed job's stored schedule is a
   // write on the same control plane as managing its runs.
-  set_feed_job_schedule: "mcp:write",
+  mcp_flo_set_feed_job_schedule: "mcp:write",
   // Issue #5111 (Sub-issue 2 of #5094): account binding configuration changes control-plane state only.
   broker_account_binding: "mcp:write",
-  run_enrich_job: "mcp:write",
-  manage_enrich_job: "mcp:write",
+  mcp_flo_run_enrich_job: "mcp:write",
+  mcp_flo_manage_enrich_job: "mcp:write",
   // #3537: the analyze-job writes — running an analyze job
   // computes + persists a dataset; managing one changes the
   // job's run state (pause/resume/cancel/retry).
-  run_analyze_job: "mcp:write",
-  manage_analyze_job: "mcp:write",
+  mcp_flo_run_analyze_job: "mcp:write",
+  mcp_flo_manage_analyze_job: "mcp:write",
   // #3538: the generate-job writes — running a generate job
   // renders + persists the generated results; managing one
   // changes the job's run state (pause/resume/cancel/retry).
-  run_generate_job: "mcp:write",
-  manage_generate_job: "mcp:write",
+  mcp_flo_run_generate_job: "mcp:write",
+  mcp_flo_manage_generate_job: "mcp:write",
   // #3539: the deliver-job writes — running a deliver job
   // delivers the persisted reports to the configured channels
   // and persists the per-channel outcomes; managing one changes
   // the job's run state (pause/resume/cancel/retry).
-  run_deliver_job: "mcp:write",
-  manage_deliver_job: "mcp:write",
+  mcp_flo_run_deliver_job: "mcp:write",
+  mcp_flo_manage_deliver_job: "mcp:write",
   // #3540: the pipeline-chain writes — running a chain executes
   // the lineage's five stages end-to-end (pulls, derives, and
   // delivers); managing one changes the chain's run state or
   // one of its stages' states (pause/resume/cancel/retry,
   // stage_pause/stage_resume/stage_cancel).
-  run_pipeline_chain: "mcp:write",
-  manage_pipeline_chain: "mcp:write",
+  mcp_flo_run_pipeline_chain: "mcp:write",
+  mcp_flo_manage_pipeline_chain: "mcp:write",
   // #5117: nightly research job & runtime chain definition.
   // #5976: the one OODA configuration — `get` reads, `update` writes, so the
   // tool carries the write scope (the narrower read-only door would let an
@@ -372,11 +374,11 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #2351 (mesh S7): the BrowserAgent/SlackAgent doors' deliveries —
   // each posts a snap to the configured Slack destination (an
   // outbound side effect; no caller-supplied webhook is accepted).
-  browser_snap_transaction: "mcp:write",
-  browser_capture_page: "mcp:write",
+  mcp_rsi_browser_snap_transaction: "mcp:write",
+  mcp_rsi_browser_capture_page: "mcp:write",
   // #8741: all 13 SupraPub MCP doors declare permission in the
   // one access declaration (SUPRAPUB_OPERATION_ACCESS) consumed
-  // by defineDoor — generated here, never hand-listed.
+  // by defineOperation — generated here, never hand-listed.
   ...Object.fromEntries(
     Object.entries(SUPRAPUB_OPERATION_ACCESS).map(([operation, access]) => [
       supraPubMcpToolName(operation),
@@ -396,12 +398,12 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // evaluation engine over a universe batch (a read-shaped
   // scan that persists nothing itself and moves no money; the
   // write scope matches its sibling screen door).
-  run_options_strategy_screen: "mcp:write",
+  mcp_res_run_options_strategy_screen: "mcp:write",
   // #4066: Options Copilot per-stage chat control — drives one stage
   // of one options run through the engine control plane (a write
   // operation on the run's stage state, same scope as the screen
   // door and stock_copilot_control).
-  options_copilot_stage_control: "mcp:write",
+  mcp_res_options_copilot_stage_control: "mcp:write",
   // #3513: Stock Copilot loop control (pause/resume & sessions)
   stock_copilot_control: "mcp:write",
   // #3769: Stock Copilot autonomous platform gap remediation
@@ -415,19 +417,19 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   think_trade_validation: "mcp:execute",
   browser_screenshot: "mcp:execute",
   // payments (9)
-  draft_payment: "mcp:payments",
-  confirm_payment_draft: "mcp:payments",
-  get_transactions: "mcp:payments",
-  get_payment_gateways: "mcp:payments",
-  paid_options_screener: "mcp:payments",
-  paid_market_research: "mcp:payments",
-  agentic_wallet_status: "mcp:payments",
+  mcp_pay_draft_payment: "mcp:payments",
+  mcp_pay_confirm_payment_draft: "mcp:payments",
+  mcp_pay_get_transactions: "mcp:payments",
+  mcp_pay_get_payment_gateways: "mcp:payments",
+  mcp_pay_paid_options_screener: "mcp:payments",
+  mcp_pay_paid_market_research: "mcp:payments",
+  mcp_pay_agentic_wallet_status: "mcp:payments",
   // #2341 (mesh S5): the PaymentsAgent door — payment-domain verdicts
   // and payment-domain data (a check records nothing; the overview is
   // ledger data, so both sit in the payments scope, not read).
-  check_payment_budget: "mcp:payments",
-  get_payment_budget: "mcp:payments",
-  get_payments_overview: "mcp:payments",
+  mcp_pay_check_payment_budget: "mcp:payments",
+  mcp_pay_get_payment_budget: "mcp:payments",
+  mcp_pay_get_payments_overview: "mcp:payments",
   // trade (11)
   etrade_preview_order: "mcp:trade",
   etrade_execute_order: "mcp:trade",
@@ -468,9 +470,9 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #2349 (mesh S6): the TradingAgent door's proposal commands —
   // preview-only (a proposal is a pending-approval preview, never a
   // placed order), in the trade scope alongside etrade_preview_order.
-  propose_stock_trade: "mcp:trade",
-  slack_send_pre_trade_approval: "mcp:trade",
-  propose_options_trade: "mcp:trade",
+  mcp_exe_propose_stock_trade: "mcp:trade",
+  mcp_exe_slack_send_pre_trade_approval: "mcp:trade",
+  mcp_exe_propose_options_trade: "mcp:trade",
   // #2351 (mesh S7): the SlackAgent door's approval-ticket command —
   // it posts the strict HITL gate card for a trade draft (part of
   // the trade flow, alongside the proposal commands); the ticket
@@ -479,8 +481,8 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // commands — submitting a proposal to the approval door and
   // delivering the human's decision are order-flow acts (the start
   // places nothing; the decision is what authorizes settlement).
-  start_trade_approval: "mcp:trade",
-  decide_trade_approval: "mcp:trade",
+  mcp_exe_start_trade_approval: "mcp:trade",
+  mcp_exe_decide_trade_approval: "mcp:trade",
   // admin (5)
   get_audit_events: "mcp:admin",
   list_database_tables: "mcp:admin",

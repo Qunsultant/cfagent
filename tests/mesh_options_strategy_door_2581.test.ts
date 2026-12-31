@@ -25,7 +25,7 @@ import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MeshDoorError } from "@supra/via/door-identity";
 import {
-  runOptionsStrategyScreenViaDoor,
+  runOptionsStrategyScreenViaGateway,
   type MeshOptionsStrategyDoorSeams,
 } from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
@@ -61,16 +61,33 @@ function rankedResult() {
   return {
     count: 2,
     status: "ranked_opportunities",
-    summary: "Opportunity scan over 3 listed symbols: 3 symbols scanned, 2 with a qualifying bullish trade (balanced ranking). Research only; verify live quotes and approve any order manually.",
+    summary:
+      "Opportunity scan over 3 listed symbols: 3 symbols scanned, 2 with a qualifying bullish trade (balanced ranking). Research only; verify live quotes and approve any order manually.",
     rows: [
-      { rank: 1, symbol: "NVDA", strategy: "Put Credit Spread", maxLoss: "$25.00", maxProfit: "$25.00", score: 88.5 },
-      { rank: 2, symbol: "AMD", strategy: "Put Credit Spread", maxLoss: "$28.00", maxProfit: "$12.00", score: 71.2 },
+      {
+        rank: 1,
+        symbol: "NVDA",
+        strategy: "Put Credit Spread",
+        maxLoss: "$25.00",
+        maxProfit: "$25.00",
+        score: 88.5,
+      },
+      {
+        rank: 2,
+        symbol: "AMD",
+        strategy: "Put Credit Spread",
+        maxLoss: "$28.00",
+        maxProfit: "$12.00",
+        score: 71.2,
+      },
     ],
     mode: "per_name_best",
   };
 }
 
-function makeHarness(engineResult: () => Promise<Record<string, unknown>> = async () => rankedResult()): Harness {
+function makeHarness(
+  engineResult: () => Promise<Record<string, unknown>> = async () => rankedResult(),
+): Harness {
   const calls: EngineCall[] = [];
   const serviceLogins: string[] = [];
   const resolvedUniverses: string[] = [];
@@ -83,7 +100,12 @@ function makeHarness(engineResult: () => Promise<Record<string, unknown>> = asyn
       resolvedUniverses.push(universe);
       return ["NVDA", "AMD", "AAPL"];
     },
-    runOptionsStrategy: (async (facade: unknown, action: string, filters: Record<string, any>, deps: Record<string, any>) => {
+    runOptionsStrategy: (async (
+      facade: unknown,
+      action: string,
+      filters: Record<string, any>,
+      deps: Record<string, any>,
+    ) => {
       calls.push({ facade, action, filters, deps });
       return engineResult();
     }) as never,
@@ -105,9 +127,13 @@ function executorContext(h: Harness, actingLogin: string | undefined) {
   };
 }
 
-async function runDoorToolAs(h: Harness, args: Record<string, unknown>, actingLogin: string | undefined) {
+async function runDoorToolAs(
+  h: Harness,
+  args: Record<string, unknown>,
+  actingLogin: string | undefined,
+) {
   return executeMCPTool(
-    "run_options_strategy_screen",
+    "mcp_res_run_options_strategy_screen",
     args,
     executorContext(h, actingLogin) as never,
   );
@@ -123,8 +149,8 @@ async function runDoorTool(h: Harness, args: Record<string, unknown>) {
 
 describe("issue #2581 — run_options_strategy_screen catalog registration", () => {
   it("is a direct SupraRes door (not a factory command) with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("run_options_strategy_screen")).toBeUndefined();
-    expect(isOptionsCopilotTool("run_options_strategy_screen")).toBe(true);
+    expect(McpToolFactory.getTool("mcp_res_run_options_strategy_screen")).toBeUndefined();
+    expect(isOptionsCopilotTool("mcp_res_run_options_strategy_screen")).toBe(true);
     expect(MCP_TOOL_SCOPES.run_options_strategy_screen).toBe("mcp:write");
     // 83 through #2581; 84 since #2731 (web_search); 85 since #2760 (web_fetch);
     // 87 since #3513; 88 since #3588 (stock_copilot_introspect); 90 since #3514
@@ -222,8 +248,10 @@ describe("issue #2581 — the options strategy door", () => {
   it("refuses an unknown universe at the door service, before any engine call", async () => {
     const h = makeHarness();
     await expect(
-      runOptionsStrategyScreenViaDoor(
-        undefined, undefined, { env: {} as Env, orm: {} as never, ...h.seams },
+      runOptionsStrategyScreenViaGateway(
+        undefined,
+        undefined,
+        { env: {} as Env, orm: {} as never, ...h.seams },
         LOGIN,
         { universe: "DOW30", strategyType: "put_credit_spread" },
       ),
@@ -254,7 +282,8 @@ describe("issue #2581 — the options strategy door", () => {
     const h = makeHarness(async () => ({
       count: 0,
       status: "no_opportunities",
-      summary: "Opportunity scan over 3 listed symbols: 3 symbols scanned, 0 with a qualifying bullish trade (balanced ranking). Research only; verify live quotes and approve any order manually.",
+      summary:
+        "Opportunity scan over 3 listed symbols: 3 symbols scanned, 0 with a qualifying bullish trade (balanced ranking). Research only; verify live quotes and approve any order manually.",
       rows: [],
       mode: "per_name_best",
     }));
@@ -305,7 +334,10 @@ describe("issue #2581 — golden task: the reported request through the door", (
           })) as { status: string };
           const call = h.calls[0];
           return {
-            outcome: result.status === "ranked_opportunities" || result.status === "no_opportunities" ? "completed" : "error",
+            outcome:
+              result.status === "ranked_opportunities" || result.status === "no_opportunities"
+                ? "completed"
+                : "error",
             facts: {
               engineCalls: h.calls.length,
               maxPlannedLoss: call.filters.request.maxPlannedLoss,

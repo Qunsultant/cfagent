@@ -25,6 +25,7 @@
 - [`authorization-and-external-actions.md`](authorization-and-external-actions.md) — authorization and external actions.
 - [`docs/supra/supraone.md`](../supra/supraone.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../supra/supraone.md), communication cadence in [`../communication/`](../supra/supraone.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
+- [`roles-and-review.md`](roles-and-review.md) — owner, builder, collaborator, approver roles; automatic proof first, manual-approval gate OFF; duty-roster approval where a manual approval is required; code-owner approval rules (one home).
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
 - [`engineering-process.md`](engineering-process.md) — engineering process: TDD, reuse, derived invariants and generated census over hand-maintained lists (legacy pins being retired, issue 8168), framework vs product vs capability.
 - [`fleet-memory-consolidation-review-plan.md`](fleet-memory-consolidation-review-plan.md) — temporary review/combine plan for the fleet memory consolidation working document; removed with it in the combine PR.

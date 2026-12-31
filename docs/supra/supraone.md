@@ -18,6 +18,14 @@ restore, consolidate, mechanical gate and census, every lane's archive
 review, sole-duty adoption — is tracked as sub-issues of #8287 and built by
 owning lanes under their owning capability programmes.
 
+Daily sequence pointer (owner, 2026-12-28): the
+[SupraHub Composable Platform Daily Optimization Plan](../plans/composable-platform-program.md)
+is the single P0–P8 sequence executing this model under
+CEO-aimp/OrgHub daily coordination; the product/feature/capability
+hierarchy it executes against is defined in
+[`suprahub.md`](suprahub.md). This document remains the model home;
+the plan does not restate it.
+
 ## 1. The model
 
 Every action in the agentic enterprise is a SupraOne action. Creating,

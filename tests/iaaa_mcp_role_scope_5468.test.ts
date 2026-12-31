@@ -105,15 +105,15 @@ describe("adapter resolution (#5468)", () => {
   it("never governs system principals: defaults remain even with a resolver", async () => {
     expect(await resolveScopesWithRoleAdapter(SYSTEM)).toBeNull();
     expect(await resolveScopesWithRoleAdapter(SYSTEM, stubResolver)).toBeNull();
-    expect(
-      await resolveScopesWithRoleAdapter(SYSTEM, () => ["tenant-admin"]),
-    ).toBeNull();
+    expect(await resolveScopesWithRoleAdapter(SYSTEM, () => ["tenant-admin"])).toBeNull();
   });
 
   it("returns null where roles are unresolvable, so the defaults remain", async () => {
     expect(await resolveScopesWithRoleAdapter(MEMBER)).toBeNull();
     expect(await resolveScopesWithRoleAdapter(MEMBER, () => null)).toBeNull();
-    expect(await resolveScopesWithRoleAdapter({ kind: "api-key", login: "nobody" }, stubResolver)).toBeNull();
+    expect(
+      await resolveScopesWithRoleAdapter({ kind: "api-key", login: "nobody" }, stubResolver),
+    ).toBeNull();
   });
 
   it("derives role scopes when the resolver returns roles, sync or async", async () => {
@@ -138,7 +138,7 @@ describe("role-based ports (#5468)", () => {
       allowed: true,
       scope: "mcp:read",
     });
-    const denied = await port.authorize(MEMBER, "draft_payment");
+    const denied = await port.authorize(MEMBER, "mcp_pay_draft_payment");
     expect(denied.allowed).toBe(false);
     expect(denied.scope).toBe("mcp:payments");
     const tradeDenied = await port.authorize(MEMBER, "alpaca_place_order");
@@ -160,9 +160,7 @@ describe("role-based ports (#5468)", () => {
     });
     expect(await port.scopesFor(MEMBER)).toEqual(["mcp:read"]);
     expect(await port.scopesFor(ADMIN)).toEqual([...MCP_SCOPES]);
-    expect(await port.scopesFor({ kind: "session", login: "nobody" })).toEqual([
-      ...MCP_SCOPES,
-    ]);
+    expect(await port.scopesFor({ kind: "session", login: "nobody" })).toEqual([...MCP_SCOPES]);
   });
 
   it("gate denies an out-of-scope role-derived call with the coded error + audit, before execution", async () => {
@@ -173,7 +171,7 @@ describe("role-based ports (#5468)", () => {
       executeWithPermissionGate({
         port,
         principal: MEMBER,
-        toolName: "draft_payment",
+        toolName: "mcp_pay_draft_payment",
         sessionId: "session_1",
         audit,
         run,
@@ -183,7 +181,7 @@ describe("role-based ports (#5468)", () => {
     expect(audit).toHaveBeenCalledWith(
       "mcp.permission_denied",
       "mcp",
-      expect.objectContaining({ tool: "draft_payment", requiredScope: "mcp:payments" }),
+      expect.objectContaining({ tool: "mcp_pay_draft_payment", requiredScope: "mcp:payments" }),
     );
   });
 

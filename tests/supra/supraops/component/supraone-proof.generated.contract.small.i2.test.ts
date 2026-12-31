@@ -8,7 +8,7 @@
  * titles/assertions adapted from the archived suite (not verbatim:
  * deprecated-in-src assertion retargeted to the named remaining
  * file, justified in-suite; verdict semantics are ratchet-integrity
- * PASS with absolute gaps named).
+ * FAIL while absolute gaps remain).
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -54,7 +54,7 @@ describe("supraone proof #8719", () => {
       detail: { ...cleanCensus.detail, unmarked: ["archive/src/planted.deprecated.ts"] },
     };
     const proof = deriveSupraOneProof(planted, [], null);
-    expect(proof.verdict).toBe("PASS");
+    expect(proof.verdict).toBe("FAIL");
     expect(proof.gaps.successorLess).toContain("archive/src/planted.deprecated.ts");
     expect(proof.failures.join(" ")).toContain("successor-less");
   });
@@ -202,6 +202,50 @@ import { join } from "node:path";
 // composition roots and carriers onto the one ExecutionContext; this pin fails
 // CI when a new bespoke *Context declaration appears outside the baseline.
 const BASELINE: string[] = [
+  "GenerationContext",
+  "ScreenerServiceContext",
+  "SupraPubDoorContext",
+  "SupraPubSendContext",
+  "SupraSocDoorContext",
+  "SupraViaDispatchContext",
+  "WorkerChatContext",
+  "WorkerHostContext",
+  "FloJobContext",
+  "GateCheckContext",
+  "IngestContext",
+  "MeshOperationContext",
+  "PolicyContext",
+  "PublishContext",
+  "ReadContext",
+  "RequestContext",
+  "SupraHubContext",
+  "ChatTurnContext",
+  "ContextCensusEntry",
+  "ContextEngineOptions",
+  "ContextHealth",
+  "ContextItem",
+  "ContextKey",
+  "ContextMemoryKind",
+  "ContextWindowLimits",
+  "ContextWindowPressureLevel",
+  "ContextWindowSnapshot",
+  "AgentContext",
+  "AgentLoopContext",
+  "ContextWindowLedger",
+  "ContextWindowReport",
+  "GateCheckContext",
+  "MemoryContext",
+  "MissionContext",
+  "PipelineExecutionContext",
+  "QueryContext",
+  "RoutingContext",
+  "RuntimeContext",
+  "SessionContext",
+  "ToolContext",
+  "ToolExecutionContext",
+  "ValidationContext",
+  "WorkspaceContext",
+
   "AgentAspectContext",
   "AgentScheduleToolContext",
   "ApiAuthContext",

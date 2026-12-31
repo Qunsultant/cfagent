@@ -68,7 +68,12 @@ def parse_successor_refs(text: str) -> List[int]:
 
 
 JOINT_SUCCESSORS_RE = re.compile(
-    r"(?im)^\s*joint[-\s]successors?\s*:\s*(.+?)\s*$"
+    # Own line, or after sentence punctuation on the same line
+    # ("Superseded by merged #8953. Joint-Successors: #8953") --
+    # the inline form lanes actually submitted (#8936/#8951) and
+    # the line-anchored parser silently dropped, so the joint set
+    # judged was incomplete. Prose without the colon never counts.
+    r"(?im)(?:^\s*|[.!?;]\s+)joint[-\s]successors?\s*:\s*(.+?)\s*$"
 )
 JOINTLY_WITH_RE = re.compile(
     r"(?im)^\s*supersedes\s+#\d+\b[^\n]*\bjointly\s+with\s+"
@@ -116,9 +121,24 @@ def is_allowance_file(path: str) -> bool:
     return (
         any(path.startswith(p) for p in allowance["prefixes"])
         or any(path.endswith(s) for s in allowance["suffixes"])
+        # Generated/evolving outputs do not block closure: they are
+        # regenerated from source in CI, and the source/generator
+        # delta is judged on its own path (owner/CEO 2026-12-27).
+        or any(g in path for g in allowance.get("generated_infixes", []))
     )
 
 
+
+def is_generated_file(path: str) -> bool:
+    g = _POLICY.get("generated") or {}
+    return any(path.startswith(x) for x in g.get("prefixes",[])) or any(x in path for x in g.get("contains",[]))
+
+def generated_inputs(path: str):
+    import fnmatch
+    for pat, spec in (_POLICY.get("generated") or {}).get("inputs",{}).items():
+        if pat == path or fnmatch.fnmatch(path, pat):
+            return spec
+    return None
 
 # Security/money paths: discard exceptions fail closed (zero approval,
 # #8818); pattern/kinds/closure policy are externalized config.
@@ -129,6 +149,42 @@ CLOSURE_POLICY = dict(_POLICY.get("closure") or {})
 
 def is_sensitive_path(path: str) -> bool:
     return bool(SENSITIVE_PATH_RE.search(path))
+
+
+_GENERATED = _POLICY.get("generated") or {}
+_GENERATED_PATH_RES = tuple(
+    re.compile(p) for p in _GENERATED.get("path_patterns") or []
+)
+_GENERATED_MARKERS = tuple(_GENERATED.get("header_markers") or [])
+_GENERATED_HEADER_LINES = int(_GENERATED.get("header_lines") or 0)
+_GENERATOR_PATH_RE = re.compile(
+    _GENERATED.get("generator_path_pattern") or r"(?!x)x"
+)
+
+
+def is_generated_path(path: str) -> bool:
+    """Generated/evolving artifact by path (config patterns)."""
+    return any(r.search(path) for r in _GENERATED_PATH_RES)
+
+
+def generated_generator_refs(text: str) -> List[str]:
+    """Generator script paths named in a generated file's header.
+
+    Proof compares source/generator, not the generated artifact
+    (owner 2026-12-27): the header must name its generator, and
+    the bundle proves that generator present in a successor merge
+    tree or current main. No header marker or no named generator
+    means no generated absorption — fail closed.
+    """
+    head = "\n".join((text or "").splitlines()[:_GENERATED_HEADER_LINES])
+    if not any(marker in head for marker in _GENERATED_MARKERS):
+        return []
+    refs: List[str] = []
+    for match in _GENERATOR_PATH_RE.finditer(head):
+        ref = match.group(1)
+        if ref not in refs:
+            refs.append(ref)
+    return refs
 
 HARVEST_REF_RE = re.compile(
     r"(?im)^\s*(?:harvested|residue)\s*:\s*(?:issue\s*)?#(\d+)\b"

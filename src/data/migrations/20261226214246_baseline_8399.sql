@@ -173,26 +173,11 @@ CREATE TABLE IF NOT EXISTS `agent_bulk_move_targets` (
 	`segment` text NOT NULL,
 	`target_version_id` text NOT NULL,
 	PRIMARY KEY(`bulk_move_id`, `segment`),
-	FOREIGN KEY (`bulk_move_id`) REFERENCES "agent_bulk_moves_6118_legacy"(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`bulk_move_id`) REFERENCES "agent_bulk_moves"(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`target_version_id`) REFERENCES `product_versions`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `agent_bulk_moves` (
-	`id` text PRIMARY KEY NOT NULL,
-	`product_id` text NOT NULL,
-	`segment_scope` text,
-	`moved_by` text NOT NULL,
-	`reason` text,
-	`status` text NOT NULL,
-	`moved_count` integer NOT NULL,
-	`skipped_count` integer NOT NULL,
-	`failed_count` integer NOT NULL,
-	`started_at_ms` integer NOT NULL,
-	`finished_at_ms` integer,
-	FOREIGN KEY (`product_id`) REFERENCES `agent_products`(`id`) ON UPDATE no action ON DELETE no action
-);
---> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "agent_bulk_moves_6118_legacy" (
 	`id` text PRIMARY KEY NOT NULL,
 	`product_id` text NOT NULL,
 	`segment_scope` text,
@@ -228,7 +213,7 @@ CREATE TABLE IF NOT EXISTS `agent_bundle_members` (
 	`bundle_id` text NOT NULL,
 	`product_id` text NOT NULL,
 	PRIMARY KEY(`bundle_id`, `product_id`),
-	FOREIGN KEY (`bundle_id`) REFERENCES "agent_product_bundles_6118_legacy"(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`bundle_id`) REFERENCES "agent_product_bundles"(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`product_id`) REFERENCES `agent_products`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
@@ -249,7 +234,7 @@ CREATE TABLE IF NOT EXISTS `agent_bundle_purchases` (
 	`canceled_at_ms` integer,
 	`created_at_ms` integer NOT NULL,
 	`updated_at_ms` integer NOT NULL,
-	FOREIGN KEY (`bundle_id`) REFERENCES "agent_product_bundles_6118_legacy"(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`bundle_id`) REFERENCES "agent_product_bundles"(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`tenant_id`,`user_id`) REFERENCES `users`(`tenant_id`,`user_login`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
@@ -277,36 +262,12 @@ CREATE TABLE IF NOT EXISTS "agent_calibration_decisions" (
 	`updated_at_ms` integer NOT NULL
 , FOREIGN KEY ("tenant_id") REFERENCES "tenants"("id"));
 --> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "agent_calibration_decisions_6118_legacy" (
-	`id` text PRIMARY KEY NOT NULL,
-	`tenant_id` text NOT NULL,
-	`actor_key` text NOT NULL,
-	`prompt_key` text NOT NULL,
-	`dimension` text NOT NULL,
-	`slice_key` text NOT NULL,
-	`snapshot_json` text NOT NULL,
-	`calibration_note` text NOT NULL,
-	`proposed_by` text NOT NULL,
-	`proposed_at_ms` integer NOT NULL,
-	`status` text NOT NULL,
-	`decided_by` text,
-	`decided_at_ms` integer,
-	`applied_by` text,
-	`applied_at_ms` integer,
-	`prior_note` text,
-	`superseded_by` text,
-	`expired_by` text,
-	`expired_at_ms` integer,
-	`created_at_ms` integer NOT NULL,
-	`updated_at_ms` integer NOT NULL
-);
---> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `agent_calibration_falsifying_outcomes` (
 	`decision_id` text NOT NULL,
 	`tenant_id` text NOT NULL,
 	`outcome_id` text NOT NULL,
 	PRIMARY KEY(`decision_id`, `outcome_id`),
-	FOREIGN KEY (`decision_id`) REFERENCES "agent_calibration_decisions_6118_legacy"(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`decision_id`) REFERENCES "agent_calibration_decisions"(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`tenant_id`,`outcome_id`) REFERENCES `agent_thesis_realizations`(`tenant_id`,`outcome_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
@@ -879,36 +840,7 @@ CREATE TABLE IF NOT EXISTS `agent_price_catalogue` (
 	PRIMARY KEY(`product_id`, `segment`, `version`)
 );
 --> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "agent_price_catalogue_6117_legacy" (
-	`family` text NOT NULL,
-	`price_usd` real NOT NULL,
-	`updated_at_ms` integer NOT NULL,
-	`approval_status` text DEFAULT 'proposed' NOT NULL,
-	`approved_by` text,
-	`approved_at_ms` integer,
-	`product_id` text NOT NULL,
-	`segment` text DEFAULT 'default' NOT NULL,
-	`version` integer NOT NULL,
-	`effective_from_ms` integer NOT NULL,
-	`effective_to_ms` integer,
-	PRIMARY KEY(`product_id`, `segment`, `version`)
-);
---> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `agent_product_bundles` (
-	`id` text PRIMARY KEY NOT NULL,
-	`name` text NOT NULL,
-	`price_usd` real NOT NULL,
-	`period_days` integer NOT NULL,
-	`included_runs_per_member` integer NOT NULL,
-	`approval_status` text DEFAULT 'proposed' NOT NULL,
-	`approved_by` text,
-	`approved_at_ms` integer,
-	`active` integer NOT NULL,
-	`created_at_ms` integer NOT NULL,
-	`updated_at_ms` integer NOT NULL
-);
---> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "agent_product_bundles_6118_legacy" (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
 	`price_usd` real NOT NULL,
@@ -1413,7 +1345,7 @@ CREATE TABLE IF NOT EXISTS `agent_version_moves` (
 	`moved_by` text NOT NULL,
 	`reason` text,
 	`moved_at_ms` integer NOT NULL,
-	FOREIGN KEY (`bulk_move_id`) REFERENCES "agent_bulk_moves_6118_legacy"(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`bulk_move_id`) REFERENCES "agent_bulk_moves"(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`product_id`) REFERENCES `agent_products`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`from_version_id`) REFERENCES `product_versions`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`to_version_id`) REFERENCES `product_versions`(`id`) ON UPDATE no action ON DELETE no action,
@@ -1709,25 +1641,6 @@ CREATE TABLE IF NOT EXISTS `job_delivery_datasets` (
 	FOREIGN KEY (`input_artifact_id`) REFERENCES `job_generated_datasets`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "job_delivery_datasets_6117_legacy" (
-	`id` text PRIMARY KEY NOT NULL,
-	`created_at` text NOT NULL,
-	`job_id` text NOT NULL,
-	`generate_job_id` text NOT NULL,
-	`source_id` text NOT NULL,
-	`dataset` text NOT NULL,
-	`run_id` text NOT NULL,
-	`status` text NOT NULL,
-	`as_of` text NOT NULL,
-	`rows_persisted` integer NOT NULL,
-	`input_artifact_id` text NOT NULL,
-	`artifact_json` text NOT NULL,
-	FOREIGN KEY (`job_id`) REFERENCES `job_pipeline_definitions`(`job_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`generate_job_id`) REFERENCES `job_pipeline_definitions`(`job_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`source_id`) REFERENCES `agent_data_providers`(`id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`input_artifact_id`) REFERENCES `job_generated_datasets`(`id`) ON UPDATE no action ON DELETE no action
-);
---> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `job_enriched_datasets` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` text NOT NULL,
@@ -1769,23 +1682,7 @@ CREATE TABLE IF NOT EXISTS `job_pipeline_artifacts` (
 	PRIMARY KEY(`run_id`, `artifact_key`)
 );
 --> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "job_pipeline_artifacts_6117_legacy" (
-	`run_id` text NOT NULL,
-	`artifact_key` text NOT NULL,
-	`value_json` text NOT NULL,
-	PRIMARY KEY(`run_id`, `artifact_key`)
-);
---> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `job_pipeline_definition_versions` (
-	`job_id` text NOT NULL,
-	`version` integer NOT NULL,
-	`definition_json` text NOT NULL,
-	`updated_at` text NOT NULL,
-	PRIMARY KEY(`job_id`, `version`),
-	FOREIGN KEY (`job_id`) REFERENCES `job_pipeline_definitions`(`job_id`) ON UPDATE no action ON DELETE no action
-);
---> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "job_pipeline_definition_versions_6117_legacy" (
 	`job_id` text NOT NULL,
 	`version` integer NOT NULL,
 	`definition_json` text NOT NULL,
@@ -1826,32 +1723,6 @@ CREATE TABLE IF NOT EXISTS `job_pipeline_instances` (
 	FOREIGN KEY (`run_schedule_id`) REFERENCES `unified_schedules`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`run_async_job_id`) REFERENCES `agent_async_jobs`(`job_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`job_id`,`run_definition_version`) REFERENCES `job_pipeline_definition_versions`(`job_id`,`version`) ON UPDATE no action ON DELETE no action
-);
---> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "job_pipeline_instances_6117_legacy" (
-	`job_id` text NOT NULL,
-	`run_key` text DEFAULT '' NOT NULL,
-	`state` text NOT NULL,
-	`desired_state` text NOT NULL,
-	`current_run_id` text,
-	`run_started_at` text,
-	`run_trigger` text,
-	`run_kind` text,
-	`run_origin_id` text,
-	`run_schedule_id` text,
-	`run_async_job_id` text,
-	`run_workflow_instance_id` text,
-	`run_definition_version` integer,
-	`run_provenance_json` text,
-	`checkpoint_json` text,
-	`stage_checkpoint_json` text,
-	`stage_desired_json` text,
-	`last_error` text,
-	`updated_at` text NOT NULL,
-	PRIMARY KEY(`job_id`, `run_key`),
-	FOREIGN KEY (`run_schedule_id`) REFERENCES `unified_schedules`(`id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`run_async_job_id`) REFERENCES `agent_async_jobs`(`job_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`job_id`,`run_definition_version`) REFERENCES "job_pipeline_definition_versions_6117_legacy"(`job_id`,`version`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `job_run_records` (
@@ -1931,31 +1802,6 @@ CREATE TABLE IF NOT EXISTS `job_stage_events` (
 	FOREIGN KEY (`job_id`) REFERENCES `job_pipeline_definitions`(`job_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`tenant_id`) REFERENCES `tenants`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`job_id`,`definition_version`) REFERENCES `job_pipeline_definition_versions`(`job_id`,`version`) ON UPDATE no action ON DELETE no action
-);
---> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "job_stage_events_6117_legacy" (
-	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`event_key` text NOT NULL,
-	`claim_key` text NOT NULL,
-	`run_id` text NOT NULL,
-	`job_id` text NOT NULL,
-	`stage_id` text NOT NULL,
-	`unit_id` text,
-	`action` text NOT NULL,
-	`at` text NOT NULL,
-	`started_at` text,
-	`ended_at` text,
-	`detail` text,
-	`stage_status` text,
-	`duration_ms` integer,
-	`unit_count` integer,
-	`failed_unit_count` integer,
-	`result_ref` text,
-	`definition_version` integer,
-	`tenant_id` text,
-	FOREIGN KEY (`job_id`) REFERENCES `job_pipeline_definitions`(`job_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`tenant_id`) REFERENCES `tenants`(`id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`job_id`,`definition_version`) REFERENCES "job_pipeline_definition_versions_6117_legacy"(`job_id`,`version`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `kv_store` (
@@ -2157,13 +2003,6 @@ CREATE TABLE IF NOT EXISTS `mas_data_providers` (
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `mas_delivery_claims` (
-	`run_id` text NOT NULL,
-	`destination` text NOT NULL,
-	`claimed_at` text NOT NULL,
-	PRIMARY KEY(`run_id`, `destination`)
-);
---> statement-breakpoint
-CREATE TABLE IF NOT EXISTS "mas_delivery_claims_6117_legacy" (
 	`run_id` text NOT NULL,
 	`destination` text NOT NULL,
 	`claimed_at` text NOT NULL,

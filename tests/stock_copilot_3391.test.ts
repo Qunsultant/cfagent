@@ -26,7 +26,7 @@ import {
 } from "../src/services/stockCopilot";
 import { StockCopilotPositionStore } from "../src/services/stockCopilotStore";
 import { COPILOT_SESSIONS } from "../src/services/stockCopilotSessions";
-import { declareStockCopilotTasks } from "../src/agents/orchestrator/scheduledTasksCopilot";
+import { declareStockCopilotTasks } from "../src/supra/suprares/core/stockCopilotCycle";
 
 // ---------------------------------------------------------------------------
 // Fakes
@@ -123,7 +123,10 @@ describe("patternSignals — sandbox strategy rules", () => {
       ...Array.from({ length: 19 }, (_, i) => 101 + i),
       125,
     ];
-    const signal = evaluateLatestPatternSignal("sma_crossover", closes, { holding: false, entryPrice: 0 });
+    const signal = evaluateLatestPatternSignal("sma_crossover", closes, {
+      holding: false,
+      entryPrice: 0,
+    });
     expect(signal.action).toBe("enter_long");
     expect(signal.fastSma).toBeGreaterThan(signal.slowSma!);
   });
@@ -134,18 +137,18 @@ describe("patternSignals — sandbox strategy rules", () => {
       ...Array.from({ length: 19 }, (_, i) => 119 - i),
       95,
     ];
-    const signal = evaluateLatestPatternSignal(
-      "sma_crossover",
-      closes,
-      { holding: true, entryPrice: 110 },
-    );
+    const signal = evaluateLatestPatternSignal("sma_crossover", closes, {
+      holding: true,
+      entryPrice: 110,
+    });
     expect(signal.action).toBe("exit_long");
   });
 
   it("SMA crossover: no signal before the slow window exists", () => {
     const closes = Array.from({ length: 20 }, (_, i) => 100 + i);
     expect(
-      evaluateLatestPatternSignal("sma_crossover", closes, { holding: false, entryPrice: 0 }).action,
+      evaluateLatestPatternSignal("sma_crossover", closes, { holding: false, entryPrice: 0 })
+        .action,
     ).toBe("none");
   });
 
@@ -186,7 +189,11 @@ describe("patternSignals — sandbox strategy rules", () => {
     // window (bars 0..19); at i=19 the slow window does not exist yet.
     const closes = [
       ...Array.from({ length: 15 }, (_, i) => 120 - i * 0.5),
-      118, 120, 122, 124, 126,
+      118,
+      120,
+      122,
+      124,
+      126,
       127,
     ];
     const at20 = evaluatePatternSignalAt("sma_crossover", closes, 20, {
@@ -453,7 +460,10 @@ describe("stock copilot scheduled-task declaration", () => {
     const tasks = await declareStockCopilotTasks(undefined, undefined, {
       ...ctxBase,
       env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
     });
     expect(tasks).toEqual({});
   });
@@ -469,7 +479,10 @@ describe("stock copilot scheduled-task declaration", () => {
   it("declares the 30-minute cycle task when flag and login are present", async () => {
     const tasks = await declareStockCopilotTasks(undefined, undefined, {
       ...ctxBase,
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
     });
     const ids = Object.keys(tasks);
     expect(ids).toHaveLength(1);

@@ -50,53 +50,70 @@ import {
 } from "@supra/sec";
 import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
 import { SUPRASOC_BIZCOPILOT_OPERATIONS, SUPRASOC_DOOR_OPERATIONS } from "@supra/soc";
-import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
-import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
+import { SUPRATIK_OPERATIONS } from "@supra/tik";
+import { SUPRAFLO_OPERATIONS } from "@supra/flo/operations";
+import { SUPRAPAY_CATALOGUE } from "@supra/pay";
+import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
 import { TRADING_OPERATIONS } from "../../supraexe/doors/tradingMcpTools";
 import { OPTIONS_OPERATIONS } from "../../suprares/doors/optionsRoutes";
-import { defineOperation, type OperationDeclaration, type OperationScope } from "./operations";
+import { projectOperation, type OperationDeclaration, type OperationScope } from "./operations";
 
 export type { OperationDeclaration } from "./operations";
 export {
   canonicalApiNameFor,
   canonicalMcpNameFor,
-  defineOperation,
+  projectOperation,
   type OperationDeclarationInput,
   type OperationMethod,
   type OperationScope,
 } from "./operations";
 
+// Catalogue entries are generated projections of the one
+// projectOperation definition (#8769) — never a parallel
+// declaration restating identity/schema/scope.
 const tikOperations = (): OperationDeclaration[] =>
-  SUPRATIK_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
-      capability: "supratik",
-      slug: "tik",
+  SUPRATIK_OPERATIONS.map((op) =>
+    projectOperation({
+      capability: op.capability,
+      slug: op.slug,
       operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
       scope: op.scope,
       method: op.method,
       path: op.path,
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "supratik/doors/operations.ts:SUPRATIK_DOOR_OPERATIONS",
+      source: op.source,
+    }),
+  );
+
+const floOperations = (): OperationDeclaration[] =>
+  // Uniform fields live on the one definition in the SupraFlo
+  // home (#7793); this catalogue reads them, never restates them.
+  SUPRAFLO_OPERATIONS.map((op) =>
+    projectOperation({
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
     }),
   );
 
 const tapOperations = (): OperationDeclaration[] =>
-  SUPRATAP_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
-      // Uniform fields live on the one definition in the door home
-      // (#7793); this catalogue reads them, never restates them.
+  SUPRATAP_OPERATIONS.map((op) =>
+    projectOperation({
       capability: op.capability,
       slug: op.slug,
       operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
       scope: op.scope,
       method: op.method,
       path: op.path,
@@ -109,7 +126,7 @@ const tapOperations = (): OperationDeclaration[] =>
 
 const pubOperations = (): OperationDeclaration[] =>
   SUPRAPUB_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: op.capability,
       slug: op.slug,
       operation: op.operation,
@@ -129,7 +146,7 @@ const pubOperations = (): OperationDeclaration[] =>
 
 const secOperations = (): OperationDeclaration[] =>
   SUPRASEC_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "suprasec",
       slug: "sec",
       operation: deriveSupraSecOperationRemainder(op.name).replace(/^sec_/, ""),
@@ -148,7 +165,7 @@ const secOperations = (): OperationDeclaration[] =>
 
 const screenerOperations = (): OperationDeclaration[] =>
   SCREENER_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "suprares",
       slug: "screener",
       operation: op.name.replace(/^screener_/, ""),
@@ -169,12 +186,10 @@ const docOperations = (): OperationDeclaration[] =>
   // Uniform fields live on the one definition in the door home
   // (#7800); this catalogue reads them, never restates them.
   Object.values(SUPRADOC_OPERATIONS).map((op) =>
-    defineOperation({
+    projectOperation({
       capability: op.capability,
       slug: op.slug,
       operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
       scope: op.scope,
       method: op.method,
       path: op.path,
@@ -187,7 +202,7 @@ const docOperations = (): OperationDeclaration[] =>
 
 const socOperations = (): OperationDeclaration[] =>
   SUPRASOC_BIZCOPILOT_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "suprasoc",
       slug: "soc",
       operation: op.name,
@@ -206,12 +221,10 @@ const socBizOperations = (): OperationDeclaration[] =>
   // Uniform fields live on the one definition in the door home
   // (#7793); this catalogue reads them, never restates them.
   SUPRASOC_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: op.capability,
       slug: op.slug,
       operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
       scope: op.scope,
       method: op.method,
       path: op.path,
@@ -224,7 +237,7 @@ const socBizOperations = (): OperationDeclaration[] =>
 
 const optionsCopilotOperations = (): OperationDeclaration[] =>
   OPTIONS_COPILOT_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "suprares",
       slug: "res",
       operation: op.name,
@@ -241,7 +254,7 @@ const optionsCopilotOperations = (): OperationDeclaration[] =>
 
 const stockCopilotOperations = (): OperationDeclaration[] =>
   STOCK_COPILOT_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "suprares",
       slug: "res",
       operation: op.name,
@@ -258,7 +271,7 @@ const stockCopilotOperations = (): OperationDeclaration[] =>
 
 const tradingOperations = (): OperationDeclaration[] =>
   TRADING_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "supraexe",
       slug: "exe",
       operation: op.name,
@@ -275,13 +288,11 @@ const tradingOperations = (): OperationDeclaration[] =>
 
 const optionsOperations = (): OperationDeclaration[] =>
   OPTIONS_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "suprares",
       slug: "options",
       operation: op.name.replace(/^options_/, ""),
       operationId: op.operationId,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
       scope: op.scope,
       method: op.method,
       path: op.path,
@@ -299,10 +310,11 @@ const optionsOperations = (): OperationDeclaration[] =>
  */
 export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
+  ...floOperations(),
   ...tapOperations(),
   ...pubOperations(),
   ...SUPRARSI_BROWSER_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "suprarsi",
       slug: "rsi",
       operation: op.name,
@@ -329,6 +341,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...stockCopilotOperations(),
   ...tradingOperations(),
   ...optionsOperations(),
+  ...SUPRAPAY_CATALOGUE.map((op) => projectOperation(op)),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */

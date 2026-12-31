@@ -255,8 +255,10 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // queued: queueing a settings read would add latency with no job to wait on.
   "research_config",
   "stock_copilot_stage_control",
+  "mcp_flo_stock_copilot_stage_control",
   // #5739: whole-job control is immediate state/control, never a queued job.
   "stock_copilot_job_control",
+  "mcp_flo_stock_copilot_job_control",
   // #5765: a cancel is answered in the turn, never queued.
   "broker_order_cancel",
   // #5806: scoped cancels and order reads answer in the turn, never queued.
@@ -311,15 +313,15 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   "list_deliver_jobs",
   "get_deliver_job_schedule",
   "set_deliver_job_schedule",
-  "get_payment_budget",
-  "check_payment_budget",
+  "mcp_pay_get_payment_budget",
+  "mcp_pay_check_payment_budget",
   "agentdb.trace.get",
   "agentdb.chain.status",
   "agentdb.jobs.history",
   "agentdb.audit.history",
   "agentdb.reports.list",
-  "agentic_wallet_status",
-  "get_payments_overview",
+  "mcp_pay_agentic_wallet_status",
+  "mcp_pay_get_payments_overview",
   "alpaca_get_quote",
   "alpaca_preview_order",
   "alpaca_place_order",
@@ -351,10 +353,10 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   "etrade_get_quote",
   "etrade_preview_order",
   "etrade_execute_order",
-  "propose_stock_trade",
-  "propose_options_trade",
-  "start_trade_approval",
-  "decide_trade_approval",
+  "mcp_exe_propose_stock_trade",
+  "mcp_exe_propose_options_trade",
+  "mcp_exe_start_trade_approval",
+  "mcp_exe_decide_trade_approval",
   "market_data_get_quote",
   "market_data_company_fundamentals",
   "market_data_historical_bars",
@@ -363,17 +365,17 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // tools execute inline during chat turns instead of returning status:"queued".
   "browser_inspect_page",
   "browser_screenshot",
-  "browser_scrape_tables",
-  "browser_capture_page",
-  "browser_snap_transaction",
+  "mcp_rsi_browser_scrape_tables",
+  "mcp_rsi_browser_capture_page",
+  "mcp_rsi_browser_snap_transaction",
   "web_fetch",
   "web_search",
   "run_sandbox_command",
   "run_quant_backtest",
   "think_trade_validation",
   "dispatch_trading_webhook",
-  "pub_slack_transaction_snap",
-  "slack_send_pre_trade_approval",
+  "mcp_pub_slack_transaction_snap",
+  "mcp_exe_slack_send_pre_trade_approval",
   // Issue #4741: tenant administration answers in the turn (in-process
   // route calls, bounded, no polling) — a queued job receipt would be
   // no answer at all.
@@ -383,9 +385,9 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   "manage_channels",
   // Issue #7800: subproduct MCP tools execute directly in-process;
   // no SupraFlo in MCP invocation.
-  "generate_report_asset",
-  "list_report_assets",
-  "get_report_asset",
+  "mcp_doc_generate_report_asset",
+  "mcp_doc_list_report_assets",
+  "mcp_doc_get_report_asset",
   // #7949: generated screener doors answer in the turn (reads,
   // preset writes, report regeneration/downloads); only
   // mcp_screener_screen_run queues (durable workflow).

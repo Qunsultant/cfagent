@@ -15,6 +15,7 @@ from typing import List, Tuple
 
 from pr_closure.bundle import build_bundle
 from pr_closure.diff import check_unmerged_diff
+from pr_closure.generated_source import generated_only_changes
 from pr_closure.disposition import verify_closure_disposition
 from pr_closure.parsers import (
     parse_harvest_refs,
@@ -243,7 +244,7 @@ def build_alert_body(changes: list, reasons: List[str]) -> str:
         "### Required action\n"
         "1. **Update and merge**: Update this branch onto latest "
         "main and merge via the queue (method per "
-        "config/auto-merge.json mergeMethod) to merge the additive "
+        "config/ci/enrollment.json mergeMethod) to merge the additive "
         "changes, OR\n"
         "2. **Harvest the delta**: Carve out the unmerged files "
         "into a follow-up issue before closure.\n\n"
@@ -286,6 +287,8 @@ def evaluate_closure(args: WatchdogArgs, mode: str) -> ClosureVerdict:
                     "changed_files_count": len(changes),
                     "message": message}, indent=2))
     if safe:
+        return ClosureVerdict(True, changes, [], mode)
+    if generated_only_changes(changes):
         return ClosureVerdict(True, changes, [], mode)
     reasons: List[str] = []
     try:

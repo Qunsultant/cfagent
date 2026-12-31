@@ -25,6 +25,19 @@
  * that is test setup, not a live price approval.
  */
 import { DatabaseSync } from "node:sqlite";
+
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
 import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -37,11 +50,7 @@ import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogu
 import { getApprovedPremiumPrice } from "../src/data/createPriceCataloguePorts";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { TRADING_PAID_SERVICES } from "../src/services/agenticPayments";
-import {
-  handlePremiumRoutes,
-  type PremiumRouteDeps,
-} from "../src/server/routes/handlers/premium";
-import { PaidOptionsScreenerCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
+import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import { executeNLQQueryAsync } from "../src/agents/nlq";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { DatabaseORM } from "../src/orm";
@@ -105,7 +114,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 function baseEnv(extra: Record<string, unknown> = {}): Env {
@@ -151,7 +159,9 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
     // The approved price IS the seed — the seeds are the owner
     // decision (Mars, 2026-11-20), not a second constant.
     expect(APPROVED_PREMIUM_PRICES["options-scan"]).toBe(PROPOSED_SEED_PRICES["options-scan"]);
-    expect(APPROVED_PREMIUM_PRICES["market-research"]).toBe(PROPOSED_SEED_PRICES["market-research"]);
+    expect(APPROVED_PREMIUM_PRICES["market-research"]).toBe(
+      PROPOSED_SEED_PRICES["market-research"],
+    );
     expect(APPROVED_PREMIUM_PRICES["stock-signals"]).toBe(PROPOSED_SEED_PRICES["stock-signals"]);
   });
 
@@ -187,8 +197,20 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
     } as unknown as PremiumRouteDeps;
-    for (const path of ["/premium/options-scan", "/premium/market-research", "/premium/stock-signals"]) {
-      const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), path, "premium-5609");
+    for (const path of [
+      "/premium/options-scan",
+      "/premium/market-research",
+      "/premium/stock-signals",
+    ]) {
+      const res = await handlePremiumRoutes(
+        undefined,
+        undefined,
+        ctx,
+        new Request(`https://agent.internal${path}`, { method: "GET" }),
+        new URL(`https://agent.internal${path}`),
+        path,
+        "premium-5609",
+      );
       expect(res?.status).toBe(503);
       const body = (await res!.json()) as any;
       expect(body.error).toBe("PriceUnavailable");
@@ -205,7 +227,15 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
     } as unknown as PremiumRouteDeps;
-    const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request("https://agent.internal/premium/options-scan", { method: "GET" }), new URL("https://agent.internal/premium/options-scan"), "/premium/options-scan", "premium-5609");
+    const res = await handlePremiumRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request("https://agent.internal/premium/options-scan", { method: "GET" }),
+      new URL("https://agent.internal/premium/options-scan"),
+      "/premium/options-scan",
+      "premium-5609",
+    );
     expect(res?.status).toBe(402);
     const body = (await res!.json()) as any;
     expect(body.protocols.x402.challenge.amount).toBe(APPROVED_PREMIUM_PRICES["options-scan"]);
@@ -213,7 +243,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
 
   it("the MCP paid tool refuses 503 PriceUnavailable on a null price", async () => {
     const orm = new DatabaseORM(new FakeD1Database() as never);
-    const res = await new PaidOptionsScreenerCommand().execute(
+    const res = await payOp("mcp_pay_paid_options_screener").execute(
       { underlying: "NVDA" },
       { env: baseEnv(), orm, sessionId: "mcp-5609", audit: vi.fn() },
     );
@@ -224,9 +254,14 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
 
   it("the MCP paid tool challenges 402 at the approved price once the price is approved", async () => {
     const orm = new DatabaseORM(new FakeD1Database() as never);
-    const res = await new PaidOptionsScreenerCommand().execute(
+    const res = await payOp("mcp_pay_paid_options_screener").execute(
       { underlying: "NVDA" },
-      { env: baseEnv({ AGENT_DB: await approvedD1() }), orm, sessionId: "mcp-5609", audit: vi.fn() },
+      {
+        env: baseEnv({ AGENT_DB: await approvedD1() }),
+        orm,
+        sessionId: "mcp-5609",
+        audit: vi.fn(),
+      },
     );
     expect(res.status).toBe(402);
     expect((res as any).paid).toBe(false);
@@ -313,7 +348,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
     }
     for (const file of [
       "src/server/routes/handlers/premium.ts",
-      "src/mcps/openaimp/agenticPaymentCommands.ts",
+      "src/supra/suprapay/core/paymentOperations.ts",
       "src/agents/nlq/execution.ts",
       "src/services/agenticPayments.ts",
       "src/data/productCatalogue.ts",

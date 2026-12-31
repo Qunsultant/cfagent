@@ -16,7 +16,10 @@
  * deliberately broken chain as partial with the break named.
  */
 import { describe, expect, it } from "vitest";
-import { nlqStockScreenPort, type NlqPortsDeps } from "../src/agents/orchestrator/nlqPorts";
+import {
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../src/supra/supravia/core/copilotPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
@@ -77,7 +80,7 @@ function fullResult(universe: string) {
 }
 
 interface Harness {
-  ctx: NlqPortsDeps;
+  ctx: CopilotPortsDeps;
   traceStore: InMemoryMeshTraceStore;
   shardStore: InMemoryShardJobAdapter;
   startedCommands: WorkflowJobCommand[];
@@ -144,7 +147,7 @@ function makeHarness(): Harness {
     status: (workflowId) => adapter.status(workflowId),
   };
 
-  const ctx: NlqPortsDeps = {
+  const ctx: CopilotPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -159,7 +162,7 @@ function makeHarness(): Harness {
     // environment.config.json; the chat screen would fail closed on
     // the paid gate. These tests pin trace propagation through the
     // chat screen path, not payment, so the paid gate stays off.
-    env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as NlqPortsDeps["env"],
+    env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as CopilotPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingPort,
     readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
@@ -181,7 +184,7 @@ function makeHarness(): Harness {
 describe("issue #2428 — one trace across the chat screen path", () => {
   it("turn → workflow start → steps → projection → assembly share one trace id", async () => {
     const h = makeHarness();
-    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+    const port = copilotStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({
       filters: { universe: "NASDAQ100", minPrice: 10 } as never,
       userLogin: LOGIN,
@@ -224,8 +227,8 @@ describe("issue #2428 — one trace across the chat screen path", () => {
 
   it("a command without a traceparent records no step hops (the recorded break, not a fabricated link)", async () => {
     const h = makeHarness();
-    const ctx: NlqPortsDeps = { ...h.ctx, traceparent: undefined, traceStore: h.traceStore };
-    const port = nlqStockScreenPort(undefined, undefined, ctx);
+    const ctx: CopilotPortsDeps = { ...h.ctx, traceparent: undefined, traceStore: h.traceStore };
+    const port = copilotStockScreenPort(undefined, undefined, ctx);
     const result = await port.runScreen({
       filters: { universe: "NASDAQ100", minPrice: 10 } as never,
       userLogin: LOGIN,

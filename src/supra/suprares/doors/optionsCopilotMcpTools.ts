@@ -7,7 +7,7 @@
  * surface, the SupraSoc BizCopilot / SupraRes screener pattern:
  *  - /mcp/v2: registerOptionsCopilotMcpTools registers the
  *    declarations below through the SupraVia framework door
- *    wrapper (#8167, registerDoors — direct server.registerTool
+ *    wrapper (#8167, registerMcpOperations — direct server.registerTool
  *    on the one MCP server, gate/audit/trace owned once there),
  *    metadata derived from the same declarations into
  *    V2_MCP_TOOL_METADATA;
@@ -38,11 +38,11 @@ import {
 } from "../../supraflo/core/stageRuntimeIds";
 import {
   meshOptionsStrategyDoorContextFromMcp,
-  runOptionsStrategyScreenViaDoor,
+  runOptionsStrategyScreenViaGateway,
   type MeshOptionsStrategyDoorInput,
 } from "./optionsStrategyDoor";
 import {
-  controlOptionsStageViaDoor,
+  controlOptionsStageViaGateway,
   meshOptionsStageControlDoorContextFromMcp,
   type OptionsStageControlDoorInput,
 } from "./optionsStageControlDoor";
@@ -50,11 +50,11 @@ import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { resolveIaaaTenant } from "@supra/sec";
 import {
-  defineDoor,
-  doorMcpToolMetadata,
-  registerDoors,
-  type AnyDoorDeclaration,
-} from "@supra/via/doors";
+  defineOperation,
+  operationMcpToolMetadata,
+  registerMcpOperations,
+  type AnyOperationDeclaration,
+} from "@supra/via/gateway";
 import { newAsyncJobId } from "../../../services/executionTreeIds";
 import { submitSupraFloMcpJob } from "../../supraflo/doors/supraFloJobs";
 
@@ -147,14 +147,12 @@ export const OptionsCopilotStageControlInputSchema = z.object({
  * this slice, so API+MCP schema sharing applies when a route
  * lands, from these same input schemas.
  */
-/** Heterogeneous door list; each declaration is fully typed at its defineDoor call. */
-export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
-  defineDoor({
+/** Heterogeneous door list; each declaration is fully typed at its defineOperation call. */
+export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
+  defineOperation({
     capability: "suprares",
     slug: "res",
     operation: "run_options_strategy_screen",
-    apiName: "run_options_strategy_screen",
-    mcpName: "run_options_strategy_screen",
     method: "post",
     path: "/api/v2/res/options-copilot/run_options_strategy_screen",
     description:
@@ -163,21 +161,21 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
     source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_DOORS",
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     execution: "supraflo",
-    audit: { event: "run_options_strategy_screen" },
+    audit: { event: "mcp_res_run_options_strategy_screen" },
     service: {
       name: "suprares.run_options_strategy_screen",
       execute: async (parsed, context) => {
         const input = parsed as MeshOptionsStrategyDoorInput;
         const actingLogin = context.actingLogin?.();
-        await recordDoorHop(context, "run_options_strategy_screen", "SupraResOptionsDoor");
-        const result = await runOptionsStrategyScreenViaDoor(
+        await recordDoorHop(context, "mcp_res_run_options_strategy_screen", "SupraResOptionsDoor");
+        const result = await runOptionsStrategyScreenViaGateway(
           undefined,
           undefined,
           meshOptionsStrategyDoorContextFromMcp(context),
           actingLogin,
           input,
         );
-        context.audit("run_options_strategy_screen", "mcp", {
+        context.audit("mcp_res_run_options_strategy_screen", "mcp", {
           actingLogin: actingLogin ?? null,
           universe: result.universe,
           status: result.status,
@@ -191,12 +189,10 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     capability: "suprares",
     slug: "res",
     operation: "options_copilot_stage_control",
-    apiName: "options_copilot_stage_control",
-    mcpName: "options_copilot_stage_control",
     method: "post",
     path: "/api/v2/res/options-copilot/options_copilot_stage_control",
     description:
@@ -205,21 +201,25 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
     source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_DOORS",
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     execution: "supraflo",
-    audit: { event: "options_copilot_stage_control" },
+    audit: { event: "mcp_res_options_copilot_stage_control" },
     service: {
       name: "suprares.options_copilot_stage_control",
       execute: async (parsed, context) => {
         const input = parsed as OptionsStageControlDoorInput;
         const actingLogin = context.actingLogin?.();
-        await recordDoorHop(context, "options_copilot_stage_control", "SupraResStageControlDoor");
-        const result = await controlOptionsStageViaDoor(
+        await recordDoorHop(
+          context,
+          "mcp_res_options_copilot_stage_control",
+          "SupraResStageControlDoor",
+        );
+        const result = await controlOptionsStageViaGateway(
           undefined,
           undefined,
           meshOptionsStageControlDoorContextFromMcp(context),
           actingLogin,
           input,
         );
-        context.audit("options_copilot_stage_control", "mcp", {
+        context.audit("mcp_res_options_copilot_stage_control", "mcp", {
           actingLogin: actingLogin ?? null,
           runId: result.runId,
           stage: result.stage,
@@ -240,7 +240,7 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyDoorDeclaration[] = [
  * metadata, and to registration in the same motion.
  */
 export interface OptionsCopilotOperation {
-  name: "run_options_strategy_screen" | "options_copilot_stage_control";
+  name: "mcp_res_run_options_strategy_screen" | "mcp_res_options_copilot_stage_control";
   description: string;
   scope: "mcp:write";
   executionMode: "supraflo";
@@ -260,7 +260,7 @@ export const OPTIONS_COPILOT_OPERATIONS: readonly OptionsCopilotOperation[] =
   }));
 
 /** Catalogue metadata derived from the declarations (#8167). */
-export const OPTIONS_COPILOT_MCP_TOOL_METADATA = doorMcpToolMetadata(OPTIONS_COPILOT_DOORS);
+export const OPTIONS_COPILOT_MCP_TOOL_METADATA = operationMcpToolMetadata(OPTIONS_COPILOT_DOORS);
 
 export function isOptionsCopilotTool(name: string): boolean {
   return OPTIONS_COPILOT_DOORS.some((door) => door.mcpName === name);
@@ -287,7 +287,7 @@ export async function executeOptionsCopilotTool(
  * Register the Options Copilot tools on the one MCP server through
  * the SupraVia framework door wrapper (#8167): SupraSec mcp:write
  * gate, zod parse, OTEL span, audit-once forwarding, and queued
- * SupraFlo execution are owned by registerDoors; this home only
+ * SupraFlo execution are owned by registerMcpOperations; this home only
  * injects the SupraFlo queue port. Identity is the verified
  * caller only — the direct door never bypasses SupraSec
  * authorization. Queued execution is preserved: with the D1
@@ -300,7 +300,7 @@ export function registerOptionsCopilotMcpTools(
   env: Env,
   caller: { userLogin: string; principalKind?: string },
 ): void {
-  registerDoors(server, env, caller, OPTIONS_COPILOT_DOORS, {
+  registerMcpOperations(server, env, caller, OPTIONS_COPILOT_DOORS, {
     submitQueued: ({ env: jobEnv, ownerLogin, toolName, payload, runner }) =>
       submitSupraFloMcpJob({
         env: jobEnv,

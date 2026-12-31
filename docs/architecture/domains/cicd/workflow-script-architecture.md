@@ -8,6 +8,8 @@ is deprecated/archived, no duplicate. Slice 1 (pr_closure package
 + thin pr-closed.yml + machinery-reference move) lands first;
 slices 2-5 follow the delivery split below.
 
+PR closure process — one home: [`docs/supra/supraops/verify.md`](../../../supra/supraops/verify.md). This document does not restate it.
+
 ## Principles
 - Modularized: one responsibility per module, ≤300 lines target, hard review above 400.
 - Externalized: policy/thresholds/paths in `config/ci/*.json`, never literals in code/YAML.
@@ -29,7 +31,7 @@ slices 2-5 follow the delivery split below.
 
 config/ci/                    # externalized policy, schema-validated
   policy-gate.json  pr-closure.json  watchdog.json  deploy.json
-  enrollment.json  quality-gates.json  watchdogs.json
+  enrollment.json  quality-gates.json
 
 scripts/ci/
   pr_closure/   parsers.py proof.py disposition.py diff.py bundle.py classify.py __main__.py
@@ -49,7 +51,7 @@ tests/ci/         mirrored per package, replay fixtures for verdicts
 
 ## Delivery (owner-approved split)
 1. pr_closure package + thin pr-closed.yml
-2. watchdog targets + thin watchdog.yml
+2. watchdog targets + thin watchdog.yml — landed (#8758 slice 2): `scripts/ci/watchdog/`, `config/ci/watchdog.json`, replay fixtures `tests/ci/watchdog/`
 3. ci selection/reporting + policy_gate checks
 4. deploy package + thin deploy.yml
 5. remaining workflows/scripts (qa, metrics, generate, docker, scaffold)

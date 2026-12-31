@@ -10,7 +10,12 @@
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { planDeliveryFollowups, resolveScreenerFollowupConfig, screenerOutcomeFromEvent, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import {
+  planDeliveryFollowups,
+  resolveScreenerFollowupConfig,
+  screenerOutcomeFromEvent,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
 import { recordScreenerRunMainJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import type { ScreenerEvent } from "../src/events/screenerEvents";
@@ -123,7 +128,9 @@ describe("ScheduledTasksService publish funnel", () => {
         calls.push({ outcome, chainReport });
       },
     );
-    const publish = (service as unknown as { publishScreenerEvent: (e: ScreenerEvent) => Promise<void> }).publishScreenerEvent.bind(service);
+    const publish = (
+      service as unknown as { publishScreenerEvent: (e: ScreenerEvent) => Promise<void> }
+    ).publishScreenerEvent.bind(service);
     await publish({
       type: "screener.completed",
       timestamp: "2026-10-23T09:00:00Z",
@@ -159,14 +166,24 @@ describe("ScheduledTasksService publish funnel", () => {
 class StatefulAsyncSql {
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -207,13 +224,16 @@ class StatefulAsyncSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -237,7 +257,7 @@ describe("bridge with chainReport off (scheduled options)", () => {
       nlqSchedulingPort: () => {
         throw new Error("unused");
       },
-      nlqStockScreenPort: () => {
+      copilotStockScreenPort: () => {
         throw new Error("unused");
       },
       followupReportPort: () => ({
@@ -258,7 +278,9 @@ describe("bridge with chainReport off (scheduled options)", () => {
       totalScanned: 5,
       summary: "1 setup",
     };
-    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, outcome, "alice", { chainReport: false });
+    const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, outcome, "alice", {
+      chainReport: false,
+    });
     expect(sql.rows.find((r) => r.job_id === mainJobId)?.capability).toBe("screener.run");
     expect(sql.rows.filter((r) => r.capability === "followup.report")).toHaveLength(0);
     expect(sql.rows.filter((r) => r.capability === "followup.notify")).toHaveLength(1);
@@ -270,12 +292,22 @@ describe("scheduled wiring pins", () => {
     // #2942: the wiring split across the class (1) and the moved dispatcher (3);
     // the total is unchanged at 4.
     const occurrences =
-      readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8").split("scheduleScreenerFollowups:").length - 1 +
-      readFileSync("src/supra/supravia/routeDispatch.ts", "utf8").split("scheduleScreenerFollowups:").length - 1;
+      readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8").split(
+        "scheduleScreenerFollowups:",
+      ).length -
+      1 +
+      readFileSync("src/supra/supravia/routeDispatch.ts", "utf8").split(
+        "scheduleScreenerFollowups:",
+      ).length -
+      1;
     expect(occurrences).toBeGreaterThanOrEqual(4);
   });
   it("scheduled callbacks and schedule routes pass a follow-up scheduler to the service", () => {
-    expect(readFileSync("src/agents/orchestrator/scheduledCallbacks.ts", "utf8")).toContain("scheduleScreenerFollowups");
-    expect(readFileSync("src/supra/supratik/doors/schedulesHandler.ts", "utf8")).toContain("scheduleScreenerFollowups");
+    expect(readFileSync("src/supra/supratik/core/scheduledCallbackHandlers.ts", "utf8")).toContain(
+      "scheduleScreenerFollowups",
+    );
+    expect(readFileSync("src/supra/supratik/doors/schedulesHandler.ts", "utf8")).toContain(
+      "scheduleScreenerFollowups",
+    );
   });
 });

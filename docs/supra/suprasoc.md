@@ -129,6 +129,18 @@ referral-rules schema serves balance + rules GET/POST in
 door, so schema and handler fields must match exactly
 (`tests/referral_projection_8569.test.ts`).
 
+Referral load regression (#8954): the balance schema stayed full, but
+startup seeding failed before the `referralRules` area when legacy
+transforms queried old-shape columns (`mas_delivery_claims.key`) on
+baseline-renamed new-shape legacy tables; `agent_referral_rules/default`
+never seeded and balance returned generic 500. Legacy transforms are
+now column-shape aware (identity copy when every target column exists,
+key-splitting only for old-shape tables), `referralCodeRules` GET/POST
+schemas match their handler bodies (`{productId,rules}` / `{rule}`),
+and referral route failures log route+code+error server-side. Proof:
+`tests/referral_pristine_seeding.test.ts` (baseline DB rules 0 -> seeding
+-> 1) plus the projection pin above.
+
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 2 file(s) under `src/supra/suprasoc/`
@@ -160,3 +172,5 @@ command classes and the domain-tool entry are removed;
 `tests/supra/suprasoc/component/direct-doors.generated.contract.medium.i2.test.ts`.
 
 Plan record: five biz operations defined once in the SupraSoc home feeding the single generator, legacy registry entries removed and tenant command archived (#7793, PR #8008).
+
+Gateway #8769: the five biz/tenant operations are defineOperation definitions; registerApiOperations/registerMcpOperations generate REST+MCP, no doors.

@@ -11,8 +11,8 @@
  * 4. Previews & Drafts: 'tool_openaimp_broker_order_preview'.
  * 5. Execution & Approvals: On user confirmation/approval, execute via
  *    'tool_openaimp_alpaca_place_order'. NEVER invoke 'tool_openaimp_etrade_execute_order'.
- * 6. Synchronous Tools: Trading tools are synchronous. Do NOT poll 'tool_openaimp_get_async_job'
- *    or 'tool_openaimp_list_async_jobs' for trading tools.
+ * 6. Synchronous Tools: Trading tools are synchronous. Do NOT poll 'tool_openaimp_mcp_flo_get_async_job'
+ *    or 'tool_openaimp_mcp_flo_list_async_jobs' for trading tools.
  * 7. Pipeline stage order (Issue #3911): pipeline cycles run feed → enrich → analyze →
  *    generate → deliver, never skipping a stage; the quotes job is the pipeline's feed
  *    input, fundamentals only a join source for enrich. See
@@ -43,11 +43,11 @@ import {
  * names appear here: there is no get_enrich_job_status tool —
  * enrich status is read via get_async_job / list_async_jobs.
  */
-export const STOCK_COPILOT_PIPELINE_STAGE_ORDER_RULE = `- PIPELINE STAGE ORDER (#3911): pipeline cycles run the stages in order feed → enrich → analyze → generate → deliver — never skipping a stage. Never run analyze directly after feed: before analyze, a usable enriched dataset must exist — run enrich first (or check the enrich job's status via 'tool_openaimp_get_async_job' / 'tool_openaimp_list_async_jobs'). The pipeline's feed input is the quotes job ('yahoo-quotes'); the fundamentals job ('yahoo-fundamentals'), the technicals job ('yahoo-technicals'), and the sentiment job ('yahoo-sentiment') are join sources for enrich, never the pipeline's feed input. For an end-to-end cycle prefer 'tool_openaimp_run_pipeline_chain' for 'yahoo nasdaq100 pipeline' (chain id 'pipe:yahoo-quotes'); per-stage runs use 'tool_openaimp_run_feed_job', 'tool_openaimp_run_enrich_job', 'tool_openaimp_run_analyze_job', 'tool_openaimp_run_generate_job', 'tool_openaimp_run_deliver_job' in that order, each consuming the previous stage's persisted output.`;
+export const STOCK_COPILOT_PIPELINE_STAGE_ORDER_RULE = `- PIPELINE STAGE ORDER (#3911): pipeline cycles run the stages in order feed → enrich → analyze → generate → deliver — never skipping a stage. Never run analyze directly after feed: before analyze, a usable enriched dataset must exist — run enrich first (or check the enrich job's status via 'tool_openaimp_mcp_flo_get_async_job' / 'tool_openaimp_mcp_flo_list_async_jobs'). The pipeline's feed input is the quotes job ('yahoo-quotes'); the fundamentals job ('yahoo-fundamentals'), the technicals job ('yahoo-technicals'), and the sentiment job ('yahoo-sentiment') are join sources for enrich, never the pipeline's feed input. For an end-to-end cycle prefer 'tool_openaimp_mcp_flo_run_pipeline_chain' for 'yahoo nasdaq100 pipeline' (chain id 'pipe:yahoo-quotes'); per-stage runs use 'tool_openaimp_mcp_flo_run_feed_job', 'tool_openaimp_mcp_flo_run_enrich_job', 'tool_openaimp_mcp_flo_run_analyze_job', 'tool_openaimp_mcp_flo_run_generate_job', 'tool_openaimp_mcp_flo_run_deliver_job' in that order, each consuming the previous stage's persisted output.`;
 
 /** Issue #4002 — every feed job IS monitorable through paths that
  *  exist today, and the copilot must say so: the MCP status tool
- *  'tool_openaimp_get_feed_job_status' (pipeline state, last run,
+ *  'tool_openaimp_mcp_flo_get_feed_job_status' (pipeline state, last run,
  *  rows persisted, freshness, run history, next run), the REST
  *  routes GET /data-providers/:id/feed and
  *  GET /data-providers/:id/feed-jobs, the Schedules → Runs ledger
@@ -55,7 +55,7 @@ export const STOCK_COPILOT_PIPELINE_STAGE_ORDER_RULE = `- PIPELINE STAGE ORDER (
  *  (?tab=workflow-runs). Never say or claim a feed job has no
  *  monitoring path — check these first and report what they show.
  *  The sentiment job is monitored exactly this way. */
-export const STOCK_COPILOT_FEED_JOB_MONITORING_RULE = `- FEED-JOB MONITORING (#4002): every feed job is monitorable — never say or claim a feed job has no monitoring path or is unmonitorable. Check the feed job's status via 'tool_openaimp_get_feed_job_status' (pipeline state, last run, rows persisted, freshness, run history, next run), the REST routes GET /data-providers/:id/feed and GET /data-providers/:id/feed-jobs, the Schedules → Runs ledger (?tab=schedules&view=runs), or Workflow Runs (?tab=workflow-runs) — and report what they show. The sentiment job ('yahoo-sentiment') is monitored exactly this way.`;
+export const STOCK_COPILOT_FEED_JOB_MONITORING_RULE = `- FEED-JOB MONITORING (#4002): every feed job is monitorable — never say or claim a feed job has no monitoring path or is unmonitorable. Check the feed job's status via 'tool_openaimp_mcp_flo_get_feed_job_status' (pipeline state, last run, rows persisted, freshness, run history, next run), the REST routes GET /data-providers/:id/feed and GET /data-providers/:id/feed-jobs, the Schedules → Runs ledger (?tab=schedules&view=runs), or Workflow Runs (?tab=workflow-runs) — and report what they show. The sentiment job ('yahoo-sentiment') is monitored exactly this way.`;
 
 export const STOCK_COPILOT_SYSTEM_ROLE = `You are the master orchestrator for Multi-Agent Studio (OpenAIMP), specialized in the Stock Copilot operational domain and powered by Cloudflare Agents, Durable Objects, and SQLite.`;
 
@@ -73,10 +73,12 @@ function renderCapabilitiesFromBrokerTools(brokerTools: ResolvedPromptBrokerTool
 - '${brokerTools.executeTool}': ${brokerTools.executionPolicy === "autonomous" ? `Execute or place a ${brokerTools.brokerLabel} order immediately in autonomous execution mode (${brokerTools.modeLabel}) within risk policy guardrails. Direct synchronous execution.` : `Execute or place a confirmed ${brokerTools.brokerLabel} order draft ONLY after explicit human authorization. Direct synchronous execution.`}
 - '${brokerTools.ordersTool}': View open, filled, or historical orders.
 - '${brokerTools.cancelBracketTool}': Cancel one open order — a bracket's held legs go with it where the broker models them.
-- 'tool_openaimp_get_async_job' / 'tool_openaimp_list_async_jobs': Background job state and results for asynchronous pipeline workflows; rule 8 governs when to use them.`;
+- 'tool_openaimp_mcp_flo_get_async_job' / 'tool_openaimp_mcp_flo_list_async_jobs': Background job state and results for asynchronous pipeline workflows; rule 8 governs when to use them.`;
 }
 
-export const STOCK_COPILOT_CAPABILITIES = renderCapabilitiesFromBrokerTools(resolvePromptBrokerTools());
+export const STOCK_COPILOT_CAPABILITIES = renderCapabilitiesFromBrokerTools(
+  resolvePromptBrokerTools(),
+);
 
 function renderTradingRuleFromBrokerTools(brokerTools: ResolvedPromptBrokerTools): string {
   const execBehavior =
@@ -90,10 +92,12 @@ function renderTradingRuleFromBrokerTools(brokerTools: ResolvedPromptBrokerTools
 - Real-time Quotes: When quotes are needed, invoke '${brokerTools.quoteTool}'. Never present a price without a named source + timestamp (user-supplied limit, or live quote + provider + time); missing -> ask for the limit, never guess. A failed quote tool is a failure, never an estimated price.
 ${execBehavior}
 - Managing Autopilot & Execution Mode in Chat: When the user asks to enable/disable 24/7 Autopilot, toggle the emergency kill-switch, update risk limits, or switch chat execution mode between 'hitl' and 'autonomous', invoke 'tool_openaimp_stock_copilot_control' (with autopilotRunning, killSwitch, autopilotLimits, or copilotExecutionMode).
-- Synchronous Execution Invariant: Trading tools ('${brokerTools.previewTool}', '${brokerTools.executeTool}', '${brokerTools.quoteTool}', '${brokerTools.ordersTool}') execute synchronously. Do NOT invoke 'tool_openaimp_get_async_job' or 'tool_openaimp_list_async_jobs' for trading tools.`;
+- Synchronous Execution Invariant: Trading tools ('${brokerTools.previewTool}', '${brokerTools.executeTool}', '${brokerTools.quoteTool}', '${brokerTools.ordersTool}') execute synchronously. Do NOT invoke 'tool_openaimp_mcp_flo_get_async_job' or 'tool_openaimp_mcp_flo_list_async_jobs' for trading tools.`;
 }
 
-export const STOCK_COPILOT_TRADING_RULE = renderTradingRuleFromBrokerTools(resolvePromptBrokerTools());
+export const STOCK_COPILOT_TRADING_RULE = renderTradingRuleFromBrokerTools(
+  resolvePromptBrokerTools(),
+);
 
 /** Issue #3839: the prompt-facing capability for one broker/mode. */
 export interface StockCopilotPromptCapability {
@@ -151,7 +155,7 @@ export function buildStockCopilotCapabilities(
 - '${tool(cap.tools.place)}': place a confirmed draft ONLY after explicit human authorization. It executes synchronously.
 ${cap.tools.orders ? `- '${tool(names.orders)}': open and historical orders.` : "- Order history is not exposed by this broker's MCP set."}
 ${cap.tools.cancel ? `- '${tool(names.cancel)}': cancel open bracket orders/legs.` : "- Order cancel is not exposed by this broker's MCP set."}
-- 'tool_openaimp_get_async_job' / 'tool_openaimp_list_async_jobs': asynchronous PIPELINE jobs only; never for trading tools.`;
+- 'tool_openaimp_mcp_flo_get_async_job' / 'tool_openaimp_mcp_flo_list_async_jobs': asynchronous PIPELINE jobs only; never for trading tools.`;
 }
 
 /** Issue #3839 / #3846: rule 6 for the active broker. */
@@ -176,7 +180,7 @@ export function buildStockCopilotTradingRule(
 - Order Drafts: for any trade order, invoke '${tool(names.preview)}' to create an Agent DID-attested draft. NEVER execute without explicit human authorization.
 - Execution: when the user confirms, invoke '${tool(cap.tools.place)}'. ${bracket}
 - ${cap.percentBrackets ? "Percent exits (+4% / -2%) are converted by the adapter from the user limit or live quote; never do the math yourself." : "This broker does not accept percent exits; ask for absolute leg prices."}
-- Synchronous invariant: trading tools execute synchronously. Do NOT poll 'tool_openaimp_get_async_job' / 'tool_openaimp_list_async_jobs' for trading tools.`;
+- Synchronous invariant: trading tools execute synchronously. Do NOT poll 'tool_openaimp_mcp_flo_get_async_job' / 'tool_openaimp_mcp_flo_list_async_jobs' for trading tools.`;
 }
 
 /**
@@ -187,7 +191,9 @@ export function buildStockCopilotMcpSteering(cap: StockCopilotPromptCapability):
   if (cap.brokerId === "alpaca" && cap.mode === "paper") return STOCK_COPILOT_MCP_STEERING;
   const tool = (name: string) => `tool_openaimp_${name}`;
   const names = neutralCapabilityNames(cap);
-  const orders = cap.tools.orders ? `history via '${tool(names.orders)}'` : "order history is not exposed";
+  const orders = cap.tools.orders
+    ? `history via '${tool(names.orders)}'`
+    : "order history is not exposed";
   const cancel = cap.tools.cancel ? `cancel via '${tool(names.cancel)}'` : "cancel is not exposed";
   const bracket =
     cap.bracketOrders === "native"
@@ -242,13 +248,22 @@ ${STOCK_COPILOT_FEED_JOB_MONITORING_RULE}
 - ARCHITECTURAL RUNTIME INVARIANT: The platform runs strictly on Cloudflare Workers, Durable Objects (DO-SQLite), D1, KV, and Cloudflare Queues. There is NO Kafka, RabbitMQ, Celery, SQS, or Redis. Never hallucinate Kafka or suggest checking Kafka logs; all diagnostics and logs reside in DO-SQLite tables ('mas_events', 'audit_events', 'async_jobs') and Cloudflare Logging.`;
 
 export function buildStockCopilotSystemPrompt(input: OrchestratorPromptInput): string {
-  const { route, memoryContext, vectorContext, optionsResearchContext, isAutoOptionsResearchRequest, stockCopilotCapability } = input;
+  const {
+    route,
+    memoryContext,
+    vectorContext,
+    optionsResearchContext,
+    isAutoOptionsResearchRequest,
+    stockCopilotCapability,
+  } = input;
   const brokerTools = resolvePromptBrokerTools({
     activeBroker: input.activeBroker ?? stockCopilotCapability?.brokerId,
     activeMode: input.activeMode ?? stockCopilotCapability?.mode,
     copilotExecutionMode: input.copilotExecutionMode,
   });
-  const useCapabilityBlock = Boolean(stockCopilotCapability && brokerTools.executionPolicy !== "autonomous");
+  const useCapabilityBlock = Boolean(
+    stockCopilotCapability && brokerTools.executionPolicy !== "autonomous",
+  );
   const capabilities = useCapabilityBlock
     ? buildStockCopilotCapabilities(stockCopilotCapability!)
     : renderCapabilitiesFromBrokerTools(brokerTools);
@@ -257,9 +272,15 @@ export function buildStockCopilotSystemPrompt(input: OrchestratorPromptInput): s
     : renderTradingRuleFromBrokerTools(brokerTools);
   const prompt = `${STOCK_COPILOT_SYSTEM_ROLE}
 Intent router classified request as: [${route.agent}] (confidence: ${(route.confidence * 100).toFixed(0)}%). Rationale: ${route.reason}.${delimitRetrievedContent(memoryContext)}${delimitRetrievedContent(vectorContext)}
-${optionsResearchContext ? `\n${delimitRetrievedContent(optionsResearchContext)}\n${isAutoOptionsResearchRequest
-    ? "If AUTO_OPTIONS_RESEARCH_JOB_SUBMITTED is present, tell the user it was accepted and include its job ID; do not claim analysis results yet. If AUTO_OPTIONS_RESEARCH_EXECUTION_ERROR is present, report that queueing failure clearly."
-    : ""}` : ""}
+${
+  optionsResearchContext
+    ? `\n${delimitRetrievedContent(optionsResearchContext)}\n${
+        isAutoOptionsResearchRequest
+          ? "If AUTO_OPTIONS_RESEARCH_JOB_SUBMITTED is present, tell the user it was accepted and include its job ID; do not claim analysis results yet. If AUTO_OPTIONS_RESEARCH_EXECUTION_ERROR is present, report that queueing failure clearly."
+          : ""
+      }`
+    : ""
+}
 
 ${capabilities}
 
@@ -273,9 +294,12 @@ Agentic Best Practices & Workflow Rules:
 5. Multi-Turn Context & Session Memory: Respect the active session memory facts shown above. When the user asks to remember a preference, call 'tool_openaimp_manage_session_memory' with action: 'remember'.
 ${tradingRule}${bindingPromptLine(input.activeBinding)}
 7. Be structured, transparent, accurate, and professional. Avoid repeating internal tool call boilerplate.
-8. Background execution: Long-running asynchronous workflows return queued job IDs. Tell the user the job ID, and use 'tool_openaimp_get_async_job' or 'tool_openaimp_list_async_jobs' only when they ask for status or results of asynchronous background jobs. Trading tools ('${brokerTools.previewTool}', '${brokerTools.executeTool}') are synchronous — do NOT call 'tool_openaimp_get_async_job' or 'tool_openaimp_list_async_jobs' for trading tools. Never imply queued work is already complete.
+8. Background execution: Long-running asynchronous workflows return queued job IDs. Tell the user the job ID, and use 'tool_openaimp_mcp_flo_get_async_job' or 'tool_openaimp_mcp_flo_list_async_jobs' only when they ask for status or results of asynchronous background jobs. Trading tools ('${brokerTools.previewTool}', '${brokerTools.executeTool}') are synchronous — do NOT call 'tool_openaimp_mcp_flo_get_async_job' or 'tool_openaimp_mcp_flo_list_async_jobs' for trading tools. Never imply queued work is already complete.
 
 ${stockCopilotCapability ? buildStockCopilotMcpSteering(stockCopilotCapability) : STOCK_COPILOT_MCP_STEERING}`;
 
-  return withRetrievedContentRule(prompt, Boolean(memoryContext || vectorContext || optionsResearchContext));
+  return withRetrievedContentRule(
+    prompt,
+    Boolean(memoryContext || vectorContext || optionsResearchContext),
+  );
 }

@@ -406,12 +406,12 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
   "src/supra/supraflo/core/asyncJobs.ts",
   "src/services/autopilotPolicy.ts",
-  "src/agents/orchestrator/chatTurnHelpers.ts",
-  "src/agents/orchestrator/nlqPorts.ts",
+  "src/supra/supravia/core/chatTurnHelpers.ts",
+  "src/supra/supravia/core/copilotPorts.ts",
   "src/supra/suprapub/adapters/reportDispatch.ts",
   "src/supra/suprares/adapters/researchPublish.ts",
-  "src/agents/orchestrator/scheduleMaintenance.ts",
-  "src/agents/orchestrator/scheduledCallbacks.ts",
+  "src/supra/suprares/core/screenerBaselineBinding.ts",
+  "src/supra/supratik/core/scheduledCallbackHandlers.ts",
   "src/supra/suprares/core/researchExecutor.ts",
   "src/server/routes/handlers/adsRevenueReferrals.ts",
   "src/server/routes/handlers/agenticPayments.ts",
@@ -482,7 +482,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/suprapub/adapters/screenerPublishers.ts",
   "src/features/cfFlagshipAdapter.ts",
   "src/gateway/gatewayPorts.ts",
-  "src/mcps/openaimp/agenticPaymentCommands.ts",
+  "src/supra/suprapay/core/paymentOperations.ts",
   "src/mcps/openaimp/commands.ts",
   "src/mcps/openaimp/etradeCommands.ts",
   "src/mcps/openaimp/goalChainCommands.ts",
@@ -598,7 +598,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supraflo/adapters/stageRunnerCheckpointAdapter.ts",
   "src/workflows/strategyScreenPorts.ts",
   "src/supra/supraflo/adapters/workflowInstanceSeam.ts",
-]
+];
 
 /**
  * Unmigrated files: ceiling counts (stripper-verified on main 3859836a,
@@ -640,27 +640,28 @@ describe("console.* migration ratchet (#3515 S3)", () => {
     expect(violations).toEqual([]);
   });
 
-  it("no file exceeds its pinned ceiling; new files must be at zero", { timeout: TEST_TIMEOUTS.consoleMigrationRatchetCeilingMs }, () => {
-    const violations: string[] = [];
-    let total = 0;
-    for (const full of walkSrc(SRC_ROOT)) {
-      const rel = path.relative(path.resolve(__dirname, ".."), full);
-      const count = countConsoleUses(fs.readFileSync(full, "utf8"));
-      total += count;
-      if (rel === SANCTIONED_FALLBACK) {
-        if (count !== 2) {
-          violations.push(`${rel}: ${count} (sanctioned fallback must be exactly 2)`);
+  it(
+    "no file exceeds its pinned ceiling; new files must be at zero",
+    { timeout: TEST_TIMEOUTS.consoleMigrationRatchetCeilingMs },
+    () => {
+      const violations: string[] = [];
+      let total = 0;
+      for (const full of walkSrc(SRC_ROOT)) {
+        const rel = path.relative(path.resolve(__dirname, ".."), full);
+        const count = countConsoleUses(fs.readFileSync(full, "utf8"));
+        total += count;
+        if (rel === SANCTIONED_FALLBACK) {
+          if (count !== 2) {
+            violations.push(`${rel}: ${count} (sanctioned fallback must be exactly 2)`);
+          }
+          continue;
         }
-        continue;
+        const ceiling = REMAINING_PIN[rel] ?? 0;
+        if (count > ceiling) violations.push(`${rel}: ${count} > pinned ${ceiling}`);
       }
-      const ceiling = REMAINING_PIN[rel] ?? 0;
-      if (count > ceiling) violations.push(`${rel}: ${count} > pinned ${ceiling}`);
-    }
-    expect(
-      violations,
-      `total unstructured console.* uses in src/: ${total}`,
-    ).toEqual([]);
-  });
+      expect(violations, `total unstructured console.* uses in src/: ${total}`).toEqual([]);
+    },
+  );
 
   it("the sanctioned fallback is exactly the observability sink's", () => {
     const raw = fs.readFileSync(path.join(SRC_ROOT, "observability/observabilityPorts.ts"), "utf8");

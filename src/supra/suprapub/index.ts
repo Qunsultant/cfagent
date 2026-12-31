@@ -193,7 +193,7 @@ export {
   supraPubEmailChannel,
   supraPubSend,
   type SupraPubCatalogueOperation,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
   type SupraPubDoorCatalogue,
   type SupraPubDoorOperation,
   type SupraPubSendDeps,
@@ -319,6 +319,10 @@ export {
   D1DeliveryDatasetStore,
   createD1DeliveryDatasetDb,
 } from "./adapters/d1DeliveryDatasetAdapter";
+export {
+  createDeliveryDatasetPorts,
+  type DeliveryDatasetPortEnv,
+} from "./adapters/createDeliveryDatasetPorts";
 export {
   createSocialBriefStoreFromEnv,
   createSocialStoresFromEnv,

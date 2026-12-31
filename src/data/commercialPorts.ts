@@ -269,8 +269,8 @@ export interface CreditRedemptionRecord {
  * trusting that a workflowId is unguessable. One row per
  * submission; workflowId is the primary key because the status
  * read is keyed by it. For the payment path the workflowId is
- * the runRequestId (the binding creates the instance with
- * id = runRequestId); for a credit-redeemed run it is the
+ * paymentWorkflowInstanceId(runRequestId) (#8988; the binding
+ * creates the instance under that derived id); for a credit-redeemed run it is the
  * screener workflow id the submit route returns.
  */
 export interface PaidSubmissionRecord {

@@ -38,7 +38,9 @@ def _pr_files(repo: str, pr: int) -> List[str]:
     )
     if code != 0:
         raise RuntimeError(f"gh api pulls/{pr}/files failed: {err.strip()}")
-    return [line for line in out.splitlines() if line != ""]
+    # Canonical order (#8843): API page order must not leak into
+    # bundle shape or hash.
+    return sorted({line for line in out.splitlines() if line != ""})
 
 
 def _old_comments(repo: str, old_pr: int) -> List[Dict[str, Any]]:
@@ -174,6 +176,8 @@ def build_bundle(
     """Build the successor-proof bundle dict (Bash-builder shape)."""
     if not successor_prs:
         raise ValueError("no successor PR named")
+    # Canonical successor order (#8843), independent of caller order.
+    successor_prs = sorted(set(successor_prs))
     old = gh_api_json(f"repos/{repo}/pulls/{old_pr}", timeout=120)
     old_files = _pr_files(repo, old_pr)
     old_comments = _old_comments(repo, old_pr)
@@ -233,7 +237,13 @@ def build_bundle(
         except Exception as exc:  # fail closed, never crash bundle
             print(f"successor-evolved: {exc}", file=sys.stderr)
             evolved, old_delta, generated_obsolete = [], [], []
-    absorption = absorption + evolved
+    absorption = sorted(
+        absorption + evolved, key=lambda e: str(e.get("path") or "")
+    )
+    old_delta = sorted(old_delta, key=lambda e: str(e.get("path") or ""))
+    generated_obsolete = sorted(
+        generated_obsolete, key=lambda e: str(e.get("path") or "")
+    )
 
     return {
         "old_pr": old_pr,

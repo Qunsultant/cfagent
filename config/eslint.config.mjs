@@ -58,7 +58,7 @@ const SCRIPT_ONLY_RULES = {
  * (src/data/d1*.ts) — the Drizzle query-builder sites — because the
  * plugin cannot tell a Drizzle `.delete()` from an in-memory
  * `Map.delete()` / `Set.delete()`, and the engine's live-unit
- * bookkeeping (`src/services/jobPipelineEngine.ts`) deletes from
+ * bookkeeping (`src/supra/supraflo/core/jobPipelineEngine.ts`) deletes from
  * Maps, not tables.
  */
 const DRIZZLE_RULES = {
@@ -152,14 +152,12 @@ const DO_BOUNDARY_GATEWAY_EXCEPTION_FILES = [
   "src/server/routes/platform.ts",
   "src/server/routes/trading.ts",
   "src/server/routes/privacy.ts",
-  "src/server/routes/auth.ts",
   "src/server/routes/queue.ts",
   "src/server/routes/brokerOrdersWorkerApi.ts",
   "src/server/routes/enrichmentWorkerApi.ts",
   "src/server/routes/messaging.ts",
   "src/server/routes/core.ts",
   "src/server/routes/handlers/payments.ts",
-  "src/server/routes/handlers/schedules.ts",
 ];
 
 /**
@@ -334,10 +332,26 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/kno/*",
       "@supra/lin/*",
       "@supra/rev/*",
-      "@supra/sub/*",
+      // @supra/sub/tier-plans is a named light entry (#9125,
+      // @supra/exe/scheduled precedent): tier-plan seed definitions
+      // without the commercial-route graph (barrel export TDZ-fails
+      // through the SupraReg catalogue cycle). Deep paths stay banned.
+      "@supra/sub/core/*",
+      "@supra/sub/ports/*",
+      "@supra/sub/adapters/*",
+      "@supra/sub/doors/*",
+      "@supra/sub/seeds/*",
       "@supra/soc/*",
       "@supra/mkt/*",
-      "@supra/exe/*",
+      // @supra/exe/scheduled is a named light entry (#7614,
+      // @supra/rec/ports precedent): scheduled token renewal
+      // without the trading-door graph (barrel export TDZ-fails
+      // leaf entries through the screener workflow cycle).
+      // Deep paths stay banned.
+      "@supra/exe/core/*",
+      "@supra/exe/ports/*",
+      "@supra/exe/adapters/*",
+      "@supra/exe/doors/*",
       "@supra/syn/*",
       "@supra/pre/*",
       "@supra/aud/*",

@@ -542,8 +542,7 @@ menus/tabs/sub-menus/Ctrl+K entries:
 
 Role profile resolves server-side (`GET /api/platform/nav-availability`:
 platform-admin / tenant-admin / paid / non-paid, `platformContextStore`);
-`src/client/persona.ts` maps it to the profile ceiling. Header selector
-previews narrower at/below the ceiling only, session-only, nothing stored.
+`src/client/persona.ts` maps it to the profile. No persona selector: persona derives from sign-in role, nothing stored, logout/Ctrl+K/user/menus remain.
 
 Every surface declares its minimum `audience` once in the registry
 (`nav-config.json`: routes, sub-menus, synthetic items, deep-link
@@ -879,7 +878,7 @@ duplicate baselines, and missing doors (service, MCP) are explicit.
 Design record: `docs/architecture/solution/supraexp-solution.md`;
 way: supraexp-SW-5.
 
-## Ctrl+K all surfaces + persona selector (#7947/#7838, 2026-12-21)
+## Ctrl+K all surfaces + role-derived persona
 
 Ctrl+K contains EVERY surface: top-level nav routes + synthetic
 items, every sub-menu item (all parents, sub-tabs included), and
@@ -921,6 +920,13 @@ record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
+**Security surfaces (#8602, slice 8 first sub-slice):** `ApiKeysPanel`, `ServiceTokensPanel`, `apiKeysApi`, and `serviceTokensApi` now live in `src/supra/supraexp/hubs/exphub/security/` and are exported through `@supra/exp`; `PlatformAdminPage`, `PlatformAdminPanel`, and `IaaaAdminPanel` consume them from that barrel. These are SupraExp client surfaces for SupraSec-owned operations: they call SupraSec through the Gateway typed HTTP client and import no `@supra/sec` server barrel. Behaviour is unchanged; the remaining `src/client` seams (`components/ui`, `identityDisplay`, `apiFetch`, `v2/apiClient`) are named for later #8602 sub-slices, not hidden.
+Panel contracts are generated: definitions in
+`panelContracts.contractDefinition.ts` (same home) emit the
+mirrored generated suites through the one SupraOps pipeline
+(#9007); the flat role-grants panel test retired on
+generated equivalence in the same change.
+
 **Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.
 
 ## Seeding conformance delta (#7827, #8070 successor)
@@ -936,4 +942,32 @@ EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hub
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
-- EquityHub screener consumption (#8157): the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.
+- EquityHub screener consumption: the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.
+
+Screener v2 renders full evaluated result through one ScreenerResultsView: every symbol ranked/scored with signal/indicators/factor grades/technicals, matched flagged candidates, counts from same result, recent-run opens full result.
+
+Surface definition: menus, sub-menus, tabs, sub-tabs, actions, URLs and
+Ctrl+K are owned by the one surface definition documented in
+`docs/architecture/solution/supraexp-solution.md` (Surface definition).
+SupraExp surfaces register into that definition; no capability-local
+navigation registry beside it.
+
+## Navigation config completeness (owner 2026-12-30)
+
+`src/supra/supraexp/config/nav-config.json` is machine-readable and complete: one Zod schema (`navConfigSchema.ts`, JSON Schema beside it via `$schema`) validates fail-closed at load. Every route and synthetic item carries hub, product, feature, and capability; sub-menus and deep-link surfaces inherit from their parent route. Every sub-menu `view` value has a `deepLinkSurfaces` entry, every surface page is a real route, and the generated deep-link/Ctrl+K catalogs derive from this one config — no hand counts, no orphan-only completeness.
+
+Holistic field coverage (audit 2026-12-30): the schema is strict — every
+top-level key (`$schema`, `routes`, `sections`, `subMenus`, `deepLinks`,
+`deepLinkSurfaces`, `hostedIds`, `platformAdminSections`,
+`personaDefaults`, `presetKeys`, `productMenuMapping`,
+`syntheticNavItems`) and every field of every entry is declared and
+validated; unknown keys fail closed. Cross-reference mapping is proven
+at load: route category → exactly one section, navGroup → route,
+sub-menu group → route/synthetic host, sub-menu view → surface value,
+surface page → route, platform-admin item → surface value,
+personaDefault → presetKey, synthetic placement/subItemsFrom → existing
+section/group, productMenuMapping navId → known nav node (empty by
+design: operator product data). Actions are derived, never stored:
+`navActions()` yields one identity-carrying action per route, sub-menu
+item, surface (tab/sub-tab) value and orphan deep link. The JSON Schema
+is generated from the Zod schema (`z.toJSONSchema`), not hand-written.

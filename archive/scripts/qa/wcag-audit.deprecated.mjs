@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 // @deprecated superseded-by: scripts/qa/wcag/wcag-audit.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/qa/wcag/wcag-audit.mjs. No bridge; do not import or run.
+#!/usr/bin/env node
 /**
  * WCAG 2.2 AA static audit for the client tree (#3830, S7 of #3695).
  *
@@ -306,7 +306,7 @@ function hasVisibleText(inner) {
   const noExprs = noTags.replace(/\{[^}]*\}/g, (m) => {
     // a string literal inside an expression is rendered text
     const lit = m.match(/"([^"]+)"|'([^']+)'/);
-    return lit ? (lit[1] ?? lit[2]) : " ";
+    return lit ? lit[1] ?? lit[2] : " ";
   });
   return noExprs.trim().length > 0;
 }
@@ -389,13 +389,7 @@ function auditJsx(files) {
       if (ti) {
         const n = ti.replace(/[{}"']/g, "");
         if (/^[1-9]\d*$/.test(n)) {
-          positiveTabindex.push({
-            rule: "positive-tabindex",
-            file: f,
-            line: t.line,
-            element: `<${t.tag}>`,
-            key: `${f}::positive-tabindex::<${t.tag}>:${t.line}`,
-          });
+          positiveTabindex.push({ rule: "positive-tabindex", file: f, line: t.line, element: `<${t.tag}>`, key: `${f}::positive-tabindex::<${t.tag}>:${t.line}` });
         } else if (n === "-1") {
           minusOneFiles.add(f);
         }
@@ -412,12 +406,8 @@ function auditJsx(files) {
       const isOption = role === "option";
       const isBackdrop = /backdrop/i.test(attrString(attrs, "className") ?? "");
       const onClickRaw = attr(attrs, "onClick") ?? "";
-      const isStopPropagationOnly =
-        /^\{\s*(?:\(\s*e\s*\)|e)\s*=>\s*e\.stopPropagation\(\)\s*\}$/.test(onClickRaw);
-      if (
-        (["div", "span", "li", "td", "tr"].includes(t.tag) && /\bonClick\s*=/.test(attrs)) ||
-        (t.tag === "a" && /\bonClick\s*=/.test(attrs) && !/\bhref\s*=/.test(attrs))
-      ) {
+      const isStopPropagationOnly = /^\{\s*(?:\(\s*e\s*\)|e)\s*=>\s*e\.stopPropagation\(\)\s*\}$/.test(onClickRaw);
+      if ((["div", "span", "li", "td", "tr"].includes(t.tag) && /\bonClick\s*=/.test(attrs)) || (t.tag === "a" && /\bonClick\s*=/.test(attrs) && !/\bhref\s*=/.test(attrs))) {
         if (!isOption && !isBackdrop && !isStopPropagationOnly && role !== "button") {
           const hasRole = /\brole\s*=/.test(attrs);
           const hasTab = /\btabIndex\s*=/.test(attrs);
@@ -428,9 +418,7 @@ function auditJsx(files) {
               file: f,
               line: t.line,
               element: `<${t.tag} className=${attrString(attrs, "className") ?? "?"}>`,
-              missing: [!hasRole && "role", !hasTab && "tabIndex", !hasKey && "onKeyDown"]
-                .filter(Boolean)
-                .join(", "),
+              missing: [!hasRole && "role", !hasTab && "tabIndex", !hasKey && "onKeyDown"].filter(Boolean).join(", "),
               key: `${f}::keyboard-inoperable-clickable::<${t.tag} ${attrString(attrs, "className") ?? ""}>`,
             });
           }
@@ -475,7 +463,9 @@ function auditJsx(files) {
         const rawId = attr(attrs, "id");
         const id = attrString(attrs, "id");
         return (
-          (id && htmlFors.has(id)) || insideLabel(t.index) || insideNamedFieldShell(t.index, rawId)
+          (id && htmlFors.has(id)) ||
+          insideLabel(t.index) ||
+          insideNamedFieldShell(t.index, rawId)
         );
       };
       if (t.tag === "button" || t.tag === "Button") {
@@ -489,19 +479,10 @@ function auditJsx(files) {
             hasVisibleText(inner) ||
             hasDynamicText(inner) ||
             (attrString(attrs, "type") === "submit" && attrString(attrs, "value"));
-          if (!named)
-            pushUnnamed(
-              "unnamed-button",
-              `<${t.tag} className=${attrString(attrs, "className") ?? "?"}>${hasTitleOnly ? ` title=${attrString(attrs, "title")}` : ""}>`,
-            );
+          if (!named) pushUnnamed("unnamed-button", `<${t.tag} className=${attrString(attrs, "className") ?? "?"}>${hasTitleOnly ? ` title=${attrString(attrs, "title")}` : ""}>`);
         }
       }
-      if (
-        t.tag === "input" ||
-        t.tag === "TextInput" ||
-        t.tag === "Checkbox" ||
-        t.tag === "FileInput"
-      ) {
+      if (t.tag === "input" || t.tag === "TextInput" || t.tag === "Checkbox" || t.tag === "FileInput") {
         const type = attrString(attrs, "type");
         if (type === "hidden") {
           /* exempt, not counted */
@@ -514,32 +495,21 @@ function auditJsx(files) {
               hasAriaName ||
               (isComponent && hasLabelProp) ||
               idNamed() ||
-              ((type === "submit" || type === "button" || type === "reset") &&
-                attrString(attrs, "value"));
-            if (!named)
-              pushUnnamed(
-                "unnamed-input",
-                `<${t.tag} type=${type ?? "?"} className=${attrString(attrs, "className") ?? "?"}>${hasTitleOnly ? ` title=${attrString(attrs, "title")}` : ""}>`,
-              );
+              ((type === "submit" || type === "button" || type === "reset") && attrString(attrs, "value"));
+            if (!named) pushUnnamed("unnamed-input", `<${t.tag} type=${type ?? "?"} className=${attrString(attrs, "className") ?? "?"}>${hasTitleOnly ? ` title=${attrString(attrs, "title")}` : ""}>`);
           }
         }
       }
       if (t.tag === "select" || t.tag === "Select") {
         counts.selects += 1;
         if (!hasSpread && !hasAriaName && !(isComponent && hasLabelProp) && !idNamed()) {
-          pushUnnamed(
-            "unnamed-select",
-            `<${t.tag} className=${attrString(attrs, "className") ?? "?"}>`,
-          );
+          pushUnnamed("unnamed-select", `<${t.tag} className=${attrString(attrs, "className") ?? "?"}>`);
         }
       }
       if (t.tag === "textarea") {
         counts.textareas += 1;
         if (!hasSpread && !hasAriaName && !idNamed()) {
-          pushUnnamed(
-            "unnamed-textarea",
-            `<textarea className=${attrString(attrs, "className") ?? "?"}>`,
-          );
+          pushUnnamed("unnamed-textarea", `<textarea className=${attrString(attrs, "className") ?? "?"}>`);
         }
       }
       if (t.tag === "img") {
@@ -589,12 +559,9 @@ function auditPrimitives() {
     const mh = r.decls.match(/min-height\s*:\s*(\d+)px/);
     if (!mh) continue;
     const px = parseInt(mh[1], 10);
-    if (/\.ui-btn\.size-(sm|md)/.test(r.selector))
-      sizes[`ui-btn-${/size-(sm|md)/.exec(r.selector)[1]}`] = px;
-    if (/\.segmented-btn/.test(r.selector) && /size-(sm|md|lg)/.test(r.selector))
-      sizes[`segmented-${/size-(sm|md|lg)/.exec(r.selector)[1]}`] = px;
-    if (/\.pill-btn/.test(r.selector) && /size-(sm|md)/.test(r.selector))
-      sizes[`pill-${/size-(sm|md)/.exec(r.selector)[1]}`] = px;
+    if (/\.ui-btn\.size-(sm|md)/.test(r.selector)) sizes[`ui-btn-${/size-(sm|md)/.exec(r.selector)[1]}`] = px;
+    if (/\.segmented-btn/.test(r.selector) && /size-(sm|md|lg)/.test(r.selector)) sizes[`segmented-${/size-(sm|md|lg)/.exec(r.selector)[1]}`] = px;
+    if (/\.pill-btn/.test(r.selector) && /size-(sm|md)/.test(r.selector)) sizes[`pill-${/size-(sm|md)/.exec(r.selector)[1]}`] = px;
   }
   const vals = Object.values(sizes);
   return {
@@ -613,12 +580,8 @@ function auditPrimitives() {
 /* ------------------------------------------------------------------ */
 
 function inventory() {
-  const nav = JSON.parse(
-    readFileSync(join(ROOT, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
-  );
-  const register = JSON.parse(
-    readFileSync(join(ROOT, "tests", "ux_shell_exceptions_3047.json"), "utf8"),
-  );
+  const nav = JSON.parse(readFileSync(join(ROOT, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"));
+  const register = JSON.parse(readFileSync(join(ROOT, "tests", "ux_shell_exceptions_3047.json"), "utf8"));
   const states = {};
   for (const v of Object.values(register.template)) states[v.state] = (states[v.state] || 0) + 1;
   return { routes: nav.routes.length, ...states };
@@ -665,12 +628,7 @@ function audit() {
       ...prim,
     },
     findings: [
-      ...unpaired.map((s) => ({
-        ...s,
-        severity: "high",
-        evidence:
-          "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file",
-      })),
+      ...unpaired.map((s) => ({ ...s, severity: "high", evidence: "outline:none with no :focus/:focus-visible/:focus-within replacement in the same file" })),
       ...jsx.positiveTabindex,
       ...jsx.findings,
     ],
@@ -684,38 +642,17 @@ if (process.argv.includes("--json")) {
   console.log(JSON.stringify(report, null, 2));
 } else {
   const c = report.counts;
-  console.log(
-    `WCAG 2.2 AA static audit — ${report.inventory.routes} routes (${Object.entries(
-      report.inventory,
-    )
-      .filter(([k]) => k !== "routes")
-      .map(([k, v]) => `${k} ${v}`)
-      .join(", ")})`,
-  );
-  console.log(
-    `focus-suppression: ${c.focusSuppressionSites} sites, ${c.focusSuppressionPaired} paired with a visible indicator, ${c.focusSuppressionUnpaired} unpaired (${c.focusSuppressionDeprecatedCss} more in frozen styles.css, not gated)`,
-  );
-  console.log(
-    `positive tabindex: ${c.positiveTabindex}; tabIndex={-1} files: ${c.tabindexMinusOneFiles.join(", ")}`,
-  );
+  console.log(`WCAG 2.2 AA static audit — ${report.inventory.routes} routes (${Object.entries(report.inventory).filter(([k]) => k !== "routes").map(([k, v]) => `${k} ${v}`).join(", ")})`);
+  console.log(`focus-suppression: ${c.focusSuppressionSites} sites, ${c.focusSuppressionPaired} paired with a visible indicator, ${c.focusSuppressionUnpaired} unpaired (${c.focusSuppressionDeprecatedCss} more in frozen styles.css, not gated)`);
+  console.log(`positive tabindex: ${c.positiveTabindex}; tabIndex={-1} files: ${c.tabindexMinusOneFiles.join(", ")}`);
   console.log(`keyboard-inoperable clickables: ${c.keyboardInoperableClickables}`);
-  console.log(
-    `unnamed: buttons ${c.unnamedButtons}/${c.buttons}, inputs ${c.unnamedInputs}/${c.inputs}, selects ${c.unnamedSelects}/${c.selects}, textareas ${c.unnamedTextareas}/${c.textareas}`,
-  );
+  console.log(`unnamed: buttons ${c.unnamedButtons}/${c.buttons}, inputs ${c.unnamedInputs}/${c.inputs}, selects ${c.unnamedSelects}/${c.selects}, textareas ${c.unnamedTextareas}/${c.textareas}`);
   console.log(`images without alt: ${c.imgsMissingAlt}/${c.imgs}`);
-  console.log(
-    `live regions: polite ${c.livePolite}, assertive ${c.liveAssertive}, off ${c.liveOff}, role=status ${c.roleStatus}, role=alert ${c.roleAlert}`,
-  );
-  console.log(
-    `reduced-motion queries: ${c.reducedMotionQueries} (skeleton static: ${c.skeletonStatic}, spinners stop: ${c.spinnersStop})`,
-  );
-  console.log(
-    `target size: button min-heights ${JSON.stringify(c.buttonMinHeights)} (min ${c.minButtonMinHeightPx}px, max ${c.maxButtonMinHeightPx}px; 44px primary trigger: ${c.primaryTrigger44})`,
-  );
+  console.log(`live regions: polite ${c.livePolite}, assertive ${c.liveAssertive}, off ${c.liveOff}, role=status ${c.roleStatus}, role=alert ${c.roleAlert}`);
+  console.log(`reduced-motion queries: ${c.reducedMotionQueries} (skeleton static: ${c.skeletonStatic}, spinners stop: ${c.spinnersStop})`);
+  console.log(`target size: button min-heights ${JSON.stringify(c.buttonMinHeights)} (min ${c.minButtonMinHeightPx}px, max ${c.maxButtonMinHeightPx}px; 44px primary trigger: ${c.primaryTrigger44})`);
   console.log(`\n${report.findings.length} findings:`);
   for (const f of report.findings) {
-    console.log(
-      `  ${f.rule}  ${f.file}:${f.line ?? "?"}  ${f.selector ?? f.element ?? ""}${f.missing ? `  (missing: ${f.missing})` : ""}${f.namedBy ? `  (named by: ${f.namedBy})` : ""}`,
-    );
+    console.log(`  ${f.rule}  ${f.file}:${f.line ?? "?"}  ${f.selector ?? f.element ?? ""}${f.missing ? `  (missing: ${f.missing})` : ""}${f.namedBy ? `  (named by: ${f.namedBy})` : ""}`);
   }
 }

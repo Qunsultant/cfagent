@@ -183,7 +183,7 @@ import {
   type GenerateJobSurfaceView,
   type GenerateStepDeps,
 } from "../adapters/generatePipelineJobs";
-import { createDeliveryDatasetPorts } from "../../../data/createDeliveryDatasetPorts";
+import { createDeliveryDatasetPorts } from "@supra/pub/jobs";
 
 import {
   buildPipelineChainRegistry,
@@ -2260,7 +2260,7 @@ export async function collectPipelineScheduleSpecs(
 /*                                                                     */
 /* The pipeline's control-plane verbs as ctx-taking module             */
 /* functions — moved out of the ScheduledAgent DO methods so the       */
-/* Worker-side dispatcher (src/supra/supraflo/doors/pipelineDispatcher.ts) runs     */
+/* Worker-side dispatcher (src/supra/supraflo/core/pipelineDispatcher.ts) runs     */
 /* the same verbs over the same D1 stores without a DO stub. The       */
 /* DO methods delegate to these (1-line calls); the verbs            */
 /* themselves never touch agentCtx. Non-feed execution goes            */

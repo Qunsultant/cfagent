@@ -1,6 +1,6 @@
 /**
  * Issue #7156 — managed webhook ingress core, behind the
- * registry operation `pub_managed_webhook_ingress` (#7884).
+ * registry operation `mcp_pub_managed_webhook_ingress` (#7884).
  * The external callback URL POST /api/webhooks/:endpointId
  * must stay (HMAC-signed external contract), so the thin
  * ingress adapter in ./webhookDoors.ts delegates to the
@@ -91,8 +91,7 @@ export async function handleManagedWebhookEnvelope(
   env: Env,
   input: { endpointId: string; headers: Headers; rawBody: string },
   throttle?:
-    | ((route: string, maxRequests: number, windowMs: number) => Response | null)
-    | undefined,
+    ((route: string, maxRequests: number, windowMs: number) => Response | null) | undefined,
   deps: ManagedWebhookHandlerDeps = {},
 ): Promise<ManagedWebhookEnvelopeResult> {
   const resolveEndpoint = deps.resolveEndpoint ?? resolveWebhookEndpoint;

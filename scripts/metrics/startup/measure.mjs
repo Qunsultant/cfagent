@@ -3,8 +3,9 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
+import { TOP_MODULES, topModules } from "./budget.mjs";
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const STUB_PATH = join(
   REPO_ROOT,
@@ -100,7 +101,7 @@ export async function measureParseMs(bundlePath, runs) {
 export async function measureImportMs(bundlePath, runs) {
   const samples = [];
   const setupHref = pathToFileURL(
-    join(REPO_ROOT, "scripts", "metrics", "measure-startup.import-setup.mjs"),
+    join(REPO_ROOT, "scripts", "metrics", "startup", "measure-startup.import-setup.mjs"),
   ).href;
   const bundleHref = pathToFileURL(bundlePath).href;
   const code = [

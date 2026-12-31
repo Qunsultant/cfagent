@@ -34,25 +34,25 @@ describe("Issue #3624: Synchronous MCP tools classification", () => {
   });
 
   it("classifies status/reader tools as synchronous", () => {
-    expect(isSynchronousMcpTool("get_async_job")).toBe(true);
-    expect(isSynchronousMcpTool("list_async_jobs")).toBe(true);
-    expect(isSynchronousMcpTool("get_pipeline_chain_status")).toBe(true);
-    expect(isSynchronousMcpTool("list_pipeline_chains")).toBe(true);
-    expect(isSynchronousMcpTool("run_pipeline_chain")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_get_async_job")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_list_async_jobs")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_get_pipeline_chain_status")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_list_pipeline_chains")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_run_pipeline_chain")).toBe(true);
     expect(isSynchronousMcpTool("resume_pipeline_chain")).toBe(true);
-    expect(isSynchronousMcpTool("get_feed_job_status")).toBe(true);
-    expect(isSynchronousMcpTool("list_feed_jobs")).toBe(true);
-    expect(isSynchronousMcpTool("get_enrich_job_status")).toBe(true);
-    expect(isSynchronousMcpTool("list_enrich_jobs")).toBe(true);
-    expect(isSynchronousMcpTool("get_analyze_job_status")).toBe(true);
-    expect(isSynchronousMcpTool("list_analyze_jobs")).toBe(true);
-    expect(isSynchronousMcpTool("get_generate_job_status")).toBe(true);
-    expect(isSynchronousMcpTool("list_generate_jobs")).toBe(true);
-    expect(isSynchronousMcpTool("get_deliver_job_status")).toBe(true);
-    expect(isSynchronousMcpTool("list_deliver_jobs")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_get_feed_job_status")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_list_feed_jobs")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_get_enrich_job_status")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_list_enrich_jobs")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_get_analyze_job_status")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_list_analyze_jobs")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_get_generate_job_status")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_list_generate_jobs")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_get_deliver_job_status")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_flo_list_deliver_jobs")).toBe(true);
     expect(isSynchronousMcpTool("stock_copilot_remediate_gaps")).toBe(true);
-    expect(isSynchronousMcpTool("get_payment_budget")).toBe(true);
-    expect(isSynchronousMcpTool("check_payment_budget")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_pay_get_payment_budget")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_pay_check_payment_budget")).toBe(true);
     expect(isSynchronousMcpTool("alpaca_place_order")).toBe(true);
     expect(isSynchronousMcpTool("alpaca_preview_order")).toBe(true);
     expect(isSynchronousMcpTool("alpaca_get_quote")).toBe(true);
@@ -62,7 +62,7 @@ describe("Issue #3624: Synchronous MCP tools classification", () => {
 
   it("keeps heavy/batch capabilities asynchronous", () => {
     expect(isSynchronousMcpTool("mcp_screener_screen_run")).toBe(false);
-    expect(isSynchronousMcpTool("run_options_strategy_screen")).toBe(false);
+    expect(isSynchronousMcpTool("mcp_res_run_options_strategy_screen")).toBe(false);
     expect(isSynchronousMcpTool("execute_nlq")).toBe(false);
   });
 });
@@ -125,7 +125,7 @@ describe("Issue #3624: MCP handler synchronous execution under submitJob context
     // submitJob MUST NOT be invoked because stock_copilot_status is synchronous!
     expect(submitJob).not.toHaveBeenCalled();
 
-    const data = await res.json() as any;
+    const data = (await res.json()) as any;
     expect(data.error).toBeUndefined();
     expect(data.result).toBeDefined();
     // Result contains live synchronous copilot telemetry
@@ -135,7 +135,9 @@ describe("Issue #3624: MCP handler synchronous execution under submitJob context
 
 describe("Issue #3605 & #3624: renderInlineFormatted clickable links", () => {
   it("formats markdown links [Label](url) as clickable anchors", () => {
-    const rendered = renderInlineFormatted("Check out [Job Details](/api/jobs/371fc175-2446-445f-8aee-31c57677d5a2) now.");
+    const rendered = renderInlineFormatted(
+      "Check out [Job Details](/api/jobs/371fc175-2446-445f-8aee-31c57677d5a2) now.",
+    );
     expect(Array.isArray(rendered)).toBe(true);
 
     const anchor = (rendered as any[]).find((el) => React.isValidElement(el) && el.type === "a");
@@ -158,23 +160,33 @@ describe("Issue #3605 & #3624: renderInlineFormatted clickable links", () => {
   });
 
   it("formats bare /api/jobs/:id paths as clickable anchors", () => {
-    const rendered = renderInlineFormatted("Status URL: /api/jobs/82dded10-6669-4f24-ab89-4391b577a3b0 for your job.");
-    const anchor = (rendered as any[]).find((el) => React.isValidElement(el) && el.type === "a" && el.props.href.startsWith("/api/jobs/"));
+    const rendered = renderInlineFormatted(
+      "Status URL: /api/jobs/82dded10-6669-4f24-ab89-4391b577a3b0 for your job.",
+    );
+    const anchor = (rendered as any[]).find(
+      (el) => React.isValidElement(el) && el.type === "a" && el.props.href.startsWith("/api/jobs/"),
+    );
     expect(anchor).toBeDefined();
     expect(anchor.props.href).toBe("/api/jobs/82dded10-6669-4f24-ab89-4391b577a3b0");
     expect(anchor.props.children).toBe("/api/jobs/82dded10-6669-4f24-ab89-4391b577a3b0");
   });
 
   it("formats bare http/https URLs as clickable anchors", () => {
-    const rendered = renderInlineFormatted("Visit https://paper-api.alpaca.markets for Alpaca Paper endpoint.");
-    const anchor = (rendered as any[]).find((el) => React.isValidElement(el) && el.type === "a" && el.props.href.startsWith("https://"));
+    const rendered = renderInlineFormatted(
+      "Visit https://paper-api.alpaca.markets for Alpaca Paper endpoint.",
+    );
+    const anchor = (rendered as any[]).find(
+      (el) => React.isValidElement(el) && el.type === "a" && el.props.href.startsWith("https://"),
+    );
     expect(anchor).toBeDefined();
     expect(anchor.props.href).toBe("https://paper-api.alpaca.markets");
   });
 
   it("preserves bold and inline code formatting", () => {
     const rendered = renderInlineFormatted("This is **bold** and `code` formatting.");
-    const boldEl = (rendered as any[]).find((el) => React.isValidElement(el) && el.type === "strong");
+    const boldEl = (rendered as any[]).find(
+      (el) => React.isValidElement(el) && el.type === "strong",
+    );
     const codeEl = (rendered as any[]).find((el) => React.isValidElement(el) && el.type === "code");
     expect(boldEl).toBeDefined();
     expect(boldEl.props.children).toBe("bold");
@@ -211,7 +223,11 @@ describe("Issue #3605 & #3624: WorkflowRunsPanel and ToolResultView clickable li
     const originalFetch = globalThis.fetch;
     globalThis.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.includes("/api/workflow-runs")) {
-        return Promise.resolve(new Response(JSON.stringify({ runs: [workflowRunFixture(mockRun as never)] }), { status: 200 }));
+        return Promise.resolve(
+          new Response(JSON.stringify({ runs: [workflowRunFixture(mockRun as never)] }), {
+            status: 200,
+          }),
+        );
       }
       return Promise.resolve(new Response(JSON.stringify({ runs: [] }), { status: 200 }));
     });
@@ -260,7 +276,7 @@ describe("Issue #3605 & #3624: WorkflowRunsPanel and ToolResultView clickable li
               status: "queued",
               statusUrl: "/api/jobs/job-xyz-888",
             },
-          })
+          }),
         );
       });
 
@@ -274,4 +290,3 @@ describe("Issue #3605 & #3624: WorkflowRunsPanel and ToolResultView clickable li
     }
   });
 });
-

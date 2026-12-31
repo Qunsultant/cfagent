@@ -10,7 +10,6 @@ import { isSynchronousMcpTool } from "../../../../src/supra/supraflo/core/asyncJ
 import { readFileSync, existsSync as existsSync7827 } from "node:fs";
 import { join } from "node:path";
 import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
-import { readDoorInput } from "@supra/via/doors";
 
 /**
  * Generated mirrored contract (#8578 slice 1): cases generated
@@ -66,8 +65,8 @@ describe("SupraDoc report Declared Doors (#8358)", () => {
     ]);
   });
   it("meshDoors carries no report code", () => {
-    const text = readFileSync(join(process.cwd(), "src/agents/orchestrator/meshDoors.ts"), "utf8");
-    expect(text).not.toMatch(/ReportAssetViaDoor|listSupraDocReportAssets|@supra\/doc/);
+    const text = readFileSync(join(process.cwd(), "src/supra/supraflo/core/pipelineGatewayOperations.ts"), "utf8");
+    expect(text).not.toMatch(/ReportAssetViaGateway|listSupraDocReportAssets|@supra\/doc/);
   });
 });
 
@@ -79,14 +78,17 @@ describe("supradoc seeding conformance (#7827)", () => {
   });
 });
 
-describe("SupraDoc door input residency (#8716)", () => {
-  it("reads door input from the SupraVia capability home", async () => {
-    await expect(
-      readDoorInput({
-        method: "POST",
-        url: "https://example.invalid/api/v2/doc",
-        text: async () => JSON.stringify({ action: "list" }),
-      }),
-    ).resolves.toEqual({ ok: true, input: { action: "list" } });
+// @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
+import { SUPRADOC_DOORS } from "../../../../src/supra/supradoc/doors/mcpTools";
+
+describe("supradoc gateway definitions (#8769)", () => {
+  it("every operation is one defineOperation definition with api/mcp names", () => {
+    expect(SUPRADOC_DOORS.length).toBeGreaterThan(0);
+    for (const op of SUPRADOC_DOORS) {
+      expect(op.apiName.length).toBeGreaterThan(0);
+      expect(op.mcpName.length).toBeGreaterThan(0);
+      expect(op.permission).toBeDefined();
+      expect(op.service.name.length).toBeGreaterThan(0);
+    }
   });
 });

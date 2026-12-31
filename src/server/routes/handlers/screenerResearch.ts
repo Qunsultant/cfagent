@@ -41,7 +41,7 @@ import { auditEventPort } from "@supra/aud";
 import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
 import { describeResearchExecution } from "../../../services/researchExecutionView";
 import { researchUniverseIds } from "../../../trading";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../../supra/suprares/core/screenerBaselineBinding";
 import type {
   ResearchStageModes,
   ResearchStageRetryBuckets,
@@ -1729,7 +1729,7 @@ export async function handleScreenerResearchRoutes(
                   : {}),
               }),
             paymentBinding: paymentWorkflowBinding(deps.env) as
-              | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
+              | import("../../../supra/supraflo/ports/paymentWorkflowSubmission").PaymentWorkflowBinding
               | undefined,
             awaitOutcome: { kind: "none" },
           });

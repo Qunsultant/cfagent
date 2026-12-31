@@ -47,12 +47,13 @@ provisioning handler refuses by name. The hand-maintained
 migration and seeding jobs through the pipeline door (recorded
 stages + ledger), never direct calls.
 
-Migrations are structure-only (#7827 item 2): no DML in any
-migration file, gate-refused by name. The 0006/0011 rebuilds
-retain `*_legacy` tables; the seeding job's legacy transforms
-(`src/data/legacySeedTransforms.ts`) copy/transform their rows
-(key-splitting included), count-verify, then drop them; the
-0012 kind backfill runs there too. Every seed area smart-seeds
+Migrations are structure-only: no DML in any migration file,
+gate-refused by name. No data migration (owner ruling
+2026-12-28, #9035): no `*_legacy` tables, no legacy transforms,
+no INSERT..SELECT/backfill; canonical seed only, history
+restarts. Existing volumes carrying legacy tables recover by
+dropping them in apply-baseline recover() and adopting the
+journal; non-legacy divergence fails closed by name. Every seed area smart-seeds
 (#7827 item 5) through the one planner against one-table
 provenance (`seed_hash`/`seed_version`/`operator_modified` on
 each seed-area table): operator rows preserved, seed-owned

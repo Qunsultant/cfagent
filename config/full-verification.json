@@ -2,7 +2,14 @@
   "steps": [
     {
       "id": "policy",
-      "command": ["python3", "scripts/ci/policy_gate.py", "--base", "{base}", "--head", "{head}"],
+      "command": [
+        "python3",
+        "scripts/supraops/verify/policy_gate/__main__.py",
+        "--base",
+        "{base}",
+        "--head",
+        "{head}"
+      ],
       "required": true,
       "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch",
       "skipIfMissing": ["bodyFile"]
@@ -73,7 +80,7 @@
       "id": "journeys-dry",
       "command": ["node", "scripts/ci/deploy/live-proof.mjs", "--suite", "journeys", "--dry-run"],
       "required": true,
-      "fix": "Journey discovery failed closed: e2e/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
+      "fix": "Journey discovery failed closed: tests/supra/supraivv/playwright/specs/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
     },
     {
       "id": "journeys-docker",
@@ -87,9 +94,19 @@
     },
     {
       "id": "enrollment-sim",
-      "command": ["node", "scripts/ci/enrollment-verdict.mjs", "--simulate"],
+      "command": ["node", "scripts/ci/enrollment/verdict.mjs", "--simulate"],
       "required": true,
       "fix": "Wait pending, fail red, enroll green"
+    },
+    {
+      "id": "ci-planted",
+      "command": [
+        "bash",
+        "-c",
+        "node tests/ci/enrollment/enrollment_replay_test.mjs && node tests/ci/qa/format_check_test.mjs && node tests/ci/qa/full_verification_test.mjs && python3 tests/ci/policy_gate/check_ad_pr_scope_test.py"
+      ],
+      "required": true,
+      "fix": "Fix the named planted case: enrollment pagination/advisory, line-scoped format baseline, full-verification annotation, or Policy Gate check (ad) scope census"
     }
   ],
   "clientImports": {
@@ -109,6 +126,7 @@
       "@supra/sec/audit/iaaaAudit",
       "@supra/sec/throttle/webhookSecurity",
       "@supra/set/client",
+      "@supra/sub/tier-plans",
       "@supra/tap/client",
       "@supra/tap/seed-definitions",
       "@supra/tap/seeds",
@@ -148,5 +166,79 @@
       "src/supra/suprares/adapters/**"
     ]
   },
-  "output": { "maxBufferBytes": 67108864, "failureTailChars": 8000 }
+  "standards": {
+    "_comment": "Policy Gate check (ac) standards allow/block (owner direction 2026-12-27). Read from the trusted base tree (head only as bootstrap before this block lands), diff-scoped to added lines. Block wins: a blanket allow (no rule ids named) exempts nothing; an allow exempts only the rule ids + path globs it names, only until its expires date, and an expired or malformed allow (missing reason/expires/paths/rules) fails the gate. Changing a standard is a config edit here, not gate code.",
+    "allow": [
+      {
+        "id": "design-token-home-hex",
+        "rules": ["hex-client"],
+        "paths": ["src/client/designTokens.ts", "src/client/tokens.css"],
+        "reason": "Design-token home and its generated CSS are the one place raw hex values are defined; every other src/client surface consumes tokens.",
+        "expires": "2027-12-31"
+      },
+      {
+        "id": "structured-logger-sink-console",
+        "rules": ["unstructured-log"],
+        "paths": ["src/observability/**"],
+        "reason": "The one structured-logger/observability sink may call console.* as its output; callers log structured through it, never raw console.",
+        "expires": "2027-12-31"
+      },
+      {
+        "id": "nav-generated-legacy-stock-hub-route",
+        "rules": ["stock-hub-naming"],
+        "paths": [
+          "src/client/ctrlKIndex.generated.ts",
+          "src/client/deepLinks.generated.ts",
+          "src/supra/suprareg/catalogue/navSurfaces.generated.ts",
+          "src/supra/supraexp/config/nav-config.json"
+        ],
+        "reason": "Generated navigation catalogs and the one nav-config carry the existing stock-hub route id until the EquityHub rename successor renames the route platform-wide; no new StockHub naming is authored.",
+        "expires": "2027-06-30"
+      }
+    ],
+    "block": [
+      {
+        "id": "stock-hub-naming",
+        "paths": ["src/**"],
+        "pattern": "(?i)\\bstock[- ]?hub\\b",
+        "message": "naming standard is Equity, not Stock: rename StockHub/stock-hub to EquityHub/equity-hub"
+      },
+      {
+        "id": "pii-telemetry",
+        "paths": ["src/**"],
+        "pattern": "(?i)\\b(telemetry|analytics|track\\w*|logger|log\\w*|console\\.\\w+)\\b[^\\n]*\\b(email|phone|ssn|password|passwd|dateOfBirth|fullName|firstName|lastName)\\b|\\b(email|phone|ssn|password|passwd|dateOfBirth|fullName|firstName|lastName)\\b[^\\n]*\\b(telemetry|analytics|track\\w*)\\b",
+        "message": "no PII in telemetry/logs: drop or hash/redact the personal field before it reaches telemetry, analytics, or a log call"
+      },
+      {
+        "id": "unstructured-log",
+        "paths": ["src/**"],
+        "pattern": "\\bconsole\\.(log|info|warn|error|debug)\\s*\\(",
+        "message": "unstructured log: log structured through the one structured logger, never raw console.* in src/**"
+      },
+      {
+        "id": "hex-client",
+        "paths": ["src/client/**"],
+        "pattern": "#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?\\b",
+        "message": "raw hex color in src/client: consume a design token (src/client/designTokens.ts) instead of a hex literal"
+      }
+    ],
+    "requiredBodyFields": [
+      {
+        "field": "Use-case",
+        "message": "business PR field: name the use-case this change serves"
+      },
+      {
+        "field": "User-journey",
+        "message": "business PR field: name the user journey this change serves"
+      },
+      {
+        "field": "Value and impact",
+        "message": "business PR field: state value and impact (value created, capabilities enhanced, delivery channels)"
+      }
+    ]
+  },
+  "output": {
+    "maxBufferBytes": 67108864,
+    "failureTailChars": 8000
+  }
 }

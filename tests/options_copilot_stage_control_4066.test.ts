@@ -30,10 +30,7 @@ import {
   runOptionsPlainScreenViaEngine,
   runOptionsScreenViaEngine,
 } from "../src/workflows/optionsScreenEngine";
-import {
-  memoryStageClaims,
-  memoryStageStorage,
-} from "../src/workflows/optionsScreenWorkflow";
+import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
 import {
   createOptionsScreenPorts,
   type OptionsStageStorage,
@@ -48,7 +45,7 @@ import {
   OptionsStageControlError,
 } from "../src/supra/supraflo/core/optionsStageControl";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
-import { runOptionsStrategyScreenViaDoor } from "../src/supra/suprares/doors/optionsStrategyDoor";
+import { runOptionsStrategyScreenViaGateway } from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { isOptionsCopilotTool } from "../src/mcps/openaimp";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -215,10 +212,7 @@ async function dispatchManual(
     ...MANUAL_REQUEST,
     runIdentity: { runId },
   };
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
+  const engineStores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
   const stageStorageScope = {};
   const stageStorage = optionsStageStorageFromArtifactsDeferred(
     engineStores.stores.artifacts,
@@ -257,10 +251,7 @@ async function dispatchPanel(
     ...PANEL_REQUEST,
     runIdentity: { runId },
   };
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
+  const engineStores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
   const stageStorageScope = {};
   const stageStorage = optionsStageStorageFromArtifactsDeferred(
     engineStores.stores.artifacts,
@@ -290,10 +281,7 @@ async function dispatchScan(
   runId: string,
   d1: MockD1Database,
 ) {
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
+  const engineStores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
   const stageStorageScope = {};
   const stageStorage = optionsStageStorageFromArtifactsDeferred(
     engineStores.stores.artifacts,
@@ -532,10 +520,7 @@ describe("options copilot stage control (#4066)", () => {
       // Simulate a pre-#4066 definition: the run completed, but the
       // stored definition carries no dispatch request (the request
       // rode only the step deps then, not the definition).
-      const stores = optionsEngineStoresFromD1(
-        d1 as unknown as D1Database,
-        { AGENT_DB: d1 },
-      );
+      const stores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
       const jobId = optionsScreenJobId(runId);
       const definition = await stores.stores.definitions.getDefinition(jobId);
       expect(definition).toBeDefined();
@@ -730,18 +715,14 @@ describe("options copilot stage control (#4066)", () => {
       // host DO, and it carries the dispatch request. Issue #4271:
       // the panel is a strategy screen, so its job is the strategy
       // job (strategy-screen:<runId>), not the options job.
-      const stores = optionsEngineStoresFromD1(
-        d1 as unknown as D1Database,
-        { AGENT_DB: d1 },
-      );
+      const stores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
       const definitions = await stores.stores.definitions.listDefinitions();
       // #5175 slice 3: the strategy job is strategy-screen:<runId>; the panel run id mints run: now.
       const panelJob = definitions.find((d) => d.jobId.startsWith("strategy-screen:"));
       expect(panelJob).toBeDefined();
       const definition = await stores.stores.definitions.getDefinition(panelJob!.jobId);
       const request = (definition?.rawConfig as { request?: unknown } | undefined)?.request as
-        | { classInput?: { strategyRequest?: { symbol?: string } } }
-        | undefined;
+        { classInput?: { strategyRequest?: { symbol?: string } } } | undefined;
       expect(request?.classInput?.strategyRequest?.symbol).toBe("AAPL");
       // …and the run is controllable from the turn.
       const runId = panelJob!.jobId.slice("strategy-screen:".length);
@@ -766,8 +747,10 @@ describe("options copilot stage control (#4066)", () => {
     try {
       const { sql, storage } = makeDoStorage();
       const d1 = new MockD1Database();
-      const result = await runOptionsStrategyScreenViaDoor(
-        undefined, undefined, {
+      const result = await runOptionsStrategyScreenViaGateway(
+        undefined,
+        undefined,
+        {
           env: { AGENT_DB: d1 } as never,
           orm: {} as never,
           storage: storage as never,
@@ -783,10 +766,7 @@ describe("options copilot stage control (#4066)", () => {
       );
       expect(result.status).toBe("ranked_opportunities");
       expect(result.count).toBeGreaterThan(0);
-      const stores = optionsEngineStoresFromD1(
-        d1 as unknown as D1Database,
-        { AGENT_DB: d1 },
-      );
+      const stores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
       const definitions = await stores.stores.definitions.listDefinitions();
       // Issue #4271: the scan is a strategy screen, so its job is the
       // strategy job (strategy-screen:<runId>), not the options job.
@@ -819,10 +799,7 @@ describe("options copilot stage control (#4066)", () => {
         { underlyingSymbols: ["AAPL"] },
         "tester",
         undefined,
-        optionsEngineStoresFromD1(
-          d1 as unknown as D1Database,
-          { AGENT_DB: d1 },
-        ),
+        optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 }),
       );
       expect(paid.contracts.length).toBeGreaterThan(0);
       const { sql, storage } = makeDoStorage();
@@ -839,8 +816,8 @@ describe("options copilot stage control (#4066)", () => {
   });
 
   it("the stage-control tool is a direct SupraRes door with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("options_copilot_stage_control")).toBeUndefined();
-    expect(isOptionsCopilotTool("options_copilot_stage_control")).toBe(true);
+    expect(McpToolFactory.getTool("mcp_res_options_copilot_stage_control")).toBeUndefined();
+    expect(isOptionsCopilotTool("mcp_res_options_copilot_stage_control")).toBe(true);
     expect(MCP_TOOL_SCOPES.options_copilot_stage_control).toBe("mcp:write");
   });
 });

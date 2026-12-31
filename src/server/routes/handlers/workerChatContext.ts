@@ -35,19 +35,19 @@ import {
 import {
   ChatTurnContext,
   type ChatTurnContextDeps,
-} from "../../../agents/orchestrator/chatTurnContext";
+} from "../../../supra/supravia/core/chatTurnContext";
 import {
   assembleGrounding,
   createTurnTools,
   deriveTurn,
   extractMessageText,
   type ChatTurnHelpersDeps,
-} from "../../../agents/orchestrator/chatTurnHelpers";
+} from "../../../supra/supravia/core/chatTurnHelpers";
 import {
-  nlqSocialBriefPort,
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../../../agents/orchestrator/nlqPorts";
+  copilotSocialBriefPort,
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../../../supra/supravia/core/copilotPorts";
 import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import { resolveShadowMaxSteps } from "../../../agents/chatPrompt";
 import {
@@ -242,7 +242,7 @@ export function createWorkerChatContext(
   const readSettingRawD1 = (key: string, forLogin?: string) =>
     readActingLoginSetting(env, async () => login, key, forLogin);
 
-  const nlqPortsContext = (): NlqPortsDeps => {
+  const nlqPortsContext = (): CopilotPortsDeps => {
     const schedule = scheduleStub();
     return {
       schedule: (when, callback, payload, opts) => schedule.schedule(when, callback, payload, opts),
@@ -257,8 +257,8 @@ export function createWorkerChatContext(
     };
   };
   const schedulingPort = () => nlqSchedulingPort(undefined, undefined, nlqPortsContext());
-  const stockScreenPort = () => nlqStockScreenPort(undefined, undefined, nlqPortsContext());
-  const socialBriefPort = () => nlqSocialBriefPort(undefined, undefined, nlqPortsContext());
+  const stockScreenPort = () => copilotStockScreenPort(undefined, undefined, nlqPortsContext());
+  const socialBriefPort = () => copilotSocialBriefPort(undefined, undefined, nlqPortsContext());
 
   const getAgentScheduleLoopSettings = async (
     forLogin: string,
@@ -361,7 +361,7 @@ export function createWorkerChatContext(
         });
       },
       nlqSchedulingPort: schedulingPort,
-      nlqStockScreenPort: stockScreenPort,
+      copilotStockScreenPort: stockScreenPort,
       followupReportPort: () => ({
         getStockPdf: async (userLogin: string, key: string) => {
           const pdf = await createScreenerDoors(env as never, {
@@ -588,7 +588,7 @@ export function createWorkerChatContext(
         userLogin,
       ),
     nlqSchedulingPort: schedulingPort,
-    nlqSocialBriefPort: socialBriefPort,
+    copilotSocialBriefPort: socialBriefPort,
   };
 
   const memoryResetDeps: MemoryResetRouteDeps = {

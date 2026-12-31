@@ -1,6 +1,6 @@
 import { Badge, Button, Card, CardHeader, Flex, Notice, PageSection, PageShell, Stack, TextInput } from "./components/ui";
 import { TradeExecutionPreview } from "./TradeExecutionPreview";
-import { safePriceFormat } from "./formatters";
+import { safePriceFormat } from "@supra/exp";
 import type { BrokerPresentation } from "../trading/client";
 import type { BrokerOrderDraft } from "../types";
 

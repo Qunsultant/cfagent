@@ -47,19 +47,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "doc",
     "operation": "generate_report_asset",
     "operationId": null,
-    "servedOperationId": "generate_report_asset",
+    "servedOperationId": "api_doc_generate_report_asset",
     "api": {
-      "name": "generate_report_asset",
+      "name": "api_doc_generate_report_asset",
       "method": "POST",
       "path": "/api/v2/supradoc/generate"
     },
     "mcp": {
-      "name": "generate_report_asset",
+      "name": "mcp_doc_generate_report_asset",
       "scope": "write"
     },
     "canonicalApiName": "api_doc_generate_report_asset",
     "canonicalMcpName": "mcp_doc_generate_report_asset",
-    "clientFunction": "generateReportAsset",
+    "clientFunction": "apiDocGenerateReportAsset",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
@@ -70,19 +70,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "doc",
     "operation": "get_report_asset",
     "operationId": null,
-    "servedOperationId": "get_report_asset",
+    "servedOperationId": "api_doc_get_report_asset",
     "api": {
-      "name": "get_report_asset",
+      "name": "api_doc_get_report_asset",
       "method": "GET",
       "path": "/api/v2/supradoc/assets/{key}"
     },
     "mcp": {
-      "name": "get_report_asset",
+      "name": "mcp_doc_get_report_asset",
       "scope": "read"
     },
     "canonicalApiName": "api_doc_get_report_asset",
     "canonicalMcpName": "mcp_doc_get_report_asset",
-    "clientFunction": "getReportAsset",
+    "clientFunction": "apiDocGetReportAsset",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
@@ -93,22 +93,873 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "doc",
     "operation": "list_report_assets",
     "operationId": null,
-    "servedOperationId": "list_report_assets",
+    "servedOperationId": "api_doc_list_report_assets",
     "api": {
-      "name": "list_report_assets",
+      "name": "api_doc_list_report_assets",
       "method": "GET",
       "path": "/api/v2/supradoc/assets"
     },
     "mcp": {
-      "name": "list_report_assets",
+      "name": "mcp_doc_list_report_assets",
       "scope": "read"
     },
     "canonicalApiName": "api_doc_list_report_assets",
     "canonicalMcpName": "mcp_doc_list_report_assets",
-    "clientFunction": "listReportAssets",
+    "clientFunction": "apiDocListReportAssets",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
+  },
+  {
+    "id": "flo:async_jobs_catalogue",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "async_jobs_catalogue",
+    "operationId": "api_flo_async_jobs_catalogue",
+    "servedOperationId": "api_flo_async_jobs_catalogue",
+    "api": {
+      "name": "api_flo_async_jobs_catalogue",
+      "method": "GET",
+      "path": "/api/v2/flo/async-jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_async_jobs_catalogue",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_async_jobs_catalogue",
+    "canonicalMcpName": "mcp_flo_async_jobs_catalogue",
+    "clientFunction": "apiFloAsyncJobsCatalogue",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_analyze_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_analyze_job_status",
+    "operationId": "api_flo_get_analyze_job_status",
+    "servedOperationId": "api_flo_get_analyze_job_status",
+    "api": {
+      "name": "api_flo_get_analyze_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_analyze_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_analyze_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_analyze_job_status",
+    "canonicalMcpName": "mcp_flo_get_analyze_job_status",
+    "clientFunction": "apiFloGetAnalyzeJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_async_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_async_job",
+    "operationId": "api_flo_get_async_job",
+    "servedOperationId": "api_flo_get_async_job",
+    "api": {
+      "name": "api_flo_get_async_job",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_async_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_async_job",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_async_job",
+    "canonicalMcpName": "mcp_flo_get_async_job",
+    "clientFunction": "apiFloGetAsyncJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_deliver_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_deliver_job_status",
+    "operationId": "api_flo_get_deliver_job_status",
+    "servedOperationId": "api_flo_get_deliver_job_status",
+    "api": {
+      "name": "api_flo_get_deliver_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_deliver_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_deliver_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_deliver_job_status",
+    "canonicalMcpName": "mcp_flo_get_deliver_job_status",
+    "clientFunction": "apiFloGetDeliverJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_enrich_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_enrich_job_status",
+    "operationId": "api_flo_get_enrich_job_status",
+    "servedOperationId": "api_flo_get_enrich_job_status",
+    "api": {
+      "name": "api_flo_get_enrich_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_enrich_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_enrich_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_enrich_job_status",
+    "canonicalMcpName": "mcp_flo_get_enrich_job_status",
+    "clientFunction": "apiFloGetEnrichJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_feed_job_schedule",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_feed_job_schedule",
+    "operationId": "api_flo_get_feed_job_schedule",
+    "servedOperationId": "api_flo_get_feed_job_schedule",
+    "api": {
+      "name": "api_flo_get_feed_job_schedule",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_feed_job_schedule"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_feed_job_schedule",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_feed_job_schedule",
+    "canonicalMcpName": "mcp_flo_get_feed_job_schedule",
+    "clientFunction": "apiFloGetFeedJobSchedule",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_feed_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_feed_job_status",
+    "operationId": "api_flo_get_feed_job_status",
+    "servedOperationId": "api_flo_get_feed_job_status",
+    "api": {
+      "name": "api_flo_get_feed_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_feed_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_feed_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_feed_job_status",
+    "canonicalMcpName": "mcp_flo_get_feed_job_status",
+    "clientFunction": "apiFloGetFeedJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_generate_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_generate_job_status",
+    "operationId": "api_flo_get_generate_job_status",
+    "servedOperationId": "api_flo_get_generate_job_status",
+    "api": {
+      "name": "api_flo_get_generate_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_generate_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_generate_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_generate_job_status",
+    "canonicalMcpName": "mcp_flo_get_generate_job_status",
+    "clientFunction": "apiFloGetGenerateJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_job_stage_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_job_stage_status",
+    "operationId": "api_flo_get_job_stage_status",
+    "servedOperationId": "api_flo_get_job_stage_status",
+    "api": {
+      "name": "api_flo_get_job_stage_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_job_stage_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_job_stage_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_job_stage_status",
+    "canonicalMcpName": "mcp_flo_get_job_stage_status",
+    "clientFunction": "apiFloGetJobStageStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_job_status",
+    "operationId": "api_flo_get_job_status",
+    "servedOperationId": "api_flo_get_job_status",
+    "api": {
+      "name": "api_flo_get_job_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_job_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_job_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_job_status",
+    "canonicalMcpName": "mcp_flo_get_job_status",
+    "clientFunction": "apiFloGetJobStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:get_pipeline_chain_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_pipeline_chain_status",
+    "operationId": "api_flo_get_pipeline_chain_status",
+    "servedOperationId": "api_flo_get_pipeline_chain_status",
+    "api": {
+      "name": "api_flo_get_pipeline_chain_status",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_get_pipeline_chain_status"
+    },
+    "mcp": {
+      "name": "mcp_flo_get_pipeline_chain_status",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_get_pipeline_chain_status",
+    "canonicalMcpName": "mcp_flo_get_pipeline_chain_status",
+    "clientFunction": "apiFloGetPipelineChainStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_analyze_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_analyze_jobs",
+    "operationId": "api_flo_list_analyze_jobs",
+    "servedOperationId": "api_flo_list_analyze_jobs",
+    "api": {
+      "name": "api_flo_list_analyze_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_analyze_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_analyze_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_analyze_jobs",
+    "canonicalMcpName": "mcp_flo_list_analyze_jobs",
+    "clientFunction": "apiFloListAnalyzeJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_async_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_async_jobs",
+    "operationId": "api_flo_list_async_jobs",
+    "servedOperationId": "api_flo_list_async_jobs",
+    "api": {
+      "name": "api_flo_list_async_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_async_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_async_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_async_jobs",
+    "canonicalMcpName": "mcp_flo_list_async_jobs",
+    "clientFunction": "apiFloListAsyncJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_deliver_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_deliver_jobs",
+    "operationId": "api_flo_list_deliver_jobs",
+    "servedOperationId": "api_flo_list_deliver_jobs",
+    "api": {
+      "name": "api_flo_list_deliver_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_deliver_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_deliver_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_deliver_jobs",
+    "canonicalMcpName": "mcp_flo_list_deliver_jobs",
+    "clientFunction": "apiFloListDeliverJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_enrich_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_enrich_jobs",
+    "operationId": "api_flo_list_enrich_jobs",
+    "servedOperationId": "api_flo_list_enrich_jobs",
+    "api": {
+      "name": "api_flo_list_enrich_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_enrich_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_enrich_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_enrich_jobs",
+    "canonicalMcpName": "mcp_flo_list_enrich_jobs",
+    "clientFunction": "apiFloListEnrichJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_feed_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_feed_jobs",
+    "operationId": "api_flo_list_feed_jobs",
+    "servedOperationId": "api_flo_list_feed_jobs",
+    "api": {
+      "name": "api_flo_list_feed_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_feed_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_feed_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_feed_jobs",
+    "canonicalMcpName": "mcp_flo_list_feed_jobs",
+    "clientFunction": "apiFloListFeedJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_generate_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_generate_jobs",
+    "operationId": "api_flo_list_generate_jobs",
+    "servedOperationId": "api_flo_list_generate_jobs",
+    "api": {
+      "name": "api_flo_list_generate_jobs",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_generate_jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_generate_jobs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_generate_jobs",
+    "canonicalMcpName": "mcp_flo_list_generate_jobs",
+    "clientFunction": "apiFloListGenerateJobs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_pipeline_chains",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_pipeline_chains",
+    "operationId": "api_flo_list_pipeline_chains",
+    "servedOperationId": "api_flo_list_pipeline_chains",
+    "api": {
+      "name": "api_flo_list_pipeline_chains",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_pipeline_chains"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_pipeline_chains",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_pipeline_chains",
+    "canonicalMcpName": "mcp_flo_list_pipeline_chains",
+    "clientFunction": "apiFloListPipelineChains",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:list_scheduled_goals",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_scheduled_goals",
+    "operationId": "api_flo_list_scheduled_goals",
+    "servedOperationId": "api_flo_list_scheduled_goals",
+    "api": {
+      "name": "api_flo_list_scheduled_goals",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_list_scheduled_goals"
+    },
+    "mcp": {
+      "name": "mcp_flo_list_scheduled_goals",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_list_scheduled_goals",
+    "canonicalMcpName": "mcp_flo_list_scheduled_goals",
+    "clientFunction": "apiFloListScheduledGoals",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_analyze_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_analyze_job",
+    "operationId": "api_flo_manage_analyze_job",
+    "servedOperationId": "api_flo_manage_analyze_job",
+    "api": {
+      "name": "api_flo_manage_analyze_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_analyze_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_analyze_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_analyze_job",
+    "canonicalMcpName": "mcp_flo_manage_analyze_job",
+    "clientFunction": "apiFloManageAnalyzeJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_deliver_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_deliver_job",
+    "operationId": "api_flo_manage_deliver_job",
+    "servedOperationId": "api_flo_manage_deliver_job",
+    "api": {
+      "name": "api_flo_manage_deliver_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_deliver_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_deliver_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_deliver_job",
+    "canonicalMcpName": "mcp_flo_manage_deliver_job",
+    "clientFunction": "apiFloManageDeliverJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_enrich_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_enrich_job",
+    "operationId": "api_flo_manage_enrich_job",
+    "servedOperationId": "api_flo_manage_enrich_job",
+    "api": {
+      "name": "api_flo_manage_enrich_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_enrich_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_enrich_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_enrich_job",
+    "canonicalMcpName": "mcp_flo_manage_enrich_job",
+    "clientFunction": "apiFloManageEnrichJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_feed_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_feed_job",
+    "operationId": "api_flo_manage_feed_job",
+    "servedOperationId": "api_flo_manage_feed_job",
+    "api": {
+      "name": "api_flo_manage_feed_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_feed_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_feed_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_feed_job",
+    "canonicalMcpName": "mcp_flo_manage_feed_job",
+    "clientFunction": "apiFloManageFeedJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_generate_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_generate_job",
+    "operationId": "api_flo_manage_generate_job",
+    "servedOperationId": "api_flo_manage_generate_job",
+    "api": {
+      "name": "api_flo_manage_generate_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_generate_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_generate_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_generate_job",
+    "canonicalMcpName": "mcp_flo_manage_generate_job",
+    "clientFunction": "apiFloManageGenerateJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:manage_pipeline_chain",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_pipeline_chain",
+    "operationId": "api_flo_manage_pipeline_chain",
+    "servedOperationId": "api_flo_manage_pipeline_chain",
+    "api": {
+      "name": "api_flo_manage_pipeline_chain",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_manage_pipeline_chain"
+    },
+    "mcp": {
+      "name": "mcp_flo_manage_pipeline_chain",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_manage_pipeline_chain",
+    "canonicalMcpName": "mcp_flo_manage_pipeline_chain",
+    "clientFunction": "apiFloManagePipelineChain",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:resolve_id",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "resolve_id",
+    "operationId": "api_flo_resolve_id",
+    "servedOperationId": "api_flo_resolve_id",
+    "api": {
+      "name": "api_flo_resolve_id",
+      "method": "GET",
+      "path": "/api/v2/flo/api_flo_resolve_id"
+    },
+    "mcp": {
+      "name": "mcp_flo_resolve_id",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_resolve_id",
+    "canonicalMcpName": "mcp_flo_resolve_id",
+    "clientFunction": "apiFloResolveId",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_analyze_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_analyze_job",
+    "operationId": "api_flo_run_analyze_job",
+    "servedOperationId": "api_flo_run_analyze_job",
+    "api": {
+      "name": "api_flo_run_analyze_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_analyze_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_analyze_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_analyze_job",
+    "canonicalMcpName": "mcp_flo_run_analyze_job",
+    "clientFunction": "apiFloRunAnalyzeJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_deliver_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_deliver_job",
+    "operationId": "api_flo_run_deliver_job",
+    "servedOperationId": "api_flo_run_deliver_job",
+    "api": {
+      "name": "api_flo_run_deliver_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_deliver_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_deliver_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_deliver_job",
+    "canonicalMcpName": "mcp_flo_run_deliver_job",
+    "clientFunction": "apiFloRunDeliverJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_enrich_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_enrich_job",
+    "operationId": "api_flo_run_enrich_job",
+    "servedOperationId": "api_flo_run_enrich_job",
+    "api": {
+      "name": "api_flo_run_enrich_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_enrich_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_enrich_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_enrich_job",
+    "canonicalMcpName": "mcp_flo_run_enrich_job",
+    "clientFunction": "apiFloRunEnrichJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_feed_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_feed_job",
+    "operationId": "api_flo_run_feed_job",
+    "servedOperationId": "api_flo_run_feed_job",
+    "api": {
+      "name": "api_flo_run_feed_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_feed_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_feed_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_feed_job",
+    "canonicalMcpName": "mcp_flo_run_feed_job",
+    "clientFunction": "apiFloRunFeedJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_generate_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_generate_job",
+    "operationId": "api_flo_run_generate_job",
+    "servedOperationId": "api_flo_run_generate_job",
+    "api": {
+      "name": "api_flo_run_generate_job",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_generate_job"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_generate_job",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_generate_job",
+    "canonicalMcpName": "mcp_flo_run_generate_job",
+    "clientFunction": "apiFloRunGenerateJob",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:run_pipeline_chain",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_pipeline_chain",
+    "operationId": "api_flo_run_pipeline_chain",
+    "servedOperationId": "api_flo_run_pipeline_chain",
+    "api": {
+      "name": "api_flo_run_pipeline_chain",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_run_pipeline_chain"
+    },
+    "mcp": {
+      "name": "mcp_flo_run_pipeline_chain",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_run_pipeline_chain",
+    "canonicalMcpName": "mcp_flo_run_pipeline_chain",
+    "clientFunction": "apiFloRunPipelineChain",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:set_feed_job_schedule",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "set_feed_job_schedule",
+    "operationId": "api_flo_set_feed_job_schedule",
+    "servedOperationId": "api_flo_set_feed_job_schedule",
+    "api": {
+      "name": "api_flo_set_feed_job_schedule",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_set_feed_job_schedule"
+    },
+    "mcp": {
+      "name": "mcp_flo_set_feed_job_schedule",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_set_feed_job_schedule",
+    "canonicalMcpName": "mcp_flo_set_feed_job_schedule",
+    "clientFunction": "apiFloSetFeedJobSchedule",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:set_job_execution_mode",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "set_job_execution_mode",
+    "operationId": "api_flo_set_job_execution_mode",
+    "servedOperationId": "api_flo_set_job_execution_mode",
+    "api": {
+      "name": "api_flo_set_job_execution_mode",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_set_job_execution_mode"
+    },
+    "mcp": {
+      "name": "mcp_flo_set_job_execution_mode",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_set_job_execution_mode",
+    "canonicalMcpName": "mcp_flo_set_job_execution_mode",
+    "clientFunction": "apiFloSetJobExecutionMode",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:stock_copilot_job_control",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "stock_copilot_job_control",
+    "operationId": "api_flo_stock_copilot_job_control",
+    "servedOperationId": "api_flo_stock_copilot_job_control",
+    "api": {
+      "name": "api_flo_stock_copilot_job_control",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_stock_copilot_job_control"
+    },
+    "mcp": {
+      "name": "mcp_flo_stock_copilot_job_control",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_stock_copilot_job_control",
+    "canonicalMcpName": "mcp_flo_stock_copilot_job_control",
+    "clientFunction": "apiFloStockCopilotJobControl",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:stock_copilot_stage_control",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "stock_copilot_stage_control",
+    "operationId": "api_flo_stock_copilot_stage_control",
+    "servedOperationId": "api_flo_stock_copilot_stage_control",
+    "api": {
+      "name": "api_flo_stock_copilot_stage_control",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_stock_copilot_stage_control"
+    },
+    "mcp": {
+      "name": "mcp_flo_stock_copilot_stage_control",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_stock_copilot_stage_control",
+    "canonicalMcpName": "mcp_flo_stock_copilot_stage_control",
+    "clientFunction": "apiFloStockCopilotStageControl",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "id": "flo:trigger_scheduled_goal",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "trigger_scheduled_goal",
+    "operationId": "api_flo_trigger_scheduled_goal",
+    "servedOperationId": "api_flo_trigger_scheduled_goal",
+    "api": {
+      "name": "api_flo_trigger_scheduled_goal",
+      "method": "POST",
+      "path": "/api/v2/flo/api_flo_trigger_scheduled_goal"
+    },
+    "mcp": {
+      "name": "mcp_flo_trigger_scheduled_goal",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_flo_trigger_scheduled_goal",
+    "canonicalMcpName": "mcp_flo_trigger_scheduled_goal",
+    "clientFunction": "apiFloTriggerScheduledGoal",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
   },
   {
     "id": "options:screen_read",
@@ -157,24 +1008,254 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "source": "suprares/doors/optionsRoutes.ts:OPTIONS_OPERATIONS"
   },
   {
+    "id": "pay:agentic_wallet_status",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "agentic_wallet_status",
+    "operationId": "api_pay_agentic_wallet_status",
+    "servedOperationId": "api_pay_agentic_wallet_status",
+    "api": {
+      "name": "api_pay_agentic_wallet_status",
+      "method": "POST",
+      "path": "/api/v2/pay/api_pay_agentic_wallet_status"
+    },
+    "mcp": {
+      "name": "mcp_pay_agentic_wallet_status",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_agentic_wallet_status",
+    "canonicalMcpName": "mcp_pay_agentic_wallet_status",
+    "clientFunction": "apiPayAgenticWalletStatus",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:check_payment_budget",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "check_payment_budget",
+    "operationId": "api_pay_check_payment_budget",
+    "servedOperationId": "api_pay_check_payment_budget",
+    "api": {
+      "name": "api_pay_check_payment_budget",
+      "method": "POST",
+      "path": "/api/v2/pay/api_pay_check_payment_budget"
+    },
+    "mcp": {
+      "name": "mcp_pay_check_payment_budget",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_check_payment_budget",
+    "canonicalMcpName": "mcp_pay_check_payment_budget",
+    "clientFunction": "apiPayCheckPaymentBudget",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:confirm_payment_draft",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "confirm_payment_draft",
+    "operationId": "api_pay_confirm_payment_draft",
+    "servedOperationId": "api_pay_confirm_payment_draft",
+    "api": {
+      "name": "api_pay_confirm_payment_draft",
+      "method": "POST",
+      "path": "/api/v2/pay/api_pay_confirm_payment_draft"
+    },
+    "mcp": {
+      "name": "mcp_pay_confirm_payment_draft",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_confirm_payment_draft",
+    "canonicalMcpName": "mcp_pay_confirm_payment_draft",
+    "clientFunction": "apiPayConfirmPaymentDraft",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:draft_payment",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "draft_payment",
+    "operationId": "api_pay_draft_payment",
+    "servedOperationId": "api_pay_draft_payment",
+    "api": {
+      "name": "api_pay_draft_payment",
+      "method": "POST",
+      "path": "/api/v2/pay/api_pay_draft_payment"
+    },
+    "mcp": {
+      "name": "mcp_pay_draft_payment",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_draft_payment",
+    "canonicalMcpName": "mcp_pay_draft_payment",
+    "clientFunction": "apiPayDraftPayment",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:get_payment_budget",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "get_payment_budget",
+    "operationId": "api_pay_get_payment_budget",
+    "servedOperationId": "api_pay_get_payment_budget",
+    "api": {
+      "name": "api_pay_get_payment_budget",
+      "method": "GET",
+      "path": "/api/v2/pay/api_pay_get_payment_budget"
+    },
+    "mcp": {
+      "name": "mcp_pay_get_payment_budget",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_get_payment_budget",
+    "canonicalMcpName": "mcp_pay_get_payment_budget",
+    "clientFunction": "apiPayGetPaymentBudget",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:get_payment_gateways",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "get_payment_gateways",
+    "operationId": "api_pay_get_payment_gateways",
+    "servedOperationId": "api_pay_get_payment_gateways",
+    "api": {
+      "name": "api_pay_get_payment_gateways",
+      "method": "GET",
+      "path": "/api/v2/pay/api_pay_get_payment_gateways"
+    },
+    "mcp": {
+      "name": "mcp_pay_get_payment_gateways",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_get_payment_gateways",
+    "canonicalMcpName": "mcp_pay_get_payment_gateways",
+    "clientFunction": "apiPayGetPaymentGateways",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:get_payments_overview",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "get_payments_overview",
+    "operationId": "api_pay_get_payments_overview",
+    "servedOperationId": "api_pay_get_payments_overview",
+    "api": {
+      "name": "api_pay_get_payments_overview",
+      "method": "GET",
+      "path": "/api/v2/pay/api_pay_get_payments_overview"
+    },
+    "mcp": {
+      "name": "mcp_pay_get_payments_overview",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_get_payments_overview",
+    "canonicalMcpName": "mcp_pay_get_payments_overview",
+    "clientFunction": "apiPayGetPaymentsOverview",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:get_transactions",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "get_transactions",
+    "operationId": "api_pay_get_transactions",
+    "servedOperationId": "api_pay_get_transactions",
+    "api": {
+      "name": "api_pay_get_transactions",
+      "method": "GET",
+      "path": "/api/v2/pay/api_pay_get_transactions"
+    },
+    "mcp": {
+      "name": "mcp_pay_get_transactions",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_get_transactions",
+    "canonicalMcpName": "mcp_pay_get_transactions",
+    "clientFunction": "apiPayGetTransactions",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:paid_market_research",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "paid_market_research",
+    "operationId": "api_pay_paid_market_research",
+    "servedOperationId": "api_pay_paid_market_research",
+    "api": {
+      "name": "api_pay_paid_market_research",
+      "method": "POST",
+      "path": "/api/v2/pay/api_pay_paid_market_research"
+    },
+    "mcp": {
+      "name": "mcp_pay_paid_market_research",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_paid_market_research",
+    "canonicalMcpName": "mcp_pay_paid_market_research",
+    "clientFunction": "apiPayPaidMarketResearch",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "id": "pay:paid_options_screener",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "paid_options_screener",
+    "operationId": "api_pay_paid_options_screener",
+    "servedOperationId": "api_pay_paid_options_screener",
+    "api": {
+      "name": "api_pay_paid_options_screener",
+      "method": "POST",
+      "path": "/api/v2/pay/api_pay_paid_options_screener"
+    },
+    "mcp": {
+      "name": "mcp_pay_paid_options_screener",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_pay_paid_options_screener",
+    "canonicalMcpName": "mcp_pay_paid_options_screener",
+    "clientFunction": "apiPayPaidOptionsScreener",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
     "id": "pub:door_catalogue",
     "capability": "suprapub",
     "slug": "pub",
     "operation": "door_catalogue",
     "operationId": null,
-    "servedOperationId": "pub_door_catalogue",
+    "servedOperationId": "api_pub_door_catalogue",
     "api": {
-      "name": "pub_door_catalogue",
+      "name": "api_pub_door_catalogue",
       "method": "GET",
       "path": "/api/v2/pub/door"
     },
     "mcp": {
-      "name": "pub_door_catalogue",
+      "name": "mcp_pub_door_catalogue",
       "scope": "read"
     },
     "canonicalApiName": "api_pub_door_catalogue",
     "canonicalMcpName": "mcp_pub_door_catalogue",
-    "clientFunction": "pubDoorCatalogue",
+    "clientFunction": "apiPubDoorCatalogue",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -185,19 +1266,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "email_channel",
     "operationId": null,
-    "servedOperationId": "pub_email_channel",
+    "servedOperationId": "api_pub_email_channel",
     "api": {
-      "name": "pub_email_channel",
+      "name": "api_pub_email_channel",
       "method": "GET",
       "path": "/api/v2/pub/email"
     },
     "mcp": {
-      "name": "pub_email_channel",
+      "name": "mcp_pub_email_channel",
       "scope": "read"
     },
     "canonicalApiName": "api_pub_email_channel",
     "canonicalMcpName": "mcp_pub_email_channel",
-    "clientFunction": "pubEmailChannel",
+    "clientFunction": "apiPubEmailChannel",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -208,19 +1289,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "managed_webhook_ingress",
     "operationId": null,
-    "servedOperationId": "pub_managed_webhook_ingress",
+    "servedOperationId": "api_pub_managed_webhook_ingress",
     "api": {
-      "name": "pub_managed_webhook_ingress",
+      "name": "api_pub_managed_webhook_ingress",
       "method": "POST",
       "path": "/api/v2/pub/webhooks/managed"
     },
     "mcp": {
-      "name": "pub_managed_webhook_ingress",
+      "name": "mcp_pub_managed_webhook_ingress",
       "scope": "write"
     },
     "canonicalApiName": "api_pub_managed_webhook_ingress",
     "canonicalMcpName": "mcp_pub_managed_webhook_ingress",
-    "clientFunction": "pubManagedWebhookIngress",
+    "clientFunction": "apiPubManagedWebhookIngress",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -231,19 +1312,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "schedule_webhook_followup",
     "operationId": null,
-    "servedOperationId": "pub_schedule_webhook_followup",
+    "servedOperationId": "api_pub_schedule_webhook_followup",
     "api": {
-      "name": "pub_schedule_webhook_followup",
+      "name": "api_pub_schedule_webhook_followup",
       "method": "POST",
       "path": "/api/v2/pub/webhooks/schedule-followup"
     },
     "mcp": {
-      "name": "pub_schedule_webhook_followup",
+      "name": "mcp_pub_schedule_webhook_followup",
       "scope": "write"
     },
     "canonicalApiName": "api_pub_schedule_webhook_followup",
     "canonicalMcpName": "mcp_pub_schedule_webhook_followup",
-    "clientFunction": "pubScheduleWebhookFollowup",
+    "clientFunction": "apiPubScheduleWebhookFollowup",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -254,19 +1335,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "send",
     "operationId": null,
-    "servedOperationId": "pub_send",
+    "servedOperationId": "api_pub_send",
     "api": {
-      "name": "pub_send",
+      "name": "api_pub_send",
       "method": "POST",
       "path": "/api/v2/pub/send"
     },
     "mcp": {
-      "name": "pub_send",
+      "name": "mcp_pub_send",
       "scope": "write"
     },
     "canonicalApiName": "api_pub_send",
     "canonicalMcpName": "mcp_pub_send",
-    "clientFunction": "pubSend",
+    "clientFunction": "apiPubSend",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -277,19 +1358,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "slack_transaction_snap",
     "operationId": null,
-    "servedOperationId": "pub_slack_transaction_snap",
+    "servedOperationId": "api_pub_slack_transaction_snap",
     "api": {
-      "name": "pub_slack_transaction_snap",
+      "name": "api_pub_slack_transaction_snap",
       "method": "POST",
       "path": "/api/v2/pub/slack-transaction-snaps"
     },
     "mcp": {
-      "name": "pub_slack_transaction_snap",
+      "name": "mcp_pub_slack_transaction_snap",
       "scope": "write"
     },
     "canonicalApiName": "api_pub_slack_transaction_snap",
     "canonicalMcpName": "mcp_pub_slack_transaction_snap",
-    "clientFunction": "pubSlackTransactionSnap",
+    "clientFunction": "apiPubSlackTransactionSnap",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -300,19 +1381,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_approval_decide",
     "operationId": null,
-    "servedOperationId": "pub_social_approval_decide",
+    "servedOperationId": "api_pub_social_approval_decide",
     "api": {
-      "name": "pub_social_approval_decide",
+      "name": "api_pub_social_approval_decide",
       "method": "POST",
       "path": "/api/v2/pub/social-approvals"
     },
     "mcp": {
-      "name": "pub_social_approval_decide",
+      "name": "mcp_pub_social_approval_decide",
       "scope": "write"
     },
     "canonicalApiName": "api_pub_social_approval_decide",
     "canonicalMcpName": "mcp_pub_social_approval_decide",
-    "clientFunction": "pubSocialApprovalDecide",
+    "clientFunction": "apiPubSocialApprovalDecide",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -323,19 +1404,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_approvals",
     "operationId": null,
-    "servedOperationId": "pub_social_approvals",
+    "servedOperationId": "api_pub_social_approvals",
     "api": {
-      "name": "pub_social_approvals",
+      "name": "api_pub_social_approvals",
       "method": "GET",
       "path": "/api/v2/pub/social-approvals"
     },
     "mcp": {
-      "name": "pub_social_approvals",
+      "name": "mcp_pub_social_approvals",
       "scope": "read"
     },
     "canonicalApiName": "api_pub_social_approvals",
     "canonicalMcpName": "mcp_pub_social_approvals",
-    "clientFunction": "pubSocialApprovals",
+    "clientFunction": "apiPubSocialApprovals",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -346,19 +1427,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_brief_read",
     "operationId": null,
-    "servedOperationId": "pub_social_brief_read",
+    "servedOperationId": "api_pub_social_brief_read",
     "api": {
-      "name": "pub_social_brief_read",
+      "name": "api_pub_social_brief_read",
       "method": "GET",
       "path": "/api/v2/pub/social-briefs"
     },
     "mcp": {
-      "name": "pub_social_brief_read",
+      "name": "mcp_pub_social_brief_read",
       "scope": "read"
     },
     "canonicalApiName": "api_pub_social_brief_read",
     "canonicalMcpName": "mcp_pub_social_brief_read",
-    "clientFunction": "pubSocialBriefRead",
+    "clientFunction": "apiPubSocialBriefRead",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -369,19 +1450,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_brief_write",
     "operationId": null,
-    "servedOperationId": "pub_social_brief_write",
+    "servedOperationId": "api_pub_social_brief_write",
     "api": {
-      "name": "pub_social_brief_write",
+      "name": "api_pub_social_brief_write",
       "method": "POST",
       "path": "/api/v2/pub/social-briefs"
     },
     "mcp": {
-      "name": "pub_social_brief_write",
+      "name": "mcp_pub_social_brief_write",
       "scope": "write"
     },
     "canonicalApiName": "api_pub_social_brief_write",
     "canonicalMcpName": "mcp_pub_social_brief_write",
-    "clientFunction": "pubSocialBriefWrite",
+    "clientFunction": "apiPubSocialBriefWrite",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -392,19 +1473,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_channel",
     "operationId": null,
-    "servedOperationId": "pub_social_channel",
+    "servedOperationId": "api_pub_social_channel",
     "api": {
-      "name": "pub_social_channel",
+      "name": "api_pub_social_channel",
       "method": "GET",
       "path": "/api/v2/pub/social"
     },
     "mcp": {
-      "name": "pub_social_channel",
+      "name": "mcp_pub_social_channel",
       "scope": "read"
     },
     "canonicalApiName": "api_pub_social_channel",
     "canonicalMcpName": "mcp_pub_social_channel",
-    "clientFunction": "pubSocialChannel",
+    "clientFunction": "apiPubSocialChannel",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -415,19 +1496,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_posts",
     "operationId": null,
-    "servedOperationId": "pub_social_posts",
+    "servedOperationId": "api_pub_social_posts",
     "api": {
-      "name": "pub_social_posts",
+      "name": "api_pub_social_posts",
       "method": "GET",
       "path": "/api/v2/pub/social-posts"
     },
     "mcp": {
-      "name": "pub_social_posts",
+      "name": "mcp_pub_social_posts",
       "scope": "read"
     },
     "canonicalApiName": "api_pub_social_posts",
     "canonicalMcpName": "mcp_pub_social_posts",
-    "clientFunction": "pubSocialPosts",
+    "clientFunction": "apiPubSocialPosts",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -438,19 +1519,19 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_token_health",
     "operationId": null,
-    "servedOperationId": "pub_social_token_health",
+    "servedOperationId": "api_pub_social_token_health",
     "api": {
-      "name": "pub_social_token_health",
+      "name": "api_pub_social_token_health",
       "method": "GET",
       "path": "/api/v2/pub/social-tokens/health"
     },
     "mcp": {
-      "name": "pub_social_token_health",
+      "name": "mcp_pub_social_token_health",
       "scope": "read"
     },
     "canonicalApiName": "api_pub_social_token_health",
     "canonicalMcpName": "mcp_pub_social_token_health",
-    "clientFunction": "pubSocialTokenHealth",
+    "clientFunction": "apiPubSocialTokenHealth",
     "hasInputSchema": true,
     "hasOutputSchema": true,
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
@@ -759,7 +1840,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "capability": "suprasoc",
     "slug": "soc",
     "operation": "get_revenue_summary",
-    "operationId": null,
+    "operationId": "api_soc_get_revenue_summary",
     "servedOperationId": "api_soc_get_revenue_summary",
     "api": {
       "name": "api_soc_get_revenue_summary",
@@ -782,7 +1863,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "capability": "suprasoc",
     "slug": "soc",
     "operation": "manage_categories",
-    "operationId": null,
+    "operationId": "api_soc_manage_categories",
     "servedOperationId": "api_soc_manage_categories",
     "api": {
       "name": "api_soc_manage_categories",
@@ -805,7 +1886,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "capability": "suprasoc",
     "slug": "soc",
     "operation": "manage_external_ads",
-    "operationId": null,
+    "operationId": "api_soc_manage_external_ads",
     "servedOperationId": "api_soc_manage_external_ads",
     "api": {
       "name": "api_soc_manage_external_ads",
@@ -828,7 +1909,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "capability": "suprasoc",
     "slug": "soc",
     "operation": "manage_referrals",
-    "operationId": null,
+    "operationId": "api_soc_manage_referrals",
     "servedOperationId": "api_soc_manage_referrals",
     "api": {
       "name": "api_soc_manage_referrals",
@@ -851,7 +1932,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "capability": "suprasoc",
     "slug": "soc",
     "operation": "manage_tenants",
-    "operationId": null,
+    "operationId": "api_soc_manage_tenants",
     "servedOperationId": "api_soc_manage_tenants",
     "api": {
       "name": "api_soc_manage_tenants",
@@ -874,7 +1955,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "capability": "supratap",
     "slug": "tap",
     "operation": "index_list_refresh",
-    "operationId": null,
+    "operationId": "api_tap_index_list_refresh",
     "servedOperationId": "api_tap_index_list_refresh",
     "api": {
       "name": "api_tap_index_list_refresh",
@@ -890,7 +1971,1111 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiTapIndexListRefresh",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS"
+    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "id": "tik:approval_approve",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_approve",
+    "operationId": "api_tik_approval_approve",
+    "servedOperationId": "api_tik_approval_approve",
+    "api": {
+      "name": "api_tik_approval_approve",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_approval_approve"
+    },
+    "mcp": {
+      "name": "mcp_tik_approval_approve",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_approval_approve",
+    "canonicalMcpName": "mcp_tik_approval_approve",
+    "clientFunction": "apiTikApprovalApprove",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:approval_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_get",
+    "operationId": "api_tik_approval_get",
+    "servedOperationId": "api_tik_approval_get",
+    "api": {
+      "name": "api_tik_approval_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_approval_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_approval_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_approval_get",
+    "canonicalMcpName": "mcp_tik_approval_get",
+    "clientFunction": "apiTikApprovalGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:approval_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_list",
+    "operationId": "api_tik_approval_list",
+    "servedOperationId": "api_tik_approval_list",
+    "api": {
+      "name": "api_tik_approval_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_approval_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_approval_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_approval_list",
+    "canonicalMcpName": "mcp_tik_approval_list",
+    "clientFunction": "apiTikApprovalList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:approval_reject",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_reject",
+    "operationId": "api_tik_approval_reject",
+    "servedOperationId": "api_tik_approval_reject",
+    "api": {
+      "name": "api_tik_approval_reject",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_approval_reject"
+    },
+    "mcp": {
+      "name": "mcp_tik_approval_reject",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_approval_reject",
+    "canonicalMcpName": "mcp_tik_approval_reject",
+    "clientFunction": "apiTikApprovalReject",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:callback_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "callback_list",
+    "operationId": "api_tik_callback_list",
+    "servedOperationId": "api_tik_callback_list",
+    "api": {
+      "name": "api_tik_callback_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_callback_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_callback_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_callback_list",
+    "canonicalMcpName": "mcp_tik_callback_list",
+    "clientFunction": "apiTikCallbackList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:catalogue",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "catalogue",
+    "operationId": "api_tik_catalogue",
+    "servedOperationId": "api_tik_catalogue",
+    "api": {
+      "name": "api_tik_catalogue",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_catalogue"
+    },
+    "mcp": {
+      "name": "mcp_tik_catalogue",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_catalogue",
+    "canonicalMcpName": "mcp_tik_catalogue",
+    "clientFunction": "apiTikCatalogue",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_builtin_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_builtin_list",
+    "operationId": "api_tik_goal_builtin_list",
+    "servedOperationId": "api_tik_goal_builtin_list",
+    "api": {
+      "name": "api_tik_goal_builtin_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_goal_builtin_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_builtin_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_goal_builtin_list",
+    "canonicalMcpName": "mcp_tik_goal_builtin_list",
+    "clientFunction": "apiTikGoalBuiltinList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_create",
+    "operationId": "api_tik_goal_create",
+    "servedOperationId": "api_tik_goal_create",
+    "api": {
+      "name": "api_tik_goal_create",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_goal_create"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_create",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_create",
+    "canonicalMcpName": "mcp_tik_goal_create",
+    "clientFunction": "apiTikGoalCreate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_delete",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_delete",
+    "operationId": "api_tik_goal_delete",
+    "servedOperationId": "api_tik_goal_delete",
+    "api": {
+      "name": "api_tik_goal_delete",
+      "method": "DELETE",
+      "path": "/api/v2/tik/api_tik_goal_delete"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_delete",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_delete",
+    "canonicalMcpName": "mcp_tik_goal_delete",
+    "clientFunction": "apiTikGoalDelete",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_get",
+    "operationId": "api_tik_goal_get",
+    "servedOperationId": "api_tik_goal_get",
+    "api": {
+      "name": "api_tik_goal_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_goal_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_goal_get",
+    "canonicalMcpName": "mcp_tik_goal_get",
+    "clientFunction": "apiTikGoalGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_list",
+    "operationId": "api_tik_goal_list",
+    "servedOperationId": "api_tik_goal_list",
+    "api": {
+      "name": "api_tik_goal_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_goal_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_goal_list",
+    "canonicalMcpName": "mcp_tik_goal_list",
+    "clientFunction": "apiTikGoalList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_pause",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_pause",
+    "operationId": "api_tik_goal_pause",
+    "servedOperationId": "api_tik_goal_pause",
+    "api": {
+      "name": "api_tik_goal_pause",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_goal_pause"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_pause",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_pause",
+    "canonicalMcpName": "mcp_tik_goal_pause",
+    "clientFunction": "apiTikGoalPause",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_resume",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_resume",
+    "operationId": "api_tik_goal_resume",
+    "servedOperationId": "api_tik_goal_resume",
+    "api": {
+      "name": "api_tik_goal_resume",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_goal_resume"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_resume",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_resume",
+    "canonicalMcpName": "mcp_tik_goal_resume",
+    "clientFunction": "apiTikGoalResume",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_run_now",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_run_now",
+    "operationId": "api_tik_goal_run_now",
+    "servedOperationId": "api_tik_goal_run_now",
+    "api": {
+      "name": "api_tik_goal_run_now",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_goal_run_now"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_run_now",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_run_now",
+    "canonicalMcpName": "mcp_tik_goal_run_now",
+    "clientFunction": "apiTikGoalRunNow",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_update",
+    "operationId": "api_tik_goal_update",
+    "servedOperationId": "api_tik_goal_update",
+    "api": {
+      "name": "api_tik_goal_update",
+      "method": "PUT",
+      "path": "/api/v2/tik/api_tik_goal_update"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_update",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_update",
+    "canonicalMcpName": "mcp_tik_goal_update",
+    "clientFunction": "apiTikGoalUpdate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:health",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "health",
+    "operationId": "api_tik_health",
+    "servedOperationId": "api_tik_health",
+    "api": {
+      "name": "api_tik_health",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_health"
+    },
+    "mcp": {
+      "name": "mcp_tik_health",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_health",
+    "canonicalMcpName": "mcp_tik_health",
+    "clientFunction": "apiTikHealth",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:retire_async_job_alarms",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "retire_async_job_alarms",
+    "operationId": "api_tik_retire_async_job_alarms",
+    "servedOperationId": "api_tik_retire_async_job_alarms",
+    "api": {
+      "name": "api_tik_retire_async_job_alarms",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_retire_async_job_alarms"
+    },
+    "mcp": {
+      "name": "mcp_tik_retire_async_job_alarms",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_retire_async_job_alarms",
+    "canonicalMcpName": "mcp_tik_retire_async_job_alarms",
+    "clientFunction": "apiTikRetireAsyncJobAlarms",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_artifacts",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_artifacts",
+    "operationId": "api_tik_run_artifacts",
+    "servedOperationId": "api_tik_run_artifacts",
+    "api": {
+      "name": "api_tik_run_artifacts",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_run_artifacts"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_artifacts",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_run_artifacts",
+    "canonicalMcpName": "mcp_tik_run_artifacts",
+    "clientFunction": "apiTikRunArtifacts",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_cancel",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_cancel",
+    "operationId": "api_tik_run_cancel",
+    "servedOperationId": "api_tik_run_cancel",
+    "api": {
+      "name": "api_tik_run_cancel",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_run_cancel"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_cancel",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_run_cancel",
+    "canonicalMcpName": "mcp_tik_run_cancel",
+    "clientFunction": "apiTikRunCancel",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_get",
+    "operationId": "api_tik_run_get",
+    "servedOperationId": "api_tik_run_get",
+    "api": {
+      "name": "api_tik_run_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_run_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_run_get",
+    "canonicalMcpName": "mcp_tik_run_get",
+    "clientFunction": "apiTikRunGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_list",
+    "operationId": "api_tik_run_list",
+    "servedOperationId": "api_tik_run_list",
+    "api": {
+      "name": "api_tik_run_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_run_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_run_list",
+    "canonicalMcpName": "mcp_tik_run_list",
+    "clientFunction": "apiTikRunList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_logs",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_logs",
+    "operationId": "api_tik_run_logs",
+    "servedOperationId": "api_tik_run_logs",
+    "api": {
+      "name": "api_tik_run_logs",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_run_logs"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_logs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_run_logs",
+    "canonicalMcpName": "mcp_tik_run_logs",
+    "clientFunction": "apiTikRunLogs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_retry",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_retry",
+    "operationId": "api_tik_run_retry",
+    "servedOperationId": "api_tik_run_retry",
+    "api": {
+      "name": "api_tik_run_retry",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_run_retry"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_retry",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_run_retry",
+    "canonicalMcpName": "mcp_tik_run_retry",
+    "clientFunction": "apiTikRunRetry",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_bulk_action",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_bulk_action",
+    "operationId": "api_tik_schedule_bulk_action",
+    "servedOperationId": "api_tik_schedule_bulk_action",
+    "api": {
+      "name": "api_tik_schedule_bulk_action",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_bulk_action"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_bulk_action",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_bulk_action",
+    "canonicalMcpName": "mcp_tik_schedule_bulk_action",
+    "clientFunction": "apiTikScheduleBulkAction",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_cancel",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_cancel",
+    "operationId": "api_tik_schedule_cancel",
+    "servedOperationId": "api_tik_schedule_cancel",
+    "api": {
+      "name": "api_tik_schedule_cancel",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_cancel"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_cancel",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_cancel",
+    "canonicalMcpName": "mcp_tik_schedule_cancel",
+    "clientFunction": "apiTikScheduleCancel",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_cancel_all",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_cancel_all",
+    "operationId": "api_tik_schedule_cancel_all",
+    "servedOperationId": "api_tik_schedule_cancel_all",
+    "api": {
+      "name": "api_tik_schedule_cancel_all",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_cancel_all"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_cancel_all",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_cancel_all",
+    "canonicalMcpName": "mcp_tik_schedule_cancel_all",
+    "clientFunction": "apiTikScheduleCancelAll",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_clone",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_clone",
+    "operationId": "api_tik_schedule_clone",
+    "servedOperationId": "api_tik_schedule_clone",
+    "api": {
+      "name": "api_tik_schedule_clone",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_clone"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_clone",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_clone",
+    "canonicalMcpName": "mcp_tik_schedule_clone",
+    "clientFunction": "apiTikScheduleClone",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_controls_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_controls_get",
+    "operationId": "api_tik_schedule_controls_get",
+    "servedOperationId": "api_tik_schedule_controls_get",
+    "api": {
+      "name": "api_tik_schedule_controls_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_controls_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_controls_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_controls_get",
+    "canonicalMcpName": "mcp_tik_schedule_controls_get",
+    "clientFunction": "apiTikScheduleControlsGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_controls_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_controls_update",
+    "operationId": "api_tik_schedule_controls_update",
+    "servedOperationId": "api_tik_schedule_controls_update",
+    "api": {
+      "name": "api_tik_schedule_controls_update",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_controls_update"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_controls_update",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_controls_update",
+    "canonicalMcpName": "mcp_tik_schedule_controls_update",
+    "clientFunction": "apiTikScheduleControlsUpdate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_create",
+    "operationId": "api_tik_schedule_create",
+    "servedOperationId": "api_tik_schedule_create",
+    "api": {
+      "name": "api_tik_schedule_create",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_create"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_create",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_create",
+    "canonicalMcpName": "mcp_tik_schedule_create",
+    "clientFunction": "apiTikScheduleCreate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_delete",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_delete",
+    "operationId": "api_tik_schedule_delete",
+    "servedOperationId": "api_tik_schedule_delete",
+    "api": {
+      "name": "api_tik_schedule_delete",
+      "method": "DELETE",
+      "path": "/api/v2/tik/api_tik_schedule_delete"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_delete",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_delete",
+    "canonicalMcpName": "mcp_tik_schedule_delete",
+    "clientFunction": "apiTikScheduleDelete",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_flags_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_flags_get",
+    "operationId": "api_tik_schedule_flags_get",
+    "servedOperationId": "api_tik_schedule_flags_get",
+    "api": {
+      "name": "api_tik_schedule_flags_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_flags_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_flags_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_flags_get",
+    "canonicalMcpName": "mcp_tik_schedule_flags_get",
+    "clientFunction": "apiTikScheduleFlagsGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_flags_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_flags_update",
+    "operationId": "api_tik_schedule_flags_update",
+    "servedOperationId": "api_tik_schedule_flags_update",
+    "api": {
+      "name": "api_tik_schedule_flags_update",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_flags_update"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_flags_update",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_flags_update",
+    "canonicalMcpName": "mcp_tik_schedule_flags_update",
+    "clientFunction": "apiTikScheduleFlagsUpdate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_get",
+    "operationId": "api_tik_schedule_get",
+    "servedOperationId": "api_tik_schedule_get",
+    "api": {
+      "name": "api_tik_schedule_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_get",
+    "canonicalMcpName": "mcp_tik_schedule_get",
+    "clientFunction": "apiTikScheduleGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_list",
+    "operationId": "api_tik_schedule_list",
+    "servedOperationId": "api_tik_schedule_list",
+    "api": {
+      "name": "api_tik_schedule_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_list",
+    "canonicalMcpName": "mcp_tik_schedule_list",
+    "clientFunction": "apiTikScheduleList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_occurrences",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_occurrences",
+    "operationId": "api_tik_schedule_occurrences",
+    "servedOperationId": "api_tik_schedule_occurrences",
+    "api": {
+      "name": "api_tik_schedule_occurrences",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_occurrences"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_occurrences",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_occurrences",
+    "canonicalMcpName": "mcp_tik_schedule_occurrences",
+    "clientFunction": "apiTikScheduleOccurrences",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_operation_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_operation_list",
+    "operationId": "api_tik_schedule_operation_list",
+    "servedOperationId": "api_tik_schedule_operation_list",
+    "api": {
+      "name": "api_tik_schedule_operation_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_operation_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_operation_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_operation_list",
+    "canonicalMcpName": "mcp_tik_schedule_operation_list",
+    "clientFunction": "apiTikScheduleOperationList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_pause",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_pause",
+    "operationId": "api_tik_schedule_pause",
+    "servedOperationId": "api_tik_schedule_pause",
+    "api": {
+      "name": "api_tik_schedule_pause",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_pause"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_pause",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_pause",
+    "canonicalMcpName": "mcp_tik_schedule_pause",
+    "clientFunction": "apiTikSchedulePause",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_preview",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_preview",
+    "operationId": "api_tik_schedule_preview",
+    "servedOperationId": "api_tik_schedule_preview",
+    "api": {
+      "name": "api_tik_schedule_preview",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_preview"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_preview",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_preview",
+    "canonicalMcpName": "mcp_tik_schedule_preview",
+    "clientFunction": "apiTikSchedulePreview",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_resume",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_resume",
+    "operationId": "api_tik_schedule_resume",
+    "servedOperationId": "api_tik_schedule_resume",
+    "api": {
+      "name": "api_tik_schedule_resume",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_resume"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_resume",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_resume",
+    "canonicalMcpName": "mcp_tik_schedule_resume",
+    "clientFunction": "apiTikScheduleResume",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_run_now",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_run_now",
+    "operationId": "api_tik_schedule_run_now",
+    "servedOperationId": "api_tik_schedule_run_now",
+    "api": {
+      "name": "api_tik_schedule_run_now",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_run_now"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_run_now",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_run_now",
+    "canonicalMcpName": "mcp_tik_schedule_run_now",
+    "clientFunction": "apiTikScheduleRunNow",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_tick_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_tick_list",
+    "operationId": "api_tik_schedule_tick_list",
+    "servedOperationId": "api_tik_schedule_tick_list",
+    "api": {
+      "name": "api_tik_schedule_tick_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_tick_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_tick_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_tick_list",
+    "canonicalMcpName": "mcp_tik_schedule_tick_list",
+    "clientFunction": "apiTikScheduleTickList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_update",
+    "operationId": "api_tik_schedule_update",
+    "servedOperationId": "api_tik_schedule_update",
+    "api": {
+      "name": "api_tik_schedule_update",
+      "method": "PUT",
+      "path": "/api/v2/tik/api_tik_schedule_update"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_update",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_update",
+    "canonicalMcpName": "mcp_tik_schedule_update",
+    "clientFunction": "apiTikScheduleUpdate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_validate_cron",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_validate_cron",
+    "operationId": "api_tik_schedule_validate_cron",
+    "servedOperationId": "api_tik_schedule_validate_cron",
+    "api": {
+      "name": "api_tik_schedule_validate_cron",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_validate_cron"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_validate_cron",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_validate_cron",
+    "canonicalMcpName": "mcp_tik_schedule_validate_cron",
+    "clientFunction": "apiTikScheduleValidateCron",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:system_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "system_list",
+    "operationId": "api_tik_system_list",
+    "servedOperationId": "api_tik_system_list",
+    "api": {
+      "name": "api_tik_system_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_system_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_system_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_system_list",
+    "canonicalMcpName": "mcp_tik_system_list",
+    "clientFunction": "apiTikSystemList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:system_trigger",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "system_trigger",
+    "operationId": "api_tik_system_trigger",
+    "servedOperationId": "api_tik_system_trigger",
+    "api": {
+      "name": "api_tik_system_trigger",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_system_trigger"
+    },
+    "mcp": {
+      "name": "mcp_tik_system_trigger",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_system_trigger",
+    "canonicalMcpName": "mcp_tik_system_trigger",
+    "clientFunction": "apiTikSystemTrigger",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:tick_evaluate",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "tick_evaluate",
+    "operationId": "api_tik_tick_evaluate",
+    "servedOperationId": "api_tik_tick_evaluate",
+    "api": {
+      "name": "api_tik_tick_evaluate",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_tick_evaluate"
+    },
+    "mcp": {
+      "name": "mcp_tik_tick_evaluate",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_tick_evaluate",
+    "canonicalMcpName": "mcp_tik_tick_evaluate",
+    "clientFunction": "apiTikTickEvaluate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:workflow_stage_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "workflow_stage_create",
+    "operationId": "api_tik_workflow_stage_create",
+    "servedOperationId": "api_tik_workflow_stage_create",
+    "api": {
+      "name": "api_tik_workflow_stage_create",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_workflow_stage_create"
+    },
+    "mcp": {
+      "name": "mcp_tik_workflow_stage_create",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_workflow_stage_create",
+    "canonicalMcpName": "mcp_tik_workflow_stage_create",
+    "clientFunction": "apiTikWorkflowStageCreate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
   }
 ];
 
@@ -901,8 +3086,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "supradoc",
     "slug": "doc",
     "operation": "generate_report_asset",
-    "apiName": "generate_report_asset",
-    "mcpName": "generate_report_asset",
+    "apiName": "api_doc_generate_report_asset",
+    "mcpName": "mcp_doc_generate_report_asset",
     "method": "POST",
     "path": "/api/v2/supradoc/generate",
     "scope": "write",
@@ -914,8 +3099,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "supradoc",
     "slug": "doc",
     "operation": "get_report_asset",
-    "apiName": "get_report_asset",
-    "mcpName": "get_report_asset",
+    "apiName": "api_doc_get_report_asset",
+    "mcpName": "mcp_doc_get_report_asset",
     "method": "GET",
     "path": "/api/v2/supradoc/assets/{key}",
     "scope": "read",
@@ -927,12 +3112,493 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "supradoc",
     "slug": "doc",
     "operation": "list_report_assets",
-    "apiName": "list_report_assets",
-    "mcpName": "list_report_assets",
+    "apiName": "api_doc_list_report_assets",
+    "mcpName": "mcp_doc_list_report_assets",
     "method": "GET",
     "path": "/api/v2/supradoc/assets",
     "scope": "read",
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:async_jobs_catalogue",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "async_jobs_catalogue",
+    "apiName": "api_flo_async_jobs_catalogue",
+    "mcpName": "mcp_flo_async_jobs_catalogue",
+    "method": "GET",
+    "path": "/api/v2/flo/async-jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_analyze_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_analyze_job_status",
+    "apiName": "api_flo_get_analyze_job_status",
+    "mcpName": "mcp_flo_get_analyze_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_analyze_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_async_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_async_job",
+    "apiName": "api_flo_get_async_job",
+    "mcpName": "mcp_flo_get_async_job",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_async_job",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_deliver_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_deliver_job_status",
+    "apiName": "api_flo_get_deliver_job_status",
+    "mcpName": "mcp_flo_get_deliver_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_deliver_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_enrich_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_enrich_job_status",
+    "apiName": "api_flo_get_enrich_job_status",
+    "mcpName": "mcp_flo_get_enrich_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_enrich_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_feed_job_schedule",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_feed_job_schedule",
+    "apiName": "api_flo_get_feed_job_schedule",
+    "mcpName": "mcp_flo_get_feed_job_schedule",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_feed_job_schedule",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_feed_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_feed_job_status",
+    "apiName": "api_flo_get_feed_job_status",
+    "mcpName": "mcp_flo_get_feed_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_feed_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_generate_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_generate_job_status",
+    "apiName": "api_flo_get_generate_job_status",
+    "mcpName": "mcp_flo_get_generate_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_generate_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_job_stage_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_job_stage_status",
+    "apiName": "api_flo_get_job_stage_status",
+    "mcpName": "mcp_flo_get_job_stage_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_job_stage_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_job_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_job_status",
+    "apiName": "api_flo_get_job_status",
+    "mcpName": "mcp_flo_get_job_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_job_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:get_pipeline_chain_status",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "get_pipeline_chain_status",
+    "apiName": "api_flo_get_pipeline_chain_status",
+    "mcpName": "mcp_flo_get_pipeline_chain_status",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_get_pipeline_chain_status",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_analyze_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_analyze_jobs",
+    "apiName": "api_flo_list_analyze_jobs",
+    "mcpName": "mcp_flo_list_analyze_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_analyze_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_async_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_async_jobs",
+    "apiName": "api_flo_list_async_jobs",
+    "mcpName": "mcp_flo_list_async_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_async_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_deliver_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_deliver_jobs",
+    "apiName": "api_flo_list_deliver_jobs",
+    "mcpName": "mcp_flo_list_deliver_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_deliver_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_enrich_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_enrich_jobs",
+    "apiName": "api_flo_list_enrich_jobs",
+    "mcpName": "mcp_flo_list_enrich_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_enrich_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_feed_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_feed_jobs",
+    "apiName": "api_flo_list_feed_jobs",
+    "mcpName": "mcp_flo_list_feed_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_feed_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_generate_jobs",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_generate_jobs",
+    "apiName": "api_flo_list_generate_jobs",
+    "mcpName": "mcp_flo_list_generate_jobs",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_generate_jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_pipeline_chains",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_pipeline_chains",
+    "apiName": "api_flo_list_pipeline_chains",
+    "mcpName": "mcp_flo_list_pipeline_chains",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_pipeline_chains",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:list_scheduled_goals",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "list_scheduled_goals",
+    "apiName": "api_flo_list_scheduled_goals",
+    "mcpName": "mcp_flo_list_scheduled_goals",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_list_scheduled_goals",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_analyze_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_analyze_job",
+    "apiName": "api_flo_manage_analyze_job",
+    "mcpName": "mcp_flo_manage_analyze_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_analyze_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_deliver_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_deliver_job",
+    "apiName": "api_flo_manage_deliver_job",
+    "mcpName": "mcp_flo_manage_deliver_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_deliver_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_enrich_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_enrich_job",
+    "apiName": "api_flo_manage_enrich_job",
+    "mcpName": "mcp_flo_manage_enrich_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_enrich_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_feed_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_feed_job",
+    "apiName": "api_flo_manage_feed_job",
+    "mcpName": "mcp_flo_manage_feed_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_feed_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_generate_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_generate_job",
+    "apiName": "api_flo_manage_generate_job",
+    "mcpName": "mcp_flo_manage_generate_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_generate_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:manage_pipeline_chain",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "manage_pipeline_chain",
+    "apiName": "api_flo_manage_pipeline_chain",
+    "mcpName": "mcp_flo_manage_pipeline_chain",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_manage_pipeline_chain",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:resolve_id",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "resolve_id",
+    "apiName": "api_flo_resolve_id",
+    "mcpName": "mcp_flo_resolve_id",
+    "method": "GET",
+    "path": "/api/v2/flo/api_flo_resolve_id",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_analyze_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_analyze_job",
+    "apiName": "api_flo_run_analyze_job",
+    "mcpName": "mcp_flo_run_analyze_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_analyze_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_deliver_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_deliver_job",
+    "apiName": "api_flo_run_deliver_job",
+    "mcpName": "mcp_flo_run_deliver_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_deliver_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_enrich_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_enrich_job",
+    "apiName": "api_flo_run_enrich_job",
+    "mcpName": "mcp_flo_run_enrich_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_enrich_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_feed_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_feed_job",
+    "apiName": "api_flo_run_feed_job",
+    "mcpName": "mcp_flo_run_feed_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_feed_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_generate_job",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_generate_job",
+    "apiName": "api_flo_run_generate_job",
+    "mcpName": "mcp_flo_run_generate_job",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_generate_job",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:run_pipeline_chain",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "run_pipeline_chain",
+    "apiName": "api_flo_run_pipeline_chain",
+    "mcpName": "mcp_flo_run_pipeline_chain",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_run_pipeline_chain",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:set_feed_job_schedule",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "set_feed_job_schedule",
+    "apiName": "api_flo_set_feed_job_schedule",
+    "mcpName": "mcp_flo_set_feed_job_schedule",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_set_feed_job_schedule",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:set_job_execution_mode",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "set_job_execution_mode",
+    "apiName": "api_flo_set_job_execution_mode",
+    "mcpName": "mcp_flo_set_job_execution_mode",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_set_job_execution_mode",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:stock_copilot_job_control",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "stock_copilot_job_control",
+    "apiName": "api_flo_stock_copilot_job_control",
+    "mcpName": "mcp_flo_stock_copilot_job_control",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_stock_copilot_job_control",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:stock_copilot_stage_control",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "stock_copilot_stage_control",
+    "apiName": "api_flo_stock_copilot_stage_control",
+    "mcpName": "mcp_flo_stock_copilot_stage_control",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_stock_copilot_stage_control",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:trigger_scheduled_goal",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "trigger_scheduled_goal",
+    "apiName": "api_flo_trigger_scheduled_goal",
+    "mcpName": "mcp_flo_trigger_scheduled_goal",
+    "method": "POST",
+    "path": "/api/v2/flo/api_flo_trigger_scheduled_goal",
+    "scope": "write",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
   },
   {
     "kind": "operation",
@@ -962,12 +3628,142 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
   },
   {
     "kind": "operation",
+    "id": "operation:pay:agentic_wallet_status",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "agentic_wallet_status",
+    "apiName": "api_pay_agentic_wallet_status",
+    "mcpName": "mcp_pay_agentic_wallet_status",
+    "method": "POST",
+    "path": "/api/v2/pay/api_pay_agentic_wallet_status",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:check_payment_budget",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "check_payment_budget",
+    "apiName": "api_pay_check_payment_budget",
+    "mcpName": "mcp_pay_check_payment_budget",
+    "method": "POST",
+    "path": "/api/v2/pay/api_pay_check_payment_budget",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:confirm_payment_draft",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "confirm_payment_draft",
+    "apiName": "api_pay_confirm_payment_draft",
+    "mcpName": "mcp_pay_confirm_payment_draft",
+    "method": "POST",
+    "path": "/api/v2/pay/api_pay_confirm_payment_draft",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:draft_payment",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "draft_payment",
+    "apiName": "api_pay_draft_payment",
+    "mcpName": "mcp_pay_draft_payment",
+    "method": "POST",
+    "path": "/api/v2/pay/api_pay_draft_payment",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:get_payment_budget",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "get_payment_budget",
+    "apiName": "api_pay_get_payment_budget",
+    "mcpName": "mcp_pay_get_payment_budget",
+    "method": "GET",
+    "path": "/api/v2/pay/api_pay_get_payment_budget",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:get_payment_gateways",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "get_payment_gateways",
+    "apiName": "api_pay_get_payment_gateways",
+    "mcpName": "mcp_pay_get_payment_gateways",
+    "method": "GET",
+    "path": "/api/v2/pay/api_pay_get_payment_gateways",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:get_payments_overview",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "get_payments_overview",
+    "apiName": "api_pay_get_payments_overview",
+    "mcpName": "mcp_pay_get_payments_overview",
+    "method": "GET",
+    "path": "/api/v2/pay/api_pay_get_payments_overview",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:get_transactions",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "get_transactions",
+    "apiName": "api_pay_get_transactions",
+    "mcpName": "mcp_pay_get_transactions",
+    "method": "GET",
+    "path": "/api/v2/pay/api_pay_get_transactions",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:paid_market_research",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "paid_market_research",
+    "apiName": "api_pay_paid_market_research",
+    "mcpName": "mcp_pay_paid_market_research",
+    "method": "POST",
+    "path": "/api/v2/pay/api_pay_paid_market_research",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:pay:paid_options_screener",
+    "capability": "suprapay",
+    "slug": "pay",
+    "operation": "paid_options_screener",
+    "apiName": "api_pay_paid_options_screener",
+    "mcpName": "mcp_pay_paid_options_screener",
+    "method": "POST",
+    "path": "/api/v2/pay/api_pay_paid_options_screener",
+    "scope": "write",
+    "source": "suprapay/operations.ts:SUPRAPAY_OPERATIONS"
+  },
+  {
+    "kind": "operation",
     "id": "operation:pub:door_catalogue",
     "capability": "suprapub",
     "slug": "pub",
     "operation": "door_catalogue",
-    "apiName": "pub_door_catalogue",
-    "mcpName": "pub_door_catalogue",
+    "apiName": "api_pub_door_catalogue",
+    "mcpName": "mcp_pub_door_catalogue",
     "method": "GET",
     "path": "/api/v2/pub/door",
     "scope": "read",
@@ -979,8 +3775,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "email_channel",
-    "apiName": "pub_email_channel",
-    "mcpName": "pub_email_channel",
+    "apiName": "api_pub_email_channel",
+    "mcpName": "mcp_pub_email_channel",
     "method": "GET",
     "path": "/api/v2/pub/email",
     "scope": "read",
@@ -992,8 +3788,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "managed_webhook_ingress",
-    "apiName": "pub_managed_webhook_ingress",
-    "mcpName": "pub_managed_webhook_ingress",
+    "apiName": "api_pub_managed_webhook_ingress",
+    "mcpName": "mcp_pub_managed_webhook_ingress",
     "method": "POST",
     "path": "/api/v2/pub/webhooks/managed",
     "scope": "write",
@@ -1005,8 +3801,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "schedule_webhook_followup",
-    "apiName": "pub_schedule_webhook_followup",
-    "mcpName": "pub_schedule_webhook_followup",
+    "apiName": "api_pub_schedule_webhook_followup",
+    "mcpName": "mcp_pub_schedule_webhook_followup",
     "method": "POST",
     "path": "/api/v2/pub/webhooks/schedule-followup",
     "scope": "write",
@@ -1018,8 +3814,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "send",
-    "apiName": "pub_send",
-    "mcpName": "pub_send",
+    "apiName": "api_pub_send",
+    "mcpName": "mcp_pub_send",
     "method": "POST",
     "path": "/api/v2/pub/send",
     "scope": "write",
@@ -1031,8 +3827,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "slack_transaction_snap",
-    "apiName": "pub_slack_transaction_snap",
-    "mcpName": "pub_slack_transaction_snap",
+    "apiName": "api_pub_slack_transaction_snap",
+    "mcpName": "mcp_pub_slack_transaction_snap",
     "method": "POST",
     "path": "/api/v2/pub/slack-transaction-snaps",
     "scope": "write",
@@ -1044,8 +3840,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "social_approval_decide",
-    "apiName": "pub_social_approval_decide",
-    "mcpName": "pub_social_approval_decide",
+    "apiName": "api_pub_social_approval_decide",
+    "mcpName": "mcp_pub_social_approval_decide",
     "method": "POST",
     "path": "/api/v2/pub/social-approvals",
     "scope": "write",
@@ -1057,8 +3853,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "social_approvals",
-    "apiName": "pub_social_approvals",
-    "mcpName": "pub_social_approvals",
+    "apiName": "api_pub_social_approvals",
+    "mcpName": "mcp_pub_social_approvals",
     "method": "GET",
     "path": "/api/v2/pub/social-approvals",
     "scope": "read",
@@ -1070,8 +3866,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "social_brief_read",
-    "apiName": "pub_social_brief_read",
-    "mcpName": "pub_social_brief_read",
+    "apiName": "api_pub_social_brief_read",
+    "mcpName": "mcp_pub_social_brief_read",
     "method": "GET",
     "path": "/api/v2/pub/social-briefs",
     "scope": "read",
@@ -1083,8 +3879,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "social_brief_write",
-    "apiName": "pub_social_brief_write",
-    "mcpName": "pub_social_brief_write",
+    "apiName": "api_pub_social_brief_write",
+    "mcpName": "mcp_pub_social_brief_write",
     "method": "POST",
     "path": "/api/v2/pub/social-briefs",
     "scope": "write",
@@ -1096,8 +3892,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "social_channel",
-    "apiName": "pub_social_channel",
-    "mcpName": "pub_social_channel",
+    "apiName": "api_pub_social_channel",
+    "mcpName": "mcp_pub_social_channel",
     "method": "GET",
     "path": "/api/v2/pub/social",
     "scope": "read",
@@ -1109,8 +3905,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "social_posts",
-    "apiName": "pub_social_posts",
-    "mcpName": "pub_social_posts",
+    "apiName": "api_pub_social_posts",
+    "mcpName": "mcp_pub_social_posts",
     "method": "GET",
     "path": "/api/v2/pub/social-posts",
     "scope": "read",
@@ -1122,8 +3918,8 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "capability": "suprapub",
     "slug": "pub",
     "operation": "social_token_health",
-    "apiName": "pub_social_token_health",
-    "mcpName": "pub_social_token_health",
+    "apiName": "api_pub_social_token_health",
+    "mcpName": "mcp_pub_social_token_health",
     "method": "GET",
     "path": "/api/v2/pub/social-tokens/health",
     "scope": "read",
@@ -1374,6 +4170,630 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "POST",
     "path": "/api/v2/tap/api_tap_index_list_refresh",
     "scope": "write",
-    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS"
+    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:approval_approve",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_approve",
+    "apiName": "api_tik_approval_approve",
+    "mcpName": "mcp_tik_approval_approve",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_approval_approve",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:approval_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_get",
+    "apiName": "api_tik_approval_get",
+    "mcpName": "mcp_tik_approval_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_approval_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:approval_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_list",
+    "apiName": "api_tik_approval_list",
+    "mcpName": "mcp_tik_approval_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_approval_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:approval_reject",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_reject",
+    "apiName": "api_tik_approval_reject",
+    "mcpName": "mcp_tik_approval_reject",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_approval_reject",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:callback_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "callback_list",
+    "apiName": "api_tik_callback_list",
+    "mcpName": "mcp_tik_callback_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_callback_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:catalogue",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "catalogue",
+    "apiName": "api_tik_catalogue",
+    "mcpName": "mcp_tik_catalogue",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_catalogue",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_builtin_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_builtin_list",
+    "apiName": "api_tik_goal_builtin_list",
+    "mcpName": "mcp_tik_goal_builtin_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_goal_builtin_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_create",
+    "apiName": "api_tik_goal_create",
+    "mcpName": "mcp_tik_goal_create",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_goal_create",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_delete",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_delete",
+    "apiName": "api_tik_goal_delete",
+    "mcpName": "mcp_tik_goal_delete",
+    "method": "DELETE",
+    "path": "/api/v2/tik/api_tik_goal_delete",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_get",
+    "apiName": "api_tik_goal_get",
+    "mcpName": "mcp_tik_goal_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_goal_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_list",
+    "apiName": "api_tik_goal_list",
+    "mcpName": "mcp_tik_goal_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_goal_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_pause",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_pause",
+    "apiName": "api_tik_goal_pause",
+    "mcpName": "mcp_tik_goal_pause",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_goal_pause",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_resume",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_resume",
+    "apiName": "api_tik_goal_resume",
+    "mcpName": "mcp_tik_goal_resume",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_goal_resume",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_run_now",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_run_now",
+    "apiName": "api_tik_goal_run_now",
+    "mcpName": "mcp_tik_goal_run_now",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_goal_run_now",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_update",
+    "apiName": "api_tik_goal_update",
+    "mcpName": "mcp_tik_goal_update",
+    "method": "PUT",
+    "path": "/api/v2/tik/api_tik_goal_update",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:health",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "health",
+    "apiName": "api_tik_health",
+    "mcpName": "mcp_tik_health",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_health",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:retire_async_job_alarms",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "retire_async_job_alarms",
+    "apiName": "api_tik_retire_async_job_alarms",
+    "mcpName": "mcp_tik_retire_async_job_alarms",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_retire_async_job_alarms",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_artifacts",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_artifacts",
+    "apiName": "api_tik_run_artifacts",
+    "mcpName": "mcp_tik_run_artifacts",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_run_artifacts",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_cancel",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_cancel",
+    "apiName": "api_tik_run_cancel",
+    "mcpName": "mcp_tik_run_cancel",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_run_cancel",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_get",
+    "apiName": "api_tik_run_get",
+    "mcpName": "mcp_tik_run_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_run_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_list",
+    "apiName": "api_tik_run_list",
+    "mcpName": "mcp_tik_run_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_run_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_logs",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_logs",
+    "apiName": "api_tik_run_logs",
+    "mcpName": "mcp_tik_run_logs",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_run_logs",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_retry",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_retry",
+    "apiName": "api_tik_run_retry",
+    "mcpName": "mcp_tik_run_retry",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_run_retry",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_bulk_action",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_bulk_action",
+    "apiName": "api_tik_schedule_bulk_action",
+    "mcpName": "mcp_tik_schedule_bulk_action",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_bulk_action",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_cancel",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_cancel",
+    "apiName": "api_tik_schedule_cancel",
+    "mcpName": "mcp_tik_schedule_cancel",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_cancel",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_cancel_all",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_cancel_all",
+    "apiName": "api_tik_schedule_cancel_all",
+    "mcpName": "mcp_tik_schedule_cancel_all",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_cancel_all",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_clone",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_clone",
+    "apiName": "api_tik_schedule_clone",
+    "mcpName": "mcp_tik_schedule_clone",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_clone",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_controls_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_controls_get",
+    "apiName": "api_tik_schedule_controls_get",
+    "mcpName": "mcp_tik_schedule_controls_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_controls_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_controls_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_controls_update",
+    "apiName": "api_tik_schedule_controls_update",
+    "mcpName": "mcp_tik_schedule_controls_update",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_controls_update",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_create",
+    "apiName": "api_tik_schedule_create",
+    "mcpName": "mcp_tik_schedule_create",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_create",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_delete",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_delete",
+    "apiName": "api_tik_schedule_delete",
+    "mcpName": "mcp_tik_schedule_delete",
+    "method": "DELETE",
+    "path": "/api/v2/tik/api_tik_schedule_delete",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_flags_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_flags_get",
+    "apiName": "api_tik_schedule_flags_get",
+    "mcpName": "mcp_tik_schedule_flags_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_flags_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_flags_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_flags_update",
+    "apiName": "api_tik_schedule_flags_update",
+    "mcpName": "mcp_tik_schedule_flags_update",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_flags_update",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_get",
+    "apiName": "api_tik_schedule_get",
+    "mcpName": "mcp_tik_schedule_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_list",
+    "apiName": "api_tik_schedule_list",
+    "mcpName": "mcp_tik_schedule_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_occurrences",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_occurrences",
+    "apiName": "api_tik_schedule_occurrences",
+    "mcpName": "mcp_tik_schedule_occurrences",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_occurrences",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_operation_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_operation_list",
+    "apiName": "api_tik_schedule_operation_list",
+    "mcpName": "mcp_tik_schedule_operation_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_operation_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_pause",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_pause",
+    "apiName": "api_tik_schedule_pause",
+    "mcpName": "mcp_tik_schedule_pause",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_pause",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_preview",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_preview",
+    "apiName": "api_tik_schedule_preview",
+    "mcpName": "mcp_tik_schedule_preview",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_preview",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_resume",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_resume",
+    "apiName": "api_tik_schedule_resume",
+    "mcpName": "mcp_tik_schedule_resume",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_resume",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_run_now",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_run_now",
+    "apiName": "api_tik_schedule_run_now",
+    "mcpName": "mcp_tik_schedule_run_now",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_run_now",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_tick_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_tick_list",
+    "apiName": "api_tik_schedule_tick_list",
+    "mcpName": "mcp_tik_schedule_tick_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_tick_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_update",
+    "apiName": "api_tik_schedule_update",
+    "mcpName": "mcp_tik_schedule_update",
+    "method": "PUT",
+    "path": "/api/v2/tik/api_tik_schedule_update",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_validate_cron",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_validate_cron",
+    "apiName": "api_tik_schedule_validate_cron",
+    "mcpName": "mcp_tik_schedule_validate_cron",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_validate_cron",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:system_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "system_list",
+    "apiName": "api_tik_system_list",
+    "mcpName": "mcp_tik_system_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_system_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:system_trigger",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "system_trigger",
+    "apiName": "api_tik_system_trigger",
+    "mcpName": "mcp_tik_system_trigger",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_system_trigger",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:tick_evaluate",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "tick_evaluate",
+    "apiName": "api_tik_tick_evaluate",
+    "mcpName": "mcp_tik_tick_evaluate",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_tick_evaluate",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:workflow_stage_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "workflow_stage_create",
+    "apiName": "api_tik_workflow_stage_create",
+    "mcpName": "mcp_tik_workflow_stage_create",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_workflow_stage_create",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
   }
 ];

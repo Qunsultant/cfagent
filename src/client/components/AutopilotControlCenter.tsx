@@ -4,10 +4,35 @@ import { navigateToTab, subscribeToRouteChanges } from "../router";
 import { parseRawViewFromSearch, resolveView } from "../viewResolution";
 import { getDefaultView } from "../routes";
 import { UnknownView } from "./UnknownView";
-import { nextTableSort, sortTableRows, tableSortAria, type TableSort } from "../tableSort";
-import { EmptyState, Table, Tabs, TabPanel, Badge, Button, Card, DetailCard, Flex, Grid, KpiRibbon, PillGroup, TextInput, Select, Notice, PageSection, PageTemplate, Stack, type BadgeTone, Modal, useToast } from "./ui";
+import { nextTableSort, sortTableRows, tableSortAria, type TableSort } from "@supra/exp";
+import {
+  EmptyState,
+  Table,
+  Tabs,
+  TabPanel,
+  Badge,
+  Button,
+  Card,
+  DetailCard,
+  Flex,
+  Grid,
+  KpiRibbon,
+  PillGroup,
+  TextInput,
+  Select,
+  Notice,
+  PageSection,
+  PageTemplate,
+  Stack,
+  type BadgeTone,
+  Modal,
+  useToast,
+} from "./ui";
 import { BRAND } from "../branding";
-import { normalizeAutopilotLimits, type AutopilotPolicyLimits } from "../../services/riskPolicyEngine";
+import {
+  normalizeAutopilotLimits,
+  type AutopilotPolicyLimits,
+} from "../../services/riskPolicyEngine";
 import type { TradeRecord } from "../../types";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { RunDetail } from "../../services/runDetails";
@@ -137,7 +162,10 @@ const RUN_SUMMARY_KIND_TO_FEED_KIND: Record<RunSummary["kind"], JobOutcomeFeedIt
 
 export function runSummaryToJobOutcome(run: RunSummary): JobOutcomeFeedItem {
   const status: JobOutcomeFeedItem["status"] =
-    run.status === "completed" || run.status === "failed" || run.status === "partial" || run.status === "skipped"
+    run.status === "completed" ||
+    run.status === "failed" ||
+    run.status === "partial" ||
+    run.status === "skipped"
       ? run.status
       : "unknown";
   return {
@@ -165,7 +193,6 @@ export interface AuditLogRawEvent {
   payload: Record<string, unknown>;
   created_at: string;
 }
-
 
 /** A recorded policy verdict row as served by GET /autopilot (`recentVerdicts`). */
 export interface PolicyVerdictRecord {
@@ -251,7 +278,7 @@ export function mapPolicyVerdictToRow(v: PolicyVerdictRecord): PolicyVerdictRow 
   const timeLabel = formatAutopilotTimestamp(v.created_at);
   const symbol = String(v.symbol ?? "").toUpperCase();
   const intentParts = [v.action, v.quantity, symbol].filter(
-    (part) => part !== undefined && part !== null && part !== ""
+    (part) => part !== undefined && part !== null && part !== "",
   );
   const notionalLabel =
     typeof v.notional === "number" && Number.isFinite(v.notional)
@@ -264,8 +291,13 @@ export function mapPolicyVerdictToRow(v: PolicyVerdictRecord): PolicyVerdictRow 
     notionalLabel,
     outcome,
     outcomeLabel:
-      outcome === "allowed" ? "Allowed" : outcome === "approval_required" ? "Approval required" : "Blocked",
-    outcomeTone: outcome === "allowed" ? "success" : outcome === "approval_required" ? "warning" : "danger",
+      outcome === "allowed"
+        ? "Allowed"
+        : outcome === "approval_required"
+          ? "Approval required"
+          : "Blocked",
+    outcomeTone:
+      outcome === "allowed" ? "success" : outcome === "approval_required" ? "warning" : "danger",
     ruleLabel: v.binding_rule ? String(v.binding_rule) : "—",
     detail: v.detail ? String(v.detail) : "",
     modeLabel: [v.mode, verdictFlag(v.dry_run) ? "dry run" : null].filter(Boolean).join(" · "),
@@ -286,18 +318,24 @@ const FABRICATED_ORDER_REF_PREFIXES = ["et_ref_", "et_sim_", "alp_ref_", "alp_ex
 export function orderRefProvenance(ref: unknown): "live" | "simulated" | undefined {
   const value = typeof ref === "string" ? ref.trim() : "";
   if (!value) return undefined;
-  return FABRICATED_ORDER_REF_PREFIXES.some((prefix) => value.startsWith(prefix)) ? "simulated" : "live";
+  return FABRICATED_ORDER_REF_PREFIXES.some((prefix) => value.startsWith(prefix))
+    ? "simulated"
+    : "live";
 }
 
 /**
  * Maps a backend SQLite WAL audit event (mas_events) to an autonomous action row.
  */
 export function mapAuditLogToAutonomousAction(e: AuditLogRawEvent): AutonomousActionItem {
-  const payload = (e.payload && typeof e.payload === "object") ? e.payload : {};
+  const payload = e.payload && typeof e.payload === "object" ? e.payload : {};
   let actionType: AutonomousActionItem["actionType"] = "policy_check";
   const typeLower = (e.type || "").toLowerCase();
 
-  if (typeLower.includes("order") || typeLower.includes("trade") || typeLower.includes("alpaca.order")) {
+  if (
+    typeLower.includes("order") ||
+    typeLower.includes("trade") ||
+    typeLower.includes("alpaca.order")
+  ) {
     actionType = "order";
   } else if (
     typeLower.includes("risk") ||
@@ -315,8 +353,12 @@ export function mapAuditLogToAutonomousAction(e: AuditLogRawEvent): AutonomousAc
   // Symbol resolution
   const symbol = String(
     payload.symbol ||
-    payload.ticker ||
-    (actionType === "risk_guardrail" ? "PORTFOLIO" : e.agent === "judge" ? "PORTFOLIO" : "SPY/QQQ")
+      payload.ticker ||
+      (actionType === "risk_guardrail"
+        ? "PORTFOLIO"
+        : e.agent === "judge"
+          ? "PORTFOLIO"
+          : "SPY/QQQ"),
   ).toUpperCase();
 
   // Summary generation
@@ -342,12 +384,12 @@ export function mapAuditLogToAutonomousAction(e: AuditLogRawEvent): AutonomousAc
   // Policy check rule
   const policyCheckRule = String(
     payload.policyCheckRule ||
-    payload.rule ||
-    (actionType === "order"
-      ? "Deterministic Risk Engine & Position Limit Check"
-      : actionType === "risk_guardrail"
-      ? "Institutional Drawdown & Reserve Guardrail"
-      : "Autonomous Multi-Agent DID Verification")
+      payload.rule ||
+      (actionType === "order"
+        ? "Deterministic Risk Engine & Position Limit Check"
+        : actionType === "risk_guardrail"
+          ? "Institutional Drawdown & Reserve Guardrail"
+          : "Autonomous Multi-Agent DID Verification"),
   );
 
   // Policy check passed
@@ -359,7 +401,11 @@ export function mapAuditLogToAutonomousAction(e: AuditLogRawEvent): AutonomousAc
 
   // Status
   let status: AutonomousActionItem["status"] = "verified";
-  if (typeLower.includes("executed") || typeLower.includes("order_placed") || payload.status === "executed") {
+  if (
+    typeLower.includes("executed") ||
+    typeLower.includes("order_placed") ||
+    payload.status === "executed"
+  ) {
     status = "executed";
   } else if (
     typeLower.includes("blocked") ||
@@ -379,8 +425,12 @@ export function mapAuditLogToAutonomousAction(e: AuditLogRawEvent): AutonomousAc
   // DID Attestation
   const did = String(
     payload.proposerDid ||
-    payload.did ||
-    (e.agent === "judge" ? AGENT_DIDS.JUDGE : e.agent === "trading" ? AGENT_DIDS.TRADING : AGENT_DIDS.ORCHESTRATOR)
+      payload.did ||
+      (e.agent === "judge"
+        ? AGENT_DIDS.JUDGE
+        : e.agent === "trading"
+          ? AGENT_DIDS.TRADING
+          : AGENT_DIDS.ORCHESTRATOR),
   );
 
   // No fabricated fallback (autopilot Phase 1): an unsigned ledger row must
@@ -685,7 +735,9 @@ export function AutopilotControlCenter({
   const [editLimitsDraft, setEditLimitsDraft] = useState<AutopilotPolicyLimits>(policyLimits);
 
   // Autonomous actions table state
-  const [actionsFilter, setActionsFilter] = useState<"all" | "order" | "policy_check" | "risk_guardrail">("all");
+  const [actionsFilter, setActionsFilter] = useState<
+    "all" | "order" | "policy_check" | "risk_guardrail"
+  >("all");
   // Issue #1333: no seeded actions. A fresh browser shows an empty
   // live view; fabricated rows render only from an explicit policy
   // simulation, badged Sim. Persisted local actions still hydrate.
@@ -776,8 +828,8 @@ export function AutopilotControlCenter({
         const trades: TradeRecord[] = Array.isArray(data?.trades)
           ? data.trades
           : Array.isArray(data?.orders)
-          ? data.orders
-          : [];
+            ? data.orders
+            : [];
 
         for (const t of trades) {
           liveItems.push(mapTradeRecordToAutonomousAction(t));
@@ -930,7 +982,9 @@ export function AutopilotControlCenter({
 
   const handleToggleAutopilot = async () => {
     if (isKillSwitched) {
-      toast.warning("Platform kill switch is active. Clear the kill switch before resuming Autopilot.");
+      toast.warning(
+        "Platform kill switch is active. Clear the kill switch before resuming Autopilot.",
+      );
       return;
     }
     const next = !isRunning;
@@ -954,7 +1008,7 @@ export function AutopilotControlCenter({
       setActionError(
         next
           ? "Autopilot could not be resumed — it is still paused."
-          : "Autopilot could not be paused — it is still running."
+          : "Autopilot could not be paused — it is still running.",
       );
     }
   };
@@ -1036,10 +1090,14 @@ export function AutopilotControlCenter({
         policyCheckRule: verdict.bindingRule
           ? `Blocked: ${verdict.bindingRule}`
           : `Max position (${typeof positionPct === "number" ? positionPct.toFixed(2) : "—"}%) ≤ ${Number(
-              verdict.limits?.maxPositionPct ?? policyLimits.maxPositionPct
+              verdict.limits?.maxPositionPct ?? policyLimits.maxPositionPct,
             ).toFixed(2)}%`,
         policyCheckPassed: Boolean(verdict.passed),
-        status: !verdict.passed ? "blocked" : verdict.requiresApproval ? "routed_to_approval" : "verified",
+        status: !verdict.passed
+          ? "blocked"
+          : verdict.requiresApproval
+            ? "routed_to_approval"
+            : "verified",
         didAttestation: {
           did: String(data?.attestation?.proposerDid || AGENT_DIDS.TRADING),
           signature: String(data?.attestation?.signature || ""),
@@ -1057,7 +1115,9 @@ export function AutopilotControlCenter({
         error: err instanceof Error ? err.message : String(err),
       });
       setIsServerBacked(false);
-      toast.danger("Policy check failed: the policy engine did not answer, so no verdict was recorded.");
+      toast.danger(
+        "Policy check failed: the policy engine did not answer, so no verdict was recorded.",
+      );
     } finally {
       setIsSimulating(false);
     }
@@ -1080,8 +1140,10 @@ export function AutopilotControlCenter({
   const sortedVerdictRows = sortTableRows(verdictRows, verdictsSort, verdictSortValue);
 
   const handleJobsSort = (key: string) => setJobsSort((current) => nextTableSort(current, key));
-  const handleActionsSort = (key: string) => setActionsSort((current) => nextTableSort(current, key));
-  const handleVerdictsSort = (key: string) => setVerdictsSort((current) => nextTableSort(current, key));
+  const handleActionsSort = (key: string) =>
+    setActionsSort((current) => nextTableSort(current, key));
+  const handleVerdictsSort = (key: string) =>
+    setVerdictsSort((current) => nextTableSort(current, key));
 
   const accountLabel = isLiveAccount ? "E*TRADE Live Brokerage" : "Paper (simulated money)";
 
@@ -1096,7 +1158,9 @@ export function AutopilotControlCenter({
               on this page (GET /api/autopilot carries no balance; there
               is no equity-history source), so they render as "—" rather
               than a generated number. */}
-          <span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.ribbon}>{AUTOPILOT_SOURCE_LINES.ribbon}</span>
+          <span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.ribbon}>
+            {AUTOPILOT_SOURCE_LINES.ribbon}
+          </span>
           <KpiRibbon
             items={[
               { label: "Portfolio NAV", value: "—", sub: "No live NAV source" },
@@ -1124,7 +1188,6 @@ export function AutopilotControlCenter({
         </>
       }
     >
-
       {/* Issue #4409: the sections are sub-tabs now, driven by the
           shared `view` param — the tab row is the page's navigation,
           and each panel renders only its own section (an inactive
@@ -1146,793 +1209,1043 @@ export function AutopilotControlCenter({
           defaultViewLabel={AUTOPILOT_SUB_TABS.find((t) => t.id === activeView)?.label}
         />
       )}
-      {unknownView === null && (<>
-
-      <TabPanel idBase="autopilot-sections" tabId="performance" active={activeView === "performance"}>
-      {/* Strategy performance — #4407: no live equity-history source
+      {unknownView === null && (
+        <>
+          <TabPanel
+            idBase="autopilot-sections"
+            tabId="performance"
+            active={activeView === "performance"}
+          >
+            {/* Strategy performance — #4407: no live equity-history source
           feeds this chart, so it renders an empty state rather than a
           generated curve. The hardcoded chart constant, the
           timeframe switcher, the hand-drawn benchmark path and the
           hardcoded legend claims are removed. */}
-      <PageSection title="Strategy Equity vs S&P 500 Benchmark">
-      <DetailCard>
-        <EmptyState
-          framed
-          icon="📈"
-          title="No performance history recorded"
-          description="No live equity-history source feeds this chart, so no curve is shown rather than a generated one. Performance history arrives when a live equity source is wired."
-        />
-      </DetailCard>
-      </PageSection>
-      </TabPanel>
+            <PageSection title="Strategy Equity vs S&P 500 Benchmark">
+              <DetailCard>
+                <EmptyState
+                  framed
+                  icon="📈"
+                  title="No performance history recorded"
+                  description="No live equity-history source feeds this chart, so no curve is shown rather than a generated one. Performance history arrives when a live equity source is wired."
+                />
+              </DetailCard>
+            </PageSection>
+          </TabPanel>
 
-      <TabPanel idBase="autopilot-sections" tabId="status" active={activeView === "status"}>
-      <PageSection title="Autopilot Status">
-        {/* Autopilot Status Card — #4409: the section finally has its
+          <TabPanel idBase="autopilot-sections" tabId="status" active={activeView === "status"}>
+            <PageSection title="Autopilot Status">
+              {/* Autopilot Status Card — #4409: the section finally has its
             name (it lost its title in #3140). */}
-        <Card>
-          <span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.status}>{AUTOPILOT_SOURCE_LINES.status}</span>
-          <Flex gap="1" align="center">
-            <span className="ui-meta-sm">Status</span>
-            {isKillSwitched && <Badge tone="danger">KILL SWITCH TRIPPED</Badge>}
-            {!isServerBacked && (
-              <Badge
-                tone="danger"
-                title="The central orchestration service did not answer; the state shown here is this tab only."
-              >
-                LOCAL ONLY
-              </Badge>
-            )}
-          </Flex>
-
-          <Stack gap="1">
-            <Flex gap="1" align="center">
-              <span className={isKillSwitched ? "ui-danger" : isRunning ? "ui-success" : "ui-warning"}>●</span>
-              <span>
-                {isKillSwitched ? "Locked Out" : isRunning ? "Running" : "Paused"}
-              </span>
-            </Flex>
-            <span className="ui-meta-sm">
-              {isRunning && !isKillSwitched
-                ? "Autonomous agent actively scanning and executing trades"
-                : "New ideas route to human approval queue"}
-            </span>
-          </Stack>
-
-          <Flex gap="2" align="center" wrap>
-            <Button
-            variant={isRunning && !isKillSwitched ? "secondary" : "primary"}
-              onClick={handleToggleAutopilot}
-              aria-label={isRunning ? "Pause Autopilot" : "Resume Autopilot"}
-            >
-              {isRunning && !isKillSwitched ? "Pause Autopilot" : "Resume Autopilot"}
-            </Button>
-
-            <Button
-            variant="danger"
-              onClick={() => {
-                setKillSwitchError(null);
-                setKillSwitchModalOpen(true);
-              }}
-              title="Emergency Platform Kill Switch"
-            >
-              🛡️ Emergency Kill Switch
-            </Button>
-          </Flex>
-
-          {actionError && (
-            <Notice tone="danger" density="compact" onDismiss={() => setActionError(null)}>
-              {actionError}
-            </Notice>
-          )}
-          <p className="ui-meta">
-            Pausing sends new ideas to approval instead. The platform kill switch, if triggered by our
-            risk team, blocks all new orders.
-          </p>
-        </Card>
-      </PageSection>
-      </TabPanel>
-
-      <TabPanel idBase="autopilot-sections" tabId="limits" active={activeView === "limits"}>
-      <PageSection>
-        {/* Live Policy Limits Card — #4409: the title lives in the
-            DetailCard, not the PageSection, so "Edit limits" sits in
-            the same CardHeader row as the title it acts on. */}
-        <DetailCard
-          title="Live policy limits"
-          belowSubtitle={<span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.limits}>{AUTOPILOT_SOURCE_LINES.limits}</span>}
-          meta={
-            <Button
-            variant="secondary"
-              onClick={() => {
-                setEditLimitsDraft(policyLimits);
-                setLimitsError(null);
-                setIsEditModalOpen(true);
-              }}
-            >
-              ⚙️ Edit limits
-            </Button>
-          }
-        >
-          <Grid columns={3} gap="2">
-            <Stack gap="1">
-              <span className="ui-meta-sm">Max position</span>
-              <span><strong>{policyLimits.maxPositionPct.toFixed(2)}%</strong></span>
-            </Stack>
-
-            <Stack gap="1">
-              <span className="ui-meta-sm">Cash reserve</span>
-              <span><strong>{policyLimits.cashReservePct.toFixed(2)}%</strong></span>
-            </Stack>
-
-            <Stack gap="1">
-              <span className="ui-meta-sm">Orders / day</span>
-              <span><strong>{policyLimits.ordersPerDay}</strong></span>
-            </Stack>
-
-            <Stack gap="1">
-              <span className="ui-meta-sm">Drawdown alert</span>
-              <span><strong>{policyLimits.drawdownAlertPct.toFixed(2)}%</strong></span>
-            </Stack>
-
-            <Stack gap="1">
-              <span className="ui-meta-sm">Universe</span>
-              <span title={policyLimits.universe}><strong>{policyLimits.universe}</strong></span>
-            </Stack>
-
-            <Stack gap="1">
-              <span className="ui-meta-sm">Risk</span>
-              <span className={RISK_PROFILE_TONE_CLASS[policyLimits.riskProfile] ?? "ui-warning"}><strong>{policyLimits.riskProfile.charAt(0).toUpperCase() + policyLimits.riskProfile.slice(1)}</strong></span>
-            </Stack>
-          </Grid>
-
-          <div className="ui-footer-bar">
-            <span className="ui-meta-sm">
-              ✓ Enforced at runtime by <strong>RiskPolicyEngine</strong> &amp; <strong>W3C Agent DID</strong>
-            </span>
-          </div>
-        </DetailCard>
-      </PageSection>
-      </TabPanel>
-
-      {/* Job Outcomes (issue #2606): every run's success/failure from
-          the one run surface (GET /api/runs) — not the trading
-          actions feed above, but the job-truth feed. */}
-      <TabPanel idBase="autopilot-sections" tabId="job-outcomes" active={activeView === "job-outcomes"}>
-      <PageSection title="Job outcomes">
-      <DetailCard
-        belowSubtitle={<span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.jobs}>{AUTOPILOT_SOURCE_LINES.jobs}</span>}
-      >
-        <Flex gap="2" align="center" justify="between" wrap>
-          <Flex gap="1" align="center">
-            <Badge tone="neutral">{jobOutcomes.length}</Badge>
-            <Badge tone="neutral" title="One run surface (GET /api/runs): stock, options, goal-screen, discovery, and engine runs, manual and scheduled">
-              {isLoadingJobs ? "🔄 Syncing…" : "Job-truth feed"}
-            </Badge>
-          </Flex>
-          <Flex gap="1" align="center">
-            <Button variant="secondary" size="sm"
-              type="button"
-              onClick={() => void fetchJobOutcomes()}
-              disabled={isLoadingJobs}
-              title="Refresh job outcomes from the backend"
-             loading={isLoadingJobs}>
-              {"↻ Refresh Jobs"}
-            </Button>
-          </Flex>
-        </Flex>
-
-        <Table
-          columns={[
-            {
-              key: "time",
-              header: <SortHeader label="DATE & TIME" sortKey="time" sort={jobsSort} onSort={handleJobsSort} />,
-              ariaSort: tableSortAria(jobsSort, "time"),
-              cellClassName: "time-cell",
-              // #4407: one canonical date+time format; an unparseable
-              // stored timestamp renders as "—", never raw.
-              render: (job) => <>{formatAutopilotTimestamp(job.createdAt)}</>,
-            },
-            {
-              key: "job",
-              header: <SortHeader label="JOB" sortKey="job" sort={jobsSort} onSort={handleJobsSort} />,
-              ariaSort: tableSortAria(jobsSort, "job"),
-              cellClassName: "summary-cell",
-              render: (job) => (
-                <>
-                  <Badge size="xs" uppercase tone="info">
-                    {JOB_OUTCOME_KIND_LABELS[job.kind] ?? job.kind}
-                  </Badge>
-                  <span className="ui-meta-sm">{JOB_TRIGGER_LABELS[job.trigger] ?? job.trigger}</span>
-                </>
-              ),
-            },
-            {
-              key: "outcome",
-              header: <SortHeader label="OUTCOME" sortKey="outcome" sort={jobsSort} onSort={handleJobsSort} />,
-              ariaSort: tableSortAria(jobsSort, "outcome"),
-              cellClassName: "status-cell ui-cell-nowrap",
-              render: (job) => (
-                <>
-                  <Badge size="xs" tone={JOB_OUTCOME_STATUS_TONES[job.status] ?? "neutral"}>
-                    {job.status.toUpperCase()}
-                  </Badge>
-                  <span className="ui-meta-sm">
-                    {job.scanned !== null && job.scanned !== undefined ? `${job.scanned} scanned` : ""}
-                    {job.matched !== null && job.matched !== undefined ? ` · ${job.matched} matched` : ""}
-                  </span>
-                </>
-              ),
-            },
-            {
-              key: "detail",
-              header: <SortHeader label="DETAIL" sortKey="detail" sort={jobsSort} onSort={handleJobsSort} />,
-              ariaSort: tableSortAria(jobsSort, "detail"),
-              cellClassName: "summary-cell",
-              render: (job) => (
-                <>
-                  {job.codedError ? (
-                    <span className="ui-meta-sm ui-single-line" title={job.codedError}>{job.codedError}</span>
-                  ) : job.reportUrl ? (
-                    <a href={job.reportUrl} target="_blank" rel="noreferrer">Report</a>
-                  ) : (
-                    <span className="ui-meta-sm">—</span>
-                  )}
-                  {job.origin ? (
-                    <Badge size="xs" tone="neutral" title={`Outcome origin: ${job.origin}`}>
-                      {job.origin}
-                    </Badge>
-                  ) : null}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    type="button"
-                    onClick={() => void openRunDetail(job.id)}
-                  >
-                    Run Details
-                  </Button>
-                </>
-              ),
-            },
-          ]}
-          rows={sortedJobOutcomes}
-          rowKey={(job) => job.id}
-          rowClassName="action-table-row"
-          containerClassName="autopilot-table-container ui-scroll-frame"
-          stickyHeader
-          empty={(
-            <EmptyState
-              framed
-              icon="📋"
-              title="No job outcomes recorded"
-              description="As screens, goal screens, discovery runs, and engine runs complete or fail, they will appear here — one row per run, from the unified run rows Docs reads."
-            />
-          )}
-        />
-      </DetailCard>
-      <RunDetailsModal
-        open={runDetailOpen}
-        detail={runDetail}
-        loading={runDetailLoading}
-        error={runDetailError}
-        onClose={() => setRunDetailOpen(false)}
-      />
-      </PageSection>
-      </TabPanel>
-
-      {/* Bottom Card: Recent Autonomous Actions */}
-      <TabPanel idBase="autopilot-sections" tabId="actions" active={activeView === "actions"}>
-      <PageSection title="Recent autonomous actions">
-      <DetailCard
-        belowSubtitle={<span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.actions}>{AUTOPILOT_SOURCE_LINES.actions}</span>}
-      >
-        <Flex gap="2" align="center" justify="between" wrap>
-          <Flex gap="1" align="center">
-            <Badge tone="neutral">{filteredActions.length}</Badge>
-            <Badge
-              tone={isLiveFeed ? "success" : "neutral"}
-              title={
-                isLiveFeed
-                  ? "Connected to live SQLite audit ledger (mas_events & mas_trades)"
-                  : "Using cached / local actions"
-              }
-            >
-              {isLoadingLive ? "🔄 Syncing…" : isLiveFeed ? "● Live Audit Ledger" : "Offline / Cache"}
-            </Badge>
-          </Flex>
-
-          <Flex gap="1" align="center">
-            {/* Filter Pills */}
-              <PillGroup
-                options={[
-                  { id: "all", label: "All" },
-                  { id: "order", label: "Orders" },
-                  { id: "policy_check", label: "Policy Checks" },
-                  { id: "risk_guardrail", label: "Risk Guardrails" },
-                ]}
-                value={actionsFilter}
-                onChange={setActionsFilter}
-              />
-
-            {/* Refresh Live Data Button */}
-            <Button variant="secondary" size="sm"
-              type="button"
-              onClick={() => fetchLiveAutonomousActions(true)}
-              disabled={isLoadingLive}
-              title="Refresh autonomous actions and audit trail from backend"
-             loading={isLoadingLive}>
-              {"↻ Refresh Feed"}
-            </Button>
-
-            {/* Test Simulation Button */}
-            <Button
-            variant="secondary"
-            size="sm"
-              onClick={handleSimulateAutonomousAction}
-              disabled={isSimulating}
-              title="Run a real policy evaluation server-side and record the signed verdict"
-             loading={isSimulating}>
-              {"⚡ Run Policy Check"}
-            </Button>
-          </Flex>
-        </Flex>
-
-        {/* Actions Table / Empty State */}
-        <Table
-          columns={[
-            {
-              key: "time",
-              header: <SortHeader label="DATE & TIME" sortKey="time" sort={actionsSort} onSort={handleActionsSort} />,
-              ariaSort: tableSortAria(actionsSort, "time"),
-              cellClassName: "time-cell",
-              render: (action) => (
-              <>{action.timestamp}</>
-            ),
-            },
-            {
-              key: "action",
-              header: <SortHeader label="ACTION & TRIGGER" sortKey="action" sort={actionsSort} onSort={handleActionsSort} />,
-              ariaSort: tableSortAria(actionsSort, "action"),
-              cellClassName: "summary-cell",
-              render: (action) => (
-              <><Badge size="xs" uppercase tone={ACTION_TYPE_TONES[action.actionType] ?? "neutral"}>
-                          {action.actionType.replace("_", " ").toUpperCase()}
-                        </Badge>
-                        <span className="ui-meta-sm ui-single-line" title={action.summary}>{action.summary}</span>
-                        {action.source && (
-                          <Badge size="xs" tone={action.source === "live" ? "success" : "purple"} title={`Action origin: ${
-                              action.source === "live"
-                                ? "Live SQLite Audit Ledger / Brokerage"
-                                : "Local Policy Simulation"
-                            }`}
-                          >
-                            {action.source === "live" ? "📡 Live" : "🧪 Sim"}
-                          </Badge>
-                        )}</>
-            ),
-            },
-            {
-              key: "asset",
-              header: <SortHeader label="ASSET" sortKey="asset" sort={actionsSort} onSort={handleActionsSort} />,
-              ariaSort: tableSortAria(actionsSort, "asset"),
-              cellClassName: "symbol-cell ui-cell-nowrap",
-              render: (action) => (
-              <><Badge size="md" tone="neutral">{action.symbol}</Badge></>
-            ),
-            },
-            {
-              key: "policy",
-              header: <SortHeader label="POLICY CHECK" sortKey="policy" sort={actionsSort} onSort={handleActionsSort} />,
-              ariaSort: tableSortAria(actionsSort, "policy"),
-              cellClassName: "policy-cell ui-cell-nowrap",
-              render: (action) => (
-              <><Badge size="xs" tone={action.policyCheckPassed ? "success" : "danger"}>
-                          {action.policyCheckPassed ? "✓" : "✕"} {action.policyCheckRule}
-                        </Badge></>
-            ),
-            },
-            {
-              key: "status",
-              header: <SortHeader label="STATUS" sortKey="status" sort={actionsSort} onSort={handleActionsSort} />,
-              ariaSort: tableSortAria(actionsSort, "status"),
-              cellClassName: "status-cell ui-cell-nowrap",
-              render: (action) => (
-              <><Badge size="xs" tone={ACTION_STATUS_TONES[action.status] ?? "neutral"}>
-                          {action.status.replace(/_/g, " ").toUpperCase()}
-                        </Badge></>
-            ),
-            },
-            {
-              key: "attestation",
-              header: <SortHeader label="DID ATTESTATION" sortKey="attestation" sort={actionsSort} onSort={handleActionsSort} />,
-              ariaSort: tableSortAria(actionsSort, "attestation"),
-              cellClassName: "attestation-cell ui-cell-nowrap",
-              render: (action) => (
-              <><Button
-              variant="secondary"
-              size="sm"
-                          onClick={() =>
-                            handleCopyDid(
-                              action.id,
-                              `${action.didAttestation.did}#${action.didAttestation.signature}`
-                            )
-                          }
-                          title="Click to copy cryptographic DID signature"
-                        >
-                          {(copiedDidId === action.id)
-                            ? "✓ Copied"
-                            : action.didAttestation.signature
-                            ? action.didAttestation.signature.slice(0, 14) + "…"
-                            : "UNSIGNED"}
-                        </Button></>
-            ),
-            },
-          ]}
-          rows={sortedActions}
-          rowKey={(action) => action.id}
-          rowClassName="action-table-row"
-          containerClassName="autopilot-table-container ui-scroll-frame"
-          stickyHeader
-          empty={(
-            <EmptyState
-            framed
-            icon="🛡️"
-            title="No autonomous actions recorded"
-            description={`As the ${BRAND.name} autonomous agent scans opportunities and evaluates policy limits, live order executions and cryptographic audit proofs will appear here in real time.`}
-            action={
-            <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleSimulateAutonomousAction}
-            >
-            Trigger Policy Evaluation
-            </Button>
-            }
-            />
-          )}
-        />
-      </DetailCard>
-      </PageSection>
-      </TabPanel>
-
-      {/* Policy Decisions Audit (issue #651): recorded verdicts from mas_policy_verdicts */}
-      <TabPanel idBase="autopilot-sections" tabId="policy-decisions" active={activeView === "policy-decisions"}>
-      <PageSection title="Policy decisions">
-      <DetailCard
-        belowSubtitle={<span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.verdicts}>{AUTOPILOT_SOURCE_LINES.verdicts}</span>}
-      >
-        {/* #5526: the trend, above the list it summarizes. The notice is
-            quoted verbatim — it is the source of truth — and the action
-            next to it is the place a human changes the envelope. */}
-        {verdictTrend?.escalated && (
-          <Notice tone="warning" variant="box" icon="⚠️" title="Repeated policy blocks">
-            <Stack gap="2">
-              <span>{verdictTrend.notice}</span>
-              {verdictTrend.repeatedBindingRules.length > 0 && (
-                <span className="ui-meta-sm">
-                  {verdictTrend.repeatedBindingRules
-                    .map((r) => `${r.rule} ×${r.count}`)
-                    .join(" · ")}
+              <Card>
+                <span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.status}>
+                  {AUTOPILOT_SOURCE_LINES.status}
                 </span>
-              )}
-              <Flex>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => navigateToTab("autopilot", "limits")}
-                >
-                  Open limits
-                </Button>
-              </Flex>
-            </Stack>
-          </Notice>
-        )}
+                <Flex gap="1" align="center">
+                  <span className="ui-meta-sm">Status</span>
+                  {isKillSwitched && <Badge tone="danger">KILL SWITCH TRIPPED</Badge>}
+                  {!isServerBacked && (
+                    <Badge
+                      tone="danger"
+                      title="The central orchestration service did not answer; the state shown here is this tab only."
+                    >
+                      LOCAL ONLY
+                    </Badge>
+                  )}
+                </Flex>
 
-        <Flex gap="2" align="center" justify="between" wrap>
-          <Flex gap="1" align="center">
-            <Badge tone="neutral">{verdictRows.length}</Badge>
-            <Badge tone="neutral" title="Signed policy verdicts recorded by the RiskPolicyEngine (mas_policy_verdicts)">
-              Verdict Audit Trail
-            </Badge>
-          </Flex>
-        </Flex>
+                <Stack gap="1">
+                  <Flex gap="1" align="center">
+                    <span
+                      className={
+                        isKillSwitched ? "ui-danger" : isRunning ? "ui-success" : "ui-warning"
+                      }
+                    >
+                      ●
+                    </span>
+                    <span>{isKillSwitched ? "Locked Out" : isRunning ? "Running" : "Paused"}</span>
+                  </Flex>
+                  <span className="ui-meta-sm">
+                    {isRunning && !isKillSwitched
+                      ? "Autonomous agent actively scanning and executing trades"
+                      : "New ideas route to human approval queue"}
+                  </span>
+                </Stack>
 
-        <Table
-          columns={[
-            {
-              key: "time",
-              header: <SortHeader label="DATE & TIME" sortKey="time" sort={verdictsSort} onSort={handleVerdictsSort} />,
-              ariaSort: tableSortAria(verdictsSort, "time"),
-              cellClassName: "time-cell",
-              render: (row) => (
-              <>{row.timeLabel}</>
-            ),
-            },
-            {
-              key: "intent",
-              header: <SortHeader label="INTENT" sortKey="intent" sort={verdictsSort} onSort={handleVerdictsSort} />,
-              ariaSort: tableSortAria(verdictsSort, "intent"),
-              cellClassName: "summary-cell",
-              render: (row) => (
-              <><span className="ui-meta-sm ui-single-line" title={row.intentLabel}>{row.intentLabel}</span>
-                        {row.modeLabel && (
-                          <Badge size="xs" tone="neutral">{row.modeLabel}</Badge>
-                        )}</>
-            ),
-            },
-            {
-              key: "notional",
-              header: <SortHeader label="NOTIONAL" sortKey="notional" sort={verdictsSort} onSort={handleVerdictsSort} />,
-              ariaSort: tableSortAria(verdictsSort, "notional"),
-              cellClassName: "ui-cell-nowrap",
-              render: (row) => (
-              <>{row.notionalLabel}</>
-            ),
-            },
-            {
-              key: "outcome",
-              header: <SortHeader label="OUTCOME" sortKey="outcome" sort={verdictsSort} onSort={handleVerdictsSort} />,
-              ariaSort: tableSortAria(verdictsSort, "outcome"),
-              cellClassName: "ui-cell-nowrap",
-              render: (row) => (
-              <Badge size="xs" uppercase tone={row.outcomeTone}>
-                          {row.outcomeLabel}
-                        </Badge>
-            ),
-            },
-            {
-              key: "rule",
-              header: <SortHeader label="BINDING RULE" sortKey="rule" sort={verdictsSort} onSort={handleVerdictsSort} />,
-              ariaSort: tableSortAria(verdictsSort, "rule"),
-              cellClassName: "ui-cell-nowrap",
-              render: (row) => (
-              <>{row.ruleLabel}</>
-            ),
-            },
-            {
-              key: "detail",
-              header: <SortHeader label="DETAIL" sortKey="detail" sort={verdictsSort} onSort={handleVerdictsSort} />,
-              ariaSort: tableSortAria(verdictsSort, "detail"),
-              cellClassName: "summary-cell",
-              render: (row) => (
-              <><span className="ui-meta-sm ui-single-line" title={row.detail || "—"}>{row.detail || "—"}</span>
-                        {row.signed && (
-                          <Badge size="xs" tone="purple" title="Verdict carries a cryptographic attestation signature">
-                            Signed
-                          </Badge>
-                        )}</>
-            ),
-            },
-          ]}
-          rows={sortedVerdictRows}
-          rowKey={(row) => row.id}
-          rowClassName="action-table-row"
-          containerClassName="autopilot-table-container ui-scroll-frame"
-          stickyHeader
-          empty={(
-            <EmptyState
-            framed
-            icon="⚖️"
-            title="No policy decisions recorded"
-            description="Every Autopilot policy evaluation records a signed verdict here — allowed, held for approval, or blocked by its binding rule — so the envelope's decisions stay auditable."
-            />
-          )}
-        />
-      </DetailCard>
-      </PageSection>
-      </TabPanel>
-
-      {/* Edit Policy Limits Modal */}
-      {isEditModalOpen && (
-                <Modal open={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} size="none" panelClassName="autopilot-edit-limits-modal" title="Edit Autopilot Policy Limits" ariaLabel="Edit Live Policy Limits">
-            <form onSubmit={handleSaveLimits}>
-              {limitsError && (
-                <Notice tone="danger" density="compact" onDismiss={() => setLimitsError(null)}>
-                  {limitsError}
-                </Notice>
-              )}
-              <Grid columns={2} gap="2">
-                <div>
-                  <TextInput label="Max position size (% of equity)"
-                    hint="Maximum capital committed to any single name"
-                    id="maxPositionPct"
-                    type="number"
-                    step="0.5"
-                    min="1"
-                    max="50"
-                    value={editLimitsDraft.maxPositionPct}
-                    onChange={(e) =>
-                      setEditLimitsDraft((prev) => ({
-                        ...prev,
-                        maxPositionPct: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    required
-                  />
-                </div>
-
-                <div>
-                  <TextInput label="Minimum cash reserve (%)"
-                    hint="Safety liquidity floor preserved at all times"
-                    id="cashReservePct"
-                    type="number"
-                    step="0.5"
-                    min="1"
-                    max="40"
-                    value={editLimitsDraft.cashReservePct}
-                    onChange={(e) =>
-                      setEditLimitsDraft((prev) => ({
-                        ...prev,
-                        cashReservePct: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    required
-                  />
-                </div>
-
-                <div>
-                  <TextInput label="Max autonomous orders / day"
-                    hint="Rate limit on autonomous transactions per session"
-                    id="ordersPerDay"
-                    type="number"
-                    step="1"
-                    min="1"
-                    max="100"
-                    value={editLimitsDraft.ordersPerDay}
-                    onChange={(e) =>
-                      setEditLimitsDraft((prev) => ({
-                        ...prev,
-                        ordersPerDay: parseInt(e.target.value, 10) || 1,
-                      }))
-                    }
-                    required
-                  />
-                </div>
-
-                <div>
-                  <TextInput label="Peak-to-trough drawdown alert (%)"
-                    hint="Triggers immediate agent pause & email alert"
-                    id="drawdownAlertPct"
-                    type="number"
-                    step="1"
-                    min="5"
-                    max="50"
-                    value={editLimitsDraft.drawdownAlertPct}
-                    onChange={(e) =>
-                      setEditLimitsDraft((prev) => ({
-                        ...prev,
-                        drawdownAlertPct: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    required
-                  />
-                </div>
-
-                <div>
-                  <Select label="Trading Universe"
-                    id="universe"
-                    value={editLimitsDraft.universe}
-                    onChange={(e) =>
-                      setEditLimitsDraft((prev) => ({
-                        ...prev,
-                        universe: e.target.value,
-                      }))
-                    }
-                  >
-                    <option value="Default large caps/ETFs">Default large caps/ETFs</option>
-                    <option value="S&P 500 & Mega Caps">S&P 500 & Mega Caps</option>
-                    <option value="Nasdaq 100 & AI Growth">Nasdaq 100 & AI Growth</option>
-                    <option value="US Equities + Crypto (BTC/ETH/SOL)">US Equities + Crypto (BTC/ETH/SOL)</option>
-                    <option value="Custom Screened Watchlist">Custom Screened Watchlist</option>
-                  </Select>
-                </div>
-
-                <div>
-                  <Select label="Risk Profile"
-                    id="riskProfile"
-                    value={editLimitsDraft.riskProfile}
-                    onChange={(e) =>
-                      setEditLimitsDraft((prev) => ({
-                        ...prev,
-                        riskProfile: e.target.value as any,
-                      }))
-                    }
-                  >
-                    <option value="conservative">Conservative</option>
-                    <option value="moderate">Moderate</option>
-                    <option value="aggressive">Aggressive</option>
-                  </Select>
-                </div>
-              </Grid>
-
-              <Flex gap="2" align="center" justify="between">
-                <Button variant="secondary" type="button" onClick={handleResetLimits}>
-                  Reset to Defaults
-                </Button>
-                <Flex gap="2" align="center">
+                <Flex gap="2" align="center" wrap>
                   <Button
-                  variant="secondary"
-                    onClick={() => setIsEditModalOpen(false)}
+                    variant={isRunning && !isKillSwitched ? "secondary" : "primary"}
+                    onClick={handleToggleAutopilot}
+                    aria-label={isRunning ? "Pause Autopilot" : "Resume Autopilot"}
                   >
-                    Cancel
+                    {isRunning && !isKillSwitched ? "Pause Autopilot" : "Resume Autopilot"}
                   </Button>
-                  <Button type="submit" variant="primary">
-                    Save Policy Limits
+
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      setKillSwitchError(null);
+                      setKillSwitchModalOpen(true);
+                    }}
+                    title="Emergency Platform Kill Switch"
+                  >
+                    🛡️ Emergency Kill Switch
                   </Button>
                 </Flex>
-              </Flex>
-            </form>
-                  </Modal>
-      )}
 
-      {/* Emergency Platform Kill Switch Modal */}
-      {killSwitchModalOpen && (
-                <Modal open={killSwitchModalOpen} onClose={() => setKillSwitchModalOpen(false)} size="none" panelClassName="autopilot-killswitch-modal" title={<span className="ui-danger">🚨 Emergency Platform Kill Switch</span>} ariaLabel="Emergency Platform Kill Switch">
-            <div>
-              <p className="ui-meta">
-                Activating the Emergency Kill Switch terminates all active autonomous order pipelines,
-                blocks any new trade submission, and cancels pending unexecuted orders across the
-                brokerage.
-              </p>
-              <Notice tone="danger">
-                ⚠️ <strong>Kill switch status:</strong> {isKillSwitched ? "ACTIVATED (SYSTEM LOCKED)" : "DISARMED (NORMAL OPERATIONS)"}
-              </Notice>
-              {killSwitchError && (
-                <Notice tone="danger" density="compact" onDismiss={() => setKillSwitchError(null)}>
-                  {killSwitchError}
-                </Notice>
-              )}
-            </div>
-            <Flex gap="2" align="center" justify="between">
-              <Button
-              variant="secondary"
-                onClick={() => setKillSwitchModalOpen(false)}
+                {actionError && (
+                  <Notice tone="danger" density="compact" onDismiss={() => setActionError(null)}>
+                    {actionError}
+                  </Notice>
+                )}
+                <p className="ui-meta">
+                  Pausing sends new ideas to approval instead. The platform kill switch, if
+                  triggered by our risk team, blocks all new orders.
+                </p>
+              </Card>
+            </PageSection>
+          </TabPanel>
+
+          <TabPanel idBase="autopilot-sections" tabId="limits" active={activeView === "limits"}>
+            <PageSection>
+              {/* Live Policy Limits Card — #4409: the title lives in the
+            DetailCard, not the PageSection, so "Edit limits" sits in
+            the same CardHeader row as the title it acts on. */}
+              <DetailCard
+                title="Live policy limits"
+                belowSubtitle={
+                  <span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.limits}>
+                    {AUTOPILOT_SOURCE_LINES.limits}
+                  </span>
+                }
+                meta={
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setEditLimitsDraft(policyLimits);
+                      setLimitsError(null);
+                      setIsEditModalOpen(true);
+                    }}
+                  >
+                    ⚙️ Edit limits
+                  </Button>
+                }
               >
-                Dismiss
-              </Button>
-              <Button
-              variant={isKillSwitched ? "secondary" : "danger"}
-                onClick={async () => {
-                  const next = !isKillSwitched;
-                  setKillSwitchError(null);
-                  try {
-                    // Issue #1704 (A3-b): the kill switch is a safety
-                    // control — its displayed state changes ONLY on
-                    // server confirmation. The old code flipped the
-                    // state and closed the dialog before a
-                    // fire-and-forget POST, so a failed activation
-                    // showed ACTIVATED (SYSTEM LOCKED) while the
-                    // server never locked. On failure the dialog
-                    // stays open with the true state named.
-                    const res = await fetch("/api/autopilot/kill-switch", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        active: next,
-                        reason: next ? `Activated from control center by ${user?.login || "operator"}` : null,
-                      }),
-                    });
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    setIsServerBacked(true);
-                    setIsKillSwitched(next);
-                    if (next) setIsRunning(false);
-                    setKillSwitchModalOpen(false);
-                  } catch {
-                    setIsServerBacked(false);
-                    setKillSwitchError(
-                      next
-                        ? "Kill switch could not be activated — the system is NOT locked."
-                        : "Kill switch could not be disarmed — the system is still LOCKED."
-                    );
+                <Grid columns={3} gap="2">
+                  <Stack gap="1">
+                    <span className="ui-meta-sm">Max position</span>
+                    <span>
+                      <strong>{policyLimits.maxPositionPct.toFixed(2)}%</strong>
+                    </span>
+                  </Stack>
+
+                  <Stack gap="1">
+                    <span className="ui-meta-sm">Cash reserve</span>
+                    <span>
+                      <strong>{policyLimits.cashReservePct.toFixed(2)}%</strong>
+                    </span>
+                  </Stack>
+
+                  <Stack gap="1">
+                    <span className="ui-meta-sm">Orders / day</span>
+                    <span>
+                      <strong>{policyLimits.ordersPerDay}</strong>
+                    </span>
+                  </Stack>
+
+                  <Stack gap="1">
+                    <span className="ui-meta-sm">Drawdown alert</span>
+                    <span>
+                      <strong>{policyLimits.drawdownAlertPct.toFixed(2)}%</strong>
+                    </span>
+                  </Stack>
+
+                  <Stack gap="1">
+                    <span className="ui-meta-sm">Universe</span>
+                    <span title={policyLimits.universe}>
+                      <strong>{policyLimits.universe}</strong>
+                    </span>
+                  </Stack>
+
+                  <Stack gap="1">
+                    <span className="ui-meta-sm">Risk</span>
+                    <span
+                      className={RISK_PROFILE_TONE_CLASS[policyLimits.riskProfile] ?? "ui-warning"}
+                    >
+                      <strong>
+                        {policyLimits.riskProfile.charAt(0).toUpperCase() +
+                          policyLimits.riskProfile.slice(1)}
+                      </strong>
+                    </span>
+                  </Stack>
+                </Grid>
+
+                <div className="ui-footer-bar">
+                  <span className="ui-meta-sm">
+                    ✓ Enforced at runtime by <strong>RiskPolicyEngine</strong> &amp;{" "}
+                    <strong>W3C Agent DID</strong>
+                  </span>
+                </div>
+              </DetailCard>
+            </PageSection>
+          </TabPanel>
+
+          {/* Job Outcomes (issue #2606): every run's success/failure from
+          the one run surface (GET /api/runs) — not the trading
+          actions feed above, but the job-truth feed. */}
+          <TabPanel
+            idBase="autopilot-sections"
+            tabId="job-outcomes"
+            active={activeView === "job-outcomes"}
+          >
+            <PageSection title="Job outcomes">
+              <DetailCard
+                belowSubtitle={
+                  <span className="ui-meta-sm ui-single-line" title={AUTOPILOT_SOURCE_LINES.jobs}>
+                    {AUTOPILOT_SOURCE_LINES.jobs}
+                  </span>
+                }
+              >
+                <Flex gap="2" align="center" justify="between" wrap>
+                  <Flex gap="1" align="center">
+                    <Badge tone="neutral">{jobOutcomes.length}</Badge>
+                    <Badge
+                      tone="neutral"
+                      title="One run surface (GET /api/runs): stock, options, goal-screen, discovery, and engine runs, manual and scheduled"
+                    >
+                      {isLoadingJobs ? "🔄 Syncing…" : "Job-truth feed"}
+                    </Badge>
+                  </Flex>
+                  <Flex gap="1" align="center">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      type="button"
+                      onClick={() => void fetchJobOutcomes()}
+                      disabled={isLoadingJobs}
+                      title="Refresh job outcomes from the backend"
+                      loading={isLoadingJobs}
+                    >
+                      {"↻ Refresh Jobs"}
+                    </Button>
+                  </Flex>
+                </Flex>
+
+                <Table
+                  columns={[
+                    {
+                      key: "time",
+                      header: (
+                        <SortHeader
+                          label="DATE & TIME"
+                          sortKey="time"
+                          sort={jobsSort}
+                          onSort={handleJobsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(jobsSort, "time"),
+                      cellClassName: "time-cell",
+                      // #4407: one canonical date+time format; an unparseable
+                      // stored timestamp renders as "—", never raw.
+                      render: (job) => <>{formatAutopilotTimestamp(job.createdAt)}</>,
+                    },
+                    {
+                      key: "job",
+                      header: (
+                        <SortHeader
+                          label="JOB"
+                          sortKey="job"
+                          sort={jobsSort}
+                          onSort={handleJobsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(jobsSort, "job"),
+                      cellClassName: "summary-cell",
+                      render: (job) => (
+                        <>
+                          <Badge size="xs" uppercase tone="info">
+                            {JOB_OUTCOME_KIND_LABELS[job.kind] ?? job.kind}
+                          </Badge>
+                          <span className="ui-meta-sm">
+                            {JOB_TRIGGER_LABELS[job.trigger] ?? job.trigger}
+                          </span>
+                        </>
+                      ),
+                    },
+                    {
+                      key: "outcome",
+                      header: (
+                        <SortHeader
+                          label="OUTCOME"
+                          sortKey="outcome"
+                          sort={jobsSort}
+                          onSort={handleJobsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(jobsSort, "outcome"),
+                      cellClassName: "status-cell ui-cell-nowrap",
+                      render: (job) => (
+                        <>
+                          <Badge size="xs" tone={JOB_OUTCOME_STATUS_TONES[job.status] ?? "neutral"}>
+                            {job.status.toUpperCase()}
+                          </Badge>
+                          <span className="ui-meta-sm">
+                            {job.scanned !== null && job.scanned !== undefined
+                              ? `${job.scanned} scanned`
+                              : ""}
+                            {job.matched !== null && job.matched !== undefined
+                              ? ` · ${job.matched} matched`
+                              : ""}
+                          </span>
+                        </>
+                      ),
+                    },
+                    {
+                      key: "detail",
+                      header: (
+                        <SortHeader
+                          label="DETAIL"
+                          sortKey="detail"
+                          sort={jobsSort}
+                          onSort={handleJobsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(jobsSort, "detail"),
+                      cellClassName: "summary-cell",
+                      render: (job) => (
+                        <>
+                          {job.codedError ? (
+                            <span className="ui-meta-sm ui-single-line" title={job.codedError}>
+                              {job.codedError}
+                            </span>
+                          ) : job.reportUrl ? (
+                            <a href={job.reportUrl} target="_blank" rel="noreferrer">
+                              Report
+                            </a>
+                          ) : (
+                            <span className="ui-meta-sm">—</span>
+                          )}
+                          {job.origin ? (
+                            <Badge size="xs" tone="neutral" title={`Outcome origin: ${job.origin}`}>
+                              {job.origin}
+                            </Badge>
+                          ) : null}
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            type="button"
+                            onClick={() => void openRunDetail(job.id)}
+                          >
+                            Run Details
+                          </Button>
+                        </>
+                      ),
+                    },
+                  ]}
+                  rows={sortedJobOutcomes}
+                  rowKey={(job) => job.id}
+                  rowClassName="action-table-row"
+                  containerClassName="autopilot-table-container ui-scroll-frame"
+                  stickyHeader
+                  empty={
+                    <EmptyState
+                      framed
+                      icon="📋"
+                      title="No job outcomes recorded"
+                      description="As screens, goal screens, discovery runs, and engine runs complete or fail, they will appear here — one row per run, from the unified run rows Docs reads."
+                    />
                   }
-                }}
+                />
+              </DetailCard>
+              <RunDetailsModal
+                open={runDetailOpen}
+                detail={runDetail}
+                loading={runDetailLoading}
+                error={runDetailError}
+                onClose={() => setRunDetailOpen(false)}
+              />
+            </PageSection>
+          </TabPanel>
+
+          {/* Bottom Card: Recent Autonomous Actions */}
+          <TabPanel idBase="autopilot-sections" tabId="actions" active={activeView === "actions"}>
+            <PageSection title="Recent autonomous actions">
+              <DetailCard
+                belowSubtitle={
+                  <span
+                    className="ui-meta-sm ui-single-line"
+                    title={AUTOPILOT_SOURCE_LINES.actions}
+                  >
+                    {AUTOPILOT_SOURCE_LINES.actions}
+                  </span>
+                }
               >
-                {isKillSwitched ? "Disarm Kill Switch & Restore Access" : "ACTIVATE KILL SWITCH NOW"}
-              </Button>
-            </Flex>
-                  </Modal>
+                <Flex gap="2" align="center" justify="between" wrap>
+                  <Flex gap="1" align="center">
+                    <Badge tone="neutral">{filteredActions.length}</Badge>
+                    <Badge
+                      tone={isLiveFeed ? "success" : "neutral"}
+                      title={
+                        isLiveFeed
+                          ? "Connected to live SQLite audit ledger (mas_events & mas_trades)"
+                          : "Using cached / local actions"
+                      }
+                    >
+                      {isLoadingLive
+                        ? "🔄 Syncing…"
+                        : isLiveFeed
+                          ? "● Live Audit Ledger"
+                          : "Offline / Cache"}
+                    </Badge>
+                  </Flex>
+
+                  <Flex gap="1" align="center">
+                    {/* Filter Pills */}
+                    <PillGroup
+                      options={[
+                        { id: "all", label: "All" },
+                        { id: "order", label: "Orders" },
+                        { id: "policy_check", label: "Policy Checks" },
+                        { id: "risk_guardrail", label: "Risk Guardrails" },
+                      ]}
+                      value={actionsFilter}
+                      onChange={setActionsFilter}
+                    />
+
+                    {/* Refresh Live Data Button */}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      type="button"
+                      onClick={() => fetchLiveAutonomousActions(true)}
+                      disabled={isLoadingLive}
+                      title="Refresh autonomous actions and audit trail from backend"
+                      loading={isLoadingLive}
+                    >
+                      {"↻ Refresh Feed"}
+                    </Button>
+
+                    {/* Test Simulation Button */}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleSimulateAutonomousAction}
+                      disabled={isSimulating}
+                      title="Run a real policy evaluation server-side and record the signed verdict"
+                      loading={isSimulating}
+                    >
+                      {"⚡ Run Policy Check"}
+                    </Button>
+                  </Flex>
+                </Flex>
+
+                {/* Actions Table / Empty State */}
+                <Table
+                  columns={[
+                    {
+                      key: "time",
+                      header: (
+                        <SortHeader
+                          label="DATE & TIME"
+                          sortKey="time"
+                          sort={actionsSort}
+                          onSort={handleActionsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(actionsSort, "time"),
+                      cellClassName: "time-cell",
+                      render: (action) => <>{action.timestamp}</>,
+                    },
+                    {
+                      key: "action",
+                      header: (
+                        <SortHeader
+                          label="ACTION & TRIGGER"
+                          sortKey="action"
+                          sort={actionsSort}
+                          onSort={handleActionsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(actionsSort, "action"),
+                      cellClassName: "summary-cell",
+                      render: (action) => (
+                        <>
+                          <Badge
+                            size="xs"
+                            uppercase
+                            tone={ACTION_TYPE_TONES[action.actionType] ?? "neutral"}
+                          >
+                            {action.actionType.replace("_", " ").toUpperCase()}
+                          </Badge>
+                          <span className="ui-meta-sm ui-single-line" title={action.summary}>
+                            {action.summary}
+                          </span>
+                          {action.source && (
+                            <Badge
+                              size="xs"
+                              tone={action.source === "live" ? "success" : "purple"}
+                              title={`Action origin: ${
+                                action.source === "live"
+                                  ? "Live SQLite Audit Ledger / Brokerage"
+                                  : "Local Policy Simulation"
+                              }`}
+                            >
+                              {action.source === "live" ? "📡 Live" : "🧪 Sim"}
+                            </Badge>
+                          )}
+                        </>
+                      ),
+                    },
+                    {
+                      key: "asset",
+                      header: (
+                        <SortHeader
+                          label="ASSET"
+                          sortKey="asset"
+                          sort={actionsSort}
+                          onSort={handleActionsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(actionsSort, "asset"),
+                      cellClassName: "symbol-cell ui-cell-nowrap",
+                      render: (action) => (
+                        <>
+                          <Badge size="md" tone="neutral">
+                            {action.symbol}
+                          </Badge>
+                        </>
+                      ),
+                    },
+                    {
+                      key: "policy",
+                      header: (
+                        <SortHeader
+                          label="POLICY CHECK"
+                          sortKey="policy"
+                          sort={actionsSort}
+                          onSort={handleActionsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(actionsSort, "policy"),
+                      cellClassName: "policy-cell ui-cell-nowrap",
+                      render: (action) => (
+                        <>
+                          <Badge size="xs" tone={action.policyCheckPassed ? "success" : "danger"}>
+                            {action.policyCheckPassed ? "✓" : "✕"} {action.policyCheckRule}
+                          </Badge>
+                        </>
+                      ),
+                    },
+                    {
+                      key: "status",
+                      header: (
+                        <SortHeader
+                          label="STATUS"
+                          sortKey="status"
+                          sort={actionsSort}
+                          onSort={handleActionsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(actionsSort, "status"),
+                      cellClassName: "status-cell ui-cell-nowrap",
+                      render: (action) => (
+                        <>
+                          <Badge size="xs" tone={ACTION_STATUS_TONES[action.status] ?? "neutral"}>
+                            {action.status.replace(/_/g, " ").toUpperCase()}
+                          </Badge>
+                        </>
+                      ),
+                    },
+                    {
+                      key: "attestation",
+                      header: (
+                        <SortHeader
+                          label="DID ATTESTATION"
+                          sortKey="attestation"
+                          sort={actionsSort}
+                          onSort={handleActionsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(actionsSort, "attestation"),
+                      cellClassName: "attestation-cell ui-cell-nowrap",
+                      render: (action) => (
+                        <>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              handleCopyDid(
+                                action.id,
+                                `${action.didAttestation.did}#${action.didAttestation.signature}`,
+                              )
+                            }
+                            title="Click to copy cryptographic DID signature"
+                          >
+                            {copiedDidId === action.id
+                              ? "✓ Copied"
+                              : action.didAttestation.signature
+                                ? action.didAttestation.signature.slice(0, 14) + "…"
+                                : "UNSIGNED"}
+                          </Button>
+                        </>
+                      ),
+                    },
+                  ]}
+                  rows={sortedActions}
+                  rowKey={(action) => action.id}
+                  rowClassName="action-table-row"
+                  containerClassName="autopilot-table-container ui-scroll-frame"
+                  stickyHeader
+                  empty={
+                    <EmptyState
+                      framed
+                      icon="🛡️"
+                      title="No autonomous actions recorded"
+                      description={`As the ${BRAND.name} autonomous agent scans opportunities and evaluates policy limits, live order executions and cryptographic audit proofs will appear here in real time.`}
+                      action={
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={handleSimulateAutonomousAction}
+                        >
+                          Trigger Policy Evaluation
+                        </Button>
+                      }
+                    />
+                  }
+                />
+              </DetailCard>
+            </PageSection>
+          </TabPanel>
+
+          {/* Policy Decisions Audit (issue #651): recorded verdicts from mas_policy_verdicts */}
+          <TabPanel
+            idBase="autopilot-sections"
+            tabId="policy-decisions"
+            active={activeView === "policy-decisions"}
+          >
+            <PageSection title="Policy decisions">
+              <DetailCard
+                belowSubtitle={
+                  <span
+                    className="ui-meta-sm ui-single-line"
+                    title={AUTOPILOT_SOURCE_LINES.verdicts}
+                  >
+                    {AUTOPILOT_SOURCE_LINES.verdicts}
+                  </span>
+                }
+              >
+                {/* #5526: the trend, above the list it summarizes. The notice is
+            quoted verbatim — it is the source of truth — and the action
+            next to it is the place a human changes the envelope. */}
+                {verdictTrend?.escalated && (
+                  <Notice tone="warning" variant="box" icon="⚠️" title="Repeated policy blocks">
+                    <Stack gap="2">
+                      <span>{verdictTrend.notice}</span>
+                      {verdictTrend.repeatedBindingRules.length > 0 && (
+                        <span className="ui-meta-sm">
+                          {verdictTrend.repeatedBindingRules
+                            .map((r) => `${r.rule} ×${r.count}`)
+                            .join(" · ")}
+                        </span>
+                      )}
+                      <Flex>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => navigateToTab("autopilot", "limits")}
+                        >
+                          Open limits
+                        </Button>
+                      </Flex>
+                    </Stack>
+                  </Notice>
+                )}
+
+                <Flex gap="2" align="center" justify="between" wrap>
+                  <Flex gap="1" align="center">
+                    <Badge tone="neutral">{verdictRows.length}</Badge>
+                    <Badge
+                      tone="neutral"
+                      title="Signed policy verdicts recorded by the RiskPolicyEngine (mas_policy_verdicts)"
+                    >
+                      Verdict Audit Trail
+                    </Badge>
+                  </Flex>
+                </Flex>
+
+                <Table
+                  columns={[
+                    {
+                      key: "time",
+                      header: (
+                        <SortHeader
+                          label="DATE & TIME"
+                          sortKey="time"
+                          sort={verdictsSort}
+                          onSort={handleVerdictsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(verdictsSort, "time"),
+                      cellClassName: "time-cell",
+                      render: (row) => <>{row.timeLabel}</>,
+                    },
+                    {
+                      key: "intent",
+                      header: (
+                        <SortHeader
+                          label="INTENT"
+                          sortKey="intent"
+                          sort={verdictsSort}
+                          onSort={handleVerdictsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(verdictsSort, "intent"),
+                      cellClassName: "summary-cell",
+                      render: (row) => (
+                        <>
+                          <span className="ui-meta-sm ui-single-line" title={row.intentLabel}>
+                            {row.intentLabel}
+                          </span>
+                          {row.modeLabel && (
+                            <Badge size="xs" tone="neutral">
+                              {row.modeLabel}
+                            </Badge>
+                          )}
+                        </>
+                      ),
+                    },
+                    {
+                      key: "notional",
+                      header: (
+                        <SortHeader
+                          label="NOTIONAL"
+                          sortKey="notional"
+                          sort={verdictsSort}
+                          onSort={handleVerdictsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(verdictsSort, "notional"),
+                      cellClassName: "ui-cell-nowrap",
+                      render: (row) => <>{row.notionalLabel}</>,
+                    },
+                    {
+                      key: "outcome",
+                      header: (
+                        <SortHeader
+                          label="OUTCOME"
+                          sortKey="outcome"
+                          sort={verdictsSort}
+                          onSort={handleVerdictsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(verdictsSort, "outcome"),
+                      cellClassName: "ui-cell-nowrap",
+                      render: (row) => (
+                        <Badge size="xs" uppercase tone={row.outcomeTone}>
+                          {row.outcomeLabel}
+                        </Badge>
+                      ),
+                    },
+                    {
+                      key: "rule",
+                      header: (
+                        <SortHeader
+                          label="BINDING RULE"
+                          sortKey="rule"
+                          sort={verdictsSort}
+                          onSort={handleVerdictsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(verdictsSort, "rule"),
+                      cellClassName: "ui-cell-nowrap",
+                      render: (row) => <>{row.ruleLabel}</>,
+                    },
+                    {
+                      key: "detail",
+                      header: (
+                        <SortHeader
+                          label="DETAIL"
+                          sortKey="detail"
+                          sort={verdictsSort}
+                          onSort={handleVerdictsSort}
+                        />
+                      ),
+                      ariaSort: tableSortAria(verdictsSort, "detail"),
+                      cellClassName: "summary-cell",
+                      render: (row) => (
+                        <>
+                          <span className="ui-meta-sm ui-single-line" title={row.detail || "—"}>
+                            {row.detail || "—"}
+                          </span>
+                          {row.signed && (
+                            <Badge
+                              size="xs"
+                              tone="purple"
+                              title="Verdict carries a cryptographic attestation signature"
+                            >
+                              Signed
+                            </Badge>
+                          )}
+                        </>
+                      ),
+                    },
+                  ]}
+                  rows={sortedVerdictRows}
+                  rowKey={(row) => row.id}
+                  rowClassName="action-table-row"
+                  containerClassName="autopilot-table-container ui-scroll-frame"
+                  stickyHeader
+                  empty={
+                    <EmptyState
+                      framed
+                      icon="⚖️"
+                      title="No policy decisions recorded"
+                      description="Every Autopilot policy evaluation records a signed verdict here — allowed, held for approval, or blocked by its binding rule — so the envelope's decisions stay auditable."
+                    />
+                  }
+                />
+              </DetailCard>
+            </PageSection>
+          </TabPanel>
+
+          {/* Edit Policy Limits Modal */}
+          {isEditModalOpen && (
+            <Modal
+              open={isEditModalOpen}
+              onClose={() => setIsEditModalOpen(false)}
+              size="none"
+              panelClassName="autopilot-edit-limits-modal"
+              title="Edit Autopilot Policy Limits"
+              ariaLabel="Edit Live Policy Limits"
+            >
+              <form onSubmit={handleSaveLimits}>
+                {limitsError && (
+                  <Notice tone="danger" density="compact" onDismiss={() => setLimitsError(null)}>
+                    {limitsError}
+                  </Notice>
+                )}
+                <Grid columns={2} gap="2">
+                  <div>
+                    <TextInput
+                      label="Max position size (% of equity)"
+                      hint="Maximum capital committed to any single name"
+                      id="maxPositionPct"
+                      type="number"
+                      step="0.5"
+                      min="1"
+                      max="50"
+                      value={editLimitsDraft.maxPositionPct}
+                      onChange={(e) =>
+                        setEditLimitsDraft((prev) => ({
+                          ...prev,
+                          maxPositionPct: parseFloat(e.target.value) || 0,
+                        }))
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <TextInput
+                      label="Minimum cash reserve (%)"
+                      hint="Safety liquidity floor preserved at all times"
+                      id="cashReservePct"
+                      type="number"
+                      step="0.5"
+                      min="1"
+                      max="40"
+                      value={editLimitsDraft.cashReservePct}
+                      onChange={(e) =>
+                        setEditLimitsDraft((prev) => ({
+                          ...prev,
+                          cashReservePct: parseFloat(e.target.value) || 0,
+                        }))
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <TextInput
+                      label="Max autonomous orders / day"
+                      hint="Rate limit on autonomous transactions per session"
+                      id="ordersPerDay"
+                      type="number"
+                      step="1"
+                      min="1"
+                      max="100"
+                      value={editLimitsDraft.ordersPerDay}
+                      onChange={(e) =>
+                        setEditLimitsDraft((prev) => ({
+                          ...prev,
+                          ordersPerDay: parseInt(e.target.value, 10) || 1,
+                        }))
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <TextInput
+                      label="Peak-to-trough drawdown alert (%)"
+                      hint="Triggers immediate agent pause & email alert"
+                      id="drawdownAlertPct"
+                      type="number"
+                      step="1"
+                      min="5"
+                      max="50"
+                      value={editLimitsDraft.drawdownAlertPct}
+                      onChange={(e) =>
+                        setEditLimitsDraft((prev) => ({
+                          ...prev,
+                          drawdownAlertPct: parseFloat(e.target.value) || 0,
+                        }))
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Select
+                      label="Trading Universe"
+                      id="universe"
+                      value={editLimitsDraft.universe}
+                      onChange={(e) =>
+                        setEditLimitsDraft((prev) => ({
+                          ...prev,
+                          universe: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="Default large caps/ETFs">Default large caps/ETFs</option>
+                      <option value="S&P 500 & Mega Caps">S&P 500 & Mega Caps</option>
+                      <option value="Nasdaq 100 & AI Growth">Nasdaq 100 & AI Growth</option>
+                      <option value="US Equities + Crypto (BTC/ETH/SOL)">
+                        US Equities + Crypto (BTC/ETH/SOL)
+                      </option>
+                      <option value="Custom Screened Watchlist">Custom Screened Watchlist</option>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Select
+                      label="Risk Profile"
+                      id="riskProfile"
+                      value={editLimitsDraft.riskProfile}
+                      onChange={(e) =>
+                        setEditLimitsDraft((prev) => ({
+                          ...prev,
+                          riskProfile: e.target.value as any,
+                        }))
+                      }
+                    >
+                      <option value="conservative">Conservative</option>
+                      <option value="moderate">Moderate</option>
+                      <option value="aggressive">Aggressive</option>
+                    </Select>
+                  </div>
+                </Grid>
+
+                <Flex gap="2" align="center" justify="between">
+                  <Button variant="secondary" type="button" onClick={handleResetLimits}>
+                    Reset to Defaults
+                  </Button>
+                  <Flex gap="2" align="center">
+                    <Button variant="secondary" onClick={() => setIsEditModalOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" variant="primary">
+                      Save Policy Limits
+                    </Button>
+                  </Flex>
+                </Flex>
+              </form>
+            </Modal>
+          )}
+
+          {/* Emergency Platform Kill Switch Modal */}
+          {killSwitchModalOpen && (
+            <Modal
+              open={killSwitchModalOpen}
+              onClose={() => setKillSwitchModalOpen(false)}
+              size="none"
+              panelClassName="autopilot-killswitch-modal"
+              title={<span className="ui-danger">🚨 Emergency Platform Kill Switch</span>}
+              ariaLabel="Emergency Platform Kill Switch"
+            >
+              <div>
+                <p className="ui-meta">
+                  Activating the Emergency Kill Switch terminates all active autonomous order
+                  pipelines, blocks any new trade submission, and cancels pending unexecuted orders
+                  across the brokerage.
+                </p>
+                <Notice tone="danger">
+                  ⚠️ <strong>Kill switch status:</strong>{" "}
+                  {isKillSwitched ? "ACTIVATED (SYSTEM LOCKED)" : "DISARMED (NORMAL OPERATIONS)"}
+                </Notice>
+                {killSwitchError && (
+                  <Notice
+                    tone="danger"
+                    density="compact"
+                    onDismiss={() => setKillSwitchError(null)}
+                  >
+                    {killSwitchError}
+                  </Notice>
+                )}
+              </div>
+              <Flex gap="2" align="center" justify="between">
+                <Button variant="secondary" onClick={() => setKillSwitchModalOpen(false)}>
+                  Dismiss
+                </Button>
+                <Button
+                  variant={isKillSwitched ? "secondary" : "danger"}
+                  onClick={async () => {
+                    const next = !isKillSwitched;
+                    setKillSwitchError(null);
+                    try {
+                      // Issue #1704 (A3-b): the kill switch is a safety
+                      // control — its displayed state changes ONLY on
+                      // server confirmation. The old code flipped the
+                      // state and closed the dialog before a
+                      // fire-and-forget POST, so a failed activation
+                      // showed ACTIVATED (SYSTEM LOCKED) while the
+                      // server never locked. On failure the dialog
+                      // stays open with the true state named.
+                      const res = await fetch("/api/autopilot/kill-switch", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          active: next,
+                          reason: next
+                            ? `Activated from control center by ${user?.login || "operator"}`
+                            : null,
+                        }),
+                      });
+                      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                      setIsServerBacked(true);
+                      setIsKillSwitched(next);
+                      if (next) setIsRunning(false);
+                      setKillSwitchModalOpen(false);
+                    } catch {
+                      setIsServerBacked(false);
+                      setKillSwitchError(
+                        next
+                          ? "Kill switch could not be activated — the system is NOT locked."
+                          : "Kill switch could not be disarmed — the system is still LOCKED.",
+                      );
+                    }
+                  }}
+                >
+                  {isKillSwitched
+                    ? "Disarm Kill Switch & Restore Access"
+                    : "ACTIVATE KILL SWITCH NOW"}
+                </Button>
+              </Flex>
+            </Modal>
+          )}
+        </>
       )}
-      </>)}
     </PageTemplate>
   );
 }

@@ -87,15 +87,14 @@ async function makeBridgeStore(sessionId = "owner-login-1") {
 }
 
 function bridgeRow(db: DatabaseSync, jobId: string) {
-  return db
-    .prepare("SELECT * FROM mas_async_jobs WHERE job_id = ?")
-    .get(jobId) as Record<string, unknown> | undefined;
+  return db.prepare("SELECT * FROM mas_async_jobs WHERE job_id = ?").get(jobId) as
+    Record<string, unknown> | undefined;
 }
 
 function runningRows(db: DatabaseSync) {
-  return db
-    .prepare("SELECT * FROM mas_async_jobs WHERE status = 'running'")
-    .all() as Array<Record<string, unknown>>;
+  return db.prepare("SELECT * FROM mas_async_jobs WHERE status = 'running'").all() as Array<
+    Record<string, unknown>
+  >;
 }
 
 function makeSweepCtx(
@@ -126,7 +125,9 @@ function makeSweepCtx(
 describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () => {
   it("start inserts + claims a running row; complete settles it completed", async () => {
     const { db, sql, sessionId } = await makeBridgeStore();
-    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    const ports = createAsyncJobPorts({
+      AGENT_DB: new AsyncJobsMockD1(sql as never),
+    });
     const started = await bridgeRunStart(ports, {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
       sessionId,
@@ -154,7 +155,9 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 
   it("fail settles a running row failed with the named error", async () => {
     const { db, sql, sessionId } = await makeBridgeStore();
-    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    const ports = createAsyncJobPorts({
+      AGENT_DB: new AsyncJobsMockD1(sql as never),
+    });
     await bridgeRunStart(ports, {
       jobId: "chain:pipe:yahoo-quotes:run-1",
       sessionId,
@@ -167,7 +170,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
     const written = await bridgeRunFail(
       ports,
       "chain:pipe:yahoo-quotes:run-1",
-      "ENRICH_INPUT_MISSING: enrich job \"yahoo-quotes-enrich\" run x failed (No usable persisted dataset)",
+      'ENRICH_INPUT_MISSING: enrich job "yahoo-quotes-enrich" run x failed (No usable persisted dataset)',
     );
     expect(written).toBe(1);
     const row = bridgeRow(db, "chain:pipe:yahoo-quotes:run-1");
@@ -177,7 +180,9 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 
   it("a second start for the same job id is a no-op (never two rows, never re-claimed)", async () => {
     const { db, sql, sessionId } = await makeBridgeStore();
-    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    const ports = createAsyncJobPorts({
+      AGENT_DB: new AsyncJobsMockD1(sql as never),
+    });
     const input = {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
       sessionId,
@@ -190,14 +195,18 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
     expect(await bridgeRunStart(ports, input)).toBe(true);
     expect(await bridgeRunStart(ports, input)).toBe(false);
     expect(
-      db.prepare("SELECT COUNT(*) AS n FROM mas_async_jobs").get() as { n: number },
+      db.prepare("SELECT COUNT(*) AS n FROM mas_async_jobs").get() as {
+        n: number;
+      },
     ).toEqual({ n: 1 });
     expect(bridgeRow(db, input.jobId)?.status).toBe("running");
   });
 
   it("start stamps parentJobId when provided; null by default (#4357)", async () => {
     const { db, sql, sessionId } = await makeBridgeStore();
-    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    const ports = createAsyncJobPorts({
+      AGENT_DB: new AsyncJobsMockD1(sql as never),
+    });
     const wrapperId = "dfbe7230-d6e5-4d2e-956f-225caafef1b1";
     const linked = await bridgeRunStart(ports, {
       jobId: "screener:chat:NASDAQ100:2026-11-13T10:22:40.000Z:abcd1234",
@@ -228,14 +237,18 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 
   it("complete/fail on an unknown id write nothing (guarded transitions)", async () => {
     const { sql } = await makeBridgeStore();
-    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    const ports = createAsyncJobPorts({
+      AGENT_DB: new AsyncJobsMockD1(sql as never),
+    });
     expect(await bridgeRunComplete(ports, "no-such-job", "{}")).toBe(0);
     expect(await bridgeRunFail(ports, "no-such-job", "boom")).toBe(0);
   });
 
   it("the bridge payload carries no `chain` key (the already-running gate must not match it)", async () => {
     const { db, sql, sessionId } = await makeBridgeStore();
-    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    const ports = createAsyncJobPorts({
+      AGENT_DB: new AsyncJobsMockD1(sql as never),
+    });
     await bridgeRunStart(ports, {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
       sessionId,
@@ -246,7 +259,9 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
       nowIso: new Date().toISOString(),
     });
     const payload = JSON.parse(
-      String(bridgeRow(db, "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234")?.payload_json),
+      String(
+        bridgeRow(db, "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234")?.payload_json,
+      ),
     ) as Record<string, unknown>;
     expect(payload).not.toHaveProperty("chain");
     expect(payload.bridge).toBe("screener-run");
@@ -261,10 +276,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 /* (b) + (c) Pipeline-chain runs                                       */
 /* ------------------------------------------------------------------ */
 
-import {
-  RunPipelineChainCommand,
-  GetPipelineChainStatusCommand,
-} from "../src/mcps/openaimp/chainJobCommands";
+import { runPipelineChainOperation, getPipelineChainStatusOperation } from "@supra/flo/operations";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import {
   JobPipelineControl,
@@ -279,10 +291,7 @@ import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedData
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  type FeedStepDeps,
-} from "@supra/tap";
+import { ensureFeedPipelineJobs, type FeedStepDeps } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   createPipelineStepRegistry,
@@ -307,8 +316,17 @@ import {
   ensureChainPipelineJobs,
   refreshChainDefinitionFromStoredStages,
 } from "../src/supra/supraflo/adapters/chainPipelineJobs";
-import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/trading/dataProviders/contract";
-import type { MarketDataResearchCompanyFundamentals, MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
+import type {
+  DataProvider,
+  DataResult,
+  NewsResult,
+  QuoteResult,
+} from "../src/trading/dataProviders/contract";
+import type {
+  MarketDataResearchCompanyFundamentals,
+  MarketDataResearchHistoricalBar,
+  MarketDataResearchQuote,
+} from "../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const FEED_ID = "yahoo-quotes";
@@ -336,10 +354,12 @@ function chainQuote(symbol: string): MarketDataResearchQuote {
 /** The #3540 in-memory ScheduledAgent stub, with a feed provider
  *  that returns quotes — or nothing (emptyFeed), so the chain
  *  runs with missing feed data. */
-async function makeChainHarness(opts: {
-  emptyFeed?: boolean;
-  hangChainRun?: boolean;
-} = {}) {
+async function makeChainHarness(
+  opts: {
+    emptyFeed?: boolean;
+    hangChainRun?: boolean;
+  } = {},
+) {
   const datasetStore = new InMemoryFeedDatasetStore();
   const enrichedStore = new InMemoryEnrichedDatasetStore();
   const analyzedStore = new InMemoryAnalyzedDatasetStore();
@@ -369,7 +389,11 @@ async function makeChainHarness(opts: {
       ({
         providerId: "yahoo",
         capability: "fundamentals",
-        result: { symbol, marketCap: 1_000_000, peTrailing: 25 } as MarketDataResearchCompanyFundamentals,
+        result: {
+          symbol,
+          marketCap: 1_000_000,
+          peTrailing: 25,
+        } as MarketDataResearchCompanyFundamentals,
       }) as DataResult<MarketDataResearchCompanyFundamentals>,
     // #3931: the technicals node pulls daily bars through the
     // historicalBars capability — 30 live bars, closes 100..129.
@@ -474,12 +498,21 @@ async function makeChainHarness(opts: {
     });
   };
   const runOutcome = async (
-    dispatch: { runId: string; state: string; completion?: Promise<{ state: string; error?: string }> },
+    dispatch: {
+      runId: string;
+      state: string;
+      completion?: Promise<{ state: string; error?: string }>;
+    },
     jobId: string,
   ) => {
     if (!dispatch.completion) return { jobId, runId: dispatch.runId, state: dispatch.state };
     const outcome = await dispatch.completion;
-    return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
+    return {
+      jobId,
+      runId: dispatch.runId,
+      state: outcome.state,
+      error: outcome.error,
+    };
   };
   const stub = {
     runPipelineChain: async (jobId: string) => {
@@ -532,9 +565,10 @@ describe("stalled J1–J7 pipeline-chain run (#3787b)", () => {
     const { db, sql, sessionId } = await makeBridgeStore();
     const harness = await makeChainHarness({ hangChainRun: true });
     const { context } = await makeChainContext(sql, harness);
-    const cmd = new RunPipelineChainCommand();
     const raced = await Promise.race([
-      cmd.execute({ source: "yahoo nasdaq100 pipeline" }, context).then(() => "settled" as const),
+      runPipelineChainOperation
+        .run({ source: "yahoo nasdaq100 pipeline" }, context)
+        .then(() => "settled" as const),
       new Promise((r) => setTimeout(() => r("timeout" as const), 100)),
     ]);
     expect(raced).toBe("timeout");
@@ -555,14 +589,12 @@ describe("stalled J1–J7 pipeline-chain run (#3787b)", () => {
     const { db, sql } = await makeBridgeStore();
     const harness = await makeChainHarness({});
     const { context } = await makeChainContext(sql, harness);
-    const result = await new RunPipelineChainCommand().execute(
+    const result = await runPipelineChainOperation.run(
       { source: "yahoo nasdaq100 pipeline" },
       context,
     );
     expect(result.state).toBe("completed");
-    const rows = db
-      .prepare("SELECT * FROM mas_async_jobs")
-      .all() as Array<Record<string, unknown>>;
+    const rows = db.prepare("SELECT * FROM mas_async_jobs").all() as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe("completed");
     expect(String(rows[0].result_json ?? "")).toContain(result.runId);
@@ -574,14 +606,14 @@ describe("screening chain run with missing feed data (#3787c)", () => {
     const { db, sql } = await makeBridgeStore();
     const harness = await makeChainHarness({ emptyFeed: true });
     const { context } = await makeChainContext(sql, harness);
-    const result = await new RunPipelineChainCommand().execute(
+    const result = await runPipelineChainOperation.run(
       { source: "yahoo nasdaq100 pipeline" },
       context,
     );
     expect(result.state).toBe("failed");
     expect(result.error ?? "").toContain("FEED_NO_QUOTES_RETURNED");
 
-    const status = await new GetPipelineChainStatusCommand().execute(
+    const status = await getPipelineChainStatusOperation.run(
       { source: "yahoo nasdaq100 pipeline" },
       context,
     );
@@ -592,9 +624,7 @@ describe("screening chain run with missing feed data (#3787c)", () => {
       "FEED_NO_QUOTES_RETURNED",
     );
 
-    const rows = db
-      .prepare("SELECT * FROM mas_async_jobs")
-      .all() as Array<Record<string, unknown>>;
+    const rows = db.prepare("SELECT * FROM mas_async_jobs").all() as Array<Record<string, unknown>>;
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe("failed");
     expect(String(rows[0].error ?? "")).toContain("FEED_NO_QUOTES_RETURNED");
@@ -604,7 +634,9 @@ describe("screening chain run with missing feed data (#3787c)", () => {
     const harness = await makeChainHarness({ emptyFeed: true });
     // No feed run has persisted anything: the enrich job's own
     // run refuses at its input read, never an empty success.
-    const dispatch = await harness.control.runJob(ENRICH_ID, { trigger: "manual" });
+    const dispatch = await harness.control.runJob(ENRICH_ID, {
+      trigger: "manual",
+    });
     expect(dispatch.completion).toBeDefined();
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("failed");

@@ -20,7 +20,7 @@ and named working folders. The one layout registry is
 trusted base; residuals are named with owner/blocker, move on touch,
 and only shrink. Never add a root file/folder to make a tool
 discover it — point the tool at its config home explicitly, or name
-the workflow-GUI residual under CTO #8516. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
+the workflow-GUI residual under CTO #8516. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
 Generation drift way (#8645): `gen:all`/`gen:check` name one
 generator set; the required build runs `gen:check` before
 bundling, so stale generated outputs fail CI by name.
@@ -50,16 +50,9 @@ check (u); `Generation: generated` names its evidence in check (q);
 residency outside capability homes only shrinks in check (w)
 (`config/residency.json` allowlist, trusted-base read).
 
-### Zero-approval closure (#8818, Mars 2026-12-26)
+### PR closure
 
-Superseded closure: zero approval, builder self-close on verifier
-PASS, bundle audit record only, discard exceptions fail closed
-until harvested/proven absorbed. Structured Supersedes dispatch
-posts a verdict per declared old PR. Policy:
-`config/ci/pr-closure.json` closure; logic
-`scripts/ci/pr_closure/`.
-
-Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|sweep, policy `config/ci/pr-closure.json` `enforcement.*`, hourly sweep, unproven manual close auto-reopens, no label bypass.
+PR closure process — one home: [`docs/supra/supraops/verify.md`](../supraops/verify.md). This document does not restate it.
 
 ## Daily generated SupraOne proof (#8719 / #8290)
 
@@ -67,3 +60,11 @@ Way: one generator, one census, one artifact; lanes enhance this component inste
 
 
 SupraOps way (#8719): enhance the existing census and generator, never a parallel proof. Daily duty consumes the generated artifact; evidence-record gaps count in the ratchet like every other gap metric.
+## Generated-folder way (#7772, owner 2026-12-30)
+
+Way: generated output lives with its capability, separated by kind;
+tests, fixtures, and proof never share a folder. Playwright:
+`tests/supra/supraivv/playwright/specs/` specs,
+`tests/supra/supraivv/playwright/fixtures/` baselines,
+`tests/supra/supraivv/playwright/proof/` automated artifact.
+Definition: suprahub-solution.md section 8.2.
