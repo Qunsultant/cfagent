@@ -83,9 +83,7 @@ try {
     console.error(`NEW architecture violations introduced by this change (${introduced.length}):`);
     for (const t of introduced) {
       console.error(`  ${t.replaceAll("\t", "  ")}`);
-      console.log(
-        `::error title=ARCHITECTURE_FAIL introduced::${t.replaceAll("\t", " -> ")}`,
-      );
+      console.log(`::error title=ARCHITECTURE_FAIL introduced::${t.replaceAll("\t", " -> ")}`);
     }
     process.exit(1);
   }
