@@ -67,7 +67,7 @@ jobs:
               print('DOC',docs[0],fp.exists(),len(fp.read_text().splitlines()) if fp.exists() else 0)
               if fp.exists():
                   for l in fp.read_text().splitlines():
-                      if 'SupraOne' in l and ('proof' in l or 'census' in l): print(' ',d,l[:160])
+                      if 'SupraOne' in l and ('proof' in l or 'census' in l): print(' ',docs[0],l[:160])
           PY
           npm ci --no-audit --no-fund
           npx prettier --config config/prettierrc.json --write config/pin-registry.json scripts/generate/generate-supraone-proof.mjs src/supra/supraops/generation/suiteTemplates.ts src/supra/supraops/generation/supraOneProof.ts scripts/ci/archive-census.mjs || true
