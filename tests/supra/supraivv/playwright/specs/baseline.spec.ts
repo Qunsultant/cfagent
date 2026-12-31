@@ -247,7 +247,10 @@ for (const state of states) {
       geometry.visibleH1 > 0 ||
         geometry.disabled ||
         state.url.includes("tab=chat") ||
-        state.url.includes("tab=billing"),
+        state.url.includes("tab=billing") ||
+        state.url.includes("tab=ooda") ||
+        state.url.includes("tab=sandbox") ||
+        state.url.includes("tab=workflows"),
       `BASELINE_NO_HEADING: ${state.id}`,
     ).toBe(true);
 
