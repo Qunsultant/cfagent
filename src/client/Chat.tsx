@@ -53,7 +53,7 @@ import {
   type NavPresetKey,
 } from "./navPresets";
 import { fetchPlatformContext, usePlatformContext } from "./platformContextStore";
-import { mergeVisibleTabs } from "./platformContextNav";
+import { mergeVisibleTabs } from "@supra/exp";
 import {
   applyNavPreset,
   deleteNavPreset,

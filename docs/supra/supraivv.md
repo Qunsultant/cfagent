@@ -220,7 +220,7 @@ harness slices through this mechanism, never a parallel gate or
 framework.
 
 **Existing frameworks/libraries only.** Playwright journeys
-(`tests/supra/supraivv/playwright/journeys/*.spec.ts`, discovered, filename = journey id,
+(`tests/supra/supraivv/playwright/specs/journeys/*.spec.ts`, discovered, filename = journey id,
 classified `journeyMeta`); the existing live-proof runner
 `scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) and
 evidence schema `supraivv-live-proof/1`; fast-check property tests
@@ -431,9 +431,9 @@ not retirement (see "Manual census ratchet" above).
 
 Playwright specs are tests (classified acceptance/journey family,
 check (r)), not fixtures and not proof. Exact folders:
-`tests/supra/supraivv/playwright/` (rendered-conformance + journeys),
-`tests/supra/supraivv/fixtures/playwright/` (reviewed screenshot
-baselines), `tests/supra/supraivv/proof/playwright/` (automated run
+`tests/supra/supraivv/playwright/specs/` (the tests: rendered-conformance + journeys),
+`tests/supra/supraivv/playwright/fixtures/` (reviewed screenshot
+baselines), `tests/supra/supraivv/playwright/proof/` (automated run
 artifact: tracking-summary JSON, captures, runner output; generated
 every run, gitignored). Structure defined in
 `docs/architecture/solution/suprahub-solution.md` section 8.2;

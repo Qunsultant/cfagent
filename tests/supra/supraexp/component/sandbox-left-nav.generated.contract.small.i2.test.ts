@@ -4,7 +4,7 @@ import {
   findNavItemConfig,
   sandboxNavHrefFromNavId,
   SANDBOX_NAV_ID,
-} from "../src/client/navConfig";
+} from "../../../../src/client/navConfig";
 
 describe("left nav Sandbox section (issue #2645)", () => {
   it("exposes a SANDBOX section with a Checkout sandbox item", () => {

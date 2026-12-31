@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.7.1 |
+| Version | 1.8.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -141,6 +141,18 @@ includes in-flight/local work and the named integrator — join existing
 work, never duplicate it (suprakit.md §9.8).
 
 
+### 2.9 Spec-first, fail-closed, mechanism extraction (suprakit-SW-9)
+
+Author one definition through `defineCapability` (hybrid creator);
+validator verdicts fail-closed; generators project API/MCP/A2A/
+catalogue/client; bindings serve projections; SupraOps/Policy Gate
+verify and generate nothing. Extraction is mechanism only — no
+capability moves (solution §16).
+
+**Intent:** how capabilities are developed going forward, one way.
+**Determinism:** equivalence + planted-drift/invalid proof in CI.
+**Evidence:** Stock Screener v2 reference slice; proof owed until landed.
+
 ## Decisions owed by Venus
 
 Open items: see register `docs/plans/suprakit/open-items.md` (SupraWay document).
@@ -149,6 +161,7 @@ Open items: see register `docs/plans/suprakit/open-items.md` (SupraWay document)
 
 | Version | Date | Change |
 |---|---|---|
+| 1.8.0 | 2026-12-30 | SW-9 spec-first fail-closed mechanism extraction (Venus 2026-12-30 22:51 EST, solution §16). |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): SupraWay document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 
 Full package changelog history: see `docs/plans/suprakit/README.md` (SupraWay document pointer).

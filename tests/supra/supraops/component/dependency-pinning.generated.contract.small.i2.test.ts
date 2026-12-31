@@ -1,3 +1,4 @@
+// @generated mirrored contract: retired flat manual tests/dependency-pinning.test.ts, titles/assertions preserved verbatim (#7772 census shrink).
 /**
  * Issue #540 — floating `latest` dependencies pinned (cloudflare.md §4–5).
  *
@@ -12,7 +13,7 @@ import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(__dirname, "../../../..");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const lock = JSON.parse(

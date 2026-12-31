@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * #6151 S1 — the selection ∩ availability merge
- * (src/client/platformContextNav.ts).
+ * (src/supra/supraexp/core/platformContextNav.ts).
  *
  * Chat.tsx keeps the user's SELECTION (the adopted localStorage map,
  * or the persona default for a fresh user); the context store carries
@@ -17,7 +17,7 @@
  *   resurrected.
  */
 import { describe, expect, it } from "vitest";
-import { mergeVisibleTabs } from "../src/client/platformContextNav";
+import { mergeVisibleTabs } from "../../../../src/supra/supraexp/core/platformContextNav";
 
 describe("mergeVisibleTabs (#6151 S1)", () => {
   it("intersects selection and availability on top-level ids", () => {

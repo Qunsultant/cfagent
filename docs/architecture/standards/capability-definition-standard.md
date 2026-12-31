@@ -11,7 +11,7 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.10.0 |
+| Version | 1.11.0 |
 | Date | 2026-12-30 |
 | Status | v1.10.0 — generated/manual-custom/hybrid classification per aspect §2.8 (Venus 2026-12-30, OI-037); v1.9.0 — all-generated one-definition completeness §2.7 (Venus 2026-12-30, OI-036); v1.8.0 — product/feature/capability ownership metadata (Venus correction 2026-12-29, OI-035); v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -430,6 +430,22 @@ residue, every manual aspect legitimate per §2.8.5.
    next definition slice (§2.6 rule); census delta before/after in the
    same change; an aspect is never both hand-maintained and generated
    during migration — the seam is the only bridge, and it is declared.
+
+### 2.9 Authoring form, format, and schema stack (decided 2026-12-30)
+
+One authoring entry: `defineCapability`, with operations as a
+subsection; `defineOperation` is internal/migration only (extracted
+as-is, then subsumed); surfaces/blocks/pipelines are declared
+sections, not separate `define*` definitions (solution §16.7).
+Authored as a typed TypeScript object via the hybrid creator; the
+canonical interchange form is generated JSON Schema (solution §16.8).
+Zod end to end — Hono zod validator, drizzle-zod, zod-openapi,
+Zod → JSON Schema, MCP SDK native Zod; no `zod-mcp` package, the kit
+generates MCP registration (solution §16.9). A2A agent cards are a
+generated projection of identity/operations/permissions (solution
+§16.2). Ownership metadata (§2.6) and classification (§2.8) are
+decided requirements (Venus 2026-12-30 22:51 EST), fail-closed:
+missing ownership/classification/permission denies.
 
 ## 3. Normative requirements
 
@@ -919,6 +935,7 @@ Open items: see register `docs/plans/suprakit/open-items.md` (definition standar
 
 | Version | Date | Change |
 |---|---|---|
+| 1.11.0 | 2026-12-30 | §2.9 decided authoring/format/schema stack (Venus 2026-12-30 22:51 EST): one defineCapability entry, defineOperation internal/migration, typed-TS definition with generated JSON Schema canonical, Zod stack with no zod-mcp, A2A generated projection; §2.6 ownership and §2.8 classification decided, fail-closed. |
 | 1.10.0 | 2026-12-30 | Classification per aspect §2.8: generated / manual-custom / hybrid delineation for every §2.7 domain and sub-aspect, criteria, required fields, census counts, validator codes, migration custom→hybrid→generated; §3.12 + §10.6 normative; OI-037. |
 | 1.9.0 | 2026-12-30 | All-generated one-definition completeness §2.7: API/OpenAPI/MCP/A2A, services/ports/adapters/dependencies, data/Zod/Drizzle/lineage/retention, identity/tenants/roles/permissions/auth, events/jobs/queues/SLA, config/deployment/env/Docker/health/links, UI routes/components/journeys, governance/conformance/deprecations; hand-written purpose/guides/explanation only, reference generated; OI-036. |
 | 1.8.0 | 2026-12-29 | Ownership metadata required: standard §2.6 product/feature/capability ownership, owner types, generated catalogue/CODEOWNERS/policy, migration census; OI-035. |

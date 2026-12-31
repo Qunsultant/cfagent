@@ -34,3 +34,5 @@ export {
 // Reply completeness (#7614 architecture conformance): pure detector +
 // closing-summary builder consumed by SupraVia chat turns via this barrel.
 export { auditReplyCompleteness, synthesizeToolTurnSummary } from "./core/replyCompleteness";
+// Platform-context nav merge (#6151): selection ∩ availability, pure core
+export { mergeVisibleTabs } from "./core/platformContextNav";

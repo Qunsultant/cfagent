@@ -206,4 +206,4 @@ Capability-specific generated output by kind
 `tests/supra/<capability>/{generated,fixtures,proof}/`) is defined in
 suprahub-solution.md section 8.2 and executed per
 `docs/supra/supraops.md`; Playwright proof artifact lands in
-`tests/supra/supraivv/proof/playwright/`, generated every run.
+`tests/supra/supraivv/playwright/proof/`, generated every run.
