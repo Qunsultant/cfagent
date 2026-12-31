@@ -79,7 +79,7 @@ export async function autonomousGoalScreen(
       if (trigger === "scheduled" && dispatch.reason === "NO_IDENTITY") {
         await deps.removeUnownedBaselineSchedules();
         structuredLog.warn("scheduledCallbacks.goal_screen_skipped_no_owner", {
-          message: "[OrchestratorAgent] Skipping unowned scheduled goal screen.",
+          message: "[scheduledGoalScreen] Skipping unowned scheduled goal screen.",
         });
       }
       return (outcome = { outcome: "skipped", detail: `dispatch denied (${dispatch.reason})` });
