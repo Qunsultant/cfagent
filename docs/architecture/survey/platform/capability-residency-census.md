@@ -3,7 +3,7 @@ type: survey
 hub: platform
 owner: CFO-qunso
 status: proposed
-version: 1.0.0
+version: 1.1.0
 date: 2026-12-30
 domains: [platform]
 capabilities: [SupraHub]
@@ -17,9 +17,11 @@ One home for the census. The rule it measures against is the
 [Capability Residency Guideline](../../guidelines/capability-residency.md)
 (CISO-owned, #8121); capability/hub ownership is
 `docs/supra/suprahub.md` §1 — this document does not restate counts from
-that definition and creates no capability by itself. New capabilities
-below are **proposals for owner decision**, named so the decision can be
-taken one by one (§6). Nothing here is a move already done.
+that definition and creates no capability by itself. Owner decisions recorded 2026-12-30 (§3, §6): **SupraPri** (privacy),
+**SupraObs** (observability/monitoring), **SupraBrk** (circuit breakers,
+separate capability controlling the SupraVia gateway). Names conform to
+Supra + three letters. Nothing here is a move already done; creation and
+moves start per decision (§6).
 
 ## 1. Denominator and headline
 
@@ -62,11 +64,11 @@ schedule-named outside; named residency 119/187 = 63.6%.
 **Business capabilities** own a customer/business outcome, business
 rules, and business data: e.g. SupraPay (charging), SupraRes
 (screening/research), SupraTik (scheduling), SupraPub (publishing/
-delivery), SupraPriv (proposed: privacy rights, consent, DSAR).
+delivery), SupraPri (decided: privacy rights, consent, DSAR).
 **Technical capabilities** own a platform mechanism reused by business
 capabilities and carry no business rule of their own: e.g. SupraVia
 (gateway), SupraQue (queueing), SupraSet (config/flags), SupraObs
-(proposed: telemetry), SupraFuse (proposed: resilience/breakers).
+(decided: observability/monitoring), SupraBrk (decided: circuit breakers controlling SupraVia).
 
 Mixing them is how the current folders went wrong: business lineage
 (SupraLin — where a business record came from, for business/audit
@@ -79,11 +81,57 @@ Appendix A row is classified so the split is visible file by file.
 
 | Proposed name | Kind | Hub | Owns | Why existing homes do not fit | Alternatives considered |
 |---|---|---|---|---|---|
-| **SupraObs** | technical | TekHub | OTel traces/metrics/logs, structured logging, alerting, tenant observability views, resource-usage telemetry mechanism | SupraLin is business lineage; SupraRec is the ledger/record contract; neither runs telemetry pipelines | SupraTel (telecom connotation), SupraWatch (alerting only) |
-| **SupraFuse** | technical | TekHub | circuit breakers, resilience policy mechanism, breaker state/alerts | SupraTap owns data-provider access, not generic resilience; every provider/consumer needs the same mechanism | SupraResil (collides SupraRes research), SupraBrk (opaque) |
-| **SupraPriv** | business | GRCHub | privacy rights: DSAR, consent, privacy preferences/modes, reconcile | SupraSec enforces security policy; privacy rights are a business/regulatory capability with own data and journeys (separation of duties, GRCHub triad pattern) | SupraPII (data-class name, too narrow), inside SupraSec (rejected: enforcement ≠ rights) |
+| **SupraObs** | technical | TekHub / CTO | observability and monitoring: OTel traces/metrics/logs, structured logging, alerting, tenant observability views, resource-usage telemetry mechanism. COBIT MEA (Monitor, Evaluate and Assess), MEA01 performance/conformance monitoring | SupraLin is business lineage; SupraRec is the ledger/record contract; neither runs telemetry pipelines. SupraSig rejected: signals means trading indicators/patterns/strategies on this platform | SupraTel, SupraMon, SupraSig (rejected, trading-signal confusion) |
+| **SupraBrk** | technical | TekHub / CTO | circuit breakers as a **separate capability controlling what happens through SupraVia**: breaker state machine (closed/open/half-open), trip/recovery policy, state store, trip alerts, gateway middleware enforcement (§3.1) | SupraVia is the gateway/transport; SupraBrk is the control policy over it — separate capability because it governs every consumer through the gateway, not one domain. SupraTap owns data-provider access, not generic resilience. SupraPre is business risk prevention/kill switches, a different breaker meaning, kept separate | SupraTrp, SupraCut, SupraFlt; Guard/Shield/Fuse/Resil rejected (non-conforming names) |
+| **SupraPri** | business | GRCHub / CLO | privacy: DSAR, consent, erasure/export, retention, opt-out/GPC, privacy preferences/modes, reconcile. COBIT MEA03 external-requirements compliance for privacy | SupraSec enforces security policy (who is allowed); privacy rights are a business/regulatory capability with own data and journeys. Trust is a broader future outcome — transparency, provenance, audit, safety, reliability — composed across SupraPri/SupraAud/SupraSec/SupraLin/SupraObs/SupraPre; no SupraTru/TruHub is created, it replaces nothing and moves nothing (§6 D13) | inside SupraSec (rejected: enforcement ≠ rights) |
 
-No other new capability is proposed. In particular: no SupraTrade
+### 3.1 SupraBrk — circuit breakers controlling SupraVia
+
+SupraBrk is a separate technical capability (TekHub), not a module buried
+in SupraVia and not part of SupraTap: it **controls what happens through
+the SupraVia gateway**. SupraVia owns transport (one Hono middleware
+gateway, generated API+MCP); SupraBrk owns the breaker policy and state
+enforced as gateway middleware — one enabling place, inherited by every
+generated operation, no per-consumer breaker code.
+
+What it enables: stop calling a failing provider (fail fast), protect
+budget/quota, prevent cascade failure, half-open probe and auto-recover,
+fallback/cache/degraded mode, durable trip state and trip alerts.
+
+**All consumers through the breaker** (holistic, not only today's callers):
+
+- API operations (generated gateway) and MCP operations/tools
+  (Copilot/Autopilot through the gateway, protocol only)
+- A2A and all dispatch services
+- Broker execution and quotes (SupraExe/SupraTap; broker/provider
+  neutrality preserved, `brokerId`/`dataProviderId` independent)
+- Payments, billing, credits (FinHub providers, e.g. Stripe/x402)
+- Data-provider ingestion (SupraTap market/news/fundamentals)
+- Workflows (SupraFlo external steps) and schedules (SupraTik fired
+  operations)
+- Messaging and publishing (SupraQue/SupraPub email/Slack delivery)
+- AI/model, search and retrieval providers (SupraRSI/SupraKno)
+- Client server calls (through the gateway; no direct provider calls)
+- Webhooks and external integrations/APIs
+- Feature-flag evaluation (Flagship fallback, §4 features)
+- Observability exporters (SupraObs; breaker prevents exporter cascade)
+
+**Policy in the operation definition**, per operation/provider/tenant:
+failure threshold, window, half-open probe, timeout, retry/backoff,
+fallback semantics (owned by the consuming capability), budget gate,
+breaker key, alert route. SupraObs emits trip metrics/alerts. **SupraPre
+stays separate**: business risk limits/kill switches/refusals are not
+technical circuit breaking, and conflating them is rejected. The one
+domain wrapper today, `marketDataBreakerWrapper`, moves to SupraTap as a
+consumer policy; the mechanism moves to SupraBrk.
+
+### 3.2 Naming rule
+
+Capability names are **Supra + three letters** (SupraPri, SupraObs,
+SupraBrk, SupraGov). Longer coinages (Fuse, Guard, Shield, Resil, Priv)
+do not conform and are not used.
+
+No other new capability is created: SupraGov/SupraTru/TruHub are future potential only (§6 D13). In particular: no SupraTrade
 (trading splits across existing SupraRes/SupraExe/SupraCap/SupraTap —
 decision D7), no SupraData (SupraTap + SupraRec + capability-owned
 adapters), no SupraFlag (SupraSet), no SupraMsg (SupraQue vs SupraPub
@@ -100,23 +148,35 @@ boundary, §4), no SupraClient (SupraExp shell + generated surfaces).
 - **breakers (8)** — generic circuit-breaker decorator, ports, state
   store, trip alert, durable/in-memory adapters, plus one
   `marketDataBreakerWrapper`. Mechanism is provider-neutral resilience:
-  **SupraFuse (new technical)**. Only the market-data wrapper is a
-  SupraTap consumer. Putting the mechanism in SupraTap would make every
-  non-data consumer depend on the data capability.
+  **SupraBrk (new technical, separate capability controlling SupraVia
+  gateway middleware, §3.1)**. Only the market-data wrapper is a
+  SupraTap consumer policy. Putting the mechanism in SupraTap would make
+  every non-data consumer depend on the data capability; burying it in
+  SupraVia would hide the control policy inside transport.
 - **observability (30) + telemetry (17)** — OTel ingestion/backend/
   traces/metrics/logs/alerting/archive, analytics adapter, structured
   logger, resource-usage ports/adapters/rollups. Technology telemetry:
-  **SupraObs (new technical, TekHub)**. Not SupraLin (business lineage).
+  **SupraObs (new technical, TekHub)** — observability and monitoring,
+  COBIT MEA01. Not SupraLin (business lineage). SupraSig rejected:
+  signals are trading indicators/patterns/strategies here.
   Resource-usage *metering for billing* splits to SupraSub (FinHub) —
   decision D3. `provenanceTuple` is the one lineage-adjacent file:
   SupraLin/SupraRec decision D3.
 - **features (7)** — feature flags: Flagship/env/in-memory adapters,
-  flag port, defaults, schedule channel flags. Mechanism **SupraSet**;
-  flag values owned by the capability they gate (schedule flags →
-  SupraTik). No new capability.
+  flag port, defaults, schedule channel flags. **SupraSet owns flag
+  definition/defaults/resolution policy; the provider is an adapter —
+  leverage the product, do not build a flag engine.** Operational flags:
+  Cloudflare **Flagship** (native Workers binding) through **OpenFeature**
+  (CNCF open standard; evaluation code written once, provider swapped by
+  configuration) — `cfFlagshipAdapter` already exists. **Amplitude**
+  Experiment is flags plus A/B experimentation and product analytics/
+  cohorts: use only as an experimentation adapter (SupraExp/CAIO) if
+  experimentation analytics are chosen, not for operational flags.
+  Flag values owned by the capability they gate (schedule flags →
+  SupraTik). No new capability, no SupraFlag.
 - **privacy (2, plus privacy-named files in api/config/data/server/
   services)** — DSAR + privacy routes/preferences/modes/reconcile.
-  **SupraPriv (new business, GRCHub)**; SupraSec keeps enforcement.
+  **SupraPri (new business, GRCHub)**; SupraSec keeps enforcement.
 - **retrieval (9)** — hybrid retrieval, vector search/memory adapters,
   market-graph population/adapters. Mechanism **SupraKno**; market-graph
   *content* is investment domain (SupraRes) — decision D9.
@@ -164,7 +224,7 @@ boundary, §4), no SupraClient (SupraExp shell + generated surfaces).
 | `src/actors/` | 10 | SupraRSI |
 | `src/(root)/` | 10 | owner per Appendix A row |
 | `src/retrieval/` | 9 | SupraKno; market content SupraRes (D9) |
-| `src/breakers/` | 8 | SupraFuse (NEW technical); wrapper SupraTap |
+| `src/breakers/` | 8 | SupraBrk (NEW technical); wrapper SupraTap |
 | `src/agentic/` | 7 | SupraRSI |
 | `src/features/` | 7 | SupraSet feature flags |
 | `src/gateway/` | 7 | SupraVia (consolidate second gateway folder) |
@@ -180,7 +240,7 @@ boundary, §4), no SupraClient (SupraExp shell + generated surfaces).
 | `src/models/` | 2 | owner per Appendix A row |
 | `src/orm/` | 2 | owner per Appendix A row |
 | `src/outcomes/` | 2 | owner per Appendix A row |
-| `src/privacy/` | 2 | SupraPriv (NEW business/GRCHub) |
+| `src/privacy/` | 2 | SupraPri (NEW business/GRCHub) |
 | `src/events/` | 1 | owner per Appendix A row |
 | `src/memory/` | 1 | owner per Appendix A row |
 | `src/ports/` | 1 | owner per Appendix A row |
@@ -194,14 +254,16 @@ boundary, §4), no SupraClient (SupraExp shell + generated surfaces).
 Each decision is taken separately; a yes on one does not approve moves
 under another. Filing/moving starts only on owner direction per decision.
 
-- **D1 SupraObs** — create technical observability capability (TekHub)?
-  Name SupraObs vs SupraTel/SupraWatch?
-- **D2 SupraFuse** — create technical resilience capability (TekHub)?
-  Name SupraFuse vs alternatives?
+- **D1 SupraObs — DECIDED 2026-12-30**: create technical observability/
+  monitoring capability (TekHub), COBIT MEA01. Creation/move order next.
+- **D2 SupraBrk — DECIDED 2026-12-30**: create separate technical
+  circuit-breaker capability (TekHub) controlling SupraVia gateway
+  middleware, all consumers §3.1, SupraPre separate. Creation/move next.
 - **D3 Telemetry splits** — resource-usage metering to SupraSub?
   `provenanceTuple` to SupraLin/SupraRec?
-- **D4 SupraPriv** — create business privacy capability (GRCHub) vs
-  inside SupraSec? Name SupraPriv?
+- **D4 SupraPri — DECIDED 2026-12-30**: create business privacy
+  capability (GRCHub), existing privacy files included; SupraSec keeps
+  enforcement. Creation/move order next.
 - **D5 Data** — table-by-table owner map for `src/data/` (446) approved
   as the move order (capability adapters, generated schema, SupraRec)?
 - **D6 Client** — SupraExp shell + generated surfaces order of migration
@@ -217,15 +279,49 @@ under another. Filing/moving starts only on owner direction per decision.
   generated gateway registration first?
 - **D12 Unclassified rows** — Appendix A rows marked DECISION: name each
   owner on its issue before any move (guideline rule 1).
+- **D13 SupraGov/SupraTru/TruHub — NOT created, future potential only**:
+  owner direction 2026-12-30 — do not create SupraGov, SupraTru or
+  TruHub; they replace nothing (SecHub and existing hubs stand) and no
+  part moves for them. Mentioned here and in SupraHub only as future
+  potential: trust/governance as an outcome composed across SupraPri
+  (privacy), SupraAud (audit evidence, COBIT MEA02/MEA04), SupraSec
+  (security/access), SupraLin (business lineage/provenance), SupraObs
+  (technical reliability, MEA01) and SupraPre (risk prevention), to be
+  revisited only on owner direction.
 
 ## 7. How a move is done (per slice, once decided)
 
-One owning capability per PR; meaningful module names by responsibility
-(no numbered Part files); consumers rewired same PR through generated
-gateway operations; old path exits proof-based (successor proven and
-consumed, zero callers both ways, `.deprecated.ts` superseded-by marker,
-`archive/` path-mirrored, never deleted); doc-sync owning docs same PR;
+Agreed capabilities and owners: **SupraPri** privacy, GRCHub/CLO;
+**SupraObs** observability/monitoring, TekHub/CTO; **SupraBrk** circuit
+breakers, TekHub/CTO, separate capability controlling SupraVia gateway
+middleware (§3.1). SupraGov/SupraTru/TruHub are not created (§6 D13).
+
+Order of work per capability: **bring files into their homes first,
+generating afterwards** — residency and meaningful boundaries first,
+then the one full-stack definition generates API/MCP/UI/tests/docs.
+Generating over unresident files would cement the wrong homes.
+
+Per slice: one owning capability per PR; **no numbered files ever**
+(no `Part1…PartN`, no numbered modules) — meaningful names by
+responsibility, boundaries redrawn where a chunk straddles two
+responsibilities, not renamed mechanically; consumers rewired same PR
+through generated gateway operations; old path exits proof-based
+(successor proven and consumed, zero callers both ways, `.deprecated.ts`
+superseded-by marker, `archive/` path-mirrored, never deleted);
 checks green by name; serial Merge Queue; merged ≠ Docker/live proof.
+
+Documentation per capability, same PR as the code it documents
+(doc-sync, one owning capability): capability doc
+`docs/supra/<capability>.md`, SupraWay doc
+`docs/supra/supraways/<capability>-supraway.md`, design/solution doc
+`docs/architecture/solution/<capability>-design.md`, plan entry, and
+`docs/supra/suprahub.md` §1 hub/owner registration (counts live there
+only, pin-enforced). Definition plan: one definition in the capability
+home — identity/owner/hub, operations (schema, permission, service),
+data, UI surfaces, security, test invariants — from which the CTO
+generation pipeline generates SupraReg catalogue, API, MCP, DB/Zod, UI,
+tests and docs stubs behind the one SupraVia gateway; no hand-built
+doors, no manual pins, generated tests in SupraOps CI.
 
 ## Appendix A — File-by-file home map (1,827 files)
 
@@ -344,7 +440,7 @@ must be settled before moving — they are named, not hidden.
 | `src/api/v2/routes/opportunityHuntRoutes.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/api/v2/routes/opsRoutes.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/api/v2/routes/platformRoutes.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
-| `src/api/v2/routes/privacyUserRoutes.ts` | SupraVia (TekHub) one gateway; operation body: SupraPriv (NEW, business/GRCHub) | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
+| `src/api/v2/routes/privacyUserRoutes.ts` | SupraVia (TekHub) one gateway; operation body: SupraPri (NEW, business/GRCHub) | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/api/v2/routes/sagaRoutes.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/api/v2/routes/settingsRoutes.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/api/v2/routes/suprafloRoutes.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
@@ -374,14 +470,14 @@ must be settled before moving — they are named, not hidden.
 
 | File | Proposed home | Kind | Action |
 |---|---|---|---|
-| `src/breakers/breakerDecorator.ts` | SupraFuse (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
-| `src/breakers/breakerPorts.ts` | SupraFuse (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
-| `src/breakers/breakerStateStorePorts.ts` | SupraFuse (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
-| `src/breakers/breakerTripAlert.ts` | SupraFuse (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
-| `src/breakers/createBreakerPorts.ts` | SupraFuse (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
-| `src/breakers/durableBreakerAdapter.ts` | SupraFuse (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
-| `src/breakers/inMemoryBreakerAdapter.ts` | SupraFuse (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
-| `src/breakers/marketDataBreakerWrapper.ts` | SupraTap (WisHub) consumer of SupraFuse | technical | wrapper moves SupraTap; breaker mechanism SupraFuse |
+| `src/breakers/breakerDecorator.ts` | SupraBrk (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
+| `src/breakers/breakerPorts.ts` | SupraBrk (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
+| `src/breakers/breakerStateStorePorts.ts` | SupraBrk (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
+| `src/breakers/breakerTripAlert.ts` | SupraBrk (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
+| `src/breakers/createBreakerPorts.ts` | SupraBrk (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
+| `src/breakers/durableBreakerAdapter.ts` | SupraBrk (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
+| `src/breakers/inMemoryBreakerAdapter.ts` | SupraBrk (NEW, technical/TekHub) resilience | technical | move mechanism; consumers keep own policy config |
+| `src/breakers/marketDataBreakerWrapper.ts` | SupraTap (WisHub) consumer of SupraBrk | technical | wrapper moves SupraTap; breaker mechanism SupraBrk |
 
 ### `src/client/` (457 files)
 
@@ -895,7 +991,7 @@ must be settled before moving — they are named, not hidden.
 | `src/config/platformContext.ts` | SupraSet (TekHub) resolution; values: SupraSet (TekHub substrate) + owning capability config | technical | split mechanism vs capability-owned values |
 | `src/config/platformId.ts` | SupraSet (TekHub) resolution; values: SupraSet (TekHub substrate) + owning capability config | technical | split mechanism vs capability-owned values |
 | `src/config/portfolioRepairModes.ts` | SupraSet (TekHub) resolution; values: SupraExe (OpsHub) execution / SupraCap (InvHub) portfolio — decision D7 | technical | split mechanism vs capability-owned values |
-| `src/config/privacyModes.ts` | SupraSet (TekHub) resolution; values: SupraPriv (NEW, business/GRCHub) | technical | split mechanism vs capability-owned values |
+| `src/config/privacyModes.ts` | SupraSet (TekHub) resolution; values: SupraPri (NEW, business/GRCHub) | technical | split mechanism vs capability-owned values |
 | `src/config/profileLimits.ts` | SupraSet (TekHub) resolution; values: SupraPre/SupraAud (GRCHub) | technical | split mechanism vs capability-owned values |
 | `src/config/publicData.ts` | SupraSet (TekHub) resolution; values: SupraSet (TekHub substrate) + owning capability config | technical | split mechanism vs capability-owned values |
 | `src/config/quoteModes.ts` | SupraSet (TekHub) resolution; values: SupraExe (OpsHub) execution / SupraCap (InvHub) portfolio — decision D7 | technical | split mechanism vs capability-owned values |
@@ -959,7 +1055,7 @@ must be settled before moving — they are named, not hidden.
 | `src/data/createAutopilotPorts.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/createBillingCustomerPorts.ts` | FinHub: SupraPay/SupraRev/SupraSub adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/createBillingPolicyPorts.ts` | FinHub: SupraPay/SupraRev/SupraSub adapters/ports | technical | move adapter/port into owning capability folder |
-| `src/data/createBreakerStateStorePorts.ts` | SupraFuse (NEW, technical/TekHub) adapters/ports | technical | move adapter/port into owning capability folder |
+| `src/data/createBreakerStateStorePorts.ts` | SupraBrk (NEW, technical/TekHub) adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/createCfpayChannelPorts.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/createCommercialPorts.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/createD1DoExitPorts.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
@@ -1027,7 +1123,7 @@ must be settled before moving — they are named, not hidden.
 | `src/data/d1BatchRunner.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1BillingCustomerAdapter.ts` | FinHub: SupraPay/SupraRev/SupraSub adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1BillingPolicyAdapter.ts` | FinHub: SupraPay/SupraRev/SupraSub adapters/ports | technical | move adapter/port into owning capability folder |
-| `src/data/d1BreakerStateStoreAdapter.ts` | SupraFuse (NEW, technical/TekHub) adapters/ports | technical | move adapter/port into owning capability folder |
+| `src/data/d1BreakerStateStoreAdapter.ts` | SupraBrk (NEW, technical/TekHub) adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1CfpayChannelAdapter.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1ClaimAdapter.ts` | SupraRSI (RSIHub); thin agent wrapper only in agents/ adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1CommercialAdapter.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
@@ -1067,7 +1163,7 @@ must be settled before moving — they are named, not hidden.
 | `src/data/d1OptionsChainCacheAdapter.ts` | SupraRes (InvHub) adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1PolicyVerdictAdapter.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1PriceCatalogueAdapter.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
-| `src/data/d1PrivacyPreferencesAdapter.ts` | SupraPriv (NEW, business/GRCHub) adapters/ports | technical | move adapter/port into owning capability folder |
+| `src/data/d1PrivacyPreferencesAdapter.ts` | SupraPri (NEW, business/GRCHub) adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1ProductAdapter.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1ProductBundleAdapter.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/d1PromotionsAdapter.ts` | owning capability (by table) — decision D5 adapters/ports | technical | move adapter/port into owning capability folder |
@@ -1149,7 +1245,7 @@ must be settled before moving — they are named, not hidden.
 | `src/data/inMemoryAuditReportAdapter.ts` | SupraPre/SupraAud (GRCHub) adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/inMemoryBillingCustomerAdapter.ts` | FinHub: SupraPay/SupraRev/SupraSub adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/inMemoryBillingPolicyAdapter.ts` | FinHub: SupraPay/SupraRev/SupraSub adapters/ports | technical | move adapter/port into owning capability folder |
-| `src/data/inMemoryBreakerStateStoreAdapter.ts` | SupraFuse (NEW, technical/TekHub) adapters/ports | technical | move adapter/port into owning capability folder |
+| `src/data/inMemoryBreakerStateStoreAdapter.ts` | SupraBrk (NEW, technical/TekHub) adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/inMemoryCfpayChannelAdapter.ts` | SupraKno (WisHub) adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/inMemoryChallengerAdapter.ts` | SupraKno (WisHub) adapters/ports | technical | move adapter/port into owning capability folder |
 | `src/data/inMemoryCommercialAdapter.ts` | SupraKno (WisHub) adapters/ports | technical | move adapter/port into owning capability folder |
@@ -1612,8 +1708,8 @@ must be settled before moving — they are named, not hidden.
 
 | File | Proposed home | Kind | Action |
 |---|---|---|---|
-| `src/privacy/privacyDsar.ts` | SupraPriv (NEW, business/GRCHub); enforcement SupraSec | business | move; DSAR/consent/preferences business capability |
-| `src/privacy/privacyRoutes.ts` | SupraPriv (NEW, business/GRCHub); enforcement SupraSec | business | move; DSAR/consent/preferences business capability |
+| `src/privacy/privacyDsar.ts` | SupraPri (NEW, business/GRCHub); enforcement SupraSec | business | move; DSAR/consent/preferences business capability |
+| `src/privacy/privacyRoutes.ts` | SupraPri (NEW, business/GRCHub); enforcement SupraSec | business | move; DSAR/consent/preferences business capability |
 
 ### `src/retrieval/` (9 files)
 
@@ -1760,7 +1856,7 @@ must be settled before moving — they are named, not hidden.
 | `src/server/routes/pipelinePolicyWorkerApi.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/server/routes/platform.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/server/routes/platformAdminApi.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
-| `src/server/routes/privacy.ts` | SupraVia (TekHub) one gateway; operation body: SupraPriv (NEW, business/GRCHub) | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
+| `src/server/routes/privacy.ts` | SupraVia (TekHub) one gateway; operation body: SupraPri (NEW, business/GRCHub) | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/server/routes/queue.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/server/routes/quotaPolicyWorkerApi.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
 | `src/server/routes/searchCopilotWorkerApi.ts` | SupraVia (TekHub) one gateway; operation body: SupraVia (TekHub) gateway; NLQ exits to Copilot+MCP | technical | register generated operation in SupraVia; body moves to owner; legacy route exits |
@@ -1926,7 +2022,7 @@ must be settled before moving — they are named, not hidden.
 | `src/services/portfolioRiskTypes.ts` | SupraExe (OpsHub) execution / SupraCap (InvHub) portfolio — decision D7 | business | move to owning capability folder; consumers via generated gateway |
 | `src/services/positionSizing.ts` | SupraExe (OpsHub) execution / SupraCap (InvHub) portfolio — decision D7 | business | move to owning capability folder; consumers via generated gateway |
 | `src/services/premiumQuota.ts` | DECISION: owner unnamed — settle on issue before moving (residency guideline rule 1) | unclassified | name owner first; do not place in neutral folder |
-| `src/services/privacyReconcileService.ts` | SupraPriv (NEW, business/GRCHub) | business | move to owning capability folder; consumers via generated gateway |
+| `src/services/privacyReconcileService.ts` | SupraPri (NEW, business/GRCHub) | business | move to owning capability folder; consumers via generated gateway |
 | `src/services/productMixReview.ts` | DECISION: owner unnamed — settle on issue before moving (residency guideline rule 1) | unclassified | name owner first; do not place in neutral folder |
 | `src/services/projectionCarriers.ts` | DECISION: owner unnamed — settle on issue before moving (residency guideline rule 1) | unclassified | name owner first; do not place in neutral folder |
 | `src/services/proposalChallengerBridge.ts` | DECISION: owner unnamed — settle on issue before moving (residency guideline rule 1) | unclassified | name owner first; do not place in neutral folder |

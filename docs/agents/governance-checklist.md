@@ -99,7 +99,7 @@ flowchart TD
     end
 
     subgraph Layer4["4. Pre-Close CLI Verification"]
-        I["Agent Closing Superseded PR"] --> J["verify_pr_closure.py\n(Diff-Before-Close)"]
+        I["Agent Closing Superseded PR"] --> J["verify.md\n(diff-before-close)"]
         J --> K{"Unmerged Code?"}
         K -- "Yes" --> BlockClose["Refuse Close Until\nRebased or Carved Out"]
         K -- "No" --> AllowClose["Allow PR Closure"]
@@ -134,12 +134,9 @@ flowchart TD
 - **Speculative Head Testing**: PRs are never tested in isolation. The Merge Queue rebases the PR onto the current tip of `main` (along with preceding queued PRs) into a transient branch before executing the full suite.
 - **Auto-Eviction on Race**: If `main` advances while tests run, the queued PR is automatically evicted, rebased, and re-tested, eliminating race-condition regressions.
 
-### Control 3: Pre-Close Verification (`scripts/ci/verify_pr_closure.py` & `scripts/ci/verify-superseded.sh`)
-- **Diff-Before-Close Rule (§11, §24)**: Before an agent or developer closes any PR as "superseded" or "duplicate", they must run:
-  ```bash
-  python3 scripts/ci/verify_pr_closure.py <branch>
-  ```
-- If the semantic diff against `main` contains unmerged functional code, closing without rebasing or carving out the delta into an issue is prohibited.
+### Control 3: Pre-close verification
+
+PR closure process — one home: [`docs/supra/supraops/verify.md`](../supra/supraops/verify.md). This document does not restate it.
 
 ### Control 4: Automated GitHub Actions Closure Watchdog (`.github/workflows/pr-closed.yml (closure-watchdog job)`)
 - Triggered automatically on all `pull_request_target: [closed]` events across the repository.
@@ -166,7 +163,7 @@ Use this checklist before opening, closing, or merging any branch:
 | **4. Zero Deletions**| Confirm no files are deleted | `git diff --cached --diff-filter=D --summary` (must be empty) |
 | **5. Changelog** | Confirm fragment exists | `changelog.d/<issue>.<type>.md` |
 | **6. Auto-Merge** | Enroll in merge queue | `gh pr merge <pr_number> --auto` |
-| **7. Close Verify** | Before closing unmerged PRs | `python3 scripts/ci/verify_pr_closure.py <branch>` |
+| **7. Close Verify** | Before closing unmerged PRs | [verify.md](../supra/supraops/verify.md) |
 | **8. Post-Merge** | Confirm main is green | `gh run list --branch main --limit 3` |
 
 ---

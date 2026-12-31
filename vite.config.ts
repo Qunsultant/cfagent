@@ -359,6 +359,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprasub/seeds/index.ts"),
       },
       {
+        find: "@supra/sub/tier-plans",
+        replacement: configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
+      },
+      {
         find: "@supra/sub",
         replacement: configPath("./src/supra/suprasub/index.ts"),
       },
@@ -959,6 +963,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprasub/seeds/index.ts"),
       },
       {
+        find: "@supra/sub/tier-plans",
+        replacement: configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
+      },
+      {
         find: "@supra/sub",
         replacement: configPath("./src/supra/suprasub/index.ts"),
       },
@@ -1037,7 +1045,7 @@ export default defineConfig({
       "**/.git/**",
       "**/.worktrees/**",
       "dist/**",
-      "e2e/**",
+      "tests/supra/supraivv/playwright/**",
       "archive/**",
     ],
     // #411: hermetic suite — block outbound fetch in tests by default;
@@ -1130,6 +1138,7 @@ export default defineConfig({
       "@supra/pay/seeds": configPath("./src/supra/suprapay/seeds/index.ts"),
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
       "@supra/sub/seeds": configPath("./src/supra/suprasub/seeds/index.ts"),
+      "@supra/sub/tier-plans": configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
       "@supra/sku/seeds": configPath("./src/supra/suprasku/seeds/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
@@ -1461,6 +1470,7 @@ export default defineConfig({
       "@supra/lin": configPath("./src/supra/supralin/index.ts"),
       "@supra/rev": configPath("./src/supra/suprarev/index.ts"),
       "@supra/sub/seeds": configPath("./src/supra/suprasub/seeds/index.ts"),
+      "@supra/sub/tier-plans": configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
       "@supra/soc/seeds": configPath("./src/supra/suprasoc/seeds/index.ts"),
       "@supra/soc": configPath("./src/supra/suprasoc/index.ts"),

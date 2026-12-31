@@ -21,6 +21,7 @@ from watchdog.targets.run_failures import (  # noqa: E402
     already_filed, failed_runs)
 from watchdog.targets.security import alert_issue, filed_markers  # noqa: E402
 from watchdog.targets.stale import stale_verdict  # noqa: E402
+from pr_closure.generated_source import generated_only_changes  # noqa: E402
 
 
 def fixture(name):
@@ -101,6 +102,16 @@ class TargetReplay(unittest.TestCase):
                          "[watchdog] File deletion(s) on main: abcdef1")
         self.assertIn("<!-- deletion-watchdog-sha:abcdef123456 -->",
                       deletion["body"])
+
+    def test_generated_only_changes_accepts_diff_dicts(self):
+        # check_unmerged_diff returns {"status","path"} dicts; the
+        # sweep verdict crashed with AttributeError on dict.startswith
+        # and reopened harvest-proven closures (#9026/#8887/#8775/
+        # #8771/#8770, 2026-12-29).
+        self.assertFalse(generated_only_changes(
+            [{"status": "M", "path": "scripts/ci/example.py"}]))
+        self.assertFalse(generated_only_changes([]))
+        self.assertFalse(generated_only_changes([{"status": "M"}]))
 
     def test_closed_pr_delegates_to_verdict_core(self):
         # No label bypass / old candidate verdict: the target delegates

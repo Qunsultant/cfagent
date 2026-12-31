@@ -914,6 +914,21 @@ Relevant documents: <actually relevant docs updated in this PR, docs/…md paths
 
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
 
+## Scope definition
+
+Scope-Product: <product, e.g. SupraHub>
+Scope-Feature: <feature slug this PR builds>
+Scope-Capability: <owning capability, e.g. supraops>
+Scope-Paths: <comma-separated allowed path globs beyond the owning capability home>
+Scope-Generated: <generated outputs, or none — reason>
+Scope-Tests: <test paths>
+Scope-Docs: <doc paths>
+Scope-Acceptance: <measurable proof Verify will check>
+
+The same definition is declared in the issue at creation (task template Scope definition block — Plan: product/feature/capability; Design: paths; Build: generated/tests/docs; Verify: acceptance), validated before build by `scripts/supraops/verify/validate_issue_definition.py` against `config/ci/pr-scope.json` (requiredFields/fieldPhases/placeholderValues externalized there), and carried unchanged into the PR body. Policy Gate check (ad) measures the generated changed-file census against this definition (owning capability home + declared paths + `config/ci/pr-scope.json` always-allowed): any changed file outside the declared scope fails by name with the in/out census and conformance %. Census credit (manual-test retirement, residency) only counts inside declared scope — never absorb unrelated files to move a count (owner direction 2026-12-29, issue #9080).
+
+Enrollment judges required checks by name only (`config/ci/enrollment.json` `requiredChecks`): advisory checks never block enrollment, and the status-check rollup is paginated to exhaustion (`enrollment.contextsPageSize`, one mechanism in `scripts/ci/enrollment/verdict.mjs` consumed by queue and auto-ready) so a required check past the first page is seen, never read as missing forever. The format check is line-scoped: a touch fails only when a changed line is itself unformatted, pre-existing whole-file debt on untouched lines is named as baseline debt and does not block. Full verification emits one named annotation per failing sub-step, and the planted CI suites run as its `ci-planted` step (issue #9080).
+
 ## Reuse class
 
 Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with file:line; for new, the search that confirmed nothing exists>
@@ -956,7 +971,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 
 - Self-review the complete diff.
 - Verify the linked issue title uses the SupraHub grammar, the PR SupraHub fields match the issue body mirror lines, capability names validate against `docs/supra/supralab.md`, and product/feature names validate against SupraReg.
-- Request the appropriate code owners.
+- Request the appropriate code owners. Roles, automatic proof first (manual-approval gate OFF), duty-roster approval where a manual approval is required, and approval rules: [`roles-and-review.md`](roles-and-review.md) (one home; do not restate).
 - Address substantive comments.
 - Do not equate silence with approval.
 - Capability residency: code created or modified moves into its Supra capability folder in the same PR, consumers wired through doors, old path archived with proof — see `docs/architecture/foundations/guidelines/capability-residency.md` (Policy Gate enforcement #8117).
@@ -1177,169 +1192,12 @@ If the PR cannot merge, the issue is blocked—not finished.
 
 ### Duplicate and superseded pull requests
 
-When the same change lands on `main` through another PR first (parallel lanes, §6 claim rule notwithstanding):
-
-1. **Verify the landed change actually covers your PR's scope** — run the verification guardrail:
-   ```bash
-   PYTHONPATH=scripts/ci python3 -m pr_closure <branch>
-   # or: scripts/ci/verify-superseded.sh <branch>
-   ```
-   Do not assume equivalence from the title or issue association alone.
-2. **Diff-before-close enforcement (§24)**: If `pr_closure` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
-   - Merge latest `origin/main` into the same branch to preserve and merge the remaining delta, or
-   - Carve out the unique changes into a distinct follow-up issue and branch before closing.
-3. Only close your PR as superseded once `pr_closure` confirms zero unmerged functional diff, or successor-proof verification (#8112, point 5) passes against the merged successor, carrying that verification evidence and linking the landed PR in the closure comment.
-4. Reconcile the issue from the landed PR (completion report, checklist state).
-5. **Make the retirement automatic — declare `Supersedes #<old PR>` (#8112).**
-   The successor PR body carries a structured declaration line,
-   `Supersedes #<old PR>` (one per superseded PR; the sentence-start
-   list form `Supersedes #a/#b/#c (reason)` is also parsed, as merged
-   successors wrote it and a line-start-only parser silently dropped
-   the declaration). Automation in
-   `.github/workflows/pr-closed.yml` does the rest, with no manual per-PR
-   decision in the normal path:
-   - At successor open/reopen/edit, the `label-superseded` job labels each
-     declared old PR `superseded`. The label is a claim, not proof.
-   - On successor merge, the `close-superseded` job runs successor-proof
-     verification (`PYTHONPATH=scripts/ci python3 -m pr_closure --successor-proof`):
-     both PRs must reference the same issue (closing/refs keyword or title
-     `(#N)`; bare `#N` mentions do not count), the successor must be
-     merged (with a named `successor_merge_commit`; merged without one
-     fails closed), and **every functional file the old PR changed must
-     carry named successor merge-tree absorption evidence** — `identical`
-     (old-head blob equals the blob in the successor's merge-commit
-     tree), `moved` (blob at a named different merge-tree path),
-     `deleted` (present at old base, absent in the merge tree),
-     `successor-evolved` (shared file evolved past the old-head blob in
-     the successor merge tree, but **every substantive old-delta hunk —
-     old head vs old base, added lines present and removed lines absent —
-     is covered** in the merge-tree union, with hunks/delta-lines
-     covered == total named; one uncovered hunk is unabsorbed), or
-     `obsolete` (structured
-     `Obsolete-Evidence: path=… proposed-by=@… equivalence=…` claim);
-     old-only docs/changelog files are a named allowance. A successor
-     changed-file subset alone is not proof — the successor may have
-     touched the same file while dropping the old delta — so an
-     unabsorbed functional file fails closed. Absorption is judged at
-     the successor merge, never against current main: post-merge main
-     edits/import rewires do not un-absorb a carried file (the
-     #8067/#8073/#8069 simulation failure), and a file that only
-     reached main later was not absorbed by this successor. Security/money paths need
-     equivalence approved by someone other than the proposer for
-     `deleted`/`obsolete` (claim comment author = approver ≠ proposer). Classifier clauses (`scripts/ci/pr_closure/classify*.py`, CAIO
-     mapping): import-only delta judged by symbol — `obsolete-import`
-     (added-import symbols absent/unused in the merge tree) or
-     `import-rewire` (imported there from any specifier);
-     used-but-not-imported FAILS. Evolved v2 strips comment-only lines,
-     judges removed lines multiplicity-aware vs old base and import
-     hunks by symbol; `census-evolved` needs the same key in the merge
-     tree (value may differ, absent key FAILS); same-site needs a
-     unique context anchor plus removed lines absent. Large PRs read
-     patches from paginated pulls/files and content via the git blob
-     API (compare 300-file / contents 1MB caps never truncate proof).
-     Security/money `obsolete-import` needs the approved equivalence
-     claim like `deleted`/`obsolete`; mixed obsolete+rewire classifies
-     as `obsolete-import` (any absent symbol trips the gate, incl.
-     checkout/monetization/cfpay/paid/charge paths), the proposer must
-     be authenticated by their own `Obsolete-Proposal: path=…
-equivalence=…` comment (free-text `proposed-by=` proves nothing),
-     census keys are full parsed keys (tuple both elements, count
-     assertions keyed by site+matcher, substring never matches),
-     same-site anchors must be adjacent to the delta and unique, and
-     patch-null files backfill via compare then blob-text diff.
-   - **Joint successors** (content landed through several PRs, e.g.
-     #7813 via #8242 + #8296): declare the set with a structured
-     `Joint-Successors: #<a>, #<b>` line in the old PR or a successor
-     (or `Supersedes #<old> jointly with #<other>`), and the bundle
-     (`PYTHONPATH=scripts/ci python3 -m pr_closure bundle <old> <a>,<b> <out>`) proves absorption
-     as the **union** over every successor's merge tree — per file, and
-     per old-delta hunk for `successor-evolved`. Fail closed: **any**
-     joint successor unmerged or without a merge commit, any declared
-     joint member missing from the bundle, or any successor without a
-     declaration fails the whole proof; a partial union never closes
-     the old PR, and unabsorbed delta is never force-closed. The
-     declaration may sit on its own line or after sentence punctuation
-     (`Superseded by merged #8953. Joint-Successors: #8953, #8967`);
-     prose without the colon never counts, and the joint set must name
-     every PR that absorbed part of the old delta — an incomplete set
-     is a wrong declaration, corrected on the old PR, never by
-     weakening the verifier. Deletion-only old delta is absorbed when
-     a merged successor also deleted the path (absent in its merge
-     tree and current main); generated/evolving outputs
-     (`.generated.` paths, externalized in `config/ci/pr-closure.json`
-     allowance) do not block closure — their source/generator delta
-     is judged on its own path.
-   - On PASS it posts the proof bundle comment (successor PR, file-set
-     comparison, verifier output, `superseded-proof` marker), labels,
-     auto-closes the old PR, and deletes its branch.
-   - On mismatch (unabsorbed functional delta, issue mismatch, missing
-     declaration, unmerged successor) it alerts on the old PR and does
-     **not** close it —
-     harvest the old-only delta or fix the declaration. The bundle
-     builder passes JSON through files, never argv/env — a large old PR
-     (#8346, 677 files) overflowed `MAX_ARG_STRLEN` via
-     `jq --argjson` and crashed `close-superseded` silently; a
-     bundle-builder failure must fail closed with a held alert.
-   - Rejected work (delta intentionally discarded, e.g. owner order;
-     no successor, no absorption) closes via a structured
-     `Closure-Disposition: rejected reason=<why>` comment authored by
-     a repo MEMBER/OWNER/COLLABORATOR other than the PR author, verified by
-     `python3 -m pr_closure --closure-disposition` in the watchdog.
-     **No collaborator wait (owner directive 2026-12-26):** the owning
-     lane creates the successor/superseding PR itself, verifies it
-     itself, and closes its own superseded PR itself. When the merged
-     successor is named (`reason=superseded-by-...`), the PR author may
-     author that disposition themselves; plain self-approval without a
-     named merged successor still fails. No lane waits on another
-     collaborator's approval to close its own superseded PRs.
-     The proof/disposition path is not gated on any label. A label or
-     an unstructured comment never lets a rejected closure stand.
-   - Manual closure is not a path (owner 2026-12-26): GitHub write
-     access includes Close, so a lane can click it, but an unproven
-     closure cannot stay closed. The watchdog (mode=watchdog) and
-     hourly sweep (mode=sweep) run the one verdict core
-     (`pr_closure.workflow_watchdog.evaluate_closure`): zero-diff,
-     else successor proof against the merged successor, else
-     structured disposition. Survivor claims and labels (incl.
-     `work-harvested`) are ignored; policy
-     `config/ci/pr-closure.json` `enforcement.*` (markers, blocked
-     label, sweep window/max/page, alert limits, fail_closed,
-     label_bypasses=[]) and cadence
-     `config/ci/watchdog.json` closed-pr-sweep.cadenceMinutes=60.
-     Proof markers bind old PR + successor + head SHA + main SHA
-     and expire on head change. FAIL or verifier/API error
-     auto-reopens, applies the blocked label, and upserts one
-     marker comment naming missing files/reasons.
-     The `superseded` label (name externalized in
-     `config/ci/pr-closure.json` labels) is predecessor-only,
-     applied by the close door after successor merge + proof PASS;
-     a successor/survivor declaring `Supersedes #<old>` must not
-     carry it — the open/edit guard and hourly sweep remove and
-     report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.
-   - Retroactive case (successor merged before this mechanism, or the
-     declaration was added after merge): dispatch `pr-closed.yml` with the
-     successor PR number; the replay runs the same verification and
-     closure. `Closes #<old PR>` in a successor body is no longer the
-     mechanism and must not be used for superseded PRs.
-   - Generated artifacts in successor proof (#8027): a generated file
-     in an old PR's delta is absorbed as `generated-evolved` only when
-     the proof evidence names its generator and the old-delta hunk
-     evidence — proof compares source/generator, never the generated
-     artifact itself. Generated proof/output files are gitignored and
-     regenerated in CI; committing them as closure evidence is not a
-     proof path. Unabsorbed functional delta still fails closed.
-6. **Branches take care of themselves.** `delete_branch_on_merge` is ON for this
-   repository, so GitHub deletes a merged PR's head branch — never delete it by
-   hand. A superseded PR's branch is deleted by the `close-superseded` job
-   after proof PASS (or by the watchdog after its own proof PASS).
-   Fork PRs are the exception: the base repository cannot delete a fork's branch.
-7. **Run the guardrail against a freshly fetched base.** `pr_closure`
-   compares the branch against `origin/main`. A stale local `origin/main`
-   reports the superseding PR's own files as "unmerged" and refuses the close
-   with a message that reads like real work loss. `git fetch origin main` before
-   judging; a refusal after a fresh fetch is real and blocks the close.
-
-Never force-merge a colliding duplicate, and never leave a PR open and unexplained once its change is on `main`. Conversely, never blindly close a PR with unmerged code. A dangling PR misstates the state of the work, but a lost delta discards engineering value.
+The PR closure process — duplicate/superseded verification, successor
+proof, verifier bundle, harvest/disposition, watchdog enforcement — is
+defined once in the SupraOps verify phase:
+[`docs/supra/supraops/verify.md`](../supra/supraops/verify.md)
+"Duplicate and superseded pull requests". This section is a pointer
+only; do not restate closure rules here.
 
 ---
 
@@ -1960,7 +1818,7 @@ implement.
   Repo AGENTS.md points here without restating the rules (#3816: this
   document is their single home). The gate remains the enforcement
   for agents that read neither (including external agents).
-- **Manual-approval gate built but OFF by default (owner 2026-12-29).** Paths, roster and evidence enforcement are all disabled; automatic generated proof is the default and nothing waits on approvers. Turn on later by config only: `MANUAL_APPROVAL_ENABLED` in the one definition `src/supra/suprareg/catalogue/definition/reviewOwners.ts`, then regenerate CODEOWNERS/owner-reviews. When enabled, manual approval is must-have only (security/auth, workflows/CI gate, payments, live execution, destructive/data-loss schema in the owning capability — schema belongs to each capability, additive schema automatic), duty roster lead/co-lead 1/co-lead 2 author excluded, approval evidence Conforming/Converging/Optimizing/Mission/Values. Mechanism: `docs/supra/supraops.md`.
+- **Manual-approval gate built but OFF by default (owner 2026-12-29).** Paths, roster and evidence enforcement are all disabled; automatic generated proof is the default and nothing waits on approvers. Turn on later by config only: `MANUAL_APPROVAL_ENABLED` in the one definition `src/supra/supraops/generation/reviewOwners.ts`, then regenerate CODEOWNERS/owner-reviews. When enabled, manual approval is must-have only (security/auth, workflows/CI gate, payments, live execution, destructive/data-loss schema in the owning capability — schema belongs to each capability, additive schema automatic), duty roster lead/co-lead 1/co-lead 2 author excluded, approval evidence Conforming/Converging/Optimizing/Mission/Values. Mechanism: `docs/supra/supraops.md`.
 - **Zero-touch documentation merges (#2555; moved from repo
   AGENTS.md, #3816).** A PR whose touched files are strictly confined
   to `docs/` or markdown files — and which touches nothing under

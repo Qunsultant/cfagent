@@ -340,9 +340,9 @@ def mechanical_evidence(
                 classify_delta(path, patch, [text], base_text)
                 if hunks else None
             )
-            if (
-                outcome and outcome["kind"] == "obsolete-import"
-                and is_sensitive_path(path)
+            if outcome and is_sensitive_path(path) and (
+                outcome["kind"] == "obsolete-import"
+                or outcome.get("absent_symbols")
             ):
                 # Never relabel obsolescence on a sensitive path;
                 # fall through to the generated record (#8478).

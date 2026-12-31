@@ -29,7 +29,7 @@ not from reading 13 YAML files.
 
 ## PR-closure package (#8758 slice 1)
 
-`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module ≤300 lines), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
+`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module ≤300 lines), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Closure-proof determinism (#8843): the generated-source proof compares generator blobs at `old_head_sha`/`old_base_sha` (a generated-only watchdog leg reads change-dict paths, never crashes), duplicate conflicting absorption/old-delta/generated records fail closed named instead of last-wins shadowing (identical duplicates pass), and the bundle builder emits canonical order with an order-insensitive `bundle_hash`, so successor-order permutation cannot change the verdict or hash. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
 
 ## Workflow census
 
@@ -261,7 +261,7 @@ correction 2026-12-28, PR #9007, superseding the #7725 retirement
 above).** Per-lane GitHub identities now exist for some lanes, so
 `.github/CODEOWNERS` returns as a generated artifact of the one
 review-owner definition
-(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`): registered
+(`src/supra/supraops/generation/reviewOwners.ts`): registered
 accounts only, unregistered lanes as comments. Enforcement is
 Policy Gate check (ab) over the generated
 `config/ci/owner-reviews.json` read from the trusted tree — every
@@ -580,9 +580,8 @@ root files/top-level folders outside it, and residual root files
 move on touch. Residuals (#8956, verified main 8275fea57):
 `changelog.d/` -> `docs/changelog/fragments` (CDO #8162 real-git
 rename; fragments exceed the 2000-file snapshot cap, Policy Gate
-check (d) + refs must accept the new path first), `e2e/` ->
-`tests/e2e` (CISO #7772 binary baseline PNGs + check (r)
-Playwright-spec grammar), `.gitleaks.toml` -> `config/gitleaks.toml`
+check (d) + refs must accept the new path first),
+`.gitleaks.toml` -> `config/gitleaks.toml`
 and `drizzle.config.ts` -> `config/drizzle.config.ts` (CTO #8516
 workflow GUI packet below). `tmp/`/`temp/` are gone and
 eslint/playwright configs already live in `config/` (#8708);
@@ -635,7 +634,7 @@ posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`. Stale-base/composed-delta absorption (#8878): historical-blob on main plus evolved current blob, or successor-touched added-lines covered in successor merge tree; sensitive paths never weakened, remainder fail-closed. The generated-only watchdog leg reads each change record's path (#9061: dict records passed to the path predicate raised AttributeError and the sweep reopened proven closures).
 
-One preflight home in CI (CPO #8827 home, COO differential): `scripts/ci/full-verification.mjs` composes the config-declared steps in `config/full-verification.json` locally and in SupraOps QA. The pr-preflight step (`scripts/ci/pr-preflight.mjs`, the Policy Gate predictor) receives the real PR title/body/labels through config-declared substitution (`{bodyFile}`/`{title}`/`{labels}`/`{base}`/`{head}` from `--body-file/--title/--labels/--base/--head`); a step declaring `skipIfMissing: ["bodyFile"]` is a named skip when no PR body file exists, never a false failure; in CI the exact PR body/title/labels are derived from the pull_request event payload, so policy (Policy Gate directly; typecheck/related/format are separate steps) and pr-preflight run for real on PRs (#8721). The predictor also runs the checks ported from the COO local preflight script into this one home: merge-tree vs current base (the merge the queue performs), outcome-catalog union + pin when the slice touches the catalog, and migration-registry duplicates/lost versions when the slice touches the registry — guards key on slice-touched paths, checks compare against current main. The journeys-dry step runs `live-proof.mjs --suite journeys --dry-run`: dry-run validates suite selection and discovers journey specs (`e2e/*.spec.ts`) from the repo with no base URL or network, failing closed on zero specs or an unknown suite. No second/private preflight home; workflow YAML names the steps, script/config carry the behavior. Format check (`scripts/supraops/format-check.mjs`) reads `config/prettierignore`: pre-existing unformatted files touched only for a narrow fix are named there with the reason and removal slice (#8988), never whole-file reformatted inside an unrelated PR.
+One preflight home in CI (CPO #8827 home, COO differential): `scripts/ci/full-verification.mjs` composes the config-declared steps in `config/full-verification.json` locally and in SupraOps QA. The pr-preflight step (`scripts/ci/pr-preflight.mjs`, the Policy Gate predictor) receives the real PR title/body/labels through config-declared substitution (`{bodyFile}`/`{title}`/`{labels}`/`{base}`/`{head}` from `--body-file/--title/--labels/--base/--head`); a step declaring `skipIfMissing: ["bodyFile"]` is a named skip when no PR body file exists, never a false failure; in CI the exact PR body/title/labels are derived from the pull_request event payload, so policy (Policy Gate directly; typecheck/related/format are separate steps) and pr-preflight run for real on PRs (#8721). The predictor also runs the checks ported from the COO local preflight script into this one home: merge-tree vs current base (the merge the queue performs), outcome-catalog union + pin when the slice touches the catalog, and migration-registry duplicates/lost versions when the slice touches the registry — guards key on slice-touched paths, checks compare against current main. The journeys-dry step runs `live-proof.mjs --suite journeys --dry-run`: dry-run validates suite selection and discovers journey specs (`tests/supra/supraivv/playwright/specs/journeys/*.spec.ts`) from the repo with no base URL or network, failing closed on zero specs or an unknown suite. No second/private preflight home; workflow YAML names the steps, script/config carry the behavior. Format check (`scripts/supraops/format-check.mjs`) reads `config/prettierignore`: pre-existing unformatted files touched only for a narrow fix are named there with the reason and removal slice (#8988), never whole-file reformatted inside an unrelated PR.
 
 ## Remaining workflows/scripts (#8758 slice 5)
 
@@ -671,3 +670,28 @@ DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated unde
 - Baseline regen gate in Policy Gate workflow: scripts/data/regenerate-baseline.mjs --check --base origin/main; data scripts home scripts/data/ (#8399, #CDO-mha7).
 
 Policy Gate check (ab) (#9035): capability-touching diffs declare owning capability + owner-consultation reference; added legacy/data-migration intruders fail by name.
+
+## Playwright machinery paths (#7772, owner 2026-12-30)
+
+`config/playwright.config.ts` testDir
+`tests/supra/supraivv/playwright/specs`, snapshotPathTemplate into
+`tests/supra/supraivv/playwright/fixtures/`, outputDir
+`tests/supra/supraivv/playwright/proof/test-results`;
+`config/ci/quality-gates.json` baselineDir/captureDir/proofDir and
+`ci.ivv.journeyDir` name the same three folders. Journey discovery
+(`scripts/ci/deploy/live-proof-support.mjs`) defaults to
+`tests/supra/supraivv/playwright/specs/journeys`. Proof artifact is
+generated every run and gitignored; workflow artifact-upload path
+update to the proof folder is owner GUI residue.
+Policy Gate check (r) (#7772) classifies `tests/supra/supraivv/playwright/**/*.spec.ts` as Playwright acceptance/journey.
+
+## Standards allow for legacy navigation route id (owner 2026-12-30)
+
+Policy Gate check (ac) reads `standards` from the trusted base, so a
+named allow must land before a PR whose generated navigation catalogs
+carry the existing `stock-hub` route id. The allow
+`nav-generated-legacy-stock-hub-route` in
+`config/full-verification.json` names only the `stock-hub-naming` rule
+and the generated catalogue/nav-config paths, with reason and expiry;
+it authorizes no new StockHub naming and expires with the EquityHub
+route rename successor.
