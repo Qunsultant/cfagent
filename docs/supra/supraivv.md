@@ -442,3 +442,4 @@ Playwright classification: the Policy Gate mirrored-test check reuses the one `_
 Scope note: Playwright journeys scope capability is supraivv; classified home is tests/supra/supraivv/playwright.
 
 Declaration note: generated zero-do-boundary family retirement equivalents are named in PR #9099.
+Declaration note: generated family retirement equivalents are named in PR #9099 Generation line.
