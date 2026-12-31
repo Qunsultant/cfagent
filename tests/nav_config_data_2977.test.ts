@@ -13,10 +13,7 @@ import { describe, expect, it } from "vitest";
 import { navConfigData as navData } from "@supra/exp";
 import { ROUTES } from "../src/client/routes";
 import { buildDefaultLeftNavConfig } from "../src/client/navConfig";
-import {
-  DEEP_LINK_OVERRIDES,
-  SURFACE_TAB_DEFS,
-} from "../src/client/deepLinks";
+import { DEEP_LINK_OVERRIDES, SURFACE_TAB_DEFS } from "../src/client/deepLinks";
 import {
   expectedNavOrders,
   navEntryRoutes,
@@ -24,7 +21,14 @@ import {
   subMenuGroupIds,
 } from "./navRegistryDerived";
 
-const CATEGORIES = ["Execution", "Intelligence", "Playbooks", "Platform", "Billing", "Marketing"];
+const CATEGORIES = [
+  "Execution",
+  "Intelligence",
+  "Playbooks",
+  "Platform",
+  "Billing",
+  "Marketing",
+];
 const BADGE_TYPES = ["pro", "live", "ai", "mcp", "new", "neutral"];
 
 describe("nav-config.json shape (issue #2977)", () => {
@@ -60,7 +64,8 @@ describe("nav-config.json shape (issue #2977)", () => {
       expect(CATEGORIES).toContain(r.category);
       expect(r.icon).toMatch(/^[A-Za-z]+$/);
       expect(ids.has(r.navGroup)).toBe(true);
-      if (r.navEntry?.badgeType) expect(BADGE_TYPES).toContain(r.navEntry.badgeType);
+      if (r.navEntry?.badgeType)
+        expect(BADGE_TYPES).toContain(r.navEntry.badgeType);
     }
   });
 
@@ -68,7 +73,9 @@ describe("nav-config.json shape (issue #2977)", () => {
     const groups = Object.keys(navData.subMenus as Record<string, unknown[]>);
     expect([...groups].sort()).toEqual([...subMenuGroupIds].sort());
     expect(new Set(groups).size).toBe(groups.length);
-    for (const items of Object.values(navData.subMenus as Record<string, { id: string; label: string }[]>)) {
+    for (const items of Object.values(
+      navData.subMenus as Record<string, { id: string; label: string }[]>,
+    )) {
       for (const item of items) {
         expect(item.id).toBeTruthy();
         expect(item.label).toBeTruthy();
@@ -79,12 +86,15 @@ describe("nav-config.json shape (issue #2977)", () => {
   it("hostedIds: 12 ids, all of them routes", () => {
     const ids = new Set((navData.routes as { id: string }[]).map((r) => r.id));
     expect(navData.hostedIds).toHaveLength(12);
-    for (const id of navData.hostedIds as string[]) expect(ids.has(id)).toBe(true);
+    for (const id of navData.hostedIds as string[])
+      expect(ids.has(id)).toBe(true);
   });
 
   it("deepLinks: the orphan table only, every tab target is a route (#7320)", () => {
     const ids = new Set((navData.routes as { id: string }[]).map((r) => r.id));
-    const entries = Object.entries(navData.deepLinks as Record<string, { tab?: string }>);
+    const entries = Object.entries(
+      navData.deepLinks as Record<string, { tab?: string }>,
+    );
     // The count lives in the #7320 registry pin (tests/nav_registry_7320.test.ts);
     // this test owns the shape: every entry's tab, when present, is a route.
     expect(entries.length).toBeGreaterThan(0);
@@ -103,7 +113,11 @@ describe("nav-config.json shape (issue #2977)", () => {
     expect(surfaces.map((s) => s.surface)).toEqual(
       registryDeepLinkSurfaces.map((s) => s.surface),
     );
-    expect(new Set(surfaces.map((s) => `${s.surface}:${(s as {param:string}).param}`)).size).toBe(surfaces.length);
+    expect(
+      new Set(
+        surfaces.map((s) => `${s.surface}:${(s as { param: string }).param}`),
+      ).size,
+    ).toBe(surfaces.length);
     for (const s of surfaces) {
       if (s.page !== null) expect(ids.has(s.page)).toBe(true);
       expect(s.values.length).toBeGreaterThan(0);
@@ -140,5 +154,34 @@ describe("nav-config.json loaders (issue #2977)", () => {
     expect(built.slice(0, 5).map((s) => s.title)).toEqual(
       (navData.sections as { title: string }[]).map((s) => s.title),
     );
+  });
+});
+
+describe("nav-config holistic schema (owner 2026-12-30)", () => {
+  it("strict schema: every field validated, unknown/missing/unmapped rejected, actions derived complete", async () => {
+    const { navConfigSchema, navActions } =
+      await import("../src/supra/supraexp/config/navConfigSchema");
+    const cfg = navConfigSchema.parse(navData);
+    const actions = navActions(cfg);
+    const expected =
+      cfg.routes.length +
+      Object.values(cfg.subMenus).flat().length +
+      cfg.deepLinkSurfaces.reduce((n, s) => n + s.values.length, 0) +
+      Object.keys(cfg.deepLinks).length;
+    expect(actions).toHaveLength(expected);
+    expect(actions.every((a) => "hub" in a && "capability" in a)).toBe(true);
+    const clone = () => JSON.parse(JSON.stringify(navData));
+    const unknown = clone();
+    unknown.routes[0].unvalidatedField = true;
+    expect(navConfigSchema.safeParse(unknown).success).toBe(false);
+    const missing = clone();
+    delete missing.routes[0].capability;
+    expect(navConfigSchema.safeParse(missing).success).toBe(false);
+    const unmapped = clone();
+    unmapped.subMenus.billing[0].url = "?tab=billing&view=no-such-view";
+    expect(navConfigSchema.safeParse(unmapped).success).toBe(false);
+    const badPreset = clone();
+    badPreset.personaDefaults.paid = "no-such-preset";
+    expect(navConfigSchema.safeParse(badPreset).success).toBe(false);
   });
 });
