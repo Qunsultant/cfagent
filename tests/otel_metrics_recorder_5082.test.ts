@@ -6,7 +6,7 @@
  * evaluations (each a metric + a config threshold).
  *
  * TDD Red first: the module
- * (src/observability/otelMetricsRecorder.ts) does not exist
+ * (src/supra/supraobs/core/otelMetricsRecorder.ts) does not exist
  * yet, so this file fails at import.
  *
  * Design (recorded in the PR body):
@@ -49,8 +49,8 @@ import {
   evaluatePipelineHealth,
   evaluateResourceSlo,
   type OtelMetricsRecorder,
-} from "../src/observability/otelMetricsRecorder";
-import type { OtelMetricsSettings } from "../src/observability/otelMetrics";
+} from "../src/supra/supraobs/core/otelMetricsRecorder";
+import type { OtelMetricsSettings } from "../src/supra/supraobs/core/otelMetrics";
 
 /** The default metrics settings (the config-file values). */
 function defaultSettings(overrides: Partial<OtelMetricsSettings> = {}): OtelMetricsSettings {

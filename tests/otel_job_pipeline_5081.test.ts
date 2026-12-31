@@ -2,7 +2,7 @@
  * Issue #5081 (S1, observability program #5080) — the J1–J7
  * domain instrumentation: the job-pipeline observers.
  *
- * TDD Red first: the module (src/observability/otelJobPipeline.ts)
+ * TDD Red first: the module (src/supra/supraobs/core/otelJobPipeline.ts)
  * does not exist yet, so this file fails at import.
  *
  * The J1–J7 stack (Epic #3533) is instrumented through the
@@ -37,12 +37,12 @@ import {
   createOtelJobStepJournal,
   chainRunSettledObservers,
   type OtelJobPipelineObserverDeps,
-} from "../src/observability/otelJobPipeline";
-import { createStructuredLogger, type StructuredLogger } from "../src/observability/structuredLogger";
+} from "../src/supra/supraobs/core/otelJobPipeline";
+import { createStructuredLogger, type StructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
 import type {
   ObservabilityEvent,
   ObservabilitySink,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 import type { JobRunSettledInfo } from "../src/supra/supraflo/core/jobPipelineEngine";
 import type { JobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
@@ -51,7 +51,7 @@ import {
   createOtelDomainGate,
   type OtelLoggingConfig,
   type OtelTransport,
-} from "../src/observability/otelLogs";
+} from "../src/supra/supraobs/core/otelLogs";
 import { OTEL_BACKEND_SETTINGS_BUILTIN } from "../src/config/otelModes";
 
 function recordingSink() {

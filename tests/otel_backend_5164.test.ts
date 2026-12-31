@@ -78,7 +78,7 @@ import {
   OTEL_BACKEND_EXPORT_FAILED_AUDIT_TYPE,
   createOtelBackendFanOutTransport,
   resolveOtelBackendCredentials,
-} from "../src/observability/otelBackend";
+} from "../src/supra/supraobs/core/otelBackend";
 import {
   OTEL_BACKEND_SETTINGS_BUILTIN,
   effectiveOtelBackendEnabled,
@@ -91,23 +91,23 @@ import {
   OBS_EXPORT_FAILED,
   OBS_METRICS_EXPORT_FAILED,
   OBS_TRACES_EXPORT_FAILED,
-} from "../src/observability/otelMessages";
+} from "../src/supra/supraobs/core/otelMessages";
 import { IAAA_AUDIT_POLICY_VERSION } from "@supra/sec/audit/iaaaAudit";
 import {
   createOtelLoggerProvider,
   type OtelLoggingConfig,
   type OtelTransport,
-} from "../src/observability/otelLogs";
+} from "../src/supra/supraobs/core/otelLogs";
 import {
   createOtelMeterProvider,
   type OtelMetricsConfig,
-} from "../src/observability/otelMetrics";
+} from "../src/supra/supraobs/core/otelMetrics";
 import {
   createOtelTracerProvider,
   type OtelTracesConfig,
-} from "../src/observability/otelTraces";
-import type { ObservabilitySink } from "../src/observability/observabilityPorts";
-import { otelServiceResource } from "../src/observability/otelResource";
+} from "../src/supra/supraobs/core/otelTraces";
+import type { ObservabilitySink } from "../src/supra/supraobs/ports/observabilityPorts";
+import { otelServiceResource } from "../src/supra/supraobs/core/otelResource";
 
 const ENDPOINT = "https://otlp-gateway-prod-us-east-2.grafana.net/otlp";
 const INSTANCE_ID = "1929738";

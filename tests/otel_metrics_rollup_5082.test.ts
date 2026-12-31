@@ -40,9 +40,9 @@
 import { describe, it, expect } from "vitest";
 import { MeterProvider } from "@opentelemetry/sdk-metrics";
 import { runResourceRollup } from "../src/agents/resourceGoals";
-import { createOtelMetricsRecorder } from "../src/observability/otelMetricsRecorder";
-import type { OtelMetricsSettings } from "../src/observability/otelMetrics";
-import type { DailyRollupRow } from "../src/telemetry/resourceRollup";
+import { createOtelMetricsRecorder } from "../src/supra/supraobs/core/otelMetricsRecorder";
+import type { OtelMetricsSettings } from "../src/supra/supraobs/core/otelMetrics";
+import type { DailyRollupRow } from "../src/supra/supraobs/core/resourceRollup";
 import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/data/d1ResourceUsageAdapter";
 import { MockD1Database } from "./mock-d1";
 

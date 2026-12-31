@@ -534,8 +534,8 @@ describe("global D-D census: surface 3 — prepare() outside the data layer", ()
  *  prepare sites; the statements live in the data layer, exactly. */
 const STEP4F_PREPARE_SERVICE_FILES = [
   "src/services/quoteSourceSetting.ts",
-  "src/telemetry/d1ResourceUsageAdapter.ts",
-  "src/telemetry/resourceRollupStore.ts",
+  "src/supra/supraobs/adapters/d1ResourceUsageAdapter.ts",
+  "src/supra/supraobs/core/resourceRollupStore.ts",
 ] as const;
 
 const STEP4F_PREPARE_DATA_LAYER_FILES: Array<[string, number]> = [

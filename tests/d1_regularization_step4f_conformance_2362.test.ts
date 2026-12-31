@@ -306,8 +306,8 @@ describe("family census surface (the global pin's own patterns)", () => {
   it("the five legacy modules hold zero counted sites", () => {
     for (const file of [
       "src/services/quoteSourceSetting.ts",
-      "src/telemetry/d1ResourceUsageAdapter.ts",
-      "src/telemetry/resourceRollupStore.ts",
+      "src/supra/supraobs/adapters/d1ResourceUsageAdapter.ts",
+      "src/supra/supraobs/core/resourceRollupStore.ts",
     ]) {
       expect(count(PREPARE_PATTERN, file), file).toBe(0);
     }

@@ -189,7 +189,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/data/inMemoryRunRegistryAdapter.ts:121
     // - src/supra/suprarec/adapters/d1RunRegistryAdapter.ts (#7530 D1 twin, same reassembly)
     // NOT counted: the `run: ${report.runId}` log line in
-    // src/observability/otelAlerting.ts:362 (a log format, not an id —
+    // src/supra/supraobs/core/otelAlerting.ts:362 (a log format, not an id —
     // the `${` anchor excludes it by construction).
     expect(
       countAll(/`run:\$\{/g),

@@ -48,9 +48,9 @@ import {
   percentile95,
   type ApiSloThresholds,
   type OtelMetricsRecorder,
-} from "../src/observability/otelMetricsRecorder";
-import type { OtelMetricsSettings } from "../src/observability/otelMetrics";
-import { withRequestObservability } from "../src/observability/aspects";
+} from "../src/supra/supraobs/core/otelMetricsRecorder";
+import type { OtelMetricsSettings } from "../src/supra/supraobs/core/otelMetrics";
+import { withRequestObservability } from "../src/supra/supraobs/core/aspects";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { tenantSettingsBodySchema } from "../src/api/requestValidation";
 import { externalTableSql } from "../src/data/externalDdl";

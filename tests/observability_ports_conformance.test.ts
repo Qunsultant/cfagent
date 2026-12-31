@@ -17,12 +17,12 @@ import {
   SafeObservabilitySink,
   type ObservabilityEvent,
   type ObservabilitySink,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 import {
   AnalyticsEngineObservabilityAdapter,
   eventToDataPoint,
-} from "../src/observability/cfAnalyticsEngineAdapter";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
+} from "../src/supra/supraobs/adapters/cfAnalyticsEngineAdapter";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 
 function baseEvent(over: Partial<ObservabilityEvent> = {}): ObservabilityEvent {
   return {
@@ -234,7 +234,7 @@ describe("SafeObservabilitySink degradation", () => {
 describe("console sink (unbound degradation)", () => {
   it("writes JSON locally instead of failing", async () => {
     const { ConsoleObservabilitySink } = await import(
-      "../src/observability/observabilityPorts"
+      "../src/supra/supraobs/ports/observabilityPorts"
     );
     const seen: unknown[] = [];
     const info = console.info;

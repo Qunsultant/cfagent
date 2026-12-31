@@ -2,7 +2,7 @@
  * Issue #5169 (observability program #5080) — the R2 archive
  * sub-tab: the OTel archive read surface (list + serve).
  *
- * TDD Red first: the module (src/observability/otelArchive.ts)
+ * TDD Red first: the module (src/supra/supraobs/core/otelArchive.ts)
  * does not exist yet, so this file fails at import.
  *
  * The archive is the R2 prefix `otel-archive/` (REPORTS_BUCKET)
@@ -35,14 +35,14 @@ import {
   isOtelArchiveKey,
   listOtelArchive,
   serveOtelArchiveObject,
-} from "../src/observability/otelArchive";
+} from "../src/supra/supraobs/core/otelArchive";
 import type { BlobStore, BlobObject, BlobListPage } from "../src/services/blobStorePorts";
 import {
   OBS_ARCHIVE_FORBIDDEN,
   OBS_ARCHIVE_KEY_REJECTED,
   OBS_ARCHIVE_NOT_FOUND,
   OBS_ARCHIVE_UNAVAILABLE,
-} from "../src/observability/otelMessages";
+} from "../src/supra/supraobs/core/otelMessages";
 
 /** An in-memory BlobStore double with cursor+limit list support. */
 class MemoryBlobStore implements BlobStore {

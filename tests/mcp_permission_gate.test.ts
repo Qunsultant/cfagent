@@ -15,7 +15,7 @@ import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import { getPlatformMcpTool, executePlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { BusinessError } from "../src/outcomes/outcomeAspects";
-import type { ObservabilitySink } from "../src/observability/observabilityPorts";
+import type { ObservabilitySink } from "../src/supra/supraobs/ports/observabilityPorts";
 import type { Env } from "../src/types";
 import { FakeD1Database } from "./helpers/fakeD1";
 import {

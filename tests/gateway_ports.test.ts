@@ -24,7 +24,7 @@ import {
   type ModelExecutor,
   type ModelExecutorInput,
 } from "../src/gateway/gatewayPorts";
-import type { BreakerSnapshot, BreakerState, CircuitBreaker } from "../src/breakers/breakerPorts";
+import type { BreakerSnapshot, BreakerState, CircuitBreaker } from "../src/supra/suprabrk/ports/breakerPorts";
 
 type ScriptStep =
   | { ok: true; text: string; object?: unknown }

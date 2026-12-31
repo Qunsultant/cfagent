@@ -35,7 +35,7 @@ import type {
   AlertReport,
   AlertResult,
   AlertingPort,
-} from "../src/observability/otelAlerting";
+} from "../src/supra/supraobs/core/otelAlerting";
 
 /** A fake alerting port that records reports and succeeds. */
 function makeFakePort(): { port: AlertingPort; reports: AlertReport[] } {

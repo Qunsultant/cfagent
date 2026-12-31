@@ -5,7 +5,7 @@
  * for logs (POST /api/otel/v1/logs).
  *
  * TDD Red first: the handler (handleOtelMetricsIngestion in
- * src/observability/otelIngestion.ts) does not exist yet, so
+ * src/supra/supraobs/core/otelIngestion.ts) does not exist yet, so
  * this file fails at import.
  *
  * Design (recorded in the PR body):
@@ -37,8 +37,8 @@ import { describe, it, expect } from "vitest";
 import {
   handleOtelMetricsIngestion,
   OTEL_ARCHIVE_PREFIX,
-} from "../src/observability/otelIngestion";
-import { OBS_INGEST_FAILED, OBS_INGEST_REJECTED } from "../src/observability/otelMessages";
+} from "../src/supra/supraobs/core/otelIngestion";
+import { OBS_INGEST_FAILED, OBS_INGEST_REJECTED } from "../src/supra/supraobs/core/otelMessages";
 import type { BlobStore } from "../src/services/blobStorePorts";
 
 /** An in-memory BlobStore double that records every put. */

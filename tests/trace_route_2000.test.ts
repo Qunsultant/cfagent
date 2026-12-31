@@ -22,7 +22,7 @@ import {
   createTraceReader,
   handleMeshTraceRoute,
 } from "../src/data/meshTraceRoute";
-import { assembleMeshTrace } from "../src/observability/meshTrace";
+import { assembleMeshTrace } from "../src/supra/supraobs/core/meshTrace";
 
 const TRACE_ID = "a".repeat(32);
 const OTHER_TRACE = "c".repeat(32);

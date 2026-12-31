@@ -19,14 +19,14 @@
  *   "other" rows with grand totals preserved.
  */
 import { describe, it, expect } from "vitest";
-import { foldEnvelopeToEvent, writeEnvelopeToSink } from "../src/observability/observabilityPorts";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
+import { foldEnvelopeToEvent, writeEnvelopeToSink } from "../src/supra/supraobs/ports/observabilityPorts";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 import {
   capBucketGroups,
   DEFAULT_MAX_GROUPS,
   guardResourceEvent,
-} from "../src/observability/resourceEventGuard";
-import { bucketTotals } from "../src/telemetry/resourceUsagePorts";
+} from "../src/supra/supraobs/core/resourceEventGuard";
+import { bucketTotals } from "../src/supra/supraobs/ports/resourceUsagePorts";
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 
 function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {

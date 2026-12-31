@@ -42,7 +42,7 @@ import {
   readComparisonReport,
   readDailyRollup,
   writeDailyRollup,
-} from "../src/telemetry/resourceRollupStore";
+} from "../src/supra/supraobs/core/resourceRollupStore";
 import {
   buildAllFeedPipelineJobDefinitions,
   resolveFeedJob,
@@ -188,7 +188,7 @@ describe("resource.dashboard_comparison executor (#7218)", () => {
     const report = (await readComparisonReport(
       db,
       PREVIOUS_DAY,
-    )) as import("../src/telemetry/resourceRollup").ComparisonReport | null;
+    )) as import("../src/supra/supraobs/core/resourceRollup").ComparisonReport | null;
     expect(report).not.toBeNull();
     expect(report!.grandTotals).toMatchObject({ ops: 3, rowsRead: 300, rowsWritten: 30 });
   });

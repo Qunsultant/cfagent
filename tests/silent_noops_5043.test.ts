@@ -9,8 +9,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStructuredLogger } from "../src/observability/structuredLogger";
-import type { ObservabilityEvent, ObservabilitySink } from "../src/observability/observabilityPorts";
+import { createStructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
+import type { ObservabilityEvent, ObservabilitySink } from "../src/supra/supraobs/ports/observabilityPorts";
 import * as queueRoutes from "../src/server/routes/queue";
 
 describe("#5043 silent no-ops", () => {

@@ -16,8 +16,8 @@ import {
   createFanOutSink,
   createOtelLogging,
   resolveOtelLoggingConfig,
-} from "../src/observability/otelProvider";
-import type { ObservabilityEvent, ObservabilitySink } from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/core/otelProvider";
+import type { ObservabilityEvent, ObservabilitySink } from "../src/supra/supraobs/ports/observabilityPorts";
 
 describe("resolveOtelLoggingConfig — env + file", () => {
   it("resolves the file defaults when env is empty (master ON, logs=otlp, j1j7 ON)", () => {

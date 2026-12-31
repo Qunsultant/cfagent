@@ -310,8 +310,8 @@ export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
   ],
   "src/workflows/screenerCollation.ts": ["projectLegOutcomes"],
   "src/supra/suprares/core/researchExecutor.ts": ["projectEvaluationRealizations"],
-  "src/telemetry/telemetryProjection.ts": ["recordRealizations"],
-  "src/telemetry/telemetryRoute.ts": ["recordRealizations"],
+  "src/supra/supraobs/core/telemetryProjection.ts": ["recordRealizations"],
+  "src/supra/supraobs/adapters/telemetryRoute.ts": ["recordRealizations"],
   "src/data/createAuditReportPorts.ts": ["recordAuditEvent"],
   "src/data/auditReportProjection.ts": ["recordAuditEvent"],
   "src/supra/supratik/core/chainScheduleProjection.ts": ["projectTransition"],
@@ -683,7 +683,7 @@ export const IDEMPOTENCY_ENTRIES: IdempotencyEntry[] = [
   { file: "src/supra/supratik/adapters/d1ChainScheduleAdapter.ts", method: "recordSchedule" },
   { file: "src/data/d1ShardJobAdapter.ts", method: "recordJob" },
   {
-    file: "src/telemetry/d1TelemetryAdapter.ts",
+    file: "src/supra/supraobs/adapters/d1TelemetryAdapter.ts",
     method: "recordRealizations",
     exceptionFinding: "F-2",
     exceptionIssue: 4962,
@@ -842,7 +842,7 @@ describe("cross-store pin scanners (#4935)", () => {
       "  const result = await deps.store.recordRealizations(batch);",
     ]);
     const result = scanFileForProjectionCalls(
-      "src/telemetry/telemetryRoute.ts",
+      "src/supra/supraobs/adapters/telemetryRoute.ts",
       lines,
       lines,
     );

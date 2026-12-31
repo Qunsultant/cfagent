@@ -137,7 +137,7 @@ import {
   projectCopilotLedgerRowToLastCycle,
 } from "../src/services/stockCopilotLedger";
 import { copilotCycleLedgerOutcome } from "../src/services/scheduleWatchdog";
-import { OBS_LEDGER_WRITE_FAILED } from "../src/observability/otelMessages";
+import { OBS_LEDGER_WRITE_FAILED } from "../src/supra/supraobs/core/otelMessages";
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {

@@ -42,7 +42,7 @@ import {
   assembleMeshTrace,
   deterministicSpanId,
   recordWorkflowTraceHop,
-} from "../src/observability/meshTrace";
+} from "../src/supra/supraobs/core/meshTrace";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   shardCommandFor,

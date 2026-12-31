@@ -30,14 +30,14 @@ import {
   setQuoteSource,
 } from "../src/services/quoteSourceSetting";
 import { createD1QuoteSourceDb } from "../src/data/d1QuoteSourceAdapter";
-import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/telemetry/d1ResourceUsageAdapter";
+import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/supra/supraobs/adapters/d1ResourceUsageAdapter";
 import {
   ensureResourceRollupTables,
   getAlertState,
   latestCompletedRollupDay,
   readDailyRollup,
   writeDailyRollup,
-} from "../src/telemetry/resourceRollupStore";
+} from "../src/supra/supraobs/core/resourceRollupStore";
 import { ensureMasRetentionIndexes } from "../src/services/masRetentionIndexes";
 import {
   FRAMEWORK_QUEUE_INDEXES,

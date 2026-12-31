@@ -11,16 +11,16 @@
  * blocker (a throwing emit is swallowed).
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryTelemetryAdapter } from "../src/telemetry/inMemoryTelemetryAdapter";
+import { InMemoryTelemetryAdapter } from "../src/supra/supraobs/adapters/inMemoryTelemetryAdapter";
 import {
   CALIBRATION_PROPOSER,
   type CalibrationDecisionRow,
-} from "../src/telemetry/telemetryPorts";
+} from "../src/supra/supraobs/ports/telemetryPorts";
 import {
   handleTelemetryDecisionActionRoute,
   type TelemetryRouteSession,
-} from "../src/telemetry/telemetryRoute";
-import { projectEvaluationRealizations } from "../src/telemetry/telemetryProjection";
+} from "../src/supra/supraobs/adapters/telemetryRoute";
+import { projectEvaluationRealizations } from "../src/supra/supraobs/core/telemetryProjection";
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 
 const ADMIN: TelemetryRouteSession = {

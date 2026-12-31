@@ -26,8 +26,8 @@ import {
   rollupRowsFromTotals,
   buildComparisonReport,
   type CapCumulative,
-} from "../src/telemetry/resourceRollup";
-import { FanOutResourceUsageAdapter } from "../src/telemetry/fanOutResourceUsageAdapter";
+} from "../src/supra/supraobs/core/resourceRollup";
+import { FanOutResourceUsageAdapter } from "../src/supra/supraobs/adapters/fanOutResourceUsageAdapter";
 import { createD1ResourceDb } from "../src/data/d1ResourceUsageAdapter";
 import {
   ensureResourceRollupTables,
@@ -38,7 +38,7 @@ import {
   markAlerted,
   writeComparisonReport,
   readComparisonReport,
-} from "../src/telemetry/resourceRollupStore";
+} from "../src/supra/supraobs/core/resourceRollupStore";
 import { MockD1Database } from "./mock-d1";
 
 describe("budgets and thresholds (#1819)", () => {

@@ -43,7 +43,7 @@ import {
   recordScheduledJobOutcome,
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeStore,
-} from "../src/observability/scheduledJobOutcomes";
+} from "../src/supra/supraobs/core/scheduledJobOutcomes";
 import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import {

@@ -86,7 +86,7 @@ import {
 } from "../src/data/d1JobRunRecordAdapter";
 import { jobRunRecords } from "../src/data/drizzleSchema";
 import { MockD1Database } from "./mock-d1";
-import type { StructuredLogger } from "../src/observability/structuredLogger";
+import type { StructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
 import type { YahooDailyBar } from "../src/trading/technicals";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };

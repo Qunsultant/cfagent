@@ -5,7 +5,7 @@
  * severity/rule catalog; the three first consumers resolve
  * through it.
  *
- * TDD Red first: the real rules (src/observability/otelMessages.ts
+ * TDD Red first: the real rules (src/supra/supraobs/core/otelMessages.ts
  * catalog + the port's rule resolution) do not exist yet, so this
  * file fails at import / on the new behavior.
  *
@@ -26,12 +26,12 @@ import {
   OBS_ALERTING_RULE_UNKNOWN,
   OBS_ALERTING_STUCK_RUN,
   resolveAlertRule,
-} from "../src/observability/otelMessages";
+} from "../src/supra/supraobs/core/otelMessages";
 import {
   createAlertingPort,
   type AlertReport,
   type AlertingPortDeps,
-} from "../src/observability/otelAlerting";
+} from "../src/supra/supraobs/core/otelAlerting";
 import type { EmailSender, SlackPostFn } from "@supra/pub";
 
 function makeSlackPost(): {

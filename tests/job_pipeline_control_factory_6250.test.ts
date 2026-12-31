@@ -25,7 +25,7 @@ import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { TracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from "@opentelemetry/sdk-trace";
-import { ensureOtelContextManager } from "../src/observability/otelTraces";
+import { ensureOtelContextManager } from "../src/supra/supraobs/core/otelTraces";
 
 ensureOtelContextManager();
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -41,18 +41,18 @@ import {
   createOtelJobPipelineObservers,
   resolveJobPipelineControlObservers,
   type OtelJobPipelineObservers,
-} from "../src/observability/otelJobPipelineObservers";
+} from "../src/supra/supraobs/core/otelJobPipelineObservers";
 
 // Issue #6250 — the factory's `env` path resolves through the
 // injected resolver (the Worker entry registers it in production);
 // this suite registers it so the `env` test exercises the real
 // resolution instead of the bare fallback.
 setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers);
-import { createStructuredLogger, type StructuredLogger } from "../src/observability/structuredLogger";
+import { createStructuredLogger, type StructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
 import type {
   ObservabilityEvent,
   ObservabilitySink,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,

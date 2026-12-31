@@ -22,8 +22,8 @@ import {
   createD1TelemetryDb,
   D1TelemetryAdapter,
   ensureTelemetrySchema,
-} from "../src/telemetry/d1TelemetryAdapter";
-import { InMemoryTelemetryAdapter } from "../src/telemetry/inMemoryTelemetryAdapter";
+} from "../src/supra/supraobs/adapters/d1TelemetryAdapter";
+import { InMemoryTelemetryAdapter } from "../src/supra/supraobs/adapters/inMemoryTelemetryAdapter";
 import {
   CALIBRATION_MIN_SAMPLE,
   CALIBRATION_PROPOSER,
@@ -39,7 +39,7 @@ import {
   type MetricDimension,
   type TelemetryStore,
   type ThesisRealizationInput,
-} from "../src/telemetry/telemetryPorts";
+} from "../src/supra/supraobs/ports/telemetryPorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–3/#1740). */
 class MockD1Database {

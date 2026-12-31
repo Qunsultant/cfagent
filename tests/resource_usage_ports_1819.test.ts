@@ -2,7 +2,7 @@
  * Issue #1819 — ResourceUsagePort (measurement slice).
  *
  * RED tests: these import modules that do not exist yet
- * (`src/telemetry/resourceUsagePorts.ts` and its adapters). The port is pure:
+ * (`src/supra/supraobs/ports/resourceUsagePorts.ts` and its adapters). The port is pure:
  * no bindings, no I/O, no Cloudflare imports — so it can be unit-tested under
  * Node exactly as #1742's TelemetryPort is.
  *
@@ -21,10 +21,10 @@ import {
   toObservabilityEvent,
   bucketTotals,
   type ResourceUsageEvent,
-} from "../src/telemetry/resourceUsagePorts";
-import { InMemoryResourceUsageAdapter } from "../src/telemetry/inMemoryResourceUsageAdapter";
-import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/telemetry/d1ResourceUsageAdapter";
-import { ObservabilityResourceUsageAdapter } from "../src/telemetry/resourceUsageObservabilityAdapter";
+} from "../src/supra/supraobs/ports/resourceUsagePorts";
+import { InMemoryResourceUsageAdapter } from "../src/supra/supraobs/adapters/inMemoryResourceUsageAdapter";
+import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/supra/supraobs/adapters/d1ResourceUsageAdapter";
+import { ObservabilityResourceUsageAdapter } from "../src/supra/supraobs/adapters/resourceUsageObservabilityAdapter";
 
 const SENSITIVE_KEY =
   /key|secret|token|password|authorization|cookie|session|credential|api[-_]?key/i;

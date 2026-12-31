@@ -3,7 +3,7 @@
  * catalog: stable OBS codes, a human-readable template per code,
  * and a severity per message.
  *
- * TDD Red first: the catalog (src/observability/otelMessages.ts
+ * TDD Red first: the catalog (src/supra/supraobs/core/otelMessages.ts
  * expanded into the one catalog) does not exist yet, so this file
  * fails at import.
  *
@@ -55,7 +55,7 @@ import {
   isKnownObsCode,
   resolveCatalogMessage,
   type ObsCatalogEntry,
-} from "../src/observability/otelMessages";
+} from "../src/supra/supraobs/core/otelMessages";
 
 /** The codes the catalog must carry (the S1 seed + every slice since). */
 const EXPECTED_CODES = [
