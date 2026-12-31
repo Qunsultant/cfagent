@@ -82,6 +82,7 @@ export interface GeneratedSectionDescriptor {
     ariaLabel: string;
     emptyText: string;
     presentation?: ReadonlyArray<PresentationColumn>;
+    presentationOnly?: boolean;
   };
   /**
    * Card presentation instead of a table: only the declared title,
@@ -261,6 +262,7 @@ function pickProperties(
       picked[name] = (properties as Record<string, unknown>)[name];
     }
   }
+  if (pick.length === 0) return { type: "object", properties: {} };
   if (Object.keys(picked).length === 0) return schema;
   const required = Array.isArray(schema.required)
     ? schema.required.filter(

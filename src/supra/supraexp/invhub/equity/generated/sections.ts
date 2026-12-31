@@ -93,15 +93,23 @@ const WIRING: Record<EquityHubTabId, SectionWiring> = {
     },
   },
   "opportunity-hunt": {
-    operation: null,
-    form: {
-      submitLabel: "Run hunt",
-      pickers: [{ property: "universe", kind: "universe", valueCase: "upper" }],
-    },
+    operation: { path: "/api/opportunity-hunt/run", method: "post" },
+    form: { submitLabel: "Run hunt", pickProperties: [] },
     table: {
-      rowProperty: "opportunities",
+      rowProperty: "setups",
       ariaLabel: "Opportunity hunt results",
-      emptyText: "No hunt results yet.",
+      emptyText: "No hunt results yet. Run the hunt to evaluate symbols.",
+      presentationOnly: true,
+      presentation: [
+        { key: "symbol", title: "Symbol" },
+        { key: "strategy", title: "Strategy" },
+        { key: "direction", title: "Direction" },
+        { key: "lastClose", title: "Last close" },
+        { key: "entryPrice", title: "Entry" },
+        { key: "levels.stopLoss", title: "Stop loss" },
+        { key: "levels.takeProfit", title: "Take profit" },
+        { key: "detail", title: "Detail" },
+      ],
     },
   },
   presets: {

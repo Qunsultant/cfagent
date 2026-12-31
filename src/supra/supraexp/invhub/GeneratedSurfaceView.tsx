@@ -289,6 +289,7 @@ export function GeneratedSectionView({
           rowSchema={rowSchema}
           rows={rows}
           presentation={descriptor.table.presentation}
+          presentationOnly={descriptor.table.presentationOnly}
           emptyText={descriptor.table.emptyText}
         />
       )}

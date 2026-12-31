@@ -33,7 +33,10 @@ export interface EquityGeneratedSurfaceProps {
   >;
   formData?: Record<string, unknown>;
   running?: boolean;
-  onRun?: (formData: Record<string, unknown>) => void;
+  onRun?: (
+    run: { path: string; method: string; submitLabel: string },
+    formData: Record<string, unknown>,
+  ) => void;
   /** Form shown for run sections while the operation schema loads. */
   unpublishedFallback?: React.ReactNode;
   onCardAction?: (
@@ -47,7 +50,6 @@ export interface EquityGeneratedSurfaceProps {
 const CUSTOM_HOME: Record<string, EquityHubTabId> = {
   "invhub.equity.digest": "stocks",
   "invhub.equity.kpi": "stocks",
-  "invhub.equity.chart": "opportunity-hunt",
 };
 
 export function EquityGeneratedSurface({
@@ -113,7 +115,7 @@ export function EquityGeneratedSurface({
           rows={rowsBySection?.[active] ?? []}
           formData={formData}
           running={running}
-          onRun={(_, values) => onRun?.(values)}
+          onRun={(run, values) => onRun?.(run, values)}
           unpublishedFallback={unpublishedFallback}
           onCardAction={onCardAction}
         />

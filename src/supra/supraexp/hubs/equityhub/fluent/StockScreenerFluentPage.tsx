@@ -42,6 +42,7 @@ import {
   screenerSurfaceMessage,
 } from "../../../config/equityScreenerDelivery";
 import { useUrlSyncedTabs } from "../../../../../client/useUrlSyncedTabs";
+import { platformApiClient } from "../../../../../client/v2/apiClient";
 import {
   apiScreenerHistoryList,
   apiScreenerPresetsCreate,
@@ -384,6 +385,40 @@ export async function saveStockScreenerPresetGenerated(
  * opportunities plus every candidate-flagged evaluated symbol, so a
  * run whose payload carries candidates only in allStocks still
  * populates the section from that same run — never a prior run. */
+export async function runOpportunityHuntGenerated(
+  call: () => Promise<any> = () =>
+    platformApiClient.POST("/api/opportunity-hunt/run", {}),
+): Promise<ClientResult<Record<string, unknown>>> {
+  try {
+    const out: any = await call();
+    const body: any = out.data ?? out.error ?? {};
+    if (!out.response.ok) {
+      const failure = screenerOutcomeMessage(
+        body,
+        `[FAILURE_OPPORTUNITY_HUNT_HTTP_${out.response.status}] Opportunity Hunt failed with HTTP ${out.response.status}.`,
+      );
+      return {
+        ok: false,
+        code:
+          failure.code ??
+          `FAILURE_OPPORTUNITY_HUNT_HTTP_${out.response.status}`,
+        message: failure.message,
+      };
+    }
+    return { ok: true, value: body };
+  } catch (cause) {
+    const detail =
+      cause instanceof Error
+        ? `${cause.name}: ${cause.message}`
+        : String(cause);
+    return {
+      ok: false,
+      code: "FAILURE_OPPORTUNITY_HUNT_NETWORK",
+      message: `[FAILURE_OPPORTUNITY_HUNT_NETWORK] Opportunity Hunt did not complete — ${detail}`,
+    };
+  }
+}
+
 export function opportunityRows(
   full: ScreenerResultData | null,
 ): Array<Record<string, unknown>> {
@@ -501,6 +536,9 @@ export function StockScreenerV2FluentSurface() {
     [],
   );
   const [presetError, setPresetError] = useState<string | null>(null);
+  const [huntRows, setHuntRows] = useState<Array<
+    Record<string, unknown>
+  > | null>(null);
   // Shared URL-synced-tabs hook (#2027): view param read/write and
   // back/forward sync are the one platform behavior, not hand-rolled.
   const { activeTab: view, handleTabChange: setView } = useUrlSyncedTabs<
@@ -595,6 +633,31 @@ export function StockScreenerV2FluentSurface() {
       load();
     } finally {
       clearInterval(tick);
+      setRunning(false);
+    }
+  };
+  const runSection = async (
+    runInfo: { path: string },
+    fd: Record<string, unknown>,
+  ) => {
+    if (runInfo.path !== "/api/opportunity-hunt/run") return run(fd);
+    if (running) return;
+    setRunning(true);
+    setRunError(null);
+    setStatus("Running Opportunity Hunt…");
+    try {
+      const out = await runOpportunityHuntGenerated();
+      if (!out.ok) {
+        setRunError(out.message);
+        setStatus("Opportunity Hunt failed");
+        return;
+      }
+      const setups = Array.isArray(out.value.setups) ? out.value.setups : [];
+      setHuntRows(setups as Array<Record<string, unknown>>);
+      setStatus(
+        `Opportunity Hunt completed: ${Number(out.value.scanned ?? 0)} scanned · ${Number(out.value.skipped ?? 0)} skipped · ${setups.length} setups — ${String(out.value.summary ?? "")}`,
+      );
+    } finally {
       setRunning(false);
     }
   };
@@ -775,7 +838,7 @@ export function StockScreenerV2FluentSurface() {
           <EquityGeneratedSurface
             openApiDocument={openApiDocument}
             running={running}
-            onRun={run}
+            onRun={runSection}
             onCardAction={presetAction}
             formData={RUN_FORM_DATA}
             rowsBySection={{
@@ -784,7 +847,7 @@ export function StockScreenerV2FluentSurface() {
               >,
               research: rows,
               presets: presetRows,
-              "opportunity-hunt": opportunityRows(fullResult),
+              "opportunity-hunt": huntRows ?? opportunityRows(fullResult),
               patterns: patternRows(),
             }}
             unpublishedFallback={

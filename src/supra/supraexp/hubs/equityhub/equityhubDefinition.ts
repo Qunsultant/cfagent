@@ -96,8 +96,8 @@ export const EQUITYHUB_DEFINITION = {
     {
       id: "equityhub.opportunity-hunt.run",
       method: "post",
-      path: null,
-      published: false,
+      path: "/api/opportunity-hunt/run",
+      published: true,
       permission: "consumer",
       payment: "credits-or-subscription",
     },

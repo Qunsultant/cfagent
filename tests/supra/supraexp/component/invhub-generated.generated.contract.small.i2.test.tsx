@@ -279,7 +279,7 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
         { theme: "light" },
         React.createElement(EquityGeneratedSurface, {
           openApiDocument: null,
-          activeSection: "opportunity-hunt",
+          activeSection: "patterns",
           unpublishedFallback: React.createElement("div", null, "Loading generated run form"),
         }),
       ),
@@ -306,7 +306,8 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
     );
     expect(page).not.toContain("patterns: []");
     expect(page).toContain("patternRows()");
-    expect(page).toContain("opportunityRows(fullResult)");
+    expect(page).toContain("huntRows ?? opportunityRows(fullResult)");
+    expect(page).toContain("/api/opportunity-hunt/run");
     expect(page).not.toContain(".catch(() => {})");
     const { listStockScreenerPresetsGenerated, opportunityRows, patternRows } =
       await import("../../../../src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage");
@@ -371,5 +372,74 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
     expect(html).not.toContain("Created At");
     expect(html).not.toContain("2026-12-29T00:09:19.672Z");
     expect(html).not.toContain("Min Market Cap");
+  });
+  it("opportunity hunt generated from published operation with Run, no placeholder", () => {
+    const hunt = EQUITY_GENERATED_SECTIONS.find((s) => s.id === "invhub.equity.opportunity-hunt")!;
+    expect(hunt.operation).toEqual({ path: "/api/opportunity-hunt/run", method: "post" });
+    const doc = {
+      paths: {
+        "/api/opportunity-hunt/run": {
+          post: {
+            requestBody: {
+              content: {
+                "application/json": {
+                  schema: { type: "object", properties: { executionMode: { type: "string" } } },
+                },
+              },
+            },
+            responses: {
+              "200": {
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      properties: {
+                        setups: {
+                          type: "array",
+                          items: { type: "object", properties: { symbol: { type: "string" } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    const derived = deriveGeneratedSection(doc, hunt);
+    expect(derived.run).toEqual({
+      path: "/api/opportunity-hunt/run",
+      method: "POST",
+      submitLabel: "Run hunt",
+    });
+    expect(derived.formSchema?.properties).toEqual({});
+    const html = renderToString(
+      React.createElement(
+        SupraExpThemeProvider,
+        { theme: "light" },
+        React.createElement(EquityGeneratedSurface, {
+          openApiDocument: doc,
+          activeSection: "opportunity-hunt",
+          rowsBySection: {
+            "opportunity-hunt": [
+              {
+                symbol: "NVDA",
+                strategy: "breakout",
+                direction: "entry",
+                lastClose: 131,
+                detail: "setup",
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    expect(html).toContain("Run hunt");
+    expect(html).toContain("NVDA");
+    expect(html).not.toContain("no published operation");
+    expect(html).not.toContain("Price chart");
+    expect(html).not.toContain("Custom chart placeholder");
   });
 });
