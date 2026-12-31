@@ -67,6 +67,13 @@ consumer and the decision it feeds (no-field-without-a-consumer).
 
 ### 4. Learning & growth — is the system itself improving
 
+
+## Dashboard archive retention and size bound
+
+Committed path: `docs/operations/artifacts/workflow-output-archive/` — the single non-root folder for all workflow outputs. Bound: one dated HTML+JSON snapshot per day in that folder, permanent archive by owner direction. Size growth is monitored as a dashboard KRI; archive review is triggered when the folder exceeds the stated threshold `archiveReviewThresholdMB=500` (500 MB), at which point owners review retention before further growth.
+
+Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013), so each run lands its dated snapshot through a branch pull request with auto-merge (the workflow-output-archive landing pattern); the snapshot is persistent only once that pull request merges through the merge queue and the dated HTML/JSON are verified in the folder on `main`.
+
 - COBIT: MEA (monitor/evaluate/assess), BAI08 (knowledge), EDM01 (governance
   framework).
 - Owner lane: CEO-aimp (coordination) + CISO-bhdm (assurance).
@@ -125,12 +132,22 @@ estate, door/NLQ artifacts, capability ownership, canonical terms),
 `core.mjs` (shared helpers; required checks read from
 `config/ci/enrollment.json`). The workflow
 `.github/workflows/cobit-scorecard.yml` archives daily and posts the
-monthly scorecard, uploading `org-dashboard-archive` containing immutable
+monthly scorecard, uploading `docs/operations/artifacts/workflow-output-archive` containing immutable
 `org-dashboard-YYYY-MM-DD.html`, `org-dashboard-YYYY-MM-DD.json`, latest
 `org-dashboard.html`, and `index.html`. OrgHub/CEO owns the dashboard
 definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 `docs/architecture/foundations/terminology/README.md`.
 
+## Automation — exact daily trend sources
+
+`.github/workflows/cobit-scorecard.yml` (Governance scorecard) runs daily at 13:00 UTC, monthly on the 1st at 14:00 UTC, and on `workflow_dispatch`. It runs `node scripts/metrics/scorecard/governance-scorecard.mjs --window-days 30 --html-dir docs/operations/artifacts/workflow-output-archive` (dispatch may override `window_days`; `post_comment=true` also posts to epic #1872).
+
+Daily trend sources, exactly:
+
+1. Live collection from the GitHub API via `GH_TOKEN` (epic #1872) over the `--window-days` window.
+2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DD.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
+
+After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, force-adds and commits the `docs/operations/artifacts/workflow-output-archive/` folder back to `main` (`git add -f`, because the folder is gitignored for local runs), so the next daily run's trend history includes today's snapshot. No second dashboard, script, or workflow is created.
 ## SupraHub Daily Platform Dashboard — purpose, value, inputs, outputs
 
 ### Why it exists, value it provides
@@ -320,3 +337,104 @@ optimization before/after; delivery (open pull requests, cycle time,
 first-attempt merge); quality (escaped defects, reopened closures);
 reliability SLI/SLO/error budget; risk/compliance; cost recorded or not
 recorded; live proof state; next vehicle and accountable owner.
+## Dashboard completion specification (consolidated)
+
+> This section is the consolidated dashboard completion specification. This
+> document is its **one home**: other pages (including the Zensical docs site)
+> link here instead of restating it. Technology choices below are governed by
+> ADR-0049 and registered in
+> `docs/architecture/foundations/technology/technology.md`.
+
+### Purpose and decision rules
+
+- The dashboard exists to support named executive decisions, verdict first:
+  every view leads with the verdict, then the evidence behind it.
+- **Merged is not live.** A merged pull request is delivery evidence, not
+  proof that a capability is live for users; live state requires its own
+  proof.
+- **Unknown is `not recorded`.** Missing data is shown as not recorded, never
+  as zero, green, or assumed compliant.
+- A measure with no decision it informs, no accountable owner, or no
+  provenance is removed or shown as not recorded until it earns its place.
+
+### Executive format
+
+Each executive publication follows the same order:
+
+1. **Verdict** - the decision-ready conclusion first.
+2. **Goals-distance** - distance to each goal, with denominator and target.
+3. **Gap inventory** - the named gaps behind the distance (see below).
+4. **Per-capability** - the per-capability measures template above, no
+   capability exempt.
+5. **Delivery** - what shipped, first-attempt merge quality, cycle time.
+6. **Backlog flow** - inflow, outflow, ageing, and blocked work.
+7. **Framework** - computed COBIT/framework mapping (below), not hand-asserted.
+8. **Trend** - movement over time with the same definitions each cycle.
+9. **Provenance** - source, owner, timestamp, and evidence link per number.
+
+### Measures registry (typed fields)
+
+Every measure is registered once with typed fields before it is displayed:
+`id`, `name`, `definition`, `unit`, `numerator`, `denominator`, `target`,
+`threshold`, `owner`, `source`, `cadence`, `leading_or_lagging`,
+`framework_mapping`, `provenance`, and `live_proof_state`. Unregistered
+measures do not appear on the dashboard. Percentages always carry their
+denominator; costs are recorded or shown as not recorded.
+
+### Visualisation and the lightweight trading exception
+
+- Visualisation uses **Apache ECharts** (ADR-0049), pinned in the dashboard
+  manifest on first release.
+- **Lightweight trading exception:** trading-adjacent measures may be shown
+  as governance reporting only. No order placement, execution controls, or
+  trading-terminal behaviour belongs on this dashboard; that would require
+  its own ADR and controls.
+- The documentation site uses **Zensical 0.1.8 in Docker** and links to the
+  dashboard; **MkDocs is rejected** (end-of-life risk). See ADR-0049 and the
+  technology register.
+
+### Gap inventory
+
+The gap inventory names, per capability and rolled up, at least:
+
+- **Residency** - owned files outside the owning capability folder
+  (residency conformance formula above).
+- **Deprecated / manual** - deprecated technologies and manual,
+  unprovenanced reporting still in use; target zero.
+- **Generation** - hand-written surfaces not yet generated from a joined
+  definition.
+- **Gateway** - definitions not yet joined through registry/schema/gateway.
+- **Agentic** - agent surfaces without owner, definition home, or live proof.
+- **Conformance** - framework/process conformance gaps with evidence.
+- **Convergence** - duplicate homes, duplicate measures, and divergent
+  definitions awaiting consolidation to one home.
+- **Optimization burn** - measured optimisation debt; the burn-down target
+  is **zero**, with before/after evidence per item, not assertion.
+
+### COBIT and board-briefing reference
+
+- Framework mapping covers the **40 COBIT objectives** and is **computed**
+  from registered measures, not hand-asserted per publication.
+- Reference: *Board Briefing on IT Governance*, 2nd edition, Appendices A-H
+  (Drive link recorded in the source dashboard completion spec; keep the
+  link with the spec's provenance record rather than copying the text here).
+- Traceability uses the **V / A / M / R / P** markers from that reference;
+  each appendix item is marked **incorporated** or **not incorporated** with
+  a reason, so silence is never read as coverage.
+
+### CFO / CEO feedback loop
+
+- CFO and CEO feedback on each publication is recorded against the verdict
+  and measures it concerned, with the resulting decision or change.
+- Feedback that changes a definition, target, or measure updates the
+  measures registry in the same change; the dashboard never silently
+  redefines a number.
+
+### Completion criteria
+
+The dashboard is complete for a cycle when: the verdict and goals-distance
+are published with denominators; every capability reports through the
+template or shows not recorded; the gap inventory (including optimization
+burn toward zero) is current; framework mapping is computed; trend uses
+unchanged definitions or restates history; and every number carries
+provenance and a live-proof state distinct from merged state.
