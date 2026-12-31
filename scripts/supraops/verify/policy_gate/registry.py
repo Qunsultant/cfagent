@@ -41,6 +41,13 @@ from .checks import (
     check_ab_owner_reviews,
     check_ac_standards,
     check_ad_pr_scope,
+    check_ae_identity,
+    check_af_census_claim,
+    check_ag_doors_ban,
+    check_ah_duplicate_diff,
+    check_ai_generated_proof,
+    check_aj_consumer_proof,
+    check_ak_architecture,
 )
 from .context import build_context
 
@@ -81,6 +88,16 @@ DIFF_CHECKS = [
     check_ab_owner_reviews.check,
     check_ac_standards.check,
     check_ad_pr_scope.check,
+    # Pre-merge gate (ae)-(ak), owner 2026-12-30, CEO-aimp sole
+    # owner: recomputed from the diff, run on pure-docs too
+    # (identity/scope never skipped by file type).
+    check_ae_identity.check,
+    check_af_census_claim.check,
+    check_ag_doors_ban.check,
+    check_ah_duplicate_diff.check,
+    check_ai_generated_proof.check,
+    check_aj_consumer_proof.check,
+    check_ak_architecture.check,
 ]
 
 

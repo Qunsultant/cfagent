@@ -60,7 +60,7 @@ This doc is the one home for the ways of working: the catalogue (§§1–5), the
 
 ## Daily generated SupraOne proof (#8719 / #8290)
 
-Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719).
+Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719). Generator home way (#9170): the one pipeline engine lives in SupraKit `src/supra/suprakit/generators/` (registry/contract/runner, registered generators, operations generator), SupraOps keeps gate/QA/proof and review-owner data, and script entrypoints are file doors only; catalogue projection generates from the one definition with planted-drift proof.
 
 Operation contract generation way: generated invalid cases must be cases the schema actually refuses — nullable type arrays generate a valid member, an undeclared-property case is emitted only for schemas that refuse undeclared properties, and a defaulted field is never a missing-required case; a generated suite that cannot parse or that asserts refusal the schema does not perform is a generator defect, fixed in the generator and regenerated, never hand-edited in the output (#8921).
 
@@ -1428,3 +1428,15 @@ one definition, beside REST/MCP/OpenAPI/catalogue/client: declare
 `a2a: { agent, operation }` once, `registerA2aOperations` derives card
 operations, envelope dispatch, error-token mapping and outcome text.
 Generate/optimize, never delete a served surface (owner 2026-12-30).
+
+**Addition 2026-12-31 (#8116):** enrollment is generated from the
+declaration in `config/ci/enrollment.json`, including
+`enrollment.reviewGate`: the generated auto-merge workflow and the
+generated enrollment contract test derive from that declaration,
+and enrollment itself requires reviewer PASS on the exact head —
+process home [verify.md](supraops/verify.md), pointer only here.
+
+**Addition 2026-12-31 (#8843):** closure proof of a generated file is
+judged only by its generator/source proof (mapped) or header-generator
+blob proof (unmapped), never by allowance or artifact evolution;
+mechanism home [verify.md](supraops/verify.md), pointer only here.
