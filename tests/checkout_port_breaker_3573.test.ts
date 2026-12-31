@@ -22,7 +22,10 @@
  * assertions are deterministic.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
+import {
+  StripeCheckoutAdapter,
+  type StripeCheckoutClient,
+} from "../src/services/stripeCheckoutAdapter";
 import { X402CheckoutAdapter } from "../src/services/x402CheckoutAdapter";
 import { createCheckoutPorts } from "../src/services/createCheckoutPorts";
 import {
@@ -38,7 +41,10 @@ import {
   CheckoutPortValidationError,
   isCheckoutPortGuardError,
 } from "../src/services/checkoutPortErrors";
-import { createBreakerRegistry, type BreakerRegistry } from "../src/supra/suprabrk/ports/breakerPorts";
+import {
+  createBreakerRegistry,
+  type BreakerRegistry,
+} from "../src/supra/suprabrk/ports/breakerPorts";
 import { codedMessage, resolveOutcome } from "../src/outcomes/outcomeAspects";
 import type { CheckoutPort } from "../src/services/checkoutPorts";
 
@@ -56,7 +62,10 @@ function hangingStripeClient(): StripeCheckoutClient & { calls: number } {
     get calls() {
       return state.calls;
     },
-    createCheckout: () => hang().then((v) => v as unknown as { success: boolean; checkoutUrl: string; gatewayRef: string }),
+    createCheckout: () =>
+      hang().then(
+        (v) => v as unknown as { success: boolean; checkoutUrl: string; gatewayRef: string },
+      ),
     retrieveSession: () => hang(),
   };
 }
@@ -78,7 +87,9 @@ function failingStripeClient(): StripeCheckoutClient & { calls: number } {
   };
 }
 
-function flakyStripeClient(failuresBeforeSuccess: number): StripeCheckoutClient & { calls: number } {
+function flakyStripeClient(
+  failuresBeforeSuccess: number,
+): StripeCheckoutClient & { calls: number } {
   let calls = 0;
   return {
     get calls() {
@@ -87,7 +98,11 @@ function flakyStripeClient(failuresBeforeSuccess: number): StripeCheckoutClient 
     createCheckout: async (params: { draftId: string; amount: number }) => {
       calls += 1;
       if (calls <= failuresBeforeSuccess) throw new Error("stripe boom");
-      return { success: true, checkoutUrl: `https://checkout.example/session/${params.draftId}`, gatewayRef: `cs_test_${params.draftId}` };
+      return {
+        success: true,
+        checkoutUrl: `https://checkout.example/session/${params.draftId}`,
+        gatewayRef: `cs_test_${params.draftId}`,
+      };
     },
     retrieveSession: async (sessionId: string) => {
       calls += 1;
@@ -202,7 +217,12 @@ describe("checkout port guard (#3573)", () => {
     const registry = testRegistry(() => Date.now());
     const port = guardStripe(hangingStripeClient(), registry, 50);
     await expect(
-      port.createCheckout({ runRequestId: "run-1", priceUSD: 0.1, email: "u@example.com", userId: "u1" }),
+      port.createCheckout({
+        runRequestId: "run-1",
+        priceUSD: 0.1,
+        email: "u@example.com",
+        userId: "u1",
+      }),
     ).rejects.toBeInstanceOf(CheckoutPortTimeoutError);
   });
 
@@ -214,8 +234,15 @@ describe("checkout port guard (#3573)", () => {
       timeoutMs: 50,
     });
     const registry = testRegistry(() => Date.now());
-    const port = guardCheckoutPort(adapter, { registry, timeoutMs: 50, sleep: NOOP_SLEEP, rng: FIXED_RNG });
-    const proof = Buffer.from(JSON.stringify({ signature: "0xsig", payer: "0x2222222222222222222222222222222222222222" })).toString("base64");
+    const port = guardCheckoutPort(adapter, {
+      registry,
+      timeoutMs: 50,
+      sleep: NOOP_SLEEP,
+      rng: FIXED_RNG,
+    });
+    const proof = Buffer.from(
+      JSON.stringify({ signature: "0xsig", payer: "0x2222222222222222222222222222222222222222" }),
+    ).toString("base64");
     await expect(
       port.verifyCryptoPayment({ paymentProof: proof, expectedAmountUSD: 0.1 }),
     ).rejects.toBeInstanceOf(CheckoutPortTimeoutError);
@@ -226,8 +253,12 @@ describe("checkout port guard (#3573)", () => {
     const client = failingStripeClient();
     const port = guardStripe(client, registry, 1000);
     // Two consecutive failed executes trip the threshold-2 breaker.
-    await expect(port.retrieveCardSession({ sessionId: "cs_test_a" })).rejects.toThrow("stripe boom");
-    await expect(port.retrieveCardSession({ sessionId: "cs_test_b" })).rejects.toThrow("stripe boom");
+    await expect(port.retrieveCardSession({ sessionId: "cs_test_a" })).rejects.toThrow(
+      "stripe boom",
+    );
+    await expect(port.retrieveCardSession({ sessionId: "cs_test_b" })).rejects.toThrow(
+      "stripe boom",
+    );
     const callsAfterTrip = client.calls;
     expect(callsAfterTrip).toBeGreaterThan(0);
     const err = await port.retrieveCardSession({ sessionId: "cs_test_c" }).then(
@@ -235,7 +266,9 @@ describe("checkout port guard (#3573)", () => {
       (e: unknown) => e,
     );
     expect(err).toBeInstanceOf(CheckoutPortBreakerOpenError);
-    expect((err as CheckoutPortBreakerOpenError).outcomeCode).toBe("FAILURE_CHECKOUT_PORT_BREAKER_OPEN");
+    expect((err as CheckoutPortBreakerOpenError).outcomeCode).toBe(
+      "FAILURE_CHECKOUT_PORT_BREAKER_OPEN",
+    );
     expect(isCheckoutPortGuardError(err)).toBe(true);
     // Fail-fast: no further provider call was made.
     expect(client.calls).toBe(callsAfterTrip);
@@ -246,8 +279,12 @@ describe("checkout port guard (#3573)", () => {
     const registry = testRegistry(() => now);
     const client = flakyStripeClient(2 * 3); // 2 failed executes x 3 retry attempts each
     const port = guardStripe(client, registry, 1000);
-    await expect(port.retrieveCardSession({ sessionId: "cs_test_a" })).rejects.toThrow("stripe boom");
-    await expect(port.retrieveCardSession({ sessionId: "cs_test_b" })).rejects.toThrow("stripe boom");
+    await expect(port.retrieveCardSession({ sessionId: "cs_test_a" })).rejects.toThrow(
+      "stripe boom",
+    );
+    await expect(port.retrieveCardSession({ sessionId: "cs_test_b" })).rejects.toThrow(
+      "stripe boom",
+    );
     // Tripped: fast-fail without a provider call.
     const callsAfterTrip = client.calls;
     await expect(port.retrieveCardSession({ sessionId: "cs_test_c" })).rejects.toBeInstanceOf(
@@ -269,11 +306,17 @@ describe("checkout port guard (#3573)", () => {
     const registry = testRegistry(() => now);
     const client = failingStripeClient();
     const port = guardStripe(client, registry, 1000);
-    await expect(port.retrieveCardSession({ sessionId: "cs_test_a" })).rejects.toThrow("stripe boom");
-    await expect(port.retrieveCardSession({ sessionId: "cs_test_b" })).rejects.toThrow("stripe boom");
+    await expect(port.retrieveCardSession({ sessionId: "cs_test_a" })).rejects.toThrow(
+      "stripe boom",
+    );
+    await expect(port.retrieveCardSession({ sessionId: "cs_test_b" })).rejects.toThrow(
+      "stripe boom",
+    );
     now += 150;
     // Probe fails: breaker re-opens, next call fast-fails.
-    await expect(port.retrieveCardSession({ sessionId: "cs_test_c" })).rejects.toThrow("stripe boom");
+    await expect(port.retrieveCardSession({ sessionId: "cs_test_c" })).rejects.toThrow(
+      "stripe boom",
+    );
     const callsAfterReopen = client.calls;
     await expect(port.retrieveCardSession({ sessionId: "cs_test_d" })).rejects.toBeInstanceOf(
       CheckoutPortBreakerOpenError,
@@ -344,7 +387,9 @@ describe("checkout port guard (#3573)", () => {
       { sleep: NOOP_SLEEP, rng: FIXED_RNG },
     );
     expect(ports?.x402).not.toBeNull();
-    const proof = Buffer.from(JSON.stringify({ signature: "0xsig", payer: "0x2222222222222222222222222222222222222222" })).toString("base64");
+    const proof = Buffer.from(
+      JSON.stringify({ signature: "0xsig", payer: "0x2222222222222222222222222222222222222222" }),
+    ).toString("base64");
     const start = Date.now();
     await expect(
       ports!.x402!.verifyCryptoPayment({ paymentProof: proof, expectedAmountUSD: 0.1 }),

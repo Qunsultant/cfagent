@@ -43,14 +43,8 @@ import {
   readDailyRollup,
   writeDailyRollup,
 } from "../src/supra/supraobs/core/resourceRollupStore";
-import {
-  buildAllFeedPipelineJobDefinitions,
-  resolveFeedJob,
-} from "@supra/tap";
-import {
-  INDEX_REFRESH_INDICES,
-  indicesForRefreshOperation,
-} from "../src/services/indexListJob";
+import { buildAllFeedPipelineJobDefinitions, resolveFeedJob } from "@supra/tap";
+import { INDEX_REFRESH_INDICES, indicesForRefreshOperation } from "../src/services/indexListJob";
 
 const NOW_MS = Date.parse("2026-11-29T12:00:00.000Z");
 const PREVIOUS_DAY = "2026-11-28";
@@ -85,9 +79,9 @@ async function seedProjection(
 
 describe("resource.rollup_daily executor (#7218)", () => {
   it("refuses without AGENT_DB (named failure)", async () => {
-    await expect(
-      executeResourceRollupJob({} as never, { nowMs: NOW_MS }),
-    ).rejects.toThrow("resource_store_unbound");
+    await expect(executeResourceRollupJob({} as never, { nowMs: NOW_MS })).rejects.toThrow(
+      "resource_store_unbound",
+    );
   });
 
   it("rolls the previous UTC day up from the D1 projection", async () => {
@@ -112,9 +106,9 @@ describe("resource.rollup_daily executor (#7218)", () => {
 
 describe("resource.cap_alert executor (#7218)", () => {
   it("refuses without AGENT_DB (named failure)", async () => {
-    await expect(
-      executeResourceCapAlertJob({} as never, { nowMs: NOW_MS }),
-    ).rejects.toThrow("resource_store_unbound");
+    await expect(executeResourceCapAlertJob({} as never, { nowMs: NOW_MS })).rejects.toThrow(
+      "resource_store_unbound",
+    );
   });
 
   it("evaluates below all thresholds with no post and no state", async () => {
@@ -149,9 +143,9 @@ describe("resource.cap_alert executor (#7218)", () => {
 
 describe("resource.dashboard_comparison executor (#7218)", () => {
   it("refuses without AGENT_DB (named failure)", async () => {
-    await expect(
-      executeResourceComparisonJob({} as never, { nowMs: NOW_MS }),
-    ).rejects.toThrow("resource_store_unbound");
+    await expect(executeResourceComparisonJob({} as never, { nowMs: NOW_MS })).rejects.toThrow(
+      "resource_store_unbound",
+    );
   });
 
   it("skips when no completed rollup exists yet", async () => {
@@ -185,10 +179,8 @@ describe("resource.dashboard_comparison executor (#7218)", () => {
       descriptor: "comparison complete",
       detail: PREVIOUS_DAY,
     });
-    const report = (await readComparisonReport(
-      db,
-      PREVIOUS_DAY,
-    )) as import("../src/supra/supraobs/core/resourceRollup").ComparisonReport | null;
+    const report = (await readComparisonReport(db, PREVIOUS_DAY)) as
+      import("../src/supra/supraobs/core/resourceRollup").ComparisonReport | null;
     expect(report).not.toBeNull();
     expect(report!.grandTotals).toMatchObject({ ops: 3, rowsRead: 300, rowsWritten: 30 });
   });
@@ -212,11 +204,9 @@ describe("resource.* jobs in the discrete registry (#7218)", () => {
       job: "resource.rollup_daily",
       outcome: "success",
     });
-    const comparison = await runDiscreteJobExecutor(
-      env,
-      "resource.dashboard_comparison",
-      { nowMs: NOW_MS },
-    );
+    const comparison = await runDiscreteJobExecutor(env, "resource.dashboard_comparison", {
+      nowMs: NOW_MS,
+    });
     expect(comparison).toMatchObject({
       job: "resource.dashboard_comparison",
       outcome: "success",
@@ -249,9 +239,7 @@ describe("index.* definition (#7218)", () => {
       expect(def).toBeDefined();
       expect(def.root.steps).toHaveLength(1);
       expect(def.root.steps[0].step).toBe("feed.universe");
-      expect(def.root.steps[0].params.indices).toEqual(
-        indicesForRefreshOperation(operation),
-      );
+      expect(def.root.steps[0].params.indices).toEqual(indicesForRefreshOperation(operation));
       const entry = resolveFeedJob(jobId);
       expect(entry).not.toBeNull();
       expect(entry!.dataset).toBe("universe");

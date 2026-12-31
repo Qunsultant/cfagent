@@ -33,6 +33,7 @@ import {
   type AlertingPortDeps,
 } from "../src/supra/supraobs/core/otelAlerting";
 import type { EmailSender, SlackPostFn } from "@supra/pub";
+import { postSlackText } from "../src/supra/suprapub/adapters/socialDelivery";
 
 function makeSlackPost(): {
   fn: SlackPostFn;
@@ -78,6 +79,7 @@ function makeDeps(overrides: Partial<AlertingPortDeps> = {}): AlertingPortDeps {
   return {
     env: makeEnv() as never,
     slackPost: slack.fn,
+    slackTextPoster: postSlackText,
     emailSender: email.sender,
     logger: {
       info: () => {},

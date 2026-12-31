@@ -148,7 +148,28 @@ export * from "./options/flows/types";
 export * from "./options/strategyEngine";
 export * from "./options/strategyProfile";
 export * from "./options/strategyProfileStore";
-export * from "./options/scanRunStore";
+export {
+  SCAN_RUN_MAX_ROWS,
+  SCAN_RUN_RETENTION_DAYS,
+  diffScanRuns,
+  normalizeScanRunBroker,
+  normalizeScanRunLinkage,
+  resolveScanBackfillLinkage,
+  scanRunRetentionCutoff,
+  summarizeScanRun,
+  visibleToCaller,
+  D1ScanRunStore,
+  InMemoryScanRunStore,
+  createD1ScanRunDb,
+  type ScanMatrixRowShape,
+  type ScanRunBroker,
+  type ScanRunDiff,
+  type ScanRunStore,
+  type ScanRunStoreOptions,
+  type ScanRunSummary,
+  type ScanSqlExecutor,
+  type StoredScanRun,
+} from "./options/scanRunStore";
 export * from "./options/discoveryRunStore";
 export * from "./options/discoveryDerivation";
 export * from "./options/ivHistoryStore";

@@ -34,6 +34,7 @@ import {
   type AlertingPortDeps,
 } from "../src/supra/supraobs/core/otelAlerting";
 import type { EmailSender, SlackPostFn } from "@supra/pub";
+import { postSlackText } from "../src/supra/suprapub/adapters/socialDelivery";
 
 /** A fake Slack poster that records calls and succeeds. */
 function makeSlackPost(): {
@@ -100,6 +101,7 @@ function makeDeps(overrides: Partial<AlertingPortDeps> = {}): {
   const deps: AlertingPortDeps = {
     env: makeEnv(),
     slackPost: slack.fn,
+    slackTextPoster: postSlackText,
     emailSender: email.sender,
     ...overrides,
   };

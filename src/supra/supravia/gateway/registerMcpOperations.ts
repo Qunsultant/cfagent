@@ -51,8 +51,8 @@ import {
   createProductionMcpPermissionPort,
   resolveToolScope,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
 import { OperationDefinitionError, type AnyOperationDeclaration } from "./defineOperation";
 
 export interface OperationCaller {

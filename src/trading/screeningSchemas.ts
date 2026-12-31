@@ -19,12 +19,12 @@
  *                         (parseStockScreenRequest / parseStockScreenerFilter)
  *   - Options screen    — OptionScreenerFilter + delivery envelope
  *                         (parseOptionsScreenRequest / parseOptionScreenerFilter)
- *   - Options scan      — UnifiedOptionsRequest (UnifiedOptionsService)
+ *   - Options scan      — ScreeningUnifiedOptionsRequest (UnifiedOptionsService)
  *                         (parseUnifiedOptionsRequest) and the NLQ
  *                         OpportunityScanner template (parseScanRequestTemplate)
  *   - Options discovery — StrategyRequest (+ route envelope)
  *                         (parseStrategyRequest / parseOptionsDiscoveryRequest),
- *                         NoViewStrategyRequest (parseNoViewStrategyRequest)
+ *                         ScreeningNoViewStrategyRequest (parseNoViewStrategyRequest)
  *   - Schedule payloads — autonomousMarketScreen /
  *                         autonomousOptionsAnalysis /
  *                         autonomousStrategyDiscovery criteria, validated
@@ -55,18 +55,160 @@
 import { z } from "zod";
 import type { OptionScreenerFilter, StockScreenerFilter } from "../types";
 import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../data/jobRunRecordPorts";
-import { UNIVERSES } from "./universes";
 import { PROVIDER_DEFINITIONS } from "../supra/supratap/seeds/providers";
-import { defaultUniverseId } from "../config/defaultUniverse";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
+import { UNIVERSE_DEFINITIONS } from "../supra/supratap/seeds/universes";
+
+function defaultUniverseId(): string {
+  const configured = vocabularyDefaults().universe;
+  const def = UNIVERSE_DEFINITIONS.find((d) => d.id === configured);
+  return def?.alias ?? configured.toUpperCase();
+}
+import { SCREENER_UNIVERSES } from "../supra/suprareg/catalogue/universes";
+import { listFileDefinitions } from "../supra/suprares/seeds/definitions";
+export const MAX_SAVED_REQUESTS_PER_RUN = 25;
 import type {
-  EventCalendarInfo,
-  NoViewStrategyRequest,
-  StrategyRequest,
-} from "./options/strategyEngine";
-import type { StrategyScreenFilter } from "./options/strategyRiskAgent";
-import type { UnifiedOptionsRequest } from "./options/unifiedOptionsService";
-import { defaultRegistry } from "./options/strategies";
-import { MAX_SAVED_REQUESTS_PER_RUN } from "./options/discoveryRunStore";
+  KernelStrategyRequest as StrategyRequest,
+  KernelStrategyScreenFilter as StrategyScreenFilter,
+} from "@supra/rec";
+
+interface ScreeningEventCalendarInfo {
+  covered: boolean;
+  source?: string;
+  earningsDate?: string | null;
+  daysToEarnings?: number | null;
+  exDividendDate?: string | null;
+  daysToExDiv?: number | null;
+}
+
+interface ScreeningNoViewStrategyRequest {
+  symbol: string;
+  maxPlannedLoss: number;
+  minRewardRisk: number;
+  minProbabilityOfProfit?: number;
+  optimizationBias?: number;
+  riskProfile?: "conservative" | "balanced" | "aggressive";
+  dataMode?: "live" | "calibrated-demo";
+  minDte?: number;
+  maxDte?: number;
+  minVolume?: number;
+  minOpenInterest?: number;
+  maxSpreadPct?: number;
+  maxQuoteAgeSeconds?: number;
+  contractLimit?: number;
+  candidateLimit?: number;
+  maxStrikesPerSide?: number;
+  maxIronCondors?: number;
+  allowedStrategies?: string[];
+  eventPolicy?: "warn" | "exclude";
+  eventCalendar?: ScreeningEventCalendarInfo;
+  riskFreeRate?: number;
+  dividendYield?: number;
+  feesPerContract?: number;
+}
+
+interface ScreeningUnifiedOptionsRequest {
+  action:
+    | "screen"
+    | "strategies"
+    | "best_trade"
+    | "opportunities"
+    | "recommend"
+    | "compare"
+    | "llm_ideas"
+    | "llm_evaluate"
+    | "config"
+    | "catalog"
+    | "discovery";
+  symbol?: string;
+  symbols?: string[];
+  maxSymbols?: number;
+  thesis?: "bullish" | "bearish" | "range_bound" | "large_move";
+  trigger?: JobRunTrigger;
+  targetPrice?: number;
+  targetDate?: string;
+  expectedIvDirection?: "rise" | "unchanged" | "fall";
+  riskProfile?: "conservative" | "balanced" | "aggressive";
+  allowedStrategies?: string[];
+  maxPlannedLoss?: number;
+  minRewardRisk?: number;
+  optimizationBias?: number;
+  mode?: "strategy_fit" | "per_name_best";
+  perSymbol?: Record<string, { thesis?: string; target?: unknown }>;
+  eventCalendarBySymbol?: Record<string, ScreeningEventCalendarInfo>;
+  statedTarget?: { price: number; symbol?: string };
+  minDte?: number;
+  maxDte?: number;
+  offset?: number;
+  profileId?: string;
+  profileName?: string;
+  filter?: OptionScreenerFilter;
+  channel?: "ui" | "slack" | "email" | "voice" | "webhook" | "mcp" | "chat";
+  question?: string;
+  limit?: number;
+  userLogin?: string;
+  overrideEnv?: string;
+  evaluateAllStrategies?: boolean;
+  strategyMode?: "thesis" | "all" | "no-view";
+  farDated?: boolean;
+  candidateLimit?: number | "all";
+}
+
+const UNIVERSE_CAPS: Record<string, number> = {
+  TECH: 50,
+  NASDAQ100: 100,
+  SP100: 100,
+  SP500: 500,
+  RUSSELL2000: 200,
+  ETF: 100,
+  LEV_ETF: 0,
+  ALL: 0,
+};
+const UNIVERSES: Record<string, { defaultMaxSymbols: number }> = Object.fromEntries(
+  SCREENER_UNIVERSES.map((entry) => {
+    const id = entry.id.toUpperCase();
+    return [id, { defaultMaxSymbols: UNIVERSE_CAPS[id] ?? 0 }];
+  }),
+);
+
+function normalizeStrategyName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[\u2019']/g, "")
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+const NON_RESOLVABLE_NAMES = new Set(["longcall", "shortput"]);
+const RESOLVABLE_STRATEGY_NAMES: ReadonlySet<string> = (() => {
+  const names = new Set<string>(["all"]);
+  const add = (name: unknown) => {
+    if (typeof name !== "string") return;
+    const key = normalizeStrategyName(name);
+    if (key && !NON_RESOLVABLE_NAMES.has(key)) names.add(key);
+  };
+  for (const file of listFileDefinitions("strategy", "options")) {
+    const details = (file.definition.details ?? {}) as Record<string, unknown>;
+    add(file.id);
+    add(file.name);
+    for (const key of ["aliases", "researchNames"]) {
+      const values = details[key];
+      if (Array.isArray(values)) values.forEach(add);
+    }
+    const clientForms = Array.isArray(details.clientForms) ? details.clientForms : [];
+    for (const form of clientForms) {
+      if (form && typeof form === "object") add((form as Record<string, unknown>).name);
+    }
+    const notes = Array.isArray(details.nameNotes) ? details.nameNotes : [];
+    for (const note of notes) {
+      if (note && typeof note === "object") add((note as Record<string, unknown>).name);
+    }
+  }
+  return names;
+})();
+
+function strategyNamesResolvable(names: readonly string[]): boolean {
+  return names.every((name) => RESOLVABLE_STRATEGY_NAMES.has(normalizeStrategyName(name)));
+}
 
 /* ------------------------------------------------------------------ */
 /* Result type + error formatting                                      */
@@ -124,7 +266,7 @@ export const universeNameSchema = z
   .string()
   .refine((v) => v === "ALL" || v in UNIVERSES, "must be a known screening universe");
 
-const eventCalendarSchema: z.ZodType<EventCalendarInfo> = z.looseObject({
+const eventCalendarSchema: z.ZodType<ScreeningEventCalendarInfo> = z.looseObject({
   covered: z.boolean(),
   source: z.string().optional(),
   earningsDate: z.string().nullable().optional(),
@@ -438,7 +580,7 @@ export function parseOptionsScreenRequest(
 }
 
 /* ------------------------------------------------------------------ */
-/* Strategy discovery requests (StrategyRequest / NoViewStrategyRequest) */
+/* Strategy discovery requests (StrategyRequest / ScreeningNoViewStrategyRequest) */
 /* ------------------------------------------------------------------ */
 
 /** The historical generic messages. strategyRiskAgent's
@@ -460,12 +602,9 @@ export const NO_VIEW_FORBIDDEN_FIELDS = [
 const allowedStrategiesSchema = z
   .array(z.string())
   .min(1, "must name at least one strategy")
-  .refine(
-    (names) => defaultRegistry.resolveMany(names).unknown.length === 0,
-    "contains a strategy name the registry cannot resolve",
-  );
+  .refine(strategyNamesResolvable, "contains a strategy name the registry cannot resolve");
 
-/** The threshold fields shared by StrategyRequest, NoViewStrategyRequest
+/** The threshold fields shared by StrategyRequest, ScreeningNoViewStrategyRequest
  *  and the scan template — the rules mirror the historical hand-rolled
  *  validators in strategyRiskAgent.ts exactly. */
 const strategyThresholdFields = {
@@ -542,12 +681,12 @@ export const noViewStrategyRequestSchema = z
 
 export function parseNoViewStrategyRequest(
   input: unknown,
-): ScreeningValidationResult<NoViewStrategyRequest> {
+): ScreeningValidationResult<ScreeningNoViewStrategyRequest> {
   return parseWith(
     "no-view strategy request",
     noViewStrategyRequestSchema,
     input,
-  ) as ScreeningValidationResult<NoViewStrategyRequest>;
+  ) as ScreeningValidationResult<ScreeningNoViewStrategyRequest>;
 }
 
 /* Field-check variants backing the legacy validators in
@@ -758,7 +897,7 @@ export const unifiedOptionsRequestFields = {
   perSymbol: z.record(z.string(), scanSymbolOverrideSchema).optional(),
   // Issue #16: server-populated per-name event calendars. The field
   // must be present here (optional) so this object satisfies
-  // Record<keyof UnifiedOptionsRequest, ...> — its absence broke the
+  // Record<keyof ScreeningUnifiedOptionsRequest, ...> — its absence broke the
   // CI type check after #959. A client-supplied value is still never
   // trusted: the unified route deletes it after parsing and refetches
   // coverage server-side before the service runs.
@@ -793,12 +932,12 @@ export const unifiedOptionsRequestFields = {
   // "triggered" here, never "manual".
   trigger: z.enum(JOB_RUN_TRIGGERS).optional(),
   candidateLimit: z.union([intAtLeast(1), z.literal("all")]).optional(),
-} satisfies Record<keyof UnifiedOptionsRequest, z.ZodType>;
+} satisfies Record<keyof ScreeningUnifiedOptionsRequest, z.ZodType>;
 
 export const unifiedOptionsRequestSchema = z.strictObject(unifiedOptionsRequestFields);
 
 export interface UnifiedOptionsRouteRequest {
-  request: UnifiedOptionsRequest;
+  request: ScreeningUnifiedOptionsRequest;
   /** Delivery envelope read by the /api/trading/options/unified route;
    *  NOT part of the service request. */
   pushToSlack?: boolean;
@@ -822,7 +961,7 @@ export function parseUnifiedOptionsRequest(
   return {
     ok: true,
     value: {
-      request: request as unknown as UnifiedOptionsRequest,
+      request: request as unknown as ScreeningUnifiedOptionsRequest,
       ...(pushToSlack !== undefined ? { pushToSlack: pushToSlack as boolean } : {}),
       ...(slackChannel !== undefined ? { slackChannel: slackChannel as string } : {}),
     },

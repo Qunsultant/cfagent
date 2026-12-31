@@ -38,7 +38,10 @@ import {
   chainRunSettledObservers,
   type OtelJobPipelineObserverDeps,
 } from "../src/supra/supraobs/core/otelJobPipeline";
-import { createStructuredLogger, type StructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
+import {
+  createStructuredLogger,
+  type StructuredLogger,
+} from "../src/supra/supraobs/core/structuredLogger";
 import type {
   ObservabilityEvent,
   ObservabilitySink,
@@ -88,9 +91,7 @@ function observerDeps(
 describe("createOtelJobPipelineRunSettledObserver — job.run.settled", () => {
   it("emits a job.run.settled log for a completed run (info)", async () => {
     const { sink, events } = recordingSink();
-    const observer = createOtelJobPipelineRunSettledObserver(
-      observerDeps(testLogger(sink)),
-    );
+    const observer = createOtelJobPipelineRunSettledObserver(observerDeps(testLogger(sink)));
     const info: JobRunSettledInfo = {
       jobId: "yahoo-nasdaq100",
       runId: "run-1",
@@ -109,9 +110,7 @@ describe("createOtelJobPipelineRunSettledObserver — job.run.settled", () => {
 
   it("emits at error level for a failed run, carrying the error", async () => {
     const { sink, events } = recordingSink();
-    const observer = createOtelJobPipelineRunSettledObserver(
-      observerDeps(testLogger(sink)),
-    );
+    const observer = createOtelJobPipelineRunSettledObserver(observerDeps(testLogger(sink)));
     await observer({
       jobId: "yahoo-nasdaq100",
       runId: "run-2",
@@ -127,9 +126,7 @@ describe("createOtelJobPipelineRunSettledObserver — job.run.settled", () => {
 
   it("emits at warn level for a cancelled run", async () => {
     const { sink, events } = recordingSink();
-    const observer = createOtelJobPipelineRunSettledObserver(
-      observerDeps(testLogger(sink)),
-    );
+    const observer = createOtelJobPipelineRunSettledObserver(observerDeps(testLogger(sink)));
     await observer({
       jobId: "yahoo-nasdaq100",
       runId: "run-3",
@@ -235,7 +232,10 @@ describe("createOtelJobStepJournal — stage step start/complete/fail", () => {
     const innerCalls: string[] = [];
     const inner: JobStepJournal = {
       do: async (name, configOrFn, maybeFn) => {
-          const fn = typeof configOrFn === "function" ? configOrFn : () => maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
+        const fn =
+          typeof configOrFn === "function"
+            ? configOrFn
+            : () => maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
         innerCalls.push(name);
         return fn();
       },
@@ -333,7 +333,10 @@ describe("#6466 — step log events carry the run id as a first-class field", ()
     const { sink, events } = recordingSink();
     const journal = createOtelJobStepJournal({
       ...observerDeps(testLogger(sink)),
-      nowMs: (() => { let t = 1000; return () => (t += 50); })(),
+      nowMs: (() => {
+        let t = 1000;
+        return () => (t += 50);
+      })(),
     });
     await journal.do("step:run-6466:feed:0:-:-", async () => "done", {
       runId: "run-6466",
@@ -351,7 +354,10 @@ describe("#6466 — step log events carry the run id as a first-class field", ()
     const { sink, events } = recordingSink();
     const journal = createOtelJobStepJournal({
       ...observerDeps(testLogger(sink)),
-      nowMs: (() => { let t = 1000; return () => (t += 50); })(),
+      nowMs: (() => {
+        let t = 1000;
+        return () => (t += 50);
+      })(),
     });
     await journal.do("step:run-6466:feed:0:-:-", async () => "done");
     expect(events).toHaveLength(2);

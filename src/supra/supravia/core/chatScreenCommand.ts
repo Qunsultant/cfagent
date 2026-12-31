@@ -9,7 +9,7 @@ import { resolvePollingConfigFromEnv } from "../../../client/pollingConfig";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
 import { resolveScreenProviderForRun } from "../../../services/tenantProviders";
-import { childContextOfTraceparent } from "../../supraobs/core/meshTrace";
+import { childContextOfTraceparent } from "@supra/obs";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec";
 import { CopilotPortsDeps } from "./copilotPortsDeps";

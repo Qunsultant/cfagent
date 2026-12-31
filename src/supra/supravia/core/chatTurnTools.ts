@@ -6,8 +6,8 @@ import type {
   AgentScheduleActionRequest,
   AgentScheduleActionResult,
 } from "../../../services/agentScheduleCapability";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
 import { McpSystemFacade } from "../../../patterns/facade";
 import { createAgentMcpTools } from "../../../agents/mcpAdapter";
 import { createPlatformCatalogTurnTools } from "../../../services/platformTurnTools";

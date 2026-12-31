@@ -1,6 +1,6 @@
 import type { NoViewStrategyCandidate, NoViewStrategyRequest, StrategyCandidate, StrategyRequest } from "../strategyEngine";
 import type { RankedStrategy } from "../recommendationAgent";
-import type { ScanMatrixCellBest } from "../opportunityScanner";
+import type { ScanMatrixCellBest } from "../../../supra/suprares/core/scanMatrixCell";
 import type { AcceptanceRule, EvaluationObserver, EvaluationStatus, StrategyDefinition, StrategyEvaluation } from "./types";
 import { PMCC_ACCEPTANCE_RULES } from "./pmccGates";
 

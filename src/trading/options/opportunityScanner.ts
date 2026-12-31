@@ -7,16 +7,35 @@
 import { OptionsDataAgent } from "./optionsDataAgent";
 import type { OptionsDataSnapshot } from "./optionsDataAgent";
 import { StrategyRiskAgent, type StrategyScreenFilter } from "./strategyRiskAgent";
-import { RecommendationAgent, type BestTradePick, type RankedStrategy, type RiskProfile } from "./recommendationAgent";
+import {
+  RecommendationAgent,
+  type BestTradePick,
+  type RankedStrategy,
+  type RiskProfile,
+} from "./recommendationAgent";
 import type { EventCalendarInfo, StrategyCandidate, StrategyRequest } from "./strategyEngine";
-import { DEFAULT_MAX_DTE, MAX_EXPIRATIONS_PER_SYMBOL, MAX_SCAN_SYMBOLS as DEFAULT_MAX_SCAN_SYMBOLS, type DynamicOptionsScreener } from "../optionsScreener";
+import {
+  DEFAULT_MAX_DTE,
+  MAX_EXPIRATIONS_PER_SYMBOL,
+  MAX_SCAN_SYMBOLS as DEFAULT_MAX_SCAN_SYMBOLS,
+  type DynamicOptionsScreener,
+} from "../optionsScreener";
 import { getOpportunityScannerConfig, type EtapiFitGateConfig } from "../../config/etapiConfig";
 import { defaultRegistry } from "./strategies";
 import { buildStrategyCoverage } from "../optionsReportMatrix";
 import { deriveFetchBands, resolveStrategyMode } from "./strategyChoice";
-import { applyProfileFields, profileDisclosure, toProfileRef, type ProfileRef, type StrategyProfile } from "./strategyProfile";
+import {
+  applyProfileFields,
+  profileDisclosure,
+  toProfileRef,
+  type ProfileRef,
+  type StrategyProfile,
+} from "./strategyProfile";
 import type { ScreenedOptionContractItem } from "../../types";
-import { RiskProfileComposite, type KernelCandidate } from "../../services/recommendationKernel";
+import {
+  RiskProfileComposite,
+  type KernelCandidate,
+} from "../../supra/suprarec/core/kernelRanking";
 
 const baseOppConfig = getOpportunityScannerConfig();
 export const MAX_SCAN_SYMBOLS = baseOppConfig.maxScanSymbols;
@@ -189,20 +208,8 @@ export function evaluateFitGate(
 
 /** The best screen-passing candidate of one strategy type for one symbol
  *  (issue #22), flattened from the ranked matched set. */
-export interface ScanMatrixCellBest {
-  candidateId: string;
-  label: string;
-  compositeScore: number;
-  score: number;
-  expirationDate: string;
-  legs: StrategyCandidate["legs"];
-  netDebit: number;
-  maxLoss: number;
-  maxProfit: number | null;
-  maxProfitUnbounded: boolean;
-  targetRewardRisk: number;
-  probabilityOfProfit: number;
-}
+export type { ScanMatrixCellBest } from "../../supra/suprares/core/scanMatrixCell";
+import type { ScanMatrixCellBest } from "../../supra/suprares/core/scanMatrixCell";
 
 /** One strategy type's fit for one symbol: how many candidates were built,
  *  how many passed the screen, how many were rejected (and why), and the
@@ -936,7 +943,7 @@ export function rankScannerCandidates(
   profile: RiskProfile,
 ): Array<{ candidate: StrategyCandidate; compositeScore: number }> {
   let rankedViaPolicy = false;
-  const policy = new RiskProfileComposite({
+  const policy = new RiskProfileComposite<StrategyCandidate, RankedStrategy>({
     rankFn: (c, r, p) => {
       rankedViaPolicy = true;
       return rankFn(c, r, p);

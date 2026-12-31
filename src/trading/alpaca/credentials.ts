@@ -32,15 +32,8 @@ export type AlpacaSide = "paper" | "live";
  * Normalization: trim, drop trailing slashes, drop a trailing `/v2`, and fall
  * back to the paper host when the value is not an https URL at all.
  */
-export function normalizeAlpacaBaseUrl(raw: unknown, fallback = "https://paper-api.alpaca.markets"): string {
-  const value = String(raw ?? "").trim();
-  if (!value) return fallback;
-  let base = value.replace(/\/+$/, "");
-  base = base.replace(/\/v2$/i, "");
-  base = base.replace(/\/+$/, "");
-  if (!/^https:\/\/[^/]+$/i.test(base)) return fallback;
-  return base;
-}
+export { normalizeAlpacaBaseUrl } from "../../supra/supratap/core/alpacaBaseUrl";
+import { normalizeAlpacaBaseUrl } from "../../supra/supratap/core/alpacaBaseUrl";
 
 /** Which trading side this env/selection is on. */
 export function alpacaTradingSide(env: Env, overrideEnv?: TradingMode): AlpacaSide {

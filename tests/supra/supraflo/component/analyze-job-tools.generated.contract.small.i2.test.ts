@@ -287,3 +287,54 @@ describe("analyze-job copilot tools (#3537)", () => {
     ).rejects.toMatchObject({ code: "analyze_job_not_found" });
   });
 });
+
+// Capability residency (#7665): supraflo consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("supraflo capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/supraflo/adapters/createWorkflowPorts.ts",
+      "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
+      "src/supra/supraflo/adapters/optionsStageSeam.ts",
+      "src/supra/supraflo/adapters/paymentWorkflow.ts",
+      "src/supra/supraflo/adapters/researchPipelineJobs.ts",
+      "src/supra/supraflo/adapters/sagaWorkflow.ts",
+      "src/supra/supraflo/adapters/screenerPipelineJobs.ts",
+      "src/supra/supraflo/adapters/stageBoundaryEmitter.ts",
+      "src/supra/supraflo/adapters/stageQueueTransport.ts",
+      "src/supra/supraflo/adapters/stageReportConsumer.ts",
+      "src/supra/supraflo/adapters/stageReportProduction.ts",
+      "src/supra/supraflo/adapters/stageRunnerCheckpointAdapter.ts",
+      "src/supra/supraflo/adapters/workflowInstanceSeam.ts",
+      "src/supra/supraflo/core/asyncJobs.ts",
+      "src/supra/supraflo/core/discreteJobExecutors.ts",
+      "src/supra/supraflo/core/jobOperations/asyncJobs.ts",
+      "src/supra/supraflo/core/jobPipelineControlFactory.ts",
+      "src/supra/supraflo/core/jobPipelineEngine.ts",
+      "src/supra/supraflo/core/jobPipelineEvents.ts",
+      "src/supra/supraflo/core/scheduledTasksPipeline.ts",
+      "src/supra/supraflo/core/startupGate.ts",
+      "src/supra/supraflo/doors/pipelineTick.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
+  });
+});

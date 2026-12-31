@@ -9,7 +9,7 @@
  * batch call, not per symbol).
  */
 import { describe, expect, it, vi } from "vitest";
-import { createBreakerRegistry } from "../src/supra/suprabrk/ports/breakerPorts";
+import { createBreakerRegistry } from "../src/supra/suprabrk/ports/createBreakerPorts";
 import {
   BreakerBudgetExhaustedError,
   BreakerOpenError,

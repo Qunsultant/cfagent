@@ -21,7 +21,7 @@
 import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import type { AgentContext } from "agents";
 import type { Env, AgentName, AsyncJobRecord } from "../../types";
-import { parseTraceparent } from "../supraobs/ports/observabilityPorts";
+import { parseTraceparent } from "@supra/obs";
 import { doRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
 import type { UiChatMessage } from "../../actors/actorPorts";
 import type { ResearchExecutor } from "../suprares/core/researchExecutor";

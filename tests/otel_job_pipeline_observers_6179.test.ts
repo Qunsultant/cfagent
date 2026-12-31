@@ -14,7 +14,11 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { MockD1Database } from "./mock-d1";
-import { TracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from "@opentelemetry/sdk-trace";
+import {
+  TracerProvider,
+  SimpleSpanProcessor,
+  InMemorySpanExporter,
+} from "@opentelemetry/sdk-trace";
 import { ensureOtelContextManager } from "../src/supra/supraobs/core/otelTraces";
 
 ensureOtelContextManager();
@@ -25,22 +29,28 @@ import {
   getOtelJobPipelineObservers,
   type OtelJobPipelineObservers,
 } from "../src/supra/supraobs/core/otelJobPipelineObservers";
-import { createStructuredLogger, type StructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
+import {
+  createStructuredLogger,
+  type StructuredLogger,
+} from "../src/supra/supraobs/core/structuredLogger";
 import type {
   ObservabilityEvent,
   ObservabilitySink,
 } from "../src/supra/supraobs/ports/observabilityPorts";
-import type { JobRunSettledInfo, JobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
+import type {
+  JobRunSettledInfo,
+  JobStepJournal,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   optionsEngineStoresFromSql,
   optionsScreenJobId,
   runOptionsScreenViaEngine,
 } from "../src/workflows/optionsScreenEngine";
+import { memoryStageClaims, type OptionsStagePort } from "../src/workflows/optionsScreenWorkflow";
 import {
-  memoryStageClaims,
-  type OptionsStagePort,
-} from "../src/workflows/optionsScreenWorkflow";
-import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../src/supra/supraflo/core/stageRuntimeIds";
+  OPTIONS_PIPELINE_STAGES,
+  type OptionsPipelineStage,
+} from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageClaimStore } from "../src/supra/supraflo/adapters/stageReportConsumer";
 
 /** A sink that records every event it receives (tests/otel_job_pipeline_5081 idiom). */
@@ -259,7 +269,10 @@ class SqliteTestStorage {
   }
 }
 
-function stubPorts(order: string[] = [], failStage?: string): {
+function stubPorts(
+  order: string[] = [],
+  failStage?: string,
+): {
   ports: Record<OptionsPipelineStage, OptionsStagePort>;
   calls: string[];
 } {
@@ -304,12 +317,19 @@ const REQUEST = {
   classInput: { request: { filter: { underlyingSymbols: ["AAPL"] } } },
 };
 
-function recordingOtel(): { otel: OtelJobPipelineObservers; settled: JobRunSettledInfo[]; journalSteps: string[] } {
+function recordingOtel(): {
+  otel: OtelJobPipelineObservers;
+  settled: JobRunSettledInfo[];
+  journalSteps: string[];
+} {
   const settled: JobRunSettledInfo[] = [];
   const journalSteps: string[] = [];
   const journal: JobStepJournal = {
     do: async (name, configOrFn, maybeFn) => {
-          const fn = typeof configOrFn === "function" ? configOrFn : () => maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
+      const fn =
+        typeof configOrFn === "function"
+          ? configOrFn
+          : () => maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
       journalSteps.push(name);
       return fn();
     },

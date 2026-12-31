@@ -9,7 +9,7 @@
  * through unwrapped — they make no provider call.
  */
 import { describe, expect, it, vi } from "vitest";
-import { createBreakerRegistry } from "../src/supra/suprabrk/ports/breakerPorts";
+import { createBreakerRegistry } from "../src/supra/suprabrk/ports/createBreakerPorts";
 import { BreakerOpenError } from "../src/supra/suprabrk/core/breakerDecorator";
 import { BreakerWrappedMarketDataProvider } from "../src/supra/suprabrk/core/marketDataBreakerWrapper";
 import type { IMarketDataProvider } from "../src/patterns/interfaces";

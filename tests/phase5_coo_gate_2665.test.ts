@@ -39,22 +39,14 @@ import {
   DEFAULT_STUCK_RUN_ALERT_THRESHOLD_MS,
   resolveStuckRunAlertThresholdMs,
 } from "../src/config/stuckRunAlert";
-import {
-  ALERTING_ITEMS,
-  maybeAlertServeFailure,
-} from "../src/supra/supraobs/core/alertingList";
+import { ALERTING_ITEMS, maybeAlertServeFailure } from "../src/supra/supraobs/core/alertingList";
 import { foldEnvelopeToEvent } from "../src/supra/supraobs/ports/observabilityPorts";
-import {
-  TRACE_ID_SHAPE,
-  handleMeshTraceRoute,
-} from "../src/data/meshTraceRoute";
+import { TRACE_ID_SHAPE, handleMeshTraceRoute } from "../src/data/meshTraceRoute";
 import { POLLING_CONFIG_DEFAULTS } from "../src/client/pollingConfig";
 import { apiFetch } from "../src/client/apiFetch";
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 
-function envelope(
-  over: Partial<MessageEnvelope> & { type: string },
-): MessageEnvelope {
+function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {
   return {
     specversion: "1.0",
     id: "evt-gate-1",
@@ -83,9 +75,7 @@ describe("COO readiness gate — #2000 Phase 5 deployment surface (#2665)", () =
   });
 
   it("Q1: screener-events consumer kept, DLQ-named (slice 8 KEEP)", () => {
-    expect(SCREENER_EVENTS_CONSUMER_CONFIG.deadLetterQueue).toBe(
-      "screener-events-dlq",
-    );
+    expect(SCREENER_EVENTS_CONSUMER_CONFIG.deadLetterQueue).toBe("screener-events-dlq");
     expect(SCREENER_EVENTS_CONSUMER_CONFIG.maxRetries).toBe(2);
     expect(typeof createScreenerEventsWorkHandler).toBe("function");
   });
@@ -161,9 +151,7 @@ describe("COO readiness gate — #2000 Phase 5 deployment surface (#2665)", () =
     expect(e!.type).toBe("goal.gather.missed");
     expect(JSON.stringify(e)).not.toContain("AAA");
     expect(
-      foldEnvelopeToEvent(
-        envelope({ type: "goal.gather.missed", data: { runId: "run-1" } }),
-      ),
+      foldEnvelopeToEvent(envelope({ type: "goal.gather.missed", data: { runId: "run-1" } })),
     ).toBeNull();
   });
 
@@ -221,10 +209,10 @@ describe("Poll-202 lens — apiFetch backoff bound (#2665)", () => {
     const fetchMock = vi.fn(async (input: unknown) => {
       const url = String(input);
       if (url === "/start") {
-        return new Response(
-          JSON.stringify({ jobId: "job-1", statusUrl: "/api/jobs/job-1" }),
-          { status: 202, headers: { "Content-Type": "application/json" } },
-        );
+        return new Response(JSON.stringify({ jobId: "job-1", statusUrl: "/api/jobs/job-1" }), {
+          status: 202,
+          headers: { "Content-Type": "application/json" },
+        });
       }
       statusFetches += 1;
       return new Response(

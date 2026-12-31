@@ -21,7 +21,7 @@ import { DynamicOptionsScreener } from "../../optionsScreener";
 import { DynamicMarketScreener } from "../../screener";
 import type { NasdaqUniverseSeam } from "../../screenerPipeline";
 import { ETradeService } from "../../../services/etrade";
-import { getYahooCrumbSession } from "../../../services/marketDataResearch";
+import { getYahooCrumbSession } from "../../../supra/supratap/adapters/yahooCrumbSession";
 import { CURATED_STOCK_UNIVERSE, getCuratedStockUniverse } from "../../../config/curatedStockUniverse";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import { classifyNewsSentiment } from "./newsSentiment";

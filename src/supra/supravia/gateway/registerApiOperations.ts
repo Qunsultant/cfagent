@@ -52,8 +52,8 @@ import {
   type GatewayMiddlewareDeps,
   type GatewayRateLimitPort,
 } from "./middleware";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
 import type { Env } from "../../../types";
 
 /** Operation-input transport result (the injected readInput port). */

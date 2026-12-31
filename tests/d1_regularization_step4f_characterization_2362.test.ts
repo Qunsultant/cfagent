@@ -30,7 +30,10 @@ import {
   setQuoteSource,
 } from "../src/services/quoteSourceSetting";
 import { createD1QuoteSourceDb } from "../src/data/d1QuoteSourceAdapter";
-import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/supra/supraobs/adapters/d1ResourceUsageAdapter";
+import {
+  createD1ResourceDb,
+  D1ResourceUsageAdapter,
+} from "../src/supra/supraobs/adapters/d1ResourceUsageAdapter";
 import {
   ensureResourceRollupTables,
   getAlertState,
@@ -75,7 +78,9 @@ class SqliteD1 {
         // array-mode rows via .raw(); without it every catalogued
         // select fails with ".raw is not a function".
         raw: async () =>
-          stmt.all(...(args as never[])).map((row) => Object.values(row as Record<string, unknown>)),
+          stmt
+            .all(...(args as never[]))
+            .map((row) => Object.values(row as Record<string, unknown>)),
       }),
       run: async () => {
         stmt.run();
@@ -150,7 +155,9 @@ describe("characterization: quote source setting (legacy surface)", () => {
     const db = new SqliteD1(raw);
     expect(await getQuoteSource(createD1QuoteSourceDb(db as never))).toBe("auto");
     const tables = raw
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'quote_source_setting'")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'quote_source_setting'",
+      )
       .all();
     expect(tables).toHaveLength(0);
   });
@@ -206,7 +213,9 @@ describe("characterization: quote source setting (legacy surface)", () => {
       { name: "updated_at", type: "INTEGER", notnull: 1, pk: 0 },
     ]);
     const sqlRow = raw
-      .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'quote_source_setting'")
+      .prepare(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'quote_source_setting'",
+      )
       .get() as { sql: string };
     expect(sqlRow.sql).toMatch(/`?id`?\s+integer PRIMARY KEY NOT NULL/i);
   });
@@ -381,10 +390,21 @@ describe("characterization: resource rollup store (legacy surface)", () => {
     await expect(readDailyRollup(createD1ResourceDb(db as never), "2026-10-26")).rejects.toThrow();
     await expect(
       writeDailyRollup(createD1ResourceDb(db as never), "2026-10-26", [
-        { day: "2026-10-26", ns: "sessions", op: "get", caller: "c", trigger: "t", ops: 1, rowsRead: 1, rowsWritten: 0 },
+        {
+          day: "2026-10-26",
+          ns: "sessions",
+          op: "get",
+          caller: "c",
+          trigger: "t",
+          ops: 1,
+          rowsRead: 1,
+          rowsWritten: 0,
+        },
       ]),
     ).rejects.toThrow();
-    await expect(getAlertState(createD1ResourceDb(db as never), "rowsRead", "2026-10-26")).rejects.toThrow();
+    await expect(
+      getAlertState(createD1ResourceDb(db as never), "rowsRead", "2026-10-26"),
+    ).rejects.toThrow();
     await expect(latestCompletedRollupDay(createD1ResourceDb(db as never))).rejects.toThrow();
   });
 
@@ -399,9 +419,36 @@ describe("characterization: resource rollup store (legacy surface)", () => {
     const db = new SqliteD1(raw);
     await ensureResourceRollupTables(createD1ResourceDb(db as never));
     await writeDailyRollup(createD1ResourceDb(db as never), "2026-10-26", [
-      { day: "2026-10-26", ns: "sessions", op: "put", caller: "b", trigger: "t", ops: 1, rowsRead: 0, rowsWritten: 1 },
-      { day: "2026-10-26", ns: "sessions", op: "get", caller: "a", trigger: "t", ops: 2, rowsRead: 2, rowsWritten: 0 },
-      { day: "2026-10-26", ns: "auth", op: "get", caller: "a", trigger: "t", ops: 3, rowsRead: 3, rowsWritten: 0 },
+      {
+        day: "2026-10-26",
+        ns: "sessions",
+        op: "put",
+        caller: "b",
+        trigger: "t",
+        ops: 1,
+        rowsRead: 0,
+        rowsWritten: 1,
+      },
+      {
+        day: "2026-10-26",
+        ns: "sessions",
+        op: "get",
+        caller: "a",
+        trigger: "t",
+        ops: 2,
+        rowsRead: 2,
+        rowsWritten: 0,
+      },
+      {
+        day: "2026-10-26",
+        ns: "auth",
+        op: "get",
+        caller: "a",
+        trigger: "t",
+        ops: 3,
+        rowsRead: 3,
+        rowsWritten: 0,
+      },
     ]);
     const rows = await readDailyRollup(createD1ResourceDb(db as never), "2026-10-26");
     expect(rows.map((r) => `${r.ns}/${r.op}/${r.caller}`)).toEqual([
@@ -451,7 +498,9 @@ describe("characterization: index helpers (legacy surface)", () => {
     ensureFrameworkQueueIndexes(sql);
     const names = (
       raw
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_cf_agents_jobs%'")
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_cf_agents_jobs%'",
+        )
         .all() as Array<{ name: string }>
     ).map((r) => r.name);
     expect(names.sort()).toEqual(FRAMEWORK_QUEUE_INDEXES.map((i) => i.name).sort());

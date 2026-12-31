@@ -111,7 +111,7 @@ import {
   type OptionsPipelineStage,
 } from "../supra/supraflo/core/stageRuntimeIds";
 import type { PanelDiscoveryResult } from "../services/recommendationKernel";
-import type { ProductionComparisonResult } from "../services/comparisonRunner";
+import type { ProductionComparisonResult } from "../services/comparisonTypes";
 import type { ScanRunStore } from "../data/scanRunPorts";
 import type { EtapiScreenerConfig } from "../config/etapiConfig";
 import type { OptionScreenFetchError, OptionScreenResult, OptionScreenerFilter } from "../types";

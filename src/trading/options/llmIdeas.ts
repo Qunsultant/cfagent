@@ -21,7 +21,7 @@ import { resolveAiModelName } from "../../agents/model";
 import { requireGatewayPorts } from "../../gateway/createGatewayPorts";
 // Type-only: the kernel's builder contract (panelPipeline / opportunityScanner
 // import the kernel the same way); erased at runtime, so no import cycle.
-import type { LlmGeneratorResponse } from "../../services/recommendationKernel";
+import type { LlmGeneratorResponse } from "../../supra/suprarec/core/kernelRanking";
 
 const responseSchema = z.object({
   answer: z.string().min(1).max(5000),
