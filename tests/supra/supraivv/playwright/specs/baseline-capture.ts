@@ -16,17 +16,23 @@ import { expect, type Page } from "@playwright/test";
  * 4. restores every mutated style/scroll position.
  * Parameters are externalized in config ci.playwright.baseline.capture.
  */
-export async function scrollAll(page: Page, capture: any): Promise<{ scrollers: number; steps: number }> {
+export async function scrollAll(
+  page: Page,
+  capture: any,
+): Promise<{ scrollers: number; steps: number }> {
   return page.evaluate(async (cfg) => {
     const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const isScrollable = (el: Element) => {
       const style = getComputedStyle(el);
       return (
         /(auto|scroll)/.test(style.overflowY + style.overflowX) &&
-        (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+        (el.scrollHeight > el.clientHeight + 1 ||
+          el.scrollWidth > el.clientWidth + 1)
       );
     };
-    const scrollers = Array.from(document.querySelectorAll("*")).filter(isScrollable);
+    const scrollers = Array.from(document.querySelectorAll("*")).filter(
+      isScrollable,
+    );
     let steps = 0;
     const scrollThrough = async (
       getPos: () => number,
@@ -34,7 +40,10 @@ export async function scrollAll(page: Page, capture: any): Promise<{ scrollers: 
       max: number,
       viewport: number,
     ) => {
-      const step = Math.max(1, Math.floor(viewport * cfg.scrollStepViewportRatio));
+      const step = Math.max(
+        1,
+        Math.floor(viewport * cfg.scrollStepViewportRatio),
+      );
       for (let pos = 0; pos <= max && steps < cfg.maxScrollSteps; pos += step) {
         setPos(pos);
         steps += 1;
@@ -53,7 +62,9 @@ export async function scrollAll(page: Page, capture: any): Promise<{ scrollers: 
     for (const el of scrollers) {
       await scrollThrough(
         () => el.scrollTop,
-        (v) => { el.scrollTop = v; },
+        (v) => {
+          el.scrollTop = v;
+        },
         Math.max(0, el.scrollHeight - el.clientHeight),
         el.clientHeight || window.innerHeight,
       );
@@ -87,7 +98,9 @@ export async function expectFullPageScreenshot(
         };
         expand(document.documentElement);
         expand(document.body);
-        for (const el of Array.from(document.querySelectorAll<HTMLElement>("*"))) {
+        for (const el of Array.from(
+          document.querySelectorAll<HTMLElement>("*"),
+        )) {
           const style = getComputedStyle(el);
           if (
             /(auto|scroll|hidden)/.test(style.overflowY) &&

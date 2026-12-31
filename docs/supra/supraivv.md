@@ -524,13 +524,14 @@ capability derived from the merged nav-config route record
 (hub/product/feature/capability, #9154) in the generated manifest —
 never a flat picture pile, never hand-sorted. Denominator re-derived
 from merged nav-config: 241 canonical states, 551 mentions (48 routes
-+ 8 menus + 117 sub-menus + 8 deep-links + 185 sub-tabs + 185
-actions), 25 hub/capability groups; the stale 519-mention manifest is
-regenerated, never reused. One nav-config orphan
-(`submenu:sandbox:sandbox-checkout`, parent not a route) is
-dispositioned in config `ci.playwright.baseline.orphanOwners`
-(finhub/suprapay, checkout-route owner) until SupraExp records its
-hub/capability in nav-config.
+
+- 8 menus + 117 sub-menus + 8 deep-links + 185 sub-tabs + 185
+  actions), 25 hub/capability groups; the stale 519-mention manifest is
+  regenerated, never reused. One nav-config orphan
+  (`submenu:sandbox:sandbox-checkout`, parent not a route) is
+  dispositioned in config `ci.playwright.baseline.orphanOwners`
+  (finhub/suprapay, checkout-route owner) until SupraExp records its
+  hub/capability in nav-config.
 
 Selection and time budget are config only, never UX:
 `ci.playwright.baseline.selection` is all/some/none with per-hub and

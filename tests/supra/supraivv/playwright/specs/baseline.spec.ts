@@ -49,13 +49,17 @@ const selectedIds = process.env.PLAYWRIGHT_STATE_IDS
   ? process.env.PLAYWRIGHT_STATE_IDS.split(",").filter(Boolean)
   : routeIds
     ? universe.states
-        .filter((s: any) => s.mentions.some((m: any) => m.kind === "route" && routeIds.has(m.id)))
+        .filter((s: any) =>
+          s.mentions.some((m: any) => m.kind === "route" && routeIds.has(m.id)),
+        )
         .map((s: { id: string }) => s.id)
     : selection.selected.map((s: { id: string }) => s.id);
 const shardIndex = Number(process.env.PLAYWRIGHT_SHARD_INDEX ?? "1");
 const shardCount = Number(process.env.PLAYWRIGHT_SHARD_COUNT ?? "1");
 const shardIds = new Set(partition(selectedIds, shardIndex, shardCount));
-const states = selection.selected.filter((s: { id: string }) => shardIds.has(s.id));
+const states = selection.selected.filter((s: { id: string }) =>
+  shardIds.has(s.id),
+);
 const mode = process.env.PLAYWRIGHT_BASELINE_MODE ?? baseline.session.devMode;
 const dockerBase = process.env[baseline.session.baseUrlEnv];
 const cookie = process.env[baseline.session.cookieEnv];
@@ -94,18 +98,24 @@ test.afterAll(({}, testInfo) => {
       mentions: universe.mentions.length,
       selected: selectedIds.length,
       executed: records.length,
-      excludedBySelection: selection.excluded.map((s: any) => `${s.hub}/${s.capability}/${s.id}`),
+      excludedBySelection: selection.excluded.map(
+        (s: any) => `${s.hub}/${s.capability}/${s.id}`,
+      ),
       timeBudget: { ...timeBudget, elapsedMs: Date.now() - runStartedAt },
     },
     records,
   };
   writeFileSync(
-    join(baseline.proofDir, `baseline-proof-shard-${shardIndex}-worker-${testInfo.workerIndex}.json`),
+    join(
+      baseline.proofDir,
+      `baseline-proof-shard-${shardIndex}-worker-${testInfo.workerIndex}.json`,
+    ),
     JSON.stringify(proof, null, 2),
   );
-  expect(records.length, "BASELINE_PROOF_INCOMPLETE: every selected state must execute").toBe(
-    states.length,
-  );
+  expect(
+    records.length,
+    "BASELINE_PROOF_INCOMPLETE: every selected state must execute",
+  ).toBe(states.length);
   if (timeBudget.failOnExceed) {
     expect(
       Date.now() - runStartedAt,
@@ -117,11 +127,18 @@ test.afterAll(({}, testInfo) => {
 test.beforeEach(async ({ context, page }) => {
   if (mode === baseline.session.dockerMode) {
     expect(dockerBase, "BASELINE_DOCKER_BASE_URL_MISSING").toBeTruthy();
-    expect(cookie, "BASELINE_SIGNED_IN_SESSION_MISSING: LIVE_PROOF_COOKIE required").toBeTruthy();
+    expect(
+      cookie,
+      "BASELINE_SIGNED_IN_SESSION_MISSING: LIVE_PROOF_COOKIE required",
+    ).toBeTruthy();
     const [name, ...rest] = String(cookie).split("=");
-    await context.addCookies([{ name, value: rest.join("="), url: dockerBase }]);
+    await context.addCookies([
+      { name, value: rest.join("="), url: dockerBase },
+    ]);
   }
-  await page.clock.install({ time: new Date(baseline.deterministic.fixedTime) });
+  await page.clock.install({
+    time: new Date(baseline.deterministic.fixedTime),
+  });
   await page.addInitScript(
     ({ key, seed }: { key: string; seed: number }) => {
       globalThis.localStorage.setItem(key, "1");
@@ -135,18 +152,31 @@ test.beforeEach(async ({ context, page }) => {
   );
 });
 
+// Serial: afterAll asserts this shard's full selected set and time budget from in-worker records; parallel workers each see only a partial record set.
+test.describe.configure({ mode: "serial" });
 for (const state of states) {
-  test(`baseline ${state.hub}/${state.capability}/${state.id} [${state.kinds.join("+")}]`, async ({ page }) => {
+  test(`baseline ${state.hub}/${state.capability}/${state.id} [${state.kinds.join("+")}]`, async ({
+    page,
+  }) => {
     const stateStartedAt = Date.now();
     const fixture = `${state.hub}/${state.capability}/${state.id}.png`;
-    const fixturePath = join(baseline.fixtureDir, state.hub, state.capability, `${state.id}-${cfg.projectName}-linux.png`);
+    const fixturePath = join(
+      baseline.fixtureDir,
+      state.hub,
+      state.capability,
+      `${state.id}-${cfg.projectName}-linux.png`,
+    );
     if (!process.env.UPDATE_BASELINE && !existsSync(fixturePath)) {
-      throw new Error(`BASELINE_FIXTURE_MISSING: ${fixturePath} for ${state.url}`);
+      throw new Error(
+        `BASELINE_FIXTURE_MISSING: ${fixturePath} for ${state.url}`,
+      );
     }
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
     page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(`console: ${msg.text()}`);
+      // Intentional baseline /api/ 404s (no backend) are not runtime errors.
+      if (msg.type() === "error" && !msg.location().url.includes("/api/"))
+        errors.push(`console: ${msg.text()}`);
     });
     const interceptedMutations: string[] = [];
     await page.route("**/*", async (route) => {
@@ -154,10 +184,28 @@ for (const state of states) {
       const method = request.method();
       const url = new URL(request.url());
       const sameOrigin =
-        url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.origin === dockerBase;
+        url.hostname === "127.0.0.1" ||
+        url.hostname === "localhost" ||
+        url.origin === dockerBase;
+      if (sameOrigin && url.pathname.startsWith("/api/")) {
+        // No backend in baseline: a JSON 404 lets API clients fail closed to
+        // their null projection instead of parsing the SPA index as {}.
+        await route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "baseline: no backend" }),
+        });
+        return;
+      }
       if (!sameOrigin) {
-        interceptedMutations.push(`external ${method} ${url.origin}${url.pathname}`);
-        await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+        interceptedMutations.push(
+          `external ${method} ${url.origin}${url.pathname}`,
+        );
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: "{}",
+        });
         return;
       }
       if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
@@ -173,11 +221,20 @@ for (const state of states) {
     });
     page.on("dialog", async (dialog) => dialog.dismiss());
 
-    const target = mode === baseline.session.dockerMode ? `${dockerBase}${state.url}` : state.url;
-    await page.goto(target, { waitUntil: "domcontentloaded", timeout: cfg.waitsMs.routeReady });
+    const target =
+      mode === baseline.session.dockerMode
+        ? `${dockerBase}${state.url}`
+        : state.url;
+    await page.goto(target, {
+      waitUntil: "domcontentloaded",
+      timeout: cfg.waitsMs.routeReady,
+    });
     await expect(page.locator("body")).not.toBeEmpty();
     await expect(page.locator("body")).not.toContainText(/try again later/i);
-    await expect(page.locator("body")).toContainText(baseline.session.identityText);
+    // Identity renders in the Sign Out title attribute, not body text.
+    await expect(
+      page.locator(`[title*="${baseline.session.identityText}"]`).first(),
+    ).toBeAttached();
     await page.waitForTimeout(250);
     const geometry = await page.evaluate(() => ({
       noOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -189,20 +246,26 @@ for (const state of states) {
     }));
     expect(geometry.noOverflow, `BASELINE_OVERFLOW: ${state.id}`).toBe(true);
     expect(
-      geometry.visibleH1 > 0 || geometry.disabled || state.url.includes("tab=chat"),
+      geometry.visibleH1 > 0 ||
+        geometry.disabled ||
+        state.url.includes("tab=chat"),
       `BASELINE_NO_HEADING: ${state.id}`,
     ).toBe(true);
 
     const capture = await expectFullPageScreenshot(page, fixture, cfg);
 
     const actions = await inventoryAndExercise(page);
-    expect(actions.length, `BASELINE_ACTIONS_EMPTY: ${state.id}`).toBeGreaterThan(0);
+    expect(
+      actions.length,
+      `BASELINE_ACTIONS_EMPTY: ${state.id}`,
+    ).toBeGreaterThan(0);
     expect(errors, `BASELINE_RUNTIME_ERRORS: ${state.id}`).toEqual([]);
     const elapsedMs = Date.now() - stateStartedAt;
     if (timeBudget.failOnExceed) {
-      expect(elapsedMs, `BASELINE_TIME_BUDGET_EXCEEDED: perStateMs ${state.id}`).toBeLessThanOrEqual(
-        timeBudget.perStateMs,
-      );
+      expect(
+        elapsedMs,
+        `BASELINE_TIME_BUDGET_EXCEEDED: perStateMs ${state.id}`,
+      ).toBeLessThanOrEqual(timeBudget.perStateMs);
     }
     records.push({
       id: state.id,
@@ -229,7 +292,9 @@ async function inventoryAndExercise(
     )
     .elementHandles();
   const records: ActionRecord[] = [];
-  const unsafe = baseline.actions.unsafePatterns.map((p: string) => p.toLowerCase());
+  const unsafe = baseline.actions.unsafePatterns.map((p: string) =>
+    p.toLowerCase(),
+  );
   for (const handle of handles) {
     const meta = await handle.evaluate((node) => {
       const el = node as Element;
@@ -249,14 +314,23 @@ async function inventoryAndExercise(
           .slice(0, 160),
         tag: el.tagName.toLowerCase(),
         type: input.type || el.getAttribute("role") || "",
-        disabled: Boolean((el as HTMLButtonElement).disabled || el.getAttribute("aria-disabled") === "true"),
+        disabled: Boolean(
+          (el as HTMLButtonElement).disabled ||
+          el.getAttribute("aria-disabled") === "true",
+        ),
       };
     });
     if (meta.disabled) {
-      records.push({ ...meta, disposition: "disabled", detail: "visible disabled control" });
+      records.push({
+        ...meta,
+        disposition: "disabled",
+        detail: "visible disabled control",
+      });
       continue;
     }
-    const matched = unsafe.find((pattern: string) => meta.label.toLowerCase().includes(pattern));
+    const matched = unsafe.find((pattern: string) =>
+      meta.label.toLowerCase().includes(pattern),
+    );
     if (matched) {
       records.push({
         ...meta,
@@ -271,19 +345,36 @@ async function inventoryAndExercise(
         records.push({ ...meta, disposition: "filled", detail: "checked" });
       } else if (meta.tag === "select") {
         const values = await handle.evaluate((el) =>
-          Array.from((el as HTMLSelectElement).options).map((o) => o.value).filter(Boolean),
+          Array.from((el as HTMLSelectElement).options)
+            .map((o) => o.value)
+            .filter(Boolean),
         );
-        if (values.length) await handle.selectOption(values[0], { timeout: 1000 });
-        records.push({ ...meta, disposition: "filled", detail: `selected ${values[0] ?? "none"}` });
+        if (values.length)
+          await handle.selectOption(values[0], { timeout: 1000 });
+        records.push({
+          ...meta,
+          disposition: "filled",
+          detail: `selected ${values[0] ?? "none"}`,
+        });
       } else if (meta.tag === "input" || meta.tag === "textarea") {
         if (!["hidden", "file", "password"].includes(meta.type)) {
-          await handle.fill(meta.type === "number" ? "1" : "baseline", { timeout: 1000 });
+          await handle.fill(meta.type === "number" ? "1" : "baseline", {
+            timeout: 1000,
+          });
         }
-        records.push({ ...meta, disposition: "filled", detail: `filled type=${meta.type || "text"}` });
+        records.push({
+          ...meta,
+          disposition: "filled",
+          detail: `filled type=${meta.type || "text"}`,
+        });
       } else {
         await handle.click({ timeout: 1000, force: true, noWaitAfter: true });
         await page.keyboard.press("Escape").catch(() => null);
-        records.push({ ...meta, disposition: "exercised", detail: "clicked with mutations intercepted" });
+        records.push({
+          ...meta,
+          disposition: "exercised",
+          detail: "clicked with mutations intercepted",
+        });
       }
     } catch (err) {
       records.push({

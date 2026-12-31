@@ -24,13 +24,27 @@ import {
 describe("ApprovalWorkflow port retired (#8470)", () => {
   it("port+adapter archived path-mirrored, zero src copies", () => {
     for (const f of ["approvalWorkflowPorts", "cloudflareApprovalWorkflow"]) {
-      expect(fs.existsSync(path.join(__dirname, `../../../../src/services/${f}.ts`))).toBe(false);
-      expect(fs.existsSync(path.join(__dirname, `../../../../archive/src/services/${f}.deprecated.ts`))).toBe(true);
+      expect(
+        fs.existsSync(path.join(__dirname, `../../../../src/services/${f}.ts`)),
+      ).toBe(false);
+      expect(
+        fs.existsSync(
+          path.join(
+            __dirname,
+            `../../../../archive/src/services/${f}.deprecated.ts`,
+          ),
+        ),
+      ).toBe(true);
     }
   });
   it("trading executor routes start/decide through workflowInstanceSeam, not SDK doors", () => {
-    const source = fs.readFileSync(path.join(__dirname, "../../../../src/agents/trading-agent.ts"), "utf8");
-    expect(source).not.toMatch(/runWorkflow|sendWorkflowEvent|approvalWorkflow\(\)/);
+    const source = fs.readFileSync(
+      path.join(__dirname, "../../../../src/agents/trading-agent.ts"),
+      "utf8",
+    );
+    expect(source).not.toMatch(
+      /runWorkflow|sendWorkflowEvent|approvalWorkflow\(\)/,
+    );
     expect(source).toContain("startManagedWorkflowInstance");
     expect(source).toContain("sendManagedWorkflowEvent");
   });
@@ -83,62 +97,71 @@ describe("SupraIVV executor folders (#7772)", () => {
     }
   });
 });
-  baselineManifest,
+(baselineManifest,
   baselineSelection,
   baselineTimeBudget,
   loadPlaywrightConfig,
   stateUniverse,
+  describe("generated Playwright baseline universe", () => {
+    const cfg = loadPlaywrightConfig(process.cwd());
+    const universe = stateUniverse(process.cwd(), cfg);
+    const manifest = baselineManifest(process.cwd(), cfg);
 
-describe("generated Playwright baseline universe", () => {
-  const cfg = loadPlaywrightConfig(process.cwd());
-  const universe = stateUniverse(process.cwd(), cfg);
-  const manifest = baselineManifest(process.cwd(), cfg);
+    it("dispositions every menu/submenu/tab/subtab/action mention", () => {
+      const kinds = new Set(
+        universe.mentions.map((m: { kind: string }) => m.kind),
+      );
+      expect(kinds).toEqual(
+        new Set(["route", "menu", "submenu", "deeplink", "subtab", "action"]),
+      );
+      expect(universe.states.length).toBeGreaterThan(48);
+      expect(universe.mentions.length).toBeGreaterThan(universe.states.length);
+    });
 
-  it("dispositions every menu/submenu/tab/subtab/action mention", () => {
-    const kinds = new Set(universe.mentions.map((m: { kind: string }) => m.kind));
-    expect(kinds).toEqual(
-      new Set(["route", "menu", "submenu", "deeplink", "subtab", "action"]),
-    );
-    expect(universe.states.length).toBeGreaterThan(48);
-    expect(universe.mentions.length).toBeGreaterThan(universe.states.length);
-  });
+    it("manifest is generated, complete and fixture-backed", () => {
+      const committed = JSON.parse(readFileSync(cfg.baseline.manifest, "utf8"));
+      expect(committed).toEqual(manifest);
+      for (const state of manifest.states) {
+        expect(
+          existsSync(`${cfg.baseline.fixtureDir}/${state.fixture}`),
+          `BASELINE_FIXTURE_MISSING ${state.fixture}`,
+        ).toBe(true);
+      }
+    });
 
-  it("manifest is generated, complete and fixture-backed", () => {
-    const committed = JSON.parse(readFileSync(cfg.baseline.manifest, "utf8"));
-    expect(committed).toEqual(manifest);
-    for (const state of manifest.states) {
-      expect(
-        existsSync(`${cfg.baseline.fixtureDir}/${state.fixture}`),
-        `BASELINE_FIXTURE_MISSING ${state.fixture}`,
-      ).toBe(true);
-    }
-  });
+    it("every state is grouped by hub/capability from nav-config", () => {
+      for (const state of manifest.states) {
+        expect(state.hub, state.id).toBeTruthy();
+        expect(state.capability, state.id).toBeTruthy();
+        expect(
+          state.fixture.startsWith(`${state.hub}/${state.capability}/`),
+          state.fixture,
+        ).toBe(true);
+      }
+    });
 
-  it("every state is grouped by hub/capability from nav-config", () => {
-    for (const state of manifest.states) {
-      expect(state.hub, state.id).toBeTruthy();
-      expect(state.capability, state.id).toBeTruthy();
-      expect(state.fixture.startsWith(`${state.hub}/${state.capability}/`), state.fixture).toBe(true);
-    }
-  });
+    it("selection is config-only all/some/none and time budget is set", () => {
+      const selection = baselineSelection(universe.states, cfg);
+      expect(selection.selected.length + selection.excluded.length).toBe(
+        universe.states.length,
+      );
+      expect(baselineTimeBudget(cfg).totalMs).toBeGreaterThan(0);
+      expect(baselineTimeBudget(cfg).perStateMs).toBeGreaterThan(0);
+      expect(() =>
+        baselineSelection(universe.states, {
+          ...cfg,
+          baseline: {
+            ...cfg.baseline,
+            selection: { default: "all", hubs: { nopehub: "none" } },
+          },
+        }),
+      ).toThrow(/unknown hub/);
+    });
 
-  it("selection is config-only all/some/none and time budget is set", () => {
-    const selection = baselineSelection(universe.states, cfg);
-    expect(selection.selected.length + selection.excluded.length).toBe(universe.states.length);
-    expect(baselineTimeBudget(cfg).totalMs).toBeGreaterThan(0);
-    expect(baselineTimeBudget(cfg).perStateMs).toBeGreaterThan(0);
-    expect(() =>
-      baselineSelection(universe.states, {
-        ...cfg,
-        baseline: { ...cfg.baseline, selection: { default: "all", hubs: { nopehub: "none" } } },
-      }),
-    ).toThrow(/unknown hub/);
-  });
-
-  it("baseline is required and fail-closed in config", () => {
-    expect(cfg.baseline.required).toBe(true);
-    expect(cfg.baseline.failClosed).toBe(true);
-    expect(cfg.baseline.proof.requireEveryState).toBe(true);
-    expect(cfg.baseline.proof.requireEveryActionDispositioned).toBe(true);
-  });
-});
+    it("baseline is required and fail-closed in config", () => {
+      expect(cfg.baseline.required).toBe(true);
+      expect(cfg.baseline.failClosed).toBe(true);
+      expect(cfg.baseline.proof.requireEveryState).toBe(true);
+      expect(cfg.baseline.proof.requireEveryActionDispositioned).toBe(true);
+    });
+  }));

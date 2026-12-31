@@ -18,7 +18,8 @@ import { readFileSync } from "node:fs";
  * Parallelism/sharding plus the config duration budget keep the
  * worst case inside the job timeout instead of cancelling at it.
  */
-const cfg = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8")).ci.playwright;
+const cfg = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8")).ci
+  .playwright;
 const baseURL = `http://${cfg.server.host}:${cfg.server.port}`;
 
 export default defineConfig({
@@ -26,7 +27,10 @@ export default defineConfig({
   snapshotPathTemplate:
     "../tests/supra/supraivv/playwright/fixtures/{arg}{-projectName}{-platform}{ext}",
   outputDir: "../tests/supra/supraivv/playwright/proof/test-results",
-  testIgnore: process.env.PLAYWRIGHT_BASELINE_MODE === cfg.baseline.session.dockerMode ? [] : [/journeys/],
+  testIgnore:
+    process.env.PLAYWRIGHT_BASELINE_MODE === cfg.baseline.session.dockerMode
+      ? []
+      : [/journeys/],
   timeout: cfg.timeoutsMs.test,
   expect: { timeout: cfg.timeoutsMs.expect },
   workers: cfg.workers,
@@ -46,7 +50,11 @@ export default defineConfig({
     colorScheme: cfg.baseline.deterministic.colorScheme,
     reducedMotion: cfg.baseline.deterministic.reducedMotion,
     ...(process.env[cfg.baseline.browserExecutableEnv]
-      ? { launchOptions: { executablePath: process.env[cfg.baseline.browserExecutableEnv] } }
+      ? {
+          launchOptions: {
+            executablePath: process.env[cfg.baseline.browserExecutableEnv],
+          },
+        }
       : {}),
   },
   webServer: {
@@ -56,7 +64,8 @@ export default defineConfig({
       .replace("{host}", cfg.server.host)
       .replace("{port}", String(cfg.server.port)),
     url: baseURL,
-    reuseExistingServer: cfg.server.reuseExistingServerOutsideCi && !process.env.CI,
+    reuseExistingServer:
+      cfg.server.reuseExistingServerOutsideCi && !process.env.CI,
     timeout: cfg.timeoutsMs.webServer,
   },
   projects: [

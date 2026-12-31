@@ -46,22 +46,12 @@
       "viteKeyPrefix": "vite-transform"
     },
     "nightlyShardCount": 4,
-    "nightlyShards": [
-      1,
-      2,
-      3,
-      4
-    ],
+    "nightlyShards": [1, 2, 3, 4],
     "playwright": {
       "_comment": "One CI config home for Playwright (#8168/#3837/#7772): generated route/state universe, signed-in deterministic baseline, fail-closed fixtures/actions/proof. No repository variables, no hardcoded waits/workers/timeouts in config/spec.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
       "routeSourceKey": "routes",
-      "states": [
-        "template",
-        "hub",
-        "shell",
-        "exception"
-      ],
+      "states": ["template", "hub", "shell", "exception"],
       "profiles": {
         "template": {
           "capture": true,
@@ -77,18 +67,12 @@
         "hub": {
           "capture": true,
           "owner": "CPO",
-          "checks": [
-            "rendered",
-            "noOverflow"
-          ]
+          "checks": ["rendered", "noOverflow"]
         },
         "shell": {
           "capture": true,
           "owner": "CPO",
-          "checks": [
-            "rendered",
-            "noOverflow"
-          ]
+          "checks": ["rendered", "noOverflow"]
         },
         "exception": {
           "capture": false,
@@ -96,11 +80,7 @@
           "checks": []
         }
       },
-      "smokeRouteIds": [
-        "options-screener",
-        "order",
-        "schedules"
-      ],
+      "smokeRouteIds": ["options-screener", "order", "schedules"],
       "modes": {
         "pull_request": {
           "selection": "related+smoke"
@@ -329,19 +309,8 @@
     "ivv": {
       "_comment": "#8800 one IVV selection home; #9061 P0 counts suite, legs, named gaps. Canonical specification: docs/supra/supraivv.md.",
       "required": true,
-      "suites": [
-        "docker",
-        "api",
-        "mcp",
-        "ux",
-        "journeys",
-        "counts"
-      ],
-      "smokeJourneyIds": [
-        "equityhub",
-        "all-surfaces",
-        "referrals"
-      ],
+      "suites": ["docker", "api", "mcp", "ux", "journeys", "counts"],
+      "smokeJourneyIds": ["equityhub", "all-surfaces", "referrals"],
       "healthPath": "/api/v2/health",
       "readinessPath": "/api/v2/health/ready",
       "readinessPolls": 3,
@@ -349,10 +318,7 @@
       "healthPollMs": 2000,
       "journeyDir": "tests/supra/supraivv/playwright/specs/journeys",
       "leg": "existing-volume",
-      "legs": [
-        "existing-volume",
-        "wipe-volume"
-      ],
+      "legs": ["existing-volume", "wipe-volume"],
       "expectedCounts": {
         "legacyTables": 0,
         "journal": 1,
