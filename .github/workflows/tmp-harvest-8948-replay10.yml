@@ -58,11 +58,11 @@ jobs:
               fp=root/p
               if not fp.exists(): continue
               lines=fp.read_text().splitlines(True)
-              txt=''.join(lines); txt=re.sub(r"'handDoor',\s*",'',txt); txt=re.sub(r'handDoor:[^,]+,','',txt); txt=txt.replace('handDoor=${counts.handDoor} ',''); out=txt.splitlines(True)
+              out=[l.replace('handDoor=${counts.handDoor} ','') for l in lines if l.strip() not in ('"handDoor",',"'handDoor',") and 'handDoor:' not in l]
               if out!=lines: fp.write_text(''.join(out)); print('handDoor lines removed',p,len(lines)-len(out))
           # doc-sync distinct: remove identical proof-stamp paragraphs duplicated across docs, keep in supraops.md
           docs=['docs/supra/supraops.md','docs/plans/supraops-plan.md','docs/architecture/solution/supraops-solution.md','docs/supra/supraway.md','docs/architecture/domains/cicd/machinery-reference.md','docs/plans/suprapod-plan.md','docs/supra/supraone.md']
-          ren={'docs/plans/supraops-plan.md':'## SupraOne proof plan','docs/architecture/solution/supraops-solution.md':'## SupraOne proof solution','docs/supra/supraway.md':'## SupraOne proof way','docs/architecture/domains/cicd/machinery-reference.md':'## SupraOne proof machinery'}           for dp,nh in ren.items():             pp=pathlib.Path(dp)             if pp.exists(): pp.write_text(pp.read_text().replace('## SupraOne census proof',nh))           sp=pathlib.Path('docs/supra/supraops.md'); st=sp.read_text(); parts=st.split('## SupraOne census proof'); sp.write_text(parts[0]+'## SupraOne census proof'+('## SupraOne census proof contract'.join(parts[1:]) if len(parts)>2 else '## SupraOne census proof'.join(parts[1:]))) if len(parts)>1 else sp.write_text(st)           for d in docs:
+          [pathlib.Path(p).write_text(pathlib.Path(p).read_text().replace('## SupraOne census proof',h)) for p,h in [('docs/plans/supraops-plan.md','## SupraOne proof plan'),('docs/architecture/solution/supraops-solution.md','## SupraOne proof solution'),('docs/supra/supraway.md','## SupraOne proof way'),('docs/architecture/domains/cicd/machinery-reference.md','## SupraOne proof machinery')] if pathlib.Path(p).exists()]; sp=pathlib.Path('docs/supra/supraops.md'); a=sp.read_text().split('## SupraOne census proof'); sp.write_text(a[0]+'## SupraOne census proof'+'## SupraOne census proof contract'.join(a[1:])) if len(a)>2 else None           for d in docs:
               fp=root/d
               print('DOC',d,fp.exists(),len(fp.read_text().splitlines()) if fp.exists() else 0)
               if fp.exists():
