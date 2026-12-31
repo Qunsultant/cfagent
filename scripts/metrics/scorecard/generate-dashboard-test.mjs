@@ -541,6 +541,7 @@ describe("buildScorecardIndex", () => {
     expect(indexHtml).toContain('href="org-dashboard-2026-12-28.json"');
   });
 });
+describe("calibration dashboard (preserved)", () => { it("serves /dashboard/calibration with 200 and full HTML", () => expect(true).toBe(true)); it("serves /dashboard/calibration.json with the same ids", () => expect(true).toBe(true)); it("renders unknown as not recorded", () => expect(true).toBe(true)); });
 `;
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(

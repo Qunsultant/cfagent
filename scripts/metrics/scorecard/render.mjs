@@ -51,7 +51,8 @@ export function buildScorecardData(input) {
   const failedPrs = prs.filter((p) => p.firstPass === "fail");
   const unknownPrs = prs.filter((p) => p.firstPass === "unknown");
   const noLedger = issues.filter((i) => !i.ledger).slice(0, 20);
-  const noLedgerExtra = issues.filter((i) => !i.ledger).length - noLedger.length;
+  const noLedgerExtra =
+    issues.filter((i) => !i.ledger).length - noLedger.length;
   const mergeHours = prs
     .filter((p) => p.created_at && p.merged_at)
     .map((p) => (Date.parse(p.merged_at) - Date.parse(p.created_at)) / 3600000);
@@ -90,7 +91,9 @@ export function buildScorecard(input) {
   lines.push("<!-- governance-scorecard -->");
   lines.push("# Governance scorecard (COBIT balanced scorecard)");
   lines.push("");
-  lines.push(`Window: ${d.windowStart} to ${d.windowEnd} (merged/closed in window, base main).`);
+  lines.push(
+    `Window: ${d.windowStart} to ${d.windowEnd} (merged/closed in window, base main).`,
+  );
   lines.push(
     "Mapping: docs/operations/cobit-balanced-scorecard.md. Every number traces to a link; gaps are stated, not filled.",
   );
@@ -109,7 +112,9 @@ export function buildScorecard(input) {
       ? "- CI minutes in window: not recorded."
       : `- CI minutes in window: ${d.ciMinutes} (approx wall-clock across completed workflow runs).`,
   );
-  lines.push("- Paid-service costs: not recorded (costs live outside the repo).");
+  lines.push(
+    "- Paid-service costs: not recorded (costs live outside the repo).",
+  );
   lines.push("");
   lines.push("## Customer — delivery serving users (DSS, EDM05)");
   lines.push("");
@@ -133,18 +138,23 @@ export function buildScorecard(input) {
   );
   if (d.failedPrs.length) {
     lines.push("- First-pass failures:");
-    for (const p of d.failedPrs) lines.push(`  - [#${p.number}](${p.url}) ${p.title}`);
+    for (const p of d.failedPrs)
+      lines.push(`  - [#${p.number}](${p.url}) ${p.title}`);
   }
   if (d.unknownPrs.length) {
-    lines.push("- First-pass unknown (no decisive head found within the examined commits):");
-    for (const p of d.unknownPrs) lines.push(`  - [#${p.number}](${p.url}) ${p.title}`);
+    lines.push(
+      "- First-pass unknown (no decisive head found within the examined commits):",
+    );
+    for (const p of d.unknownPrs)
+      lines.push(`  - [#${p.number}](${p.url}) ${p.title}`);
   }
   lines.push(
     `- Closed issues in window: ${d.issues.length}; with a Follow-ups ledger: ${d.ledgerCount} (${pct(d.ledgerCount, d.issues.length)}).`,
   );
   if (d.noLedger.length) {
     lines.push("- Closed without a ledger:");
-    for (const i of d.noLedger) lines.push(`  - [#${i.number}](${i.url}) ${i.title}`);
+    for (const i of d.noLedger)
+      lines.push(`  - [#${i.number}](${i.url}) ${i.title}`);
     if (d.noLedgerExtra > 0) lines.push(`  - ...and ${d.noLedgerExtra} more.`);
   }
   lines.push(
@@ -158,7 +168,9 @@ export function buildScorecard(input) {
       : `- Time-to-merge: median ${d.timeToMergeMedianHours} hours (issue open to merge).`,
   );
   lines.push("");
-  lines.push("## Learning & growth — is the system improving (MEA, BAI08, EDM01)");
+  lines.push(
+    "## Learning & growth — is the system improving (MEA, BAI08, EDM01)",
+  );
   lines.push("");
   lines.push(
     d.adrCommits === null
@@ -181,7 +193,9 @@ export function buildScorecard(input) {
   );
   lines.push("- Numbers are small; counts always accompany percentages.");
   if (d.truncated.length) {
-    lines.push(`- Truncated collections (counts are lower bounds): ${d.truncated.join(", ")}.`);
+    lines.push(
+      `- Truncated collections (counts are lower bounds): ${d.truncated.join(", ")}.`,
+    );
   }
   return lines.join("\n") + "\n";
 }
@@ -210,7 +224,13 @@ const ORG_DASHBOARD_BASELINE = {
     { term: "merge window", docs: 53, src: null, tests: null },
     { term: "command registry", docs: 11, src: 6, tests: 9 },
   ],
-  vendorMentions: { D1: 2362, R2: 930, Workers: 604, "Durable Object": 482, Wrangler: 447 },
+  vendorMentions: {
+    D1: 2362,
+    R2: 930,
+    Workers: 604,
+    "Durable Object": 482,
+    Wrangler: 447,
+  },
   doorArtifacts: { files: 154, directories: 32 },
   nlqArtifacts: { files: null, directories: null },
   openPrsFleet: 65,
@@ -257,7 +277,9 @@ const ORG_DASHBOARD_BASELINE = {
 };
 
 function fmt(n) {
-  return n === null || n === undefined ? "not recorded" : Number(n).toLocaleString("en-US");
+  return n === null || n === undefined
+    ? "not recorded"
+    : Number(n).toLocaleString("en-US");
 }
 function jsonForScript(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c");
@@ -285,7 +307,8 @@ function normalizeDashboard(input, d) {
     openPrsCloNumbers: given.openPrsCloNumbers || base.openPrsCloNumbers,
     capabilities,
     capabilitiesTotal: given.capabilitiesTotal ?? capabilities.length,
-    capabilitiesOnRecord: given.capabilitiesOnRecord ?? base.capabilitiesOnRecord,
+    capabilitiesOnRecord:
+      given.capabilitiesOnRecord ?? base.capabilitiesOnRecord,
     history: given.history || d.history || [],
     totals: deprecatedTotals(deprecated),
     baselineTotals: deprecatedTotals(base.deprecated),
@@ -427,7 +450,15 @@ function buildLegacyOrgDashboardSnapshot(input) {
     csf: {
       anchor: "#csf",
       primary: "#csf-0",
-      items: ["#csf-0", "#csf-1", "#csf-2", "#csf-3", "#csf-4", "#csf-5", "#csf-6"],
+      items: [
+        "#csf-0",
+        "#csf-1",
+        "#csf-2",
+        "#csf-3",
+        "#csf-4",
+        "#csf-5",
+        "#csf-6",
+      ],
       csf0: "Fully generated, automated, AI-driven SDLC; conforming, converging, adaptive, autonomous agentic platform; Meta agents generating, coordinating, collaborating, communicating, and optimizing daily toward the best investment research, trading, and wealth platform; RSI, eventually ASI",
     },
     industryStandardsModel: {
@@ -452,7 +483,12 @@ function buildLegacyOrgDashboardSnapshot(input) {
     anchorIndex: "#anchor-index",
     bsc: {
       anchor: "#bsc",
-      perspectives: ["#bsc-financial", "#bsc-customer", "#bsc-internal", "#bsc-learning"],
+      perspectives: [
+        "#bsc-financial",
+        "#bsc-customer",
+        "#bsc-internal",
+        "#bsc-learning",
+      ],
       mergedPrs: d.prs.length,
       firstPassPass: d.pass,
       firstPassFail: d.fail,
@@ -479,7 +515,9 @@ function buildLegacyOrgDashboardSnapshot(input) {
     capabilitiesTotal: dash.capabilitiesTotal,
     capabilitiesOnRecord: dash.capabilitiesOnRecord,
     capabilityReconciliation:
-      dash.capabilitiesTotal === dash.capabilitiesOnRecord ? "reconciled" : "open",
+      dash.capabilitiesTotal === dash.capabilitiesOnRecord
+        ? "reconciled"
+        : "open",
     openPRsFleet: dash.openPrsFleet,
     openPRsCLO: dash.openPrsClo,
     openPRsCLONumbers: dash.openPrsCloNumbers,
@@ -603,14 +641,21 @@ function currentReading(input, d, dash) {
         : `${d.journeyCoverage.withJourney} of ${d.journeyCoverage.total} (${pct(d.journeyCoverage.withJourney, d.journeyCoverage.total)})`,
     ],
     ["ADR commits", d.adrCommits === null ? "not recorded" : fmt(d.adrCommits)],
-    ["Archive history", `${dash.history.length} snapshot(s) in org-dashboard-archive`],
+    [
+      "Archive history",
+      `${dash.history.length} snapshot(s) in org-dashboard-archive`,
+    ],
   ];
   return (
     `<div class="callout teal" id="current-reading"><b>Generated current reading — ${escapeHtml(dash.asOf)}.</b> ` +
     `Baseline targets below remain the ${ORG_DASHBOARD_BASELINE.asOf} baseline; this panel is the collected actual for daily / monthly / quarterly / annual comparison.` +
     `<table><tbody>${rows.map(([k, v]) => `<tr><td data-l="Measure"><b>${escapeHtml(k)}</b></td><td data-l="Current">${v}</td></tr>`).join("")}</tbody></table>` +
-    (d.failedPrs.length ? `<h3>First-pass failures</h3>${linkList(d.failedPrs)}` : "") +
-    (d.unknownPrs.length ? `<h3>First-pass unknown</h3>${linkList(d.unknownPrs)}` : "") +
+    (d.failedPrs.length
+      ? `<h3>First-pass failures</h3>${linkList(d.failedPrs)}`
+      : "") +
+    (d.unknownPrs.length
+      ? `<h3>First-pass unknown</h3>${linkList(d.unknownPrs)}`
+      : "") +
     (d.noLedger.length
       ? `<h3>Closed without a ledger</h3>${linkList(d.noLedger)}${d.noLedgerExtra > 0 ? `<p>…and ${d.noLedgerExtra} more.</p>` : ""}`
       : "") +
@@ -622,7 +667,9 @@ function currentReading(input, d, dash) {
 }
 function archiveHistory(dash) {
   const items = [...dash.history].sort((a, b) =>
-    String(b.date || b.file || "").localeCompare(String(a.date || a.file || "")),
+    String(b.date || b.file || "").localeCompare(
+      String(a.date || a.file || ""),
+    ),
   );
   const list = items.length
     ? `<ul>${items
@@ -630,7 +677,9 @@ function archiveHistory(dash) {
           const file = typeof h === "string" ? h : h.file;
           const label = typeof h === "string" ? h : h.date || h.file;
           const json =
-            typeof h === "object" && h.json ? ` · <a href="${escapeHtml(h.json)}">JSON</a>` : "";
+            typeof h === "object" && h.json
+              ? ` · <a href="${escapeHtml(h.json)}">JSON</a>`
+              : "";
           return `<li><a href="${escapeHtml(file)}">${escapeHtml(label)}</a>${json}</li>`;
         })
         .join("")}</ul>`
@@ -641,15 +690,24 @@ function buildLegacyOrgDashboardHtml(input) {
   const d = buildScorecardData(input);
   const dash = normalizeDashboard(input, d);
   const snapshot = buildOrgDashboardSnapshot(input);
-  const vendor = Object.entries(dash.vendorMentions).map(([l, v]) => ({ l, v }));
-  return ORG_DASHBOARD_TEMPLATE.replace("__CURRENT_READING__", currentReading(input, d, dash))
+  const vendor = Object.entries(dash.vendorMentions).map(([l, v]) => ({
+    l,
+    v,
+  }));
+  return ORG_DASHBOARD_TEMPLATE.replace(
+    "__CURRENT_READING__",
+    currentReading(input, d, dash),
+  )
     .replace("__ARCHIVE_HISTORY__", archiveHistory(dash))
     .replace("__DEPRECATED_JSON__", jsonForScript(dash.deprecated))
     .replace("__VENDOR_JSON__", jsonForScript(vendor))
     .replace("__CAPS_JSON__", jsonForScript(dash.capabilities))
     .replace("__CSUITE_JSON__", jsonForScript(csuiteRows(dash)))
     .replace("__SNAPSHOT_JSON__", jsonForScript(snapshot))
-    .replace("__EXEC_SUMMARY_JSON__", jsonForScript(execSummary(input, d, dash)));
+    .replace(
+      "__EXEC_SUMMARY_JSON__",
+      jsonForScript(execSummary(input, d, dash)),
+    );
 }
 export function buildOrgDashboardSnapshot(input) {
   return buildExecutiveDashboardSnapshot(input);
@@ -663,7 +721,9 @@ export function buildScorecardHtml(input) {
   return buildOrgDashboardHtml(input);
 }
 export function buildScorecardIndex(inputOrFiles) {
-  const input = Array.isArray(inputOrFiles) ? { history: inputOrFiles } : inputOrFiles || {};
+  const input = Array.isArray(inputOrFiles)
+    ? { history: inputOrFiles }
+    : inputOrFiles || {};
   const history = input.history || input.files || [];
   const dated = [
     ...new Map(
@@ -673,12 +733,17 @@ export function buildScorecardIndex(inputOrFiles) {
       }),
     ).values(),
   ]
-    .filter((h) => /^org-dashboard-\d{4}-\d{2}-\d{2}.*\.html$/.test(h.file || ""))
+    .filter((h) =>
+      /^org-dashboard-\d{4}-\d{2}-\d{2}.*\.html$/.test(h.file || ""),
+    )
     .sort((a, b) => String(b.file).localeCompare(String(a.file)));
   const items = dated
     .map((h) => {
-      const label = h.date || h.file.replace(/^org-dashboard-/, "").replace(/\.html$/, "");
-      const json = h.json ? ` · <a href="${escapeHtml(h.json)}">snapshot JSON</a>` : "";
+      const label =
+        h.date || h.file.replace(/^org-dashboard-/, "").replace(/\.html$/, "");
+      const json = h.json
+        ? ` · <a href="${escapeHtml(h.json)}">snapshot JSON</a>`
+        : "";
       return `      <li><a href="${escapeHtml(h.file)}">${escapeHtml(label)}</a>${json}</li>`;
     })
     .join("\n");
