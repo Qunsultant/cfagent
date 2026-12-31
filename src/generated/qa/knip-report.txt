@@ -247,7 +247,7 @@ tests/supratik_phase1_item7_nlq_arming.test.ts: ../src/agents/scheduled-agent
 tests/think_fleet_scheduled_agent_1956.test.ts: ../src/agents/scheduled-agent
 tests/think_scheduled_tasks_observe_2693.test.ts: ../src/agents/scheduled-agent
 tests/token_identity_s3_2442_schedules.test.ts: ../src/agents/scheduled-agent
-Unused exports (766)
+Unused exports (767)
 src/actors/actorPorts.ts: ActorError
 src/actors/actorTurnRunner.ts: isTurnStepTimeoutError
 src/actors/agentEmailRouting.ts: resolveEmailSecret
@@ -713,6 +713,12 @@ src/supra/supraflo/seeds/jobDefinitionParams.ts: ENUM_SOURCES, PARAM_DERIVATIONS
 src/supra/supraflo/seeds/jobDefinitions.ts: JOB_DEFINITION_SEED_UPDATED_AT, jobDefinitionSeedJobIds
 src/supra/supraflo/seeds/vocabulary.ts: DEFAULTED_AXES, validateVocabulary, datasetIdsForProvider
 src/supra/suprakit/definition/definitionSchema.ts: capabilityDefinitionSchema, DEFINITION_SCHEMA_SECTION_KEYS
+src/supra/suprakit/generators/codeownersGenerator.ts: reviewOwnerEntryPaths, validateReviewOwners, generateCodeowners
+src/supra/suprakit/generators/componentContractGenerator.ts: validateComponentContract
+src/supra/suprakit/generators/generator.ts: operationContractGenerator
+src/supra/suprakit/generators/index.ts: GenerationError, GeneratorRegistry, operationContractGenerator, operationContractArtifacts, componentContractGenerator, validateComponentContract, codeownersGenerator, generateCodeowners, reviewOwnerEntryPaths, validateReviewOwners, CAPABILITY_CATALOGUE_PATH
+src/supra/suprakit/generators/operationContractDefinitions.ts: operationContractArtifacts
+src/supra/suprakit/projections/capabilityProjection.ts: CAPABILITY_CATALOGUE_PATH
 src/supra/suprakit/validator/validateCapabilityDefinition.ts: CapabilityDefinitionError, assertValidCapabilityDefinition
 src/supra/suprakno/core/chatScreeningSkillPack.ts: CHAT_SCREENING_EXAMPLES_MD, parsedPack, CHAT_SCREENING_PACK
 src/supra/suprakno/core/identity.ts: SUPRAKNO_IDENTITY
@@ -742,11 +748,6 @@ src/supra/supraobs/core/resourceEventGuard.ts: RESOURCE_OPS, RESOURCE_TRIGGERS, 
 src/supra/supraobs/core/resourceRollup.ts: CAP_TIER_FRACTIONS, tierForPct
 src/supra/supraobs/index.ts: SUPRAOBS_IDENTITY, SUPRAOBS_DEFINITION
 src/supra/supraobs/ports/telemetryPorts.ts: CALIBRATION_FALSIFYING_EXAMPLES_CAP
-src/supra/supraops/generation/codeownersGenerator.ts: reviewOwnerEntryPaths, validateReviewOwners, generateCodeowners
-src/supra/supraops/generation/componentContractGenerator.ts: validateComponentContract
-src/supra/supraops/generation/generator.ts: operationContractGenerator
-src/supra/supraops/generation/index.ts: GenerationError, GeneratorRegistry, operationContractGenerator, operationContractArtifacts, componentContractGenerator, validateComponentContract, DUTY_ROSTER, MANUAL_APPROVAL_ENABLED, REVIEW_OWNERS, codeownersGenerator, generateCodeowners, reviewOwnerEntryPaths, validateReviewOwners
-src/supra/supraops/generation/operationContractDefinitions.ts: operationContractArtifacts
 src/supra/supraops/generation/reviewOwners.ts: MANUAL_APPROVAL_ENABLED, DUTY_ROSTER, REVIEW_OWNER_DEFINITION
 src/supra/suprapay/core/identity.ts: SUPRAPAY_IDENTITY
 src/supra/suprapay/core/paymentOperations.ts: PAYMENTS_SWITCH_NAMES, computePaymentsModeForCommand, executeDraftPayment, executeConfirmPaymentDraft, executeGetPaymentGateways, executeGetTransactions, executePaidOptionsScreener, executePaidMarketResearch, executeAgenticWalletStatus, executeCheckPaymentBudget, executeGetPaymentBudget, executeGetPaymentsOverview
@@ -890,7 +891,7 @@ src/supra/supraset/config/settingsSchemas.ts: ManagedSettingKeySchema, ManagedSe
 src/supra/supraset/config/stockCopilotSchemas.ts: STOCK_COPILOT_SETTING_KEYS, StockCopilotSettingKeySchema, CopilotChatExecutionModeSchema, CopilotExecutionModeSchema, CopilotRsiModeSchema, CopilotSessionIdSchema, BrokerEnvironmentSchema, CopilotAroundTheClockSchema
 src/supra/supraset/core/composePlatformContext.ts: PLATFORM_CONTEXT_INVALIDATION_EVENTS
 src/supra/supraset/core/personaSettings.ts: DEFAULT_PERSONA_COMPOSITIONS, KNOWN_PERSONA_SURFACE_IDS, readPersonaSettings
-src/supra/supraset/core/pipelinePolicy.ts: WAIT_TIMEOUT_MIN_MS, parseIntClamped, parseFloatClamped, parseBool, parseEvents
+src/supra/supraset/core/pipelinePolicy.ts: ATTEMPTS_MAX, ATTEMPTS_MIN, DELAY_MAX_MS, DELAY_MIN_MS, JITTER_MAX, JITTER_MIN, WAIT_TIMEOUT_MAX_MS, WAIT_TIMEOUT_MIN_MS, parseIntClamped, parseFloatClamped, parseBool, parseEvents
 src/supra/supraset/core/pubRetrySettings.ts: readPubRetrySettings
 src/supra/supraset/core/seedingConfig.ts: SEEDING_JOB_CADENCE_MINUTES_DEFAULT, SEEDING_JOB_CADENCE_MINUTES_FLOOR, SEEDING_JOB_CADENCE_ENV_KNOB
 src/supra/supraset/core/settings/settingsPort.ts: assertLoginId
@@ -1491,6 +1492,11 @@ src/supra/supraflo/ports/workflowPorts.ts: LifecycleTransition
 src/supra/supraflo/seeds/jobDefinitionParams.ts: ParamDerivationContext
 src/supra/supraflo/seeds/vocabulary.ts: VocabularyPointer, Conflation, ProviderDatasetEntry, VocabularyCode
 src/supra/suprakit/definition/capabilityDefinition.ts: OperationExecution, OperationHitl, OperationMethod, OperationPermission, DeclaredOrNone, CapabilitySectionKey, ExecutionKind, CapabilityIdentity, CapabilityOwnership, BusinessRuleDeclaration, SectionDeclaration, AspectClassification, ProofStatus
+src/supra/suprakit/generators/codeownersGenerator.ts: DutyRoster, ReviewOwnerEntry
+src/supra/suprakit/generators/componentContractGenerator.ts: ComponentContractStep
+src/supra/suprakit/generators/index.ts: GeneratedContractCase, GeneratedPermissionCase, GenerationOptions, PermissionPersona, DutyRoster, GeneratedArtifact, GenerationContext, Generator, ReviewOwnerEntry, ComponentContractDefinition, ComponentContractStep
+src/supra/suprakit/generators/operationContractGenerator.ts: PermissionPersona
+src/supra/suprakit/index.ts: GeneratedArtifact, GenerationContext, Generator
 src/supra/suprakno/adapters/d1LearningsAdapter.ts: AsyncLearningsStore
 src/supra/suprakno/adapters/d1WorkspaceStoreAdapter.ts: WorkspaceSqlLike
 src/supra/suprakno/corpusSync.ts: CorpusManifestEntryStatus, CorpusRecordStore, CorpusSyncIndexOutcome
@@ -1519,11 +1525,7 @@ src/supra/supraobs/ports/createTelemetryPorts.ts: TelemetryStore
 src/supra/supraobs/ports/messageEnvelope.ts: StageName
 src/supra/supraobs/ports/resourceUsagePorts.ts: ResourceTrigger
 src/supra/supraobs/ports/telemetryPorts.ts: ThesisRealizationStore, CalibrationDecisionStore
-src/supra/supraops/generation/codeownersGenerator.ts: DutyRoster, ReviewOwnerEntry
-src/supra/supraops/generation/componentContractGenerator.ts: ComponentContractStep
-src/supra/supraops/generation/generatorContract.ts: DutyRoster, ReviewOwnerEntry
-src/supra/supraops/generation/index.ts: GeneratedContractCase, GeneratedPermissionCase, GenerationOptions, PermissionPersona, GeneratedArtifact, GenerationContext, Generator, SupraOneProof, ComponentContractDefinition, ComponentContractStep, DutyRoster, ReviewOwnerEntry
-src/supra/supraops/generation/operationContractGenerator.ts: PermissionPersona
+src/supra/supraops/generation/reviewOwners.ts: DutyRoster
 src/supra/suprapay/index.ts: PayOutput, SupraPayExecutionInput
 src/supra/suprapay/operations.ts: PayOutput
 src/supra/suprapri/adapters/privacyRoutes.ts: PrivacySession
@@ -1564,7 +1566,7 @@ src/supra/suprapub/ports/briefEntry.ts: SocialBriefStore
 src/supra/supraque/index.ts: DeliveryRetryClaimCheck
 src/supra/suprarec/core/kernelRanking.ts: KernelStrategyLeg
 src/supra/suprarec/core/seedingRunRecord.ts: SeedingRunSummary
-src/supra/suprarec/index.ts: DeliveryOutcomeReader, DeliveryOutcomeRecord, DeliveryOutcomeRecorder, DeliveryOutcomeStatus, DeliveryRetryPayload, DeliveryOutcomeStore, FitDiscoveryRunOutcome
+src/supra/suprarec/index.ts: DeliveryOutcomeReader, DeliveryOutcomeRecord, DeliveryOutcomeRecorder, DeliveryOutcomeStatus, DeliveryRetryPayload, DeliveryOutcomeStore
 src/supra/suprarec/ports/index.ts: DeliveryOutcomeStatus
 src/supra/suprareg/catalogue/capabilities.ts: CapabilityId
 src/supra/suprareg/catalogue/index.ts: BrokerSlug, BrokerModeId, ModeEntry, ScreenModeId, ProviderSlug, StockScreenProviderId, SectorId, SectorSlug, UniverseSlug, NavSurfaceEntry
@@ -1672,7 +1674,6 @@ src/supra/supraset/config/researchSchemas.ts: ResearchConfigShape, ResearchConfi
 src/supra/supraset/config/settingsSchemas.ts: ManagedSetting, ManagedSettingWrite
 src/supra/supraset/config/stockCopilotSchemas.ts: StockCopilotSettingKey, StockCopilotSettingWrite, StockCopilotSettingRead
 src/supra/supraset/core/pipelinePolicy.ts: NotificationPolicy
-src/supra/supraset/core/pipelinePolicyDefaults.ts: NotificationPolicy
 src/supra/supraset/core/platformContext.ts: PlatformBrokerSelection
 src/supra/supraset/core/settingsContract.ts: SupraSetSettingsWrite
 src/supra/supraset/index.ts: NotificationEvent, NotificationPolicy, ManualDeliveryEnvelope, ManualDeliveryResolution, QuotaSettingsStore, PersonaId, SupraSetSettingFamily, SupraSetSettingsRead, SupraSetSettingsWrite, SettingSeedRow, ManagedSetting, ManagedSettingWrite, ReportDispatchHitl, ReportConfirmationTtl, StockCopilotSettingKey, StockCopilotSettingWrite, StockCopilotSettingRead, HeldCopilotSelection, ResearchConfigShape, ResearchConfigPatch, SupraSetServices, EnvWithAgentDb, SupraSetDoorCatalogue, SupraSetDoorOperation
