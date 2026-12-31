@@ -203,3 +203,12 @@ Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|swee
 ## Daily generated SupraOne proof (#8719 / #8290)
 
 Solution view: the proof component sits in the SupraOps generation home and consumes the existing census; see docs/supra/supraops.md for the generated artifact contract (#8719).
+
+## Generated folders — solution pointer (#7772, owner 2026-12-30)
+
+Capability-specific generated output by kind
+(`src/supra/<capability>/generated/<kind>/`,
+`tests/supra/<capability>/{generated,fixtures,proof}/`) is defined in
+suprahub-solution.md section 8.2 and executed per
+`docs/supra/supraops.md`; Playwright proof artifact lands in
+`tests/supra/supraivv/proof/playwright/`, generated every run.

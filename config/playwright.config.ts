@@ -23,7 +23,10 @@ const cfg = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8")).ci.
 const baseURL = `http://${cfg.server.host}:${cfg.server.port}`;
 
 export default defineConfig({
-  testDir: "../tests/e2e",
+  testDir: "../tests/supra/supraivv/playwright",
+  snapshotPathTemplate:
+    "../tests/supra/supraivv/fixtures/playwright/{arg}{-projectName}{-platform}{ext}",
+  outputDir: "../tests/supra/supraivv/proof/playwright/test-results",
   testIgnore: process.env.LIVE_PROOF_COOKIE ? [] : [/journeys/],
   timeout: cfg.timeoutsMs.test,
   expect: { timeout: cfg.timeoutsMs.expect },

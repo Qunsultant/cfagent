@@ -185,7 +185,7 @@ harness slices through this mechanism, never a parallel gate or
 framework.
 
 **Existing frameworks/libraries only.** Playwright journeys
-(`tests/e2e/journeys/*.spec.ts`, discovered, filename = journey id,
+(`tests/supra/supraivv/playwright/journeys/*.spec.ts`, discovered, filename = journey id,
 classified `journeyMeta`); the existing live-proof runner
 `scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) and
 evidence schema `supraivv-live-proof/1`; fast-check property tests
@@ -259,3 +259,19 @@ versioned (`supraivv-live-proof/1` until a breaking change earns
 named gaps close, manual proof shrinks to zero, and the trend on
 the OrgHub dashboard shows it — measured by census and verdict,
 not asserted.
+
+## Playwright folders — tests, fixtures, proof (#7772, owner 2026-12-30)
+
+Playwright specs are tests (classified acceptance/journey family,
+check (r)), not fixtures and not proof. Exact folders:
+`tests/supra/supraivv/playwright/` (rendered-conformance + journeys),
+`tests/supra/supraivv/fixtures/playwright/` (reviewed screenshot
+baselines), `tests/supra/supraivv/proof/playwright/` (automated run
+artifact: tracking-summary JSON, captures, runner output; generated
+every run, gitignored). Structure defined in
+`docs/architecture/solution/suprahub-solution.md` section 8.2;
+execution in `docs/supra/supraops.md`. The current 17 baselines are
+the experimental baseline moved blob-identical; the reviewed real
+baseline replaces them as named residue — an unreviewed baseline is
+never compared as proof. Signed-in journeys need a session
+(`LIVE_PROOF_COOKIE`); absence is named residue, never coverage.

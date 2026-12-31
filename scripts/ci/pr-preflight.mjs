@@ -50,7 +50,7 @@ export const isTestFile = (p) =>
   p.startsWith("tests/") && /\.(test|spec)\.(ts|tsx|js|jsx)$/.test(p);
 export const isGeneratedTest = (p) =>
   isTestFile(p) && (p.split("/").pop().includes("generated") || p.includes("/generated/"));
-const isClassifiedPlaywrightTest = (p) => p.startsWith("tests/e2e/") && p.endsWith(".spec.ts");
+const isClassifiedPlaywrightTest = (p) => p.startsWith("tests/supra/supraivv/playwright/") && p.endsWith(".spec.ts");
 const isFlatManualTest = (p) =>
   isTestFile(p) && !p.startsWith("tests/supra/") && !isClassifiedPlaywrightTest(p);
 const MIRRORED_GRAMMAR =

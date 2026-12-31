@@ -282,7 +282,7 @@ describe("playwright route universe (#8168)", () => {
   it("waits/workers/timeouts are externalized, not hardcoded in config or spec", () => {
     for (const file of [
       "config/playwright.config.ts",
-      "tests/e2e/rendered-conformance.spec.ts",
+      "tests/supra/supraivv/playwright/rendered-conformance.spec.ts",
     ]) {
       const text = readFileSync(join(ROUTE_ROOT, file), "utf8");
       expect(text).not.toMatch(/timeout:\s*\d/);

@@ -291,7 +291,7 @@ export function conformanceCensus(root) {
       (f) =>
         !f.split("/").pop().includes(cfg.generatedTestMarker) &&
         !rel(f).includes("/generated/") &&
-        !rel(f).startsWith("tests/e2e/"),
+        !rel(f).startsWith("tests/supra/supraivv/playwright/"),
     ).length,
     duplicateHomeGroups: duplicateGroups,
   };

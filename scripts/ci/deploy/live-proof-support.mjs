@@ -3,7 +3,7 @@
  * Live-proof suite selection, journeys dry-run, arg parsing and
  * failure-issue formatting (#8758 slice 4 split
  * from live-proof.mjs, behavior-identical): --dry-run validates the
- * suite selection and discovers journey specs (tests/e2e/*.spec.ts) without
+ * suite selection and discovers journey specs (tests/supra/supraivv/playwright/*.spec.ts) without
  * a base URL or network; zero journeys or an unknown suite fails
  * closed named. --suite is an alias of --suites.
  */
@@ -39,12 +39,12 @@ export const LIVE_PROOF_CODES = {
 };
 
 /**
- * Journey specs discovered from tests/e2e/journeys (derived, never a hand
+ * Journey specs discovered from tests/supra/supraivv/playwright/journeys (derived, never a hand
  * registry, #8800). Each spec declares journeyMeta {id,surface,
  * classification i1|i2|i3}; filename stem must equal id. Duplicate,
  * missing meta, unclassified, empty/missing dir fail closed coded.
  */
-export function discoverJourneys(root = process.cwd(), journeyDir = "tests/e2e/journeys") {
+export function discoverJourneys(root = process.cwd(), journeyDir = "tests/supra/supraivv/playwright/journeys") {
   let entries;
   try {
     entries = readdirSync(join(root, journeyDir), { withFileTypes: true });
