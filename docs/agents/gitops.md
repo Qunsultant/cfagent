@@ -927,6 +927,8 @@ Scope-Acceptance: <measurable proof Verify will check>
 
 The same definition is declared in the issue at creation (task template Scope definition block — Plan: product/feature/capability; Design: paths; Build: generated/tests/docs; Verify: acceptance), validated before build by `scripts/supraops/verify/validate_issue_definition.py` against `config/ci/pr-scope.json` (requiredFields/fieldPhases/placeholderValues externalized there), and carried unchanged into the PR body. Policy Gate check (ad) measures the generated changed-file census against this definition (owning capability home + declared paths + `config/ci/pr-scope.json` always-allowed): any changed file outside the declared scope fails by name with the in/out census and conformance %. Census credit (manual-test retirement, residency) only counts inside declared scope — never absorb unrelated files to move a count (owner direction 2026-12-29, issue #9080).
 
+
+Automatic pre-merge gate checks (ae)-(ak) (owner direction 2026-12-30, CEO-aimp sole owner) run in this same Policy Gate before merge: identity/scope recomputed with no pure-docs skip, census claims recomputed shrink-only, doors ban, near-duplicate diff, generated-generator proof, wired consumer plus Fixes proof, architecture homes. CEO reviews every PR before merge first on top of the automation; PASS is reviewer agreement on exact head, process and 30-minute duty-roster routing in `docs/supra/supraops/verify.md`. Mechanism and thresholds: `docs/supra/supraops.md`, `config/ci/policy-gate.json` `premerge`.
 Enrollment judges required checks by name only (`config/ci/enrollment.json` `requiredChecks`): advisory checks never block enrollment, and the status-check rollup is paginated to exhaustion (`enrollment.contextsPageSize`, one mechanism in `scripts/ci/enrollment/verdict.mjs` consumed by queue and auto-ready) so a required check past the first page is seen, never read as missing forever. The format check is line-scoped: a touch fails only when a changed line is itself unformatted, pre-existing whole-file debt on untouched lines is named as baseline debt and does not block. Full verification emits one named annotation per failing sub-step, and the planted CI suites run as its `ci-planted` step (issue #9080).
 
 ## Reuse class
@@ -1197,7 +1199,9 @@ proof, verifier bundle, harvest/disposition, watchdog enforcement — is
 defined once in the SupraOps verify phase:
 [`docs/supra/supraops/verify.md`](../supra/supraops/verify.md)
 "Duplicate and superseded pull requests". This section is a pointer
-only; do not restate closure rules here.
+only; do not restate closure rules here. The pre-merge review
+gate process is likewise defined once there, "Pre-merge review
+gate"; pointer only.
 
 ---
 
@@ -1997,4 +2001,4 @@ Architecture QA: a capability barrel re-exporting its own generated definition h
 
 Delivery rule: a PR touching schema regenerates the baseline in the same PR; mechanism and gate codes live in `docs/supra/supraops.md` (Baseline idempotence).
 
-DB backup completion (#9153): scheduled backup, retention, external copy, status and restore verification live in the one db-evolution mechanism; CI proof is the existing `qa:db-evolution --proof` planted cases, and merge remains queue-serial with required checks by name.
+Pointer only (#9153): DB backup mechanism, cadence, retention and proof live in the one home `docs/supra/supraops.md` (Backup completion); this rulebook adds no second description.

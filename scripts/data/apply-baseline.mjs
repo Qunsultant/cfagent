@@ -169,6 +169,8 @@ export function backupRetention(env = process.env) {
     "maxAgeDaysEnv",
     "externalDirEnv",
     "statusFile",
+    "scheduleIntervalSeconds",
+    "scheduleIntervalEnv",
   ];
   if (!cfg || required.some((k) => cfg[k] === undefined || cfg[k] === ""))
     throw new DbEvolutionError(
@@ -186,6 +188,11 @@ export function backupRetention(env = process.env) {
   };
   const maxBackups = num(env[cfg.maxBackupsEnv], cfg.maxBackups, cfg.maxBackupsEnv);
   const maxAgeDays = num(env[cfg.maxAgeDaysEnv], cfg.maxAgeDays, cfg.maxAgeDaysEnv);
+  const scheduleIntervalSeconds = num(
+    env[cfg.scheduleIntervalEnv],
+    cfg.scheduleIntervalSeconds,
+    cfg.scheduleIntervalEnv,
+  );
   if (!(maxBackups > 0) || !(maxAgeDays > 0))
     throw new DbEvolutionError(
       C.backupFailed,
@@ -196,6 +203,7 @@ export function backupRetention(env = process.env) {
     maxAgeDays,
     externalDir: env[cfg.externalDirEnv] || null,
     statusFile: cfg.statusFile,
+    scheduleIntervalSeconds,
   };
 }
 
@@ -239,7 +247,11 @@ export function backupStatus(backupDir = CONFIG.backupDir, env = process.env) {
     latest: backups[0]?.name ?? null,
     oldest: backups.at(-1)?.name ?? null,
     externalDir: retention.externalDir,
-    retention: { maxBackups: retention.maxBackups, maxAgeDays: retention.maxAgeDays },
+    retention: {
+      maxBackups: retention.maxBackups,
+      maxAgeDays: retention.maxAgeDays,
+      scheduleIntervalSeconds: retention.scheduleIntervalSeconds,
+    },
   };
 }
 

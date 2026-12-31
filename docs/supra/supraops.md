@@ -70,11 +70,31 @@ paginated to exhaustion (advisory planted through `enrollDecision`
 never blocks), the format check is line-scoped with baseline debt
 named, and full verification annotates each failing sub-step by
 name with the planted CI suites as its `ci-planted` step (#9080).
+Automatic pre-merge gate checks (ae)-(ak) (owner direction
+2026-12-30, CEO-aimp sole owner — lanes do not build the gate;
+CEO reviews every PR before merge first, PASS is reviewer
+agreement on exact head with 30-minute duty-roster routing
+(process one home docs/supra/supraops/verify.md), automation
+leveraged maximally with CEO review on top) extend this same Policy Gate in place, no new workflow and
+no parallel gate: (ae) identity/scope recomputed — SupraHub
+title, capability in the SupraReg list, lane label equals builder
+hashtag, never skipped for pure-docs; (af) census claims
+recomputed from the baseline diff, baseline shrink-only;
+(ag) doors ban outright for new live paths/aliases/categories;
+(ah) near-duplicate diff vs recently merged commits;
+(ai) generated files name an existing generator, hand-renamed
+generated output fails; (aj) wired consumer named and existing,
+Fixes/Closes requires acceptance proof; (ak) no new Durable
+Object, no SupraRes adapters, provider/broker homes by source.
+Thresholds and lists are externalized in the `premerge` block of
+`config/ci/policy-gate.json`; every check ships a planted bypass
+fixture in `tests/ci/policy_gate/check_ae_ak_premerge_test.py`.
+Process stages/risks: `docs/supra/supraops/verify.md` "Pre-merge review gate" (pointer only).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
 SupraOps owns delivery automation: CI/CD machinery (#8758 slice 3,
-behavior-identical — Policy Gate one module per check (a-aa) under
+behavior-identical — Policy Gate one module per check (a-ak) under
 `scripts/supraops/verify/policy_gate/checks/` with `registry.py` preserving
 evaluation order and thresholds in `config/ci/policy-gate.json`;
 test/route selection under `scripts/ci/selection/`; summaries,
@@ -1704,7 +1724,7 @@ Persistent DB, evolving forever, never recreated, never journal-mismatch fatal.
 Schema changes only via `drizzle-kit generate` (expand-contract: add nullable/backfill in seeding/contract later; merged migrations immutable, hash-verified). Apply only via `drizzle-kit migrate`. No hand SQL, no custom migration engine, no comment-only migrations (drizzle-kit exits 1 on zero statements — RCA of the Dec 26 Docker fatal, 0012).
 Mechanism `scripts/data/apply-baseline.mjs` + `config/db-evolution.json`: backup (VACUUM INTO + integrity_check) before migrate, restore = rollback on any failure; empty/short journal with existing tables recovers by schema-fingerprint equality against a tool-built reference DB and adopts the tool journal, else `DB_EVOLUTION_SCHEMA_DIVERGED` naming differing objects; valid prefix journal resumes upgrade. Exact coded errors: DB_EVOLUTION_MIGRATE_FAILED / _SCHEMA_DIVERGED / _JOURNAL_MISMATCH / _MIGRATION_IMMUTABLE_VIOLATION / _BACKUP_FAILED / _RESTORE_FAILED.
 CI proof every PR (`qa:db-evolution` in SupraOps QA): clean install, upgrade from old journal, partial-failure empty-journal recovery, planted divergence fails coded, backup/restore fingerprint equal.
-Backup completion (#9153): the same mechanism also serves scheduled backup — `node scripts/ci/db-evolution.mjs --backup <dbFile>` (invoked by existing SupraTik/SupraFlo/Docker scheduling, no second scheduler) writes a VACUUM INTO backup, verify-restores it to a temp file (integrity + fingerprint equal), copies it to the operator-configured external directory (`DB_BACKUP_EXTERNAL_DIR`, e.g. a mounted external/R2 volume) when set, rotates by externalized retention in `config/db-evolution.json` (`backupRetention` values and env names both from config, fail-closed when missing/invalid, newest never pruned). The existing Docker entrypoint is the wired consumer: after evolve it runs this scheduled backup on every boot and logs `DB_BACKUP_OK ... verified=true pruned=<n> statusCount=<n>`; host schedulers may invoke `--backup` directly, and writes `backup-status.json`. `--status [backupDir]` reports count, bytes, latest/oldest, external directory and effective retention; `--verify-restore <backupFile>` verifies any backup standalone. Evolve success also rotates and writes status; evolve failure rollback is unchanged. The nightly retention/R2 logical snapshot remains the separate logical-snapshot mechanism.
+Backup completion (#9153): the same mechanism also serves scheduled backup — `node scripts/ci/db-evolution.mjs --backup <dbFile>` (invoked by existing SupraTik/SupraFlo/Docker scheduling, no second scheduler) writes a VACUUM INTO backup, verify-restores it to a temp file (integrity + fingerprint equal), copies it to the operator-configured external directory (`DB_BACKUP_EXTERNAL_DIR`, e.g. a mounted external/R2 volume) when set, rotates by externalized retention in `config/db-evolution.json` (`backupRetention` values and env names both from config, fail-closed when missing/invalid, newest never pruned). The existing Docker entrypoint is the wired cadence consumer: after evolve it runs this scheduled backup on boot and re-runs it on the externalized interval (`backupRetention.scheduleIntervalSeconds`, env override named in config, fail-closed), logging `DB_BACKUP_OK ... verified=true pruned=<n> statusCount=<n>` each run; host schedulers may also invoke `--backup` directly. Each run writes `backup-status.json` including effective retention and cadence interval. `--status [backupDir]` reports count, bytes, latest/oldest, external directory and effective retention; `--verify-restore <backupFile>` verifies any backup standalone. Evolve success also rotates and writes status; evolve failure rollback is unchanged. The nightly retention/R2 logical snapshot remains the separate logical-snapshot mechanism.
 Baseline squash (#8399): 24 pre-baseline migrations folded mechanically in journal order into one baseline `20261226214246_baseline_8399.sql`, zero old migration/snapshot files; journal+snapshot drizzle-kit generated (schema-only generated baseline dropped 10 tables, 259 vs 249, rejected). Clean fingerprint equals pre-squash; existing DB upgrade adopts baseline journal by fingerprint equality, data preserved; future `drizzle-kit generate` reports no schema changes.
 Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-only-migration.yml` (anchored full-text regex; ast-grep has no SQL grammar, `.sql` mapped in `config/sgconfig.yml` only as root container), `no-hand-ddl{,-js}`, `no-migration-sql-import`, `no-drizzle-kit-import{,-js}` — planted violations fail, real tree passes; one named legacy exception (#8485 lift) shrink-on-retirement. dependency-cruiser `only-db-evolution-drizzle-kit` + `no-hand-migration-imports` (only generated `migrations/index.ts` imports migration SQL/journal). fast-check property test `db-evolution-migrations.property` proves every journal prefix non-empty/sequential/unique and journal exactly covers SQL files. Full CFO QA stack proof: spectral, syncpack, size-limit, stryker, knip, jscpd, prettier, fast-check, ast-grep, dependency-cruiser.
 

@@ -201,7 +201,7 @@ Solution view: the proof component sits in the SupraOps generation home and cons
 
 ## DB backup completion (#9153)
 
-Architecture: one mechanism (`scripts/data/apply-baseline.mjs`, entrypoint `scripts/ci/db-evolution.mjs`, consumer `scripts/docker/docker-entrypoint.mjs`): pre-migrate backup/rollback plus scheduled `--backup`, external copy via the config-named external-dir env var, retention rotation from `config/db-evolution.json` `backupRetention` (fail-closed, newest kept), `backup-status.json` + `--status`, and standalone `--verify-restore`. No second scheduler, snapshot, or status mechanism is created; proof is planted in the existing `--proof` run and the mirrored generated contract suite.
+Architecture view only: one mechanism (`scripts/data/apply-baseline.mjs`, entrypoint `scripts/ci/db-evolution.mjs`, cadence consumer `scripts/docker/docker-entrypoint.mjs`); no second scheduler, snapshot, or status mechanism. Mechanism detail lives in the one home `docs/supra/supraops.md` (Backup completion).
 
 ## Generated folders — solution pointer (#7772, owner 2026-12-30)
 

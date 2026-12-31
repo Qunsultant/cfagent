@@ -374,7 +374,7 @@ Env binding port (#8473): `scheduledAgentBinding` resolver deleted — Slack sch
   `src/config/{tastytrade,ibkr}.ts` are delegate-only re-exports,
   externalized defaults and env overrides unchanged.
 
-DB backup retention (#9153) is externalized configuration in `config/db-evolution.json` `backupRetention`: values, env-override names, external-dir env name, and status file name all live in config with no code fallback; missing or invalid values fail closed with `DB_EVOLUTION_BACKUP_FAILED`. Effective values are visible in `backup-status.json` and `--status` output.
+Pointer only (#9153): DB backup retention/cadence values and env names are externalized in `config/db-evolution.json` `backupRetention` with no code fallback; mechanism and effective-value status live in the one home `docs/supra/supraops.md` (Backup completion).
 
 ## Seeding conformance delta (#7827, #8070 successor)
 
