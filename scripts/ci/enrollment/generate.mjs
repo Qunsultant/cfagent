@@ -24,6 +24,12 @@ export function generateAutoMergeWorkflow(config) {
       );
     }
   }
+  const reviewTrigger = config.enrollment?.reviewGate?.reviewTriggerEvent;
+  if (config.enrollment?.reviewGate?.required === true && !reviewTrigger) {
+    throw new Error(
+      "enrollment.reviewGate.reviewTriggerEvent must declare the review event that retriggers enrollment on PASS",
+    );
+  }
   return `# GENERATED from config/ci/enrollment.json by scripts/ci/enrollment/generate.mjs (#8618).
 # Do not hand-edit. One enrollment mechanism: scripts/ci/enrollment/queue.mjs.
 name: Auto-merge trusted PRs
@@ -38,6 +44,8 @@ ${gates.map((g) => `      - "${g}"`).join("\n")}
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
+  ${reviewTrigger}:
+    types: [submitted]
   workflow_dispatch:
 
 permissions:
@@ -54,6 +62,7 @@ jobs:
     name: "auto-merge: enroll"
     if: |
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == '${reviewTrigger}' && github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
       (github.event_name == 'check_run' && !startsWith(github.event.check_run.name, 'auto-merge:')) ||
       github.event_name == 'workflow_dispatch'
@@ -87,6 +96,8 @@ jobs:
           fetch scripts/ci/enrollment/queue.mjs > /tmp/enroll/queue.mjs
           if [ "$EVENT_NAME" = "pull_request" ]; then
             node /tmp/enroll/queue.mjs label "$PR_NUMBER"
+            node /tmp/enroll/queue.mjs pr "$PR_NUMBER"
+          elif [ "$EVENT_NAME" = "${reviewTrigger}" ]; then
             node /tmp/enroll/queue.mjs pr "$PR_NUMBER"
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             node /tmp/enroll/queue.mjs sweep

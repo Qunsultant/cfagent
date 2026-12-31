@@ -70,11 +70,31 @@ paginated to exhaustion (advisory planted through `enrollDecision`
 never blocks), the format check is line-scoped with baseline debt
 named, and full verification annotates each failing sub-step by
 name with the planted CI suites as its `ci-planted` step (#9080).
+Automatic pre-merge gate checks (ae)-(ak) (owner direction
+2026-12-30, CEO-aimp sole owner — lanes do not build the gate;
+CEO reviews every PR before merge first, PASS is reviewer
+agreement on exact head with 30-minute duty-roster routing
+(process one home docs/supra/supraops/verify.md), automation
+leveraged maximally with CEO review on top) extend this same Policy Gate in place, no new workflow and
+no parallel gate: (ae) identity/scope recomputed — SupraHub
+title, capability in the SupraReg list, lane label equals builder
+hashtag, never skipped for pure-docs; (af) census claims
+recomputed from the baseline diff, baseline shrink-only;
+(ag) doors ban outright for new live paths/aliases/categories;
+(ah) near-duplicate diff vs recently merged commits;
+(ai) generated files name an existing generator, hand-renamed
+generated output fails; (aj) wired consumer named and existing,
+Fixes/Closes requires acceptance proof; (ak) no new Durable
+Object, no SupraRes adapters, provider/broker homes by source.
+Thresholds and lists are externalized in the `premerge` block of
+`config/ci/policy-gate.json`; every check ships a planted bypass
+fixture in `tests/ci/policy_gate/check_ae_ak_premerge_test.py`.
+Process stages/risks: `docs/supra/supraops/verify.md` "Pre-merge review gate" (pointer only).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
 SupraOps owns delivery automation: CI/CD machinery (#8758 slice 3,
-behavior-identical — Policy Gate one module per check (a-aa) under
+behavior-identical — Policy Gate one module per check (a-ak) under
 `scripts/supraops/verify/policy_gate/checks/` with `registry.py` preserving
 evaluation order and thresholds in `config/ci/policy-gate.json`;
 test/route selection under `scripts/ci/selection/`; summaries,
