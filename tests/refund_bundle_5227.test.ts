@@ -25,7 +25,7 @@ import {
   validateRefundRequest,
   type RefundPaymentSource,
 } from "../src/data/refundPorts";
-import { createBundlePaymentResolver } from "../src/services/refundPaymentIntent";
+import { createBundlePaymentResolver } from "@supra/pay";
 import {
   buildRefundJournalEntries,
   decideRefund,
@@ -42,7 +42,7 @@ import type {
   ProductBundleRecord,
   ProductBundleStore,
 } from "../src/data/productBundles";
-import type { BillingPort } from "../src/services/billingPorts";
+import type { BillingPort } from "@supra/sub";
 
 const DAY = 86_400_000;
 const NOW = 1_780_000_000_000;

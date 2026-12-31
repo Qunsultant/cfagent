@@ -33,7 +33,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1JournalDb,
   D1JournalAdapter,

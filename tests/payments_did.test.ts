@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { AGENT_DIDS, createDidAttestation, getUserDid, resolveAgentDidDocument } from "../src/agents/did";
-import { PaymentGatewayService } from "../src/services/payments";
+import { PaymentGatewayService } from "@supra/pay";
 import type { Env } from "../src/types";
 
 describe("Agent Decentralized Identifiers (DIDs) & Payments", () => {

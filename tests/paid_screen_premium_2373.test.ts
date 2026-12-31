@@ -7,7 +7,7 @@
  * async branch (tryStartScreenerWorkflow) and the sync branch
  * (the engine seam) run INSIDE its fulfill callback — behind verified
  * payment, with no path that serves without a verified receipt. The gate
- * (src/services/agenticPayments.ts) reads no monetization flag, so flag
+ * (src/supra/suprapay/core/agenticPayments.ts) reads no monetization flag, so flag
  * ON and flag OFF behave identically here; the flag variations below
  * prove that behaviorally, they are not inputs the gate consults.
  *
@@ -44,7 +44,7 @@ import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
   payerScopeId,
-} from "../src/services/agenticPayments";
+} from "@supra/pay";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { createCanonicalReportStorePorts } from "@supra/doc/storage";
 import type { UsageEventPort, InsertUsageEventRow } from "@supra/doc/storage";
@@ -52,9 +52,9 @@ import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { createCommercialAdapter, ensureCommercialSchema } from "../src/data/createCommercialPorts";
-import { createSubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/createSubscriptionPorts";
+import { createSubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
 import type { Env, X402PaymentProof } from "../src/types";
-import type { X402ClaimVerifier } from "../src/services/x402Verifier";
+import type { X402ClaimVerifier } from "@supra/pay";
 import { APPROVED_PREMIUM_PRICES, approvedPremiumCatalogue } from "./premiumPriceCatalogueFixture";
 
 // #5609 (G-7): the premium routes resolve their price from the
@@ -75,7 +75,7 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
 
 // On-chain verification is covered in x402_verifier.test.ts; here the
 // verifier accepts any claim except from a known-bad payer.
-vi.mock("../src/services/x402Verifier", () => ({
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) =>
     proof.payer === "0xBadPayer"
       ? { ok: false, reason: "No matching USDC transfer" }
@@ -310,7 +310,7 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 describe("stock-signals paid shape on current main (#2373 Slice B)", () => {
   const premiumSrc = readFileSync("src/server/routes/handlers/premium.ts", "utf8");
-  const gateSrc = readFileSync("src/services/agenticPayments.ts", "utf8");
+  const gateSrc = readFileSync("src/supra/suprapay/core/agenticPayments.ts", "utf8");
 
   it("the gate reads no monetization flag — it is flag-independent", () => {
     for (const src of [premiumSrc, gateSrc]) {

@@ -36,7 +36,7 @@ import {
 import {
   createD1SubscriptionDb,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import { MockD1Database } from "./mock-d1";
 
 /* ------------------------------------------------------------------ */

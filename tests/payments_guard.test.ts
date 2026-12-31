@@ -25,8 +25,8 @@ vi.mock("agents", () => {
   };
 });
 
-import { BudgetGuard } from "../src/payments/budget-guard";
-import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
+import { BudgetGuard } from "@supra/pay";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
 // #8143: Worker executor adapter (DO class retired).
 class PaymentsAgent {

@@ -22,12 +22,12 @@ import type { PriceCatalogue } from "../src/data/priceCataloguePorts";
 import {
   NativeMonetizationGate,
   type NativeMonetizationConfig,
-} from "../src/services/nativeMonetization";
+} from "@supra/rev";
 import {
   CfPayMonetizationGate,
   type CfPayCheckoutClient,
   type CommercialAccount,
-} from "../src/services/cfpayMonetization";
+} from "@supra/rev";
 
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");

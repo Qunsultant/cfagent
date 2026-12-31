@@ -15,7 +15,7 @@ const mockCfpaySendEmailWithAttachments = vi.fn(async () => ({ ok: true, message
 const mockCfpaySendEmail = vi.fn(async () => ({ ok: true, messageId: "msg_456" }));
 const mockCfpayPostToSlack = vi.fn(async () => ({ ok: true }));
 
-vi.mock("../src/services/cfpayA2A", () => ({
+vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
   getCfpayConfig: vi.fn((env: any) => (env?.CFPAY_A2A_TOKEN ? { token: env.CFPAY_A2A_TOKEN } : null)),
   cfpaySendEmailWithAttachments: (...args: any[]) => mockCfpaySendEmailWithAttachments(...args),
   cfpaySendEmail: (...args: any[]) => mockCfpaySendEmail(...args),

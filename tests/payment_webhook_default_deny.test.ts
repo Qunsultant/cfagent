@@ -81,8 +81,8 @@ import {
   isWebhookGateway,
   isSupportedGateway,
   type SupportedGateway,
-} from "../src/services/payments";
-import { PaymentStrategyFactory, PayPalPaymentStrategy } from "../src/patterns/paymentStrategies";
+} from "@supra/pay";
+import { PaymentStrategyFactory, PayPalPaymentStrategy } from "@supra/pay";
 import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { MockSqlStorage } from "./mock-sql";

@@ -15,11 +15,11 @@
  * purchase.
  */
 import { describe, expect, it } from "vitest";
-import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
+import { NativeMonetizationGate, type NativeCommercialAccount } from "@supra/rev";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryCodeRunsBalanceAdapter } from "../src/data/inMemoryReferralCodeAdapter";
 import { InMemoryRunsPackBalanceAdapter } from "../src/data/inMemoryRunsPackAdapter";
-import type { CheckoutPorts } from "../src/services/checkoutPorts";
+import type { CheckoutPorts } from "@supra/pay";
 
 function account(overrides: Partial<NativeCommercialAccount> = {}): NativeCommercialAccount {
   return {

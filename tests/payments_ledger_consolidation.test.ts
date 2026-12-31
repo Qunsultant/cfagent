@@ -45,7 +45,7 @@ class PaymentsAgent {
       handlePaymentsA2A(env, body, attribution, traceparent);
   }
 }
-import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";

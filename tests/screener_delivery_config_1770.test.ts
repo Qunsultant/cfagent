@@ -17,7 +17,7 @@ vi.mock("agents", () => ({
 const mockCfpaySendEmail = vi.fn(async () => ({ ok: true, messageId: "msg_1" }));
 const mockCfpaySendEmailWithAttachments = vi.fn(async () => ({ ok: true, messageId: "msg_2" }));
 
-vi.mock("../src/services/cfpayA2A", () => ({
+vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
   getCfpayConfig: vi.fn((env: any) =>
     env?.DASHBOARD_API_KEY_IS_A2A_TOKEN || env?.CFPAY_A2A_TOKEN
       ? { token: "test-token", baseUrl: "https://example.invalid" }

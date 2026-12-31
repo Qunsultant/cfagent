@@ -29,7 +29,7 @@ import {
 import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { CommercialStore } from "../src/data/commercialPorts";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { SessionData } from "../src/types";
 

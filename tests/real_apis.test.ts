@@ -19,8 +19,8 @@ import {
   PayPalPaymentStrategy,
   LemonSqueezyPaymentStrategy,
   SandboxPaymentStrategy,
-} from "../src/patterns/paymentStrategies";
-import { PaymentGatewayService } from "../src/services/payments";
+} from "@supra/pay";
+import { PaymentGatewayService } from "@supra/pay";
 import { ETradeService } from "../src/services/etrade";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { YahooFinanceProvider, AlpacaMarketDataProvider, MarketDataResearchService } from "../src/services/marketDataResearch";

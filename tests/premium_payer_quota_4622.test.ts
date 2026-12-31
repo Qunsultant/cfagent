@@ -13,8 +13,7 @@ import { readFileSync } from "node:fs";
 import {
   PREMIUM_QUOTA_KINDS,
   premiumQuotaGate,
-  premiumQuotaRefusalBody,
-} from "../src/services/premiumQuota";
+  premiumQuotaRefusalBody } from "@supra/sub/premium-quota";
 import { createInMemoryUserRequestQuotaPort } from "@supra/sec";
 import { quotaConsumptionVerdict } from "@supra/sec/throttle/userRequestQuota";
 import type { UserRequestQuotaPort } from "@supra/sec";
@@ -49,7 +48,7 @@ describe("premium kinds consume the one quota (#4622)", () => {
   });
 
   it("reuses the #2842 gate rather than a second counter", () => {
-    const src = readFileSync("src/services/premiumQuota.ts", "utf8");
+    const src = readFileSync("src/supra/suprasub/core/premiumQuota.ts", "utf8");
     expect(src).toContain("checkAndChargeUserRequestQuota");
     expect(src).not.toContain("INSERT INTO");
   });

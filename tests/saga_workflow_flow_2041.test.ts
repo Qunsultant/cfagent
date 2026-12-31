@@ -79,7 +79,7 @@ import {
   type SagaLegPort,
 } from "../src/workflows/sagaLegPort";
 import type { WorkflowBindingLike } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
-import type { NativeCommercialAccount } from "../src/services/nativeMonetization";
+import type { NativeCommercialAccount } from "@supra/rev";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 const baseAccount: NativeCommercialAccount = {

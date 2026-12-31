@@ -26,14 +26,14 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createD1ProductDb, D1ProductAdapter, ensureProductSchema } from "../src/data/d1ProductAdapter";
 import { InMemoryProductAdapter } from "../src/data/inMemoryProductAdapter";
-import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { createD1CommercialDb, D1CommercialAdapter, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { createD1PriceCatalogueDb, D1PriceCatalogueAdapter, ensurePriceCatalogueSchema } from "../src/data/d1PriceCatalogueAdapter";
 import { DEFAULT_SEGMENT } from "../src/data/productPorts";
 import type { ProductStore } from "../src/data/productPorts";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import { runBulkMove } from "../src/services/versionMoves";
 import {

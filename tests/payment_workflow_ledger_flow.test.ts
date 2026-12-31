@@ -13,7 +13,7 @@ import {
   CfPayMonetizationGate,
   type CfPayCheckoutClient,
   type CommercialAccount,
-} from "../src/services/cfpayMonetization";
+} from "@supra/rev";
 import {
   extractCheckoutId,
   runPaymentWorkflowFlow,

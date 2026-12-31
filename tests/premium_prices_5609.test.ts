@@ -49,7 +49,7 @@ import {
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { getApprovedPremiumPrice } from "../src/data/createPriceCataloguePorts";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
-import { TRADING_PAID_SERVICES } from "../src/services/agenticPayments";
+import { TRADING_PAID_SERVICES } from "@supra/pay";
 import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import { executeNLQQueryAsync } from "../src/agents/nlq";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -350,7 +350,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       "src/server/routes/handlers/premium.ts",
       "src/supra/suprapay/core/paymentOperations.ts",
       "src/agents/nlq/execution.ts",
-      "src/services/agenticPayments.ts",
+      "src/supra/suprapay/core/agenticPayments.ts",
       "src/data/productCatalogue.ts",
       "src/data/productAccess.ts",
     ]) {

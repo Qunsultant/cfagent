@@ -29,7 +29,7 @@ import {
 import {
   createD1SubscriptionDb,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   NO_ACCOUNT_PAID_MESSAGE,
   resolvePlatformIdentity,

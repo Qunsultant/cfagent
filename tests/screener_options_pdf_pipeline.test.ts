@@ -54,7 +54,7 @@ vi.mock("@cloudflare/think", () => ({
   Think: class {},
 }));
 
-vi.mock("../src/services/cfpayA2A", () => ({
+vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
   getCfpayConfig: vi.fn((env: any) =>
     env?.CFPAY_A2A_TOKEN ? { token: env.CFPAY_A2A_TOKEN } : null,
   ),
@@ -389,7 +389,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       });
 
       expect(deliveryResult.ok).toBe(true);
-      const { cfpayPostFileToSlack } = await import("../src/services/cfpayA2A");
+      const { cfpayPostFileToSlack } = await import("@supra/pay");
       expect(cfpayPostFileToSlack).toHaveBeenCalledWith(
         expect.objectContaining({ token: "mock-a2a-token" }),
         expect.objectContaining({

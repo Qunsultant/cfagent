@@ -24,7 +24,7 @@ import {
   CfPayMonetizationGate,
   type CfPayCheckoutClient,
   type CommercialAccount,
-} from "../src/services/cfpayMonetization";
+} from "@supra/rev";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 
 function stubCfpay(status = "fulfilled"): CfPayCheckoutClient {

@@ -41,9 +41,9 @@ import { createMemoryMembershipStore, type Membership, type MembershipStore } fr
 import {
   registerDraftOwner,
   resolveDraftOwner,
-} from "../src/payments/draftOwners";
+} from "@supra/pay";
 import { slackPrincipalLinkStoreFromEnv } from "../src/trading/channels/intake";
-import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
+import { ETradeAgenticPaymentService } from "@supra/pay";
 import { renewETradeAccessToken, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
@@ -52,7 +52,7 @@ import type { Env } from "../src/types";
 // On-chain verification is covered in x402_verifier.test.ts;
 // here the verifier accepts any claim except a known-bad payer
 // (the tests/agentic_payments.test.ts stub).
-vi.mock("../src/services/x402Verifier", () => ({
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) =>
     proof.payer === "0xBadPayer"
       ? { ok: false, reason: "No matching USDC transfer" }

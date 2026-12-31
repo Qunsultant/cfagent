@@ -1,6 +1,6 @@
 /**
  * Issue #896: unit pins for the ledger <-> BudgetGuard translation in
- * src/payments/ledger.ts — the reconciliation contract between
+ * src/supra/suprapay/core/ledger.ts — the reconciliation contract between
  * mas_transactions (ledger of record) and BudgetGuard state.
  */
 import { describe, it, expect } from "vitest";
@@ -10,7 +10,7 @@ import {
   findPaymentsAgentRowByKey,
   paymentsAgentSessionId,
   toPaymentRecord,
-} from "../src/payments/ledger";
+} from "@supra/pay";
 import type { TransactionRecord } from "../src/types";
 
 const TODAY = new Date().toISOString().slice(0, 10);

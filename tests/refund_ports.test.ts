@@ -73,10 +73,10 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { resolveEffectiveTier } from "../src/data/subscriptionPorts";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
+import { resolveEffectiveTier } from "@supra/sub";
 import {
   createD1JournalDb,
   D1JournalAdapter,

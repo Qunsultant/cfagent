@@ -37,9 +37,9 @@ import {
   createD1CommercialDb,
   ensureCommercialSchema,
 } from "../src/data/d1CommercialAdapter";
-import { createD1SubscriptionDb, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { convertReferralCreditsForRun } from "../src/services/referralCredits";
+import { convertReferralCreditsForRun } from "@supra/pay";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {

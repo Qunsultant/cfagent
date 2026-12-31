@@ -85,7 +85,7 @@ const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/server/routes/handlers/opportunityHunt.ts", "resolveTenantBroker", 1, "INTEGRATION"], // #6406: the holdings read reuses the broker-reads composition verbatim (brokerReads.ts has the same call, INTEGRATION) — migration to resolvePlatformContext belongs to #6151 slices 2–3.
   ["src/server/routes/handlers/premium.ts", "resolveEffectiveTier", 2, "INTEGRATION"],
   ["src/server/routes/handlers/tradingIntegrations.ts", "resolveTenantBroker", 2, "INTEGRATION"],
-  ["src/data/subscriptionPorts.ts", "resolveEffectiveTier", 2, "INTERNAL"],
+  ["src/supra/suprasub/ports/subscriptionPorts.ts", "resolveEffectiveTier", 2, "INTERNAL"],
   ["src/supra/suprasec/doors/platformContext.ts", "resolveRunBrokerContext", 1, "RESOLVER"],
   ["src/supra/suprasec/doors/platformContext.ts", "resolveScreenProviderForRun", 1, "RESOLVER"],
   ["src/supra/suprasec/doors/platformContext.ts", "resolveTenantBroker", 1, "RESOLVER"],

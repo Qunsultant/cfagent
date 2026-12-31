@@ -17,7 +17,7 @@ import {
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import type { CommercialAccount } from "../src/services/cfpayMonetization";
+import type { CommercialAccount } from "@supra/rev";
 
 describe("step execution config resolution (#5781)", () => {
   it("resolves a bucket to retries + timeout from the pipeline policy", () => {

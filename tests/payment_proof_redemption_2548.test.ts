@@ -30,11 +30,11 @@ import {
 } from "../src/data/proofRedemptionPorts";
 import { externalTableSql } from "../src/data/externalDdl";
 import { agentPaymentProofRedemptions } from "../src/data/drizzleSchema";
-import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
-import { X402CheckoutAdapter } from "../src/services/x402CheckoutAdapter";
-import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
+import { NativeMonetizationGate, type NativeCommercialAccount } from "@supra/rev";
+import { X402CheckoutAdapter } from "@supra/pay";
+import { StripeCheckoutAdapter, type StripeCheckoutClient } from "@supra/pay";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
-import type { CheckoutPorts } from "../src/services/checkoutPorts";
+import type { CheckoutPorts } from "@supra/pay";
 
 const RECIPIENT = "0x1111111111111111111111111111111111111111";
 const PAYER = "0x2222222222222222222222222222222222222222";

@@ -44,7 +44,7 @@ import {
 } from "../src/data/createMeshTracePorts";
 import { deterministicSpanId } from "../src/observability/meshTrace";
 import { MESH_TRACE_SPINE } from "../src/agents/registry";
-import type { CommercialAccount } from "../src/services/cfpayMonetization";
+import type { CommercialAccount } from "@supra/rev";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import type { Env } from "../src/types";
 

@@ -20,8 +20,8 @@ vi.mock("../src/data/createOrmPorts", async (importOriginal) => {
   };
 });
 
-vi.mock("../src/services/payments", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/services/payments")>();
+vi.mock("@supra/pay", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@supra/pay")>();
   return {
     ...actual,
     PaymentGatewayService: vi.fn(function () {

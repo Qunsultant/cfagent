@@ -9,15 +9,15 @@ import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
-import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import {
   MS_PER_DAY,
   nextPeriodStartMs,
   resolveEffectiveTier,
   type SubscriptionStore,
-} from "../src/data/subscriptionPorts";
-import { activateSubscription } from "../src/services/subscriptionActivation";
+} from "@supra/sub";
+import { activateSubscription } from "@supra/sub";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */

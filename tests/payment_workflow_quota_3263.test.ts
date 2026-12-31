@@ -18,8 +18,8 @@
  * evaluation.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
-import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
+import { NativeMonetizationGate, type NativeCommercialAccount } from "@supra/rev";
+import { StripeCheckoutAdapter, type StripeCheckoutClient } from "@supra/pay";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryFreeRunCounterAdapter } from "../src/data/inMemoryFreeRunCounterAdapter";
 import { InMemoryApprovedFreeQuotaAdapter } from "@supra/sec";
@@ -31,7 +31,7 @@ import {
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import type { CheckoutPorts } from "../src/services/checkoutPorts";
+import type { CheckoutPorts } from "@supra/pay";
 
 // #6968: ONE frozen clock for seed and flow. The quota period is the
 // UTC calendar month, so the seed (gate.check with an explicit nowMs)

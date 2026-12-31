@@ -32,7 +32,7 @@ import {
 } from "../src/client/refundFlowApi";
 import { RefundFlowSection } from "../src/client/RefundFlowSection";
 import type { SubscriptionView } from "../src/client/commercialApi";
-import type { BillingPlanInput } from "../src/data/billingServicing";
+import type { BillingPlanInput } from "@supra/sub";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

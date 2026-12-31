@@ -3,10 +3,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { StripePaymentStrategy } from "../src/patterns/paymentStrategies";
-import { createCheckoutPorts } from "../src/services/createCheckoutPorts";
-import { createBillingPorts } from "../src/services/createBillingPorts";
-import { createBillingCheckoutPorts } from "../src/services/createBillingCheckoutPorts";
+import { StripePaymentStrategy } from "@supra/pay";
+import { createCheckoutPorts } from "@supra/pay";
+import { createBillingPorts } from "@supra/sub";
+import { createBillingCheckoutPorts } from "@supra/pay";
 import type { Env } from "../src/types";
 
 const deployWorkflow = readFileSync(

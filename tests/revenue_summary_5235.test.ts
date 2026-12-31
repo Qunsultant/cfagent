@@ -35,8 +35,8 @@ import { marketplaceSeedData } from "../src/data/marketplacePorts";
 import {
   buildCoveredCallEvent,
   buildMeteredCallEvent,
-} from "../src/services/meteredPaymentGate";
-import { buildCfpayChargeTransaction } from "../src/services/cfpayLedger";
+} from "@supra/pay";
+import { buildCfpayChargeTransaction } from "@supra/pay";
 
 async function freshOrm(): Promise<{ orm: DatabaseORM; storage: FakeD1Database }> {
   const storage = new FakeD1Database();

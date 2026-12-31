@@ -83,8 +83,7 @@ import type { UniversalEnvContext } from "../src/config/environment";
 import {
   levelsForPaymentsFlowMode,
   resolvePaymentsFlowModeScoped,
-  type PaymentsFlowScopedModes,
-} from "../src/config/paymentsFlowModes";
+  type PaymentsFlowScopedModes } from "@supra/pay/modes";
 import type { Env } from "../src/types";
 
 const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
