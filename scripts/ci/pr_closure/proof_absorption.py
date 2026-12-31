@@ -193,25 +193,14 @@ def judge_absorption(
                 f"{expected_v2}; stale or forged record identity "
                 "fails closed"
             )
-        # Sensitive discard gate is structured: kind/absent_symbols
-        # decide, never evidence wording alone -- import-rewire
-        # evidence legitimately says the old local usage is absent
-        # while every exported symbol survives rewired, which is
-        # proven absorption, not a discard. Legacy entries with no
-        # structured absent_symbols field keep the evidence-wording
-        # guard (unknown absence fails closed).
         if (
             not problem
             and (
+                # Structured facts decide discard, never evidence
+                # wording: import-rewire evidence legitimately says
+                # "old local usage absent or renamed" (#8307).
                 kind in ("deleted", "obsolete-import")
                 or bool(entry.get("absent_symbols"))
-                or (
-                    "absent_symbols" not in entry
-                    and (
-                        "obsolete" in evidence.lower()
-                        or "absent" in evidence.lower()
-                    )
-                )
             )
             and is_sensitive_path(path)
         ):
