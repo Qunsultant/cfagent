@@ -80,7 +80,7 @@ export async function scrollAll(
 
 export async function expectFullPageScreenshot(
   page: Page,
-  fixture: string,
+  fixture: string | string[],
   cfg: any,
 ): Promise<{ scrollers: number; steps: number }> {
   const capture = cfg.baseline.capture;
