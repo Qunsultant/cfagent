@@ -384,3 +384,12 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Navigation config as configuration (owner 2026-12-30)
+
+The navigation registry `src/supra/supraexp/config/nav-config.json`
+is configuration data under SupraSet discipline: one schema-validated
+definition (Zod + JSON Schema, fail-closed at load) carrying
+hub/product/feature/capability on every route, complete for menus,
+sub-menus, tabs, sub-tabs, and deep links. Generated catalogs derive
+from it; no second navigation configuration copy exists.

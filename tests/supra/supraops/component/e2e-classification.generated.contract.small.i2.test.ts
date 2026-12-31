@@ -15,11 +15,11 @@ describe("e2e classification (#7772)", () => {
   it("classifies tests/supra/supraivv/playwright specs as Playwright acceptance, not flat manual", () => {
     expect(helpers).toContain("_is_classified_playwright_test");
     expect(helpers).toContain('path.startswith("tests/supra/supraivv/playwright/")');
-    expect(existsSync("tests/supra/supraivv/playwright/rendered-conformance.spec.ts")).toBe(true);
+    expect(existsSync("tests/supra/supraivv/playwright/specs/rendered-conformance.spec.ts")).toBe(true);
     expect(existsSync("e2e")).toBe(false);
     expect(existsSync("tests/e2e")).toBe(false);
-    expect(existsSync("tests/supra/supraivv/fixtures/playwright")).toBe(true);
-    expect(existsSync("tests/supra/supraivv/proof/playwright/README.md")).toBe(true);
+    expect(existsSync("tests/supra/supraivv/playwright/fixtures")).toBe(true);
+    expect(existsSync("tests/supra/supraivv/playwright/proof/README.md")).toBe(true);
   });
 });
 

@@ -1775,9 +1775,9 @@ Execution: the one pipeline emits into `src/supra/<capability>/generated/<kind>/
 `tests/supra/<capability>/{generated,fixtures,proof}/`; `gen:check`
 drift-checks the same set, hand-edits fail by name, scattered legacy
 generated homes move into the owning capability kind folder on touch.
-Playwright executes from `tests/supra/supraivv/playwright/`, compares
-against fixtures in `tests/supra/supraivv/fixtures/playwright/`, and
+Playwright executes from `tests/supra/supraivv/playwright/specs/`, compares
+against fixtures in `tests/supra/supraivv/playwright/fixtures/`, and
 writes the automated proof artifact to
-`tests/supra/supraivv/proof/playwright/` (gitignored, regenerated
+`tests/supra/supraivv/playwright/proof/` (gitignored, regenerated
 every run, never committed as closure evidence).
 Check (r) classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.

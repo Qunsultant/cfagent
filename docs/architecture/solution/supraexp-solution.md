@@ -393,3 +393,7 @@ EquityHub definition home and validation: see `docs/supra/supraexp.md` (EquityHu
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
 - Solution: one definition path — `SCREENER_DOOR_DEFINITIONS` feed the operation generator, which emits the client the EquityHub page consumes; monetization 402 resubmits the paid body through that same generated client with no bypass. Docker/Chrome Run scanned>0 proof is still owed; merged is not working.
+
+## Navigation config schema and completeness
+
+The navigation registry is schema-validated at load (Zod + JSON Schema), carries hub/product/feature/capability on every route and synthetic item, and is complete for menus, sub-menus, tabs, sub-tabs, and deep links: completeness is a schema refinement (every sub-menu view addressed by a surface), not a hand-maintained count.

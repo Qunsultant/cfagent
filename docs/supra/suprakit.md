@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.7.1 |
+| Version | 1.8.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -145,6 +145,20 @@ configuration, never by code change in capabilities.
 5. No NLQ, hand-built doors, or intermediaries — those are removal
    targets, never SupraKit scope.
 
+### 2.3 A2A and decided direction (Venus 2026-12-30 22:51 EST)
+
+A2A agent cards are a generated projection of the one definition
+(identity, skills from operations, auth from declared permissions),
+served through the A2A binding — never hand-written (solution §16.2).
+Decided, not open: extraction mechanism only; hybrid creator; Stock
+Screener v2 reference; hey-api and CopilotKit spikes; classification
+standard §2.8; ownership standard §2.6; internal versioned SDK;
+fail-closed security; sequence definition → validator → generator →
+reference (solution §16.1). Folder structure
+`src/supra/suprakit/{definition,creator,generators,validator,projections/{api,mcp,a2a,catalogue,client},operator,tck,bindings/{hono,mcp,a2a,drizzle,react}}`
+with projection-vs-binding mapping and build-vs-runtime import model:
+solution §16.5–§16.6.
+
 ## 3. Value
 
 ### 3.1 Business value
@@ -239,7 +253,8 @@ a second hand-written SDK.
 
 | Concern | Owning capability | SupraKit relationship |
 |---|---|---|
-| Generation pipeline execution | SupraOps | SupraKit defines generator/validator contracts; SupraOps runs them in CI |
+| Generation mechanism | SupraKit | Extracted engine (scripts/generate 18 + validator + SupraOps generation 7 + defineOperation) moves move-as-is; capabilities extract nothing (solution §16.3) |
+| Gate/QA/proof | SupraOps + Policy Gate | Verify kit verdicts/evidence in CI; generate nothing |
 | Catalogue/registry | SupraReg | SupraKit consumes through contract; never a second registry |
 | Gateway/ingress | SupraVia | Generated operations register through gateway contracts |
 | Experience/UI | SupraExp | Consumes generated client/forms; owns designed experience |
@@ -515,16 +530,13 @@ Venus before anything is built under it.
 
 ## Decisions owed by Venus
 
-Open items OI-001–OI-034 in `docs/plans/suprakit/open-items.md` — the consolidated register
-(question, options, provisional recommendation, evidence needed, owner,
-status). OI-006 decided 2026-12-29 (Venus): ship documents now, code
-after pr-closure correction; remaining items are discussed one by one
-and closed only in the register plus owning document.
+Open items OI-001–OI-038 in `docs/plans/suprakit/open-items.md` — the consolidated register. Decided 2026-12-30 22:51 EST (Venus): OI-001 foundation, OI-002 hybrid creator, OI-003 hey-api spike, OI-004 CopilotKit spike, OI-024 Stock Screener v2 reference, OI-035 ownership §2.6, OI-037 classification §2.8, OI-038 extraction mechanism only (solution §16). OI-006 decided 2026-12-29: documents now, code after pr-closure correction. Remaining items discussed one by one, closed only in register plus owning document.
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
+| 1.8.0 | 2026-12-30 | A2A generated agent-card projection (§2.3) and decided direction Venus 2026-12-30 22:51 EST; boundary corrected: generation mechanism extracts to SupraKit, SupraOps/Policy Gate verify and generate nothing (solution §16). |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): capability document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 | 1.7.0 | 2026-12-29 | Venus direction: agentic SDLC best way — automatic verification default, manual approval only sensitive/human judgment, no cycle waste; AI SDLC standards census (NIST AI RMF/GenAI Profile, ISO/IEC 42001/23894/5338/12207/15288, IEEE 7000, OWASP LLM/Agentic, SLSA/OpenSSF, DORA; SAFe commercial rejected on cost, ISO/IEEE texts paid — cite/map only, no dependency); autonomous + adaptive SDLC architecture, autonomy levels A0-A4, adaptive feedback loops, verification gates, sensitive-approval list (solution §15); open items OI-032-OI-034; completeness rows 98-105. CISO proposal incorporated: CISO introduced owner-review check (ab) in #9007, CTO owns mechanism, CISO security invariants. |
 | 1.6.0 | 2026-12-29 | Venus decision OI-006 decided 2026-12-29: ship SupraKit documents to GitHub now; code slices after pr-closure correction. Document homes/status updated to shipped; open-items register records OI-006 decided (remaining items open); completeness row 97 added. |
