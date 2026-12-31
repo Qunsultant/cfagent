@@ -8,6 +8,11 @@
  * Drizzle/D1 modules that must not reach the client bundle).
  */
 export * from "./catalogApi";
+export {
+  STOCK_SCREEN_PROVIDERS,
+  isStockScreenProvider,
+  type StockScreenProvider,
+} from "./stockScreenProviders";
 export * from "./strategyCatalogView";
 export type { CatalogFileDefinition } from "../seeding/fileDefinitions";
 

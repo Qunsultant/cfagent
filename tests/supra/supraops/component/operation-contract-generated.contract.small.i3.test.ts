@@ -33,7 +33,7 @@ import {
   generatedOperationInvariants,
   missingSecurityMetadata,
   type OperationDefinition,
-} from "../../../../src/supra/supraops/generation";
+} from "../../../../src/supra/suprakit/generators/index";
 import {
   SUPRATAP_CATALOGUE,
   SUPRATAP_OPERATIONS,

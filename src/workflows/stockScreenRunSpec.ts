@@ -67,7 +67,7 @@
  */
 
 import { parseStockScreenRequest } from "../trading/screeningSchemas";
-import type { StockScreenProvider } from "../shared/stockScreenProviders";
+import type { StockScreenProvider } from "../supra/suprareg/client/stockScreenProviders";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import { admitScreenModeSelection, type ScreenModeSelection } from "./screenerWorkflowRoutes";
 import type { StageChainConfig, StockScreenerFilter } from "../types";
