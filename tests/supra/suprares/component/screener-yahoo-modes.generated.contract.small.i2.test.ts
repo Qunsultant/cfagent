@@ -1,3 +1,10 @@
+// @vitest-environment node
+/**
+ * Generation: generated mirrored suite (issue #9162) — retired
+ * equivalent manual test tests/screener_yahoo_modes_7838.test.ts
+ * renamed into this generated suite, titles preserved; archived
+ * deprecated copy at archive/tests/screener_yahoo_modes_7838.test.deprecated.ts.
+ */
 /**
  * #7838 follow-on (owner 2026-12-18): Yahoo is a selectable provider
  * OPTION with two modes — (1) broker+Yahoo, (2) Yahoo only.
@@ -6,8 +13,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { resolveManualScreenProviders } from "../src/services/tenantProviders";
-import { StockScreenRequestSchema } from "../src/supra/suprares/doors/screenerSchemas";
+import { resolveManualScreenProviders } from "../../../../src/services/tenantProviders";
+import { StockScreenRequestSchema } from "../../../../src/supra/suprares/doors/screenerSchemas";
 
 describe("screener Yahoo modes (#7838)", () => {
   it("yahoo-only: provider yahoo, no broker involved, tenant alpaca default overridden", async () => {
@@ -59,7 +66,9 @@ describe("screener Yahoo modes (#7838)", () => {
     // the UI derives its options from SCREENER_DATA_MODES.
     expect(ui).toContain("SCREENER_DATA_MODES");
     expect(ui).toContain("yahoo-only");
-    const modes = readFileSync("src/supra/suprareg/catalogue/modes.ts", "utf8");
+    // #9162 port correction: labels moved to SupraReg seed definitions;
+    // the retired manual test read the old home and was already red on main.
+    const modes = readFileSync("src/supra/suprareg/seeds/pickers.ts", "utf8");
     expect(modes).toContain("Broker + Yahoo");
     expect(modes).toContain("Yahoo only");
   });

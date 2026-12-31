@@ -5,7 +5,7 @@
  * pulling the spec builder graph into type consumers.
  */
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
-import type { StockScreenProvider } from "../shared/stockScreenProviders";
+import type { StockScreenProvider } from "../supra/suprareg/client/stockScreenProviders";
 import type { StageChainConfig, StockScreenerFilter } from "../types";
 import type { DeliverSkipReason } from "@supra/set";
 
