@@ -65,7 +65,7 @@ its implementation issue is #6743 (sub-issue of #3121).
 - **Control plane off the DO:** the ScheduledAgent-as-control-plane design is
   superseded (owner directive 2026-11-29: no DO dependency for this work; DOs
   are for agent work only). Moving the control plane off the DO is part of the
-  R2 parity programme, [R2 parity programme](supraflo.md#r2-parity-programme) (#6783),
+  R2 parity programme, [R2 parity programme](supraflo.md#15-r2-parity-programme) (#6783),
   whose scope includes enabling all SupraTik jobs on SupraFlo R2.
 - **Parameter scheme:** #6743 implements D1 Option A (formula-registry
   parameter schema reuse) for goal operations.
