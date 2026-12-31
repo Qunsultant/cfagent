@@ -3,7 +3,7 @@
  *
  * DEPRECATED — DO class retired under #8143 (2026-12-23, #CAIO-quns).
  * Successor consumed in the Worker; zero stub callers (A2A
- * workerHandler surfaces, mesh doors, HTTP intercepts, MCP/search
+ * workerHandler surfaces, mesh gateway, HTTP intercepts, MCP/search
  * routes all cut over in the same PR). Wrangler binding removed;
  * migration v21 deleted_classes. Rollback: revert the PR (binding +
  * class restored; v21 deletion is not reversible on a deployed
@@ -309,7 +309,7 @@ export class PaymentsAgent extends PortThink {
   }
 
   /**
-   * Issue #2223 (payments slice): A2A door, cfpay signature — the
+   * Issue #2223 (payments slice): A2A gateway, cfpay signature — the
    * edge dispatcher (src/a2a) resolves the "payments" name to this
    * class on the URL-name instance and calls this with the parsed
    * body + origin (a Request cannot cross the DO RPC boundary).

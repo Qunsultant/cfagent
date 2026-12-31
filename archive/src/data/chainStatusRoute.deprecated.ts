@@ -1,7 +1,7 @@
 /**
  * ARCHIVED 2026-12-23 (SupraTik data-ports home move): zero callers on the
  * old path after consumer repointing in the same PR. Superseded by
- * `src/supra/supratik/doors/chainStatusRoute.ts` behind the `@supra/tik` barrel. Never deleted, never a
+ * `src/supra/supratik/gateway/chainStatusRoute.ts` behind the `@supra/tik` barrel. Never deleted, never a
  * fallback (deprecation-process.md, gitops section 22).
  */
 /**

@@ -3,7 +3,7 @@
  * Agent Mesh G0 fleet registry (issue #2322, programme #2225).
  *
  * A code-derived, drift-pinned inventory of the mesh: agent classes,
- * their A2A surfaces, channels, tool families, doors, and workflows.
+ * their A2A surfaces, channels, tool families, gateway, and workflows.
  * This module is a CHECKED PROJECTION, not a source of truth — the
  * facts live in wrangler.jsonc (bindings), src/a2a/ (cards and
  * resolutions), src/mcps/openaimp/ (the command catalog), and the class
@@ -11,10 +11,10 @@
  * every section below against those sources; if a source moves, the
  * pin fails and this file is updated in the same PR (gitops §7).
  *
- * Vocabulary follows docs/architecture/agentic/doors-and-layers.md:
+ * Vocabulary follows docs/architecture/agentic/gateway-and-layers.md:
  * an A2A card is a SURFACE of its owning agent class, not an agent
  * (mesh survey contradiction 9); a channel is an ingress a person or
- * external system starts from; a door is an invocation surface with
+ * external system starts from; a gateway is an invocation surface with
  * its own enforcement point.
  *
  * Consumers: later mesh slices — the S4 conformance-matrix doc and
@@ -124,11 +124,11 @@ export interface MeshToolFamilyEntry {
   notes?: string;
 }
 
-export interface MeshDoorEntry {
+export interface MeshGatewayEntry {
   id: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
   name: string;
   entryPoint: string;
-  /** The door's own enforcement point. */
+  /** The gateway's own enforcement point. */
   gate: string;
 }
 
@@ -175,7 +175,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     role: "Deep-research runs: discovery, source gathering, synthesis, optional publication.",
     status: "live",
     statusReason:
-      "Bound on RESEARCH_AGENT and reachable through the chat door and agent-as-a-tool; no recorded degradation.",
+      "Bound on RESEARCH_AGENT and reachable through the chat gateway and agent-as-a-tool; no recorded degradation.",
   },
   {
     className: "TradingAgent",
@@ -183,12 +183,12 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     base: "PortThink",
     bindings: ["TRADING_AGENT"],
     sourceFile: "src/agents/trading-agent.ts",
-    role: "E*TRADE trading agent: quotes, previews, and the human approval door; starts TradingTradeWorkflow for approved executions.",
+    role: "E*TRADE trading agent: quotes, previews, and the human approval gateway; starts TradingTradeWorkflow for approved executions.",
     status: "live",
     statusReason:
-      "Bound on TRADING_AGENT; proposals and the approval door are live (executions stay behind the human approval door by design, S9).",
+      "Bound on TRADING_AGENT; proposals and the approval gateway are live (executions stay behind the human approval gateway by design, S9).",
     notes:
-      "Chat reaches the proposal side through the G1 door (#2349, src/agents/orchestrator/meshDoors.ts), addressed to the acting user's own instance (trading:<login>): trade proposals via the preview-only stock_trading/options_trading services plus the accounts/positions/quote reads. Since S9/G4 (#2375) the chat turn also reaches the approval door through the same door: startTradeApproval starts the TradingTradeWorkflow run for a proposal and decideTradeApproval delivers the human's decision (authorizer DID derived server-side from the acting login), and the workflow's settle step calls executeApprovedOrder — which remains the one approval-door method with no direct chat caller.",
+      "Chat reaches the proposal side through the G1 gateway (#2349, src/agents/orchestrator/meshGateways.ts), addressed to the acting user's own instance (trading:<login>): trade proposals via the preview-only stock_trading/options_trading services plus the accounts/positions/quote reads. Since S9/G4 (#2375) the chat turn also reaches the approval gateway through the same gateway: startTradeApproval starts the TradingTradeWorkflow run for a proposal and decideTradeApproval delivers the human's decision (authorizer DID derived server-side from the acting login), and the workflow's settle step calls executeApprovedOrder — which remains the one approval-gateway method with no direct chat caller.",
   },
   {
     className: "PaymentsAgent",
@@ -201,7 +201,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     statusReason:
       "Bound on PAYMENTS_AGENT; budget checks and paid-request processing live behind the BudgetGuard; no recorded degradation.",
     notes:
-      "Chat reaches budgetCheck + the read side (todaySpent/listPayments) through the G1 door (#2341, src/agents/orchestrator/meshDoors.ts), checks attributed to AGENTIC_SPEND_AGENT_ID; processPaidRequest has no chat caller by design — the chat paid-request flow is S10/G5 (PaymentWorkflow).",
+      "Chat reaches budgetCheck + the read side (todaySpent/listPayments) through the G1 gateway (#2341, src/agents/orchestrator/meshGateways.ts), checks attributed to AGENTIC_SPEND_AGENT_ID; processPaidRequest has no chat caller by design — the chat paid-request flow is S10/G5 (PaymentWorkflow).",
   },
   {
     // #5828 tombstone: the class is deprecated and frozen
@@ -210,18 +210,18 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     // (deleted_classes). Successor: SupraRes stage services
     // (createScreenerStageServices) executing as JobPipelineWorkflow
     // steps, with the thin Worker A2A shell (screener surface) over
-    // SupraRes doors. Kept in MESH_AGENTS until frozen-file deletion.
+    // SupraRes gateway. Kept in MESH_AGENTS until frozen-file deletion.
     className: "ScreenerAgent",
     kind: "agent",
     base: "PortThink",
     bindings: [],
     sourceFile: "src/agents/screenerAgent.ts",
-    role: "Deprecated screening execution agent (#5828), frozen per gitops §22; successor is the SupraRes stage services — stock and goal screens execute as JobPipelineWorkflow steps, served through SupraRes doors and the thin screener A2A shell.",
+    role: "Deprecated screening execution agent (#5828), frozen per gitops §22; successor is the SupraRes stage services — stock and goal screens execute as JobPipelineWorkflow steps, served through SupraRes gateway and the thin screener A2A shell.",
     status: "retired",
     statusReason:
       "Retired in #5828 (binding removed; Wrangler migration v17 deleted_classes; no data migration — DO tables deleted with the class); screening is served by SupraRes stage services on JobPipelineWorkflow, latest/history from D1 run records, reports from SupraFlo/R2.",
     notes:
-      "No instance is resolved and no binding names this class. The screener A2A surface remains as Worker service dispatch (src/a2a/resolution.ts workerHandler, dispatchScreenerA2A over createScreenerDoors); catalogue listing reads registry/SupraSku data, never this class or its card; PayPerUse charging is deterministic in D1 (SupraPay), decoupled from A2A.",
+      "No instance is resolved and no binding names this class. The screener A2A surface remains as Worker service dispatch (src/a2a/resolution.ts workerHandler, dispatchScreenerA2A over createScreenerGateways); catalogue listing reads registry/SupraSku data, never this class or its card; PayPerUse charging is deterministic in D1 (SupraPay), decoupled from A2A.",
   },
   {
     className: "ScheduledAgent",
@@ -234,7 +234,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     statusReason:
       "Bound on SCHEDULED_AGENT; catalogue and triggers live; no recorded degradation.",
     notes:
-      "Chat reaches the goal catalogue through the G1 door (#2341, src/agents/orchestrator/meshDoors.ts): list/inspect + trigger, acting identity required. Add/remove/enable stay on the session-gated /api/schedule/* routes.",
+      "Chat reaches the goal catalogue through the G1 gateway (#2341, src/agents/orchestrator/meshGateways.ts): list/inspect + trigger, acting identity required. Add/remove/enable stay on the session-gated /api/schedule/* routes.",
   },
   {
     className: "BrowserAgent",
@@ -247,7 +247,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     statusReason:
       "Bound on BROWSER_AGENT with the BROWSER rendering binding declared in wrangler.jsonc (#2253); no recorded degradation.",
     notes:
-      "Chat reaches it through the G1 door (#2351, src/agents/orchestrator/meshDoors.ts), addressed to the fixed instance \"browser\" (A2A parity — the class is stateless/env-driven): transaction snap, page capture, and table scrape, results verbatim (a placeholder-labelled screenshot or a not-delivered outcome stays labelled). The door takes no caller-supplied webhookUrl — delivery targets are env configuration only (the survey §2.8 call, decided in #2351 following the #2223 A2A precedent).",
+      "Chat reaches it through the G1 gateway (#2351, src/agents/orchestrator/meshGateways.ts), addressed to the fixed instance \"browser\" (A2A parity — the class is stateless/env-driven): transaction snap, page capture, and table scrape, results verbatim (a placeholder-labelled screenshot or a not-delivered outcome stays labelled). The gateway takes no caller-supplied webhookUrl — delivery targets are env configuration only (the survey §2.8 call, decided in #2351 following the #2223 A2A precedent).",
   },
   {
     className: "SlackAgent",
@@ -260,7 +260,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     statusReason:
       "Bound on SLACK_AGENT; ingress converged onto the shared channel handler (S13); no recorded degradation.",
     notes:
-      "Production Slack ingress arrives via the src/server.ts forwarder routes onto per-team OrchestratorAgent instances. Since S13/G10 (#2412) the agent's own gated ingress is no longer a parallel implementation: onRequest delegates to the same shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) with an agent-hosted context, so the gate, principal resolution, NLQ dep set, event dedup, and service are identical on both hosts (the channel record carries the full posture). Chat reaches its outbound side through the G1 door (#2351, src/agents/orchestrator/meshDoors.ts), addressed to the fixed instance \"slack\" (A2A parity): the pre-trade approval ticket (posts the HITL gate; approves/executes nothing) and the transaction snap, with no caller-supplied webhookUrl.",
+      "Production Slack ingress arrives via the src/server.ts forwarder routes onto per-team OrchestratorAgent instances. Since S13/G10 (#2412) the agent's own gated ingress is no longer a parallel implementation: onRequest delegates to the same shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) with an agent-hosted context, so the gate, principal resolution, NLQ dep set, event dedup, and service are identical on both hosts (the channel record carries the full posture). Chat reaches its outbound side through the G1 gateway (#2351, src/agents/orchestrator/meshGateways.ts), addressed to the fixed instance \"slack\" (A2A parity): the pre-trade approval ticket (posts the HITL gate; approves/executes nothing) and the transaction snap, with no caller-supplied webhookUrl.",
   },
   {
     className: "AiSearchAgent",
@@ -273,7 +273,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     statusReason:
       "Degraded: the ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary; the record stays degraded until the #1169 seed+probe step verifies that path end-to-end; the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so it is not used) (see notes).",
     notes:
-      "Landed after the mesh survey base (migration v12). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169; see src/types.ts) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary, while the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so AI_SEARCH_MCP_ENDPOINT is unset in production). The former REST fallback path (AiSearchInstanceService over AI_SEARCH_ENDPOINT) was retired by #3342: the service is a deprecated shim and the var is deleted from wrangler.jsonc and src/types.ts. Chat reach (G1, verified in #2351): the chat turn already reaches this agent through the ai_search_agent_search command (#2250, src/mcps/openaimp/cloudflareAgentCommands.ts) — a typed stub over the AI_SEARCH_AGENT binding on the fixed service instance \"aisearch\", threading the turn's session login as callerLogin so report-type results are served only to their owner. No mesh-door command is added for it: a second door to the same agent would be a parallel implementation.",
+      "Landed after the mesh survey base (migration v12). The ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", owner-provided 2026-11-05 under #1169; see src/types.ts) and AI_SEARCH_INSTANCE is set, so the namespace path is the live primary, while the MCP path is deliberately left unconfigured (owner decision: the instance's public endpoint is unauthenticated, so AI_SEARCH_MCP_ENDPOINT is unset in production). The former REST fallback path (AiSearchInstanceService over AI_SEARCH_ENDPOINT) was retired by #3342: the service is a deprecated shim and the var is deleted from wrangler.jsonc and src/types.ts. Chat reach (G1, verified in #2351): the chat turn already reaches this agent through the ai_search_agent_search command (#2250, src/mcps/openaimp/cloudflareAgentCommands.ts) — a typed stub over the AI_SEARCH_AGENT binding on the fixed service instance \"aisearch\", threading the turn's session login as callerLogin so report-type results are served only to their owner. No mesh-gateway command is added for it: a second gateway to the same agent would be a parallel implementation.",
   },
   {
     className: "TickerAgent",
@@ -298,7 +298,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     statusReason:
       "Degraded: no container backend is configured (no containers declared in wrangler.jsonc), so run_command honestly returns executed:false; the class and its A2A surface are live, the execution backend is absent (see notes).",
     notes:
-      "Landed after the mesh survey base (migration v13). No container backend is configured, so runs honestly return executed:false. The A2A surface recorded as a follow-up landed in S15 (#2421): card + resolution + src/agents/sandboxA2aDispatch.ts (sandbox.status, sandbox.run_command) on the A2A edge gate; S16 (#2426) gave the surface its own mesh credential (A2A_TOKEN_SANDBOX — see the identity records), with the shared token as its transitional fallback. The #2253 wiring follow-up landed in #2732 (tracker #2708 A4): run_sandbox_command now resolves this class on the SANDBOX_AGENT binding and calls runCommand, so chat/MCP reach the capability through the class like the A2A and HTTP doors (see the census). The remaining owner step is the containers configuration alone.",
+      "Landed after the mesh survey base (migration v13). No container backend is configured, so runs honestly return executed:false. The A2A surface recorded as a follow-up landed in S15 (#2421): card + resolution + src/agents/sandboxA2aDispatch.ts (sandbox.status, sandbox.run_command) on the A2A edge gate; S16 (#2426) gave the surface its own mesh credential (A2A_TOKEN_SANDBOX — see the identity records), with the shared token as its transitional fallback. The #2253 wiring follow-up landed in #2732 (tracker #2708 A4): run_sandbox_command now resolves this class on the SANDBOX_AGENT binding and calls runCommand, so chat/MCP reach the capability through the class like the A2A and HTTP gateway (see the census). The remaining owner step is the containers configuration alone.",
   },
   {
     className: "OptionsScannerMCP",
@@ -373,7 +373,7 @@ export interface MeshIdentityRecord {
 const PER_AGENT_CREDENTIAL_POSTURE =
   "Per-agent mesh credential (env names in meshCredentials), verified timing-safely at the A2A edge (src/a2a/meshCredentials.ts). While a surface's per-agent secret is unset, the shared A2A_API_TOKEN authenticates it TRANSITIONALLY — removal condition: every surface carries its own secret, then the fallback is deleted (S16, #2426).";
 const NO_A2A_CREDENTIAL_POSTURE =
-  "No A2A surface — no mesh credential; this class is not reachable through the A2A door.";
+  "No A2A surface — no mesh credential; this class is not reachable through the A2A gateway.";
 
 export const MESH_IDENTITIES: MeshIdentityRecord[] = [
   {
@@ -460,7 +460,7 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     meshCredentials: ["A2A_TOKEN_BROWSER"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
     attribution:
-      "Writes no identity records of its own; delivery targets are env configuration only (no caller-supplied webhookUrl on any door).",
+      "Writes no identity records of its own; delivery targets are env configuration only (no caller-supplied webhookUrl on any gateway).",
   },
   {
     className: "SlackAgent",
@@ -525,9 +525,9 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
 // Reconciliation (S13, #2412): survey §7 tables NINE channels. Six of
 // them are channels in this registry's vocabulary (an ingress a
 // person or external system starts from, terminating on an agent);
-// MCP and A2A are DOORS (recorded in MESH_DOORS — they are
+// MCP and A2A are GATEWAYS (recorded in MESH_GATEWAYS — they are
 // invocation surfaces, not ingresses), and cron/scheduler is a
-// TRIGGER (recorded with the doors section's scheduling note). S1
+// TRIGGER (recorded with the gateway section's scheduling note). S1
 // recorded five channels and omitted the NLQ webhook; S13 adds it
 // and completes every record with identity / gate / parity /
 // adapter, drift-pinned by tests/mesh_channels_s13_2412.test.ts.
@@ -650,14 +650,14 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     parity:
       "Follow-up minting only — the webhook mints T4 follow-ups onto the async-job chain; it does not arm schedules, run tools, or change T4 chain semantics (retry, recovery, stuck detection).",
     adapter:
-      "src/supra/suprapub/doors/scheduleWebhook.ts — handleScheduleWebhookRequest (edge) → src/server/routes/handlers/schedules.ts webhook branch (DO mint).",
+      "src/supra/suprapub/gateway/scheduleWebhook.ts — handleScheduleWebhookRequest (edge) → src/server/routes/handlers/schedules.ts webhook branch (DO mint).",
   },
 ];
 
 // ---------------------------------------------------------------------------
 // Tool families — survey §8's fifteen, plus the three families the
 // #2225 reference-set update added (web_search, web_fetch, AI Search
-// platform), plus the mesh-door family the G1 slices add (#2341),
+// platform), plus the mesh-gateway family the G1 slices add (#2341),
 // plus the Agent Skills family the owner's Agents SDK Skills
 // addition names (#2225 comment 6517280689, recorded by S14/#2417).
 // The PLATFORM_MCP_TOOLS module families carry the catalog's command
@@ -706,7 +706,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "get_audit_events",
       // Issue #4741 (BizCopilot): tenant administration via the MCP tool.
       // Issue #7466: manage_accounts/manage_channels are SupraSoc direct
-      // doors (src/supra/suprasoc/doors/bizCopilotMcpTools.ts), not
+      // gateway (src/supra/suprasoc/gateway/bizCopilotMcpTools.ts), not
       // McpToolFactory commands — accounted in the SupraSoc operations
       // registry and the MCP catalog, not this factory family (#7793).
       "manage_tenants",
@@ -872,9 +872,9 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commandSources: [{ file: "src/mcps/openaimp/agentDbReadCommands.ts", kind: "readonly-name" }],
   },
   {
-    id: "mesh-door-mcp-commands",
-    name: "Mesh door MCP commands (G1)",
-    source: "src/mcps/openaimp/meshDoorCommands.ts",
+    id: "mesh-gateway-mcp-commands",
+    name: "Mesh gateway MCP commands (G1)",
+    source: "src/mcps/openaimp/meshGatewayCommands.ts",
     status: "live",
     commands: [
       "list_scheduled_goals",
@@ -932,15 +932,15 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "get_pipeline_chain_status",
       "list_pipeline_chains",
       "manage_pipeline_chain",
-      // Issue #5976 — the chat/MCP door onto the one OODA configuration:
+      // Issue #5976 — the chat/MCP gateway onto the one OODA configuration:
       // `get` reads the effective config, `update` applies validated changes.
       "research_config",
       "run_research_job",
       "define_pipeline_chain",
     ],
     commandSources: [
-      { file: "src/mcps/openaimp/meshDoorCommands.ts", kind: "readonly-name" },
-      { file: "src/supra/supradoc/doors/mcpTools.ts", kind: "direct-tool" },
+      { file: "src/mcps/openaimp/meshGatewayCommands.ts", kind: "readonly-name" },
+      { file: "src/supra/supradoc/gateway/mcpTools.ts", kind: "direct-tool" },
       { file: "src/supra/supratap/feed/commands/feedJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/enrichJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/analyzeJobCommands.ts", kind: "readonly-name" },
@@ -950,12 +950,12 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       { file: "src/mcps/openaimp/chainJobCommands.ts", kind: "readonly-name" },
     ],
     notes:
-      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/agents/orchestrator/meshOptionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/agents/orchestrator/meshOptionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
+      "G1 outbound gateway, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed gateway in src/agents/orchestrator/meshGateways.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat gateway; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A gateway remain the cross-instance surface for these agents. The TradingAgent gateway exposes proposals (preview only) and reads, and — since #2375 — the approval gateway's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval gateway, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the gateway. The Browser/Slack gateway take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes gateway (src/supra/suprares/gateway/screenerRoutes.ts) executing the service directly — no mesh gateway, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy gateway (src/agents/orchestrator/meshOptionsStrategyGateway.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline gateway (src/agents/orchestrator/meshGateways.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same gateway: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same gateway: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same gateway: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same gateway: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same gateway: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control gateway (src/agents/orchestrator/meshOptionsStageControlGateway.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
   },
   {
-    id: "generated-screener-doors",
-    name: "Generated screener doors (SupraRes)",
-    source: "src/supra/suprares/doors/screenerRoutes.ts",
+    id: "generated-screener-gateway",
+    name: "Generated screener gateway (SupraRes)",
+    source: "src/supra/suprares/gateway/screenerRoutes.ts",
     status: "live",
     commands: [],
     toolNames: [
@@ -974,17 +974,17 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "mcp_screener_run_read",
     ],
     notes:
-      "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
+      "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated gateway directly, service executes, SupraFlo workflow runs the screen.",
   },
   {
-    id: "suprasoc-bizcopilot-doors",
-    name: "SupraSoc BizCopilot doors",
-    source: "src/supra/suprasoc/doors/bizCopilotMcpTools.ts",
+    id: "suprasoc-bizcopilot-gateway",
+    name: "SupraSoc BizCopilot gateway",
+    source: "src/supra/suprasoc/gateway/bizCopilotMcpTools.ts",
     status: "live",
     commands: [],
     toolNames: ["manage_accounts", "manage_channels"],
     notes:
-      "Direct SupraSoc capability doors (#7466, #7793 shrink-only): not McpToolFactory/platform commands; the SupraSoc operations registry generates the catalog, /mcp/v2 registration, and dispatch, reusing the BizCopilot account/channel executors verbatim.",
+      "Direct SupraSoc capability gateway (#7466, #7793 shrink-only): not McpToolFactory/platform commands; the SupraSoc operations registry generates the catalog, /mcp/v2 registration, and dispatch, reusing the BizCopilot account/channel executors verbatim.",
   },
   {
     id: "mas-tools",
@@ -1019,7 +1019,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "degraded",
     commands: [],
     notes:
-      "No container backend is configured: runs return executed:false (honest degradation). The run_sandbox_command MCP command lives in the cloudflare-agent-mcp-commands family and — since #2732 (tracker #2708 A4) — routes through SandboxAgent, the class this family is sourced from, so the enablement below lifts the MCP door with the others. Making this family live is a named OWNER DECISION, not a code gap: add a Cloudflare Containers configuration for SandboxAgent to wrangler.jsonc and construct the service with the bound container (this.ctx.container) — the enablement steps are recorded in src/agents/sandbox-agent.ts and in the SANDBOX_AGENT binding comment in wrangler.jsonc. Owner-gated in this programme; the registry slices record it and do not make it (S14, #2417).",
+      "No container backend is configured: runs return executed:false (honest degradation). The run_sandbox_command MCP command lives in the cloudflare-agent-mcp-commands family and — since #2732 (tracker #2708 A4) — routes through SandboxAgent, the class this family is sourced from, so the enablement below lifts the MCP gateway with the others. Making this family live is a named OWNER DECISION, not a code gap: add a Cloudflare Containers configuration for SandboxAgent to wrangler.jsonc and construct the service with the bound container (this.ctx.container) — the enablement steps are recorded in src/agents/sandbox-agent.ts and in the SANDBOX_AGENT binding comment in wrangler.jsonc. Owner-gated in this programme; the registry slices record it and do not make it (S14, #2417).",
   },
   {
     id: "browser-tools",
@@ -1051,7 +1051,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "screening-research-services",
     name: "Screening and research services",
-    source: "src/supra/suprares/ (stage services + doors; class frozen at archive/src/agents/screener-agent.deprecated.ts, #5828) + src/agents/research-agent.ts + src/trading/",
+    source: "src/supra/suprares/ (stage services + gateway; class frozen at archive/src/agents/screener-agent.deprecated.ts, #5828) + src/agents/research-agent.ts + src/trading/",
     status: "live",
     commands: [],
     notes: "The deterministic screening/research engines the agents and workflows execute; not a command surface of their own.",
@@ -1103,17 +1103,17 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [],
     toolNames: ["activate_skill", "read_skill_resource", "run_skill_script"],
     notes:
-      "Named by the owner's Agents SDK Skills addition to #2225 (comment 6517280689); recorded ABSENT by S14 (#2417); ADOPTED for OrchestratorAgent by #2705 (owner direction 2026-11-01, executing #2460's adopt-as-packaging recommendation). OrchestratorAgent overrides getSkills() to serve ONE in-repo code-manifest source (the Agents SDK skills.manifest factory) holding ONE pack — chat-screening-doors, the door playbook for the chat screening doors (#2488/#2581) — so on that class's turns Think's catalog block lists the pack and its turn assembly adds activate_skill / read_skill_resource to the tool set. Sources are re-listed before every turn. run_skill_script stays absent: no skill script runner is configured anywhere in the fleet. The other 11 PortThink agents do not override the hook and remain GAP in the G7 matrix — adoption is per-class, and theirs are follow-up slices. Conformance (the S14 open question — whether the port's adapter-driven turn surfaces Think's skills tools end-to-end): answered at the SDK seam by tests/agent_skills_enablement_s1_2705.test.ts, which drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory (loadSkillCatalog / createSkillTools — the exact modules and functions Think's turn assembly runs) and executes both tools against the pack; the residue is the live workerd model turn itself, which the Node harness cannot observe (it stubs Think's runTurn, #2003), so the model's production choice to activate is a follow-up observation, not a claim here. A skill is instructions the model follows, so a source is a trust decision — source write-access is the control point — and the in-repo code-manifest shape keeps packs under repository review; any external source binding (e.g. an R2 bucket for skills.r2()) remains an owner-gated config change. The toolNames listed are the SDK's turn-tool names: none is registered in the MCP catalog (pinned).",
+      "Named by the owner's Agents SDK Skills addition to #2225 (comment 6517280689); recorded ABSENT by S14 (#2417); ADOPTED for OrchestratorAgent by #2705 (owner direction 2026-11-01, executing #2460's adopt-as-packaging recommendation). OrchestratorAgent overrides getSkills() to serve ONE in-repo code-manifest source (the Agents SDK skills.manifest factory) holding ONE pack — chat-screening-gateway, the gateway playbook for the chat screening gateway (#2488/#2581) — so on that class's turns Think's catalog block lists the pack and its turn assembly adds activate_skill / read_skill_resource to the tool set. Sources are re-listed before every turn. run_skill_script stays absent: no skill script runner is configured anywhere in the fleet. The other 11 PortThink agents do not override the hook and remain GAP in the G7 matrix — adoption is per-class, and theirs are follow-up slices. Conformance (the S14 open question — whether the port's adapter-driven turn surfaces Think's skills tools end-to-end): answered at the SDK seam by tests/agent_skills_enablement_s1_2705.test.ts, which drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory (loadSkillCatalog / createSkillTools — the exact modules and functions Think's turn assembly runs) and executes both tools against the pack; the residue is the live workerd model turn itself, which the Node harness cannot observe (it stubs Think's runTurn, #2003), so the model's production choice to activate is a follow-up observation, not a claim here. A skill is instructions the model follows, so a source is a trust decision — source write-access is the control point — and the in-repo code-manifest shape keeps packs under repository review; any external source binding (e.g. an R2 bucket for skills.r2()) remains an owner-gated config change. The toolNames listed are the SDK's turn-tool names: none is registered in the MCP catalog (pinned).",
   },
 ];
 
 // ---------------------------------------------------------------------------
-// Doors — the five invocation surfaces (doors-and-layers §2), each
+// Gateways — the five invocation surfaces (gateway-and-layers §2), each
 // with its own enforcement point. Channel ingresses are separate
-// (MESH_CHANNELS); schedules are triggers, not doors.
+// (MESH_CHANNELS); schedules are triggers, not gateway.
 // ---------------------------------------------------------------------------
 
-export const MESH_DOORS: MeshDoorEntry[] = [
+export const MESH_GATEWAYS: MeshGatewayEntry[] = [
   {
     id: "chat-turn",
     name: "Chat turn",
@@ -1131,7 +1131,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
     id: "mcp",
     name: "MCP (external protocol surface)",
     entryPoint: "src/mcps/openaimp/index.ts MCP server over the PLATFORM_MCP_TOOLS catalog (src/mcps/openaimp/commands.ts)",
-    gate: "MCP permission scopes (#1744) at the /mcp route (queue-time) and the async-job executor. Since #2496 the route also threads the edge-verified acting login (x-user-login) into the execution context, and the handler stamps it server-side into queued mcp.tool payloads — the acting-login carrier this surface previously lacked (#2341) — so identified callers (session / API key, and the chat turn's own SDK loopback) are served the mesh-door commands as themselves; anonymous callers still fail closed at the gate.",
+    gate: "MCP permission scopes (#1744) at the /mcp route (queue-time) and the async-job executor. Since #2496 the route also threads the edge-verified acting login (x-user-login) into the execution context, and the handler stamps it server-side into queued mcp.tool payloads — the acting-login carrier this surface previously lacked (#2341) — so identified callers (session / API key, and the chat turn's own SDK loopback) are served the mesh-gateway commands as themselves; anonymous callers still fail closed at the gate.",
   },
   {
     id: "a2a",
@@ -1149,8 +1149,8 @@ export const MESH_DOORS: MeshDoorEntry[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Per-door cost budgets (S19, #2460, programme G13c) — for each
-// door: the cost unit, the cap where one honestly exists, the
+// Per-gateway cost budgets (S19, #2460, programme G13c) — for each
+// gateway: the cost unit, the cap where one honestly exists, the
 // accounting source where cost is measurable, the enforcement
 // state, and the recorded gaps where it is not. The discipline
 // is the SubrequestBudget one-ledger/hard-cap shape (#1204):
@@ -1158,20 +1158,20 @@ export const MESH_DOORS: MeshDoorEntry[] = [
 // a real ledger — today that is exactly the PaymentsAgent
 // BudgetGuard (src/payments/budget-guard.ts), restored from
 // mas_transactions on every check, whose DEFAULT_BUDGET caps
-// the S19 suite pins this record against. Where a door's cost
+// the S19 suite pins this record against. Where a gateway's cost
 // cannot be measured, the record says so in `gaps` and carries
 // NO numbers: a fabricated cap would be a control that does not
-// exist. The door-level guard substrate (ledger + coded refusal)
-// lives in src/services/meshDoorBudgets.ts.
+// exist. The gateway-level guard substrate (ledger + coded refusal)
+// lives in src/services/meshGatewayBudgets.ts.
 // ---------------------------------------------------------------------------
 
-export interface MeshDoorCostBudgetEntry {
-  door: MeshDoorEntry["id"];
+export interface MeshGatewayCostBudgetEntry {
+  gateway: MeshGatewayEntry["id"];
   /** The cost unit this record prices. */
   unit: string;
   /** Caps in `unit`, only where a real enforcing surface applies them. */
   caps: { perCall?: number; perDay?: number } | null;
-  /** The named surface that measures this door's cost, or null. */
+  /** The named surface that measures this gateway's cost, or null. */
   accountingSource: string | null;
   /** What the accounting covers — and what it does not. */
   accountingScope: string | null;
@@ -1182,24 +1182,24 @@ export interface MeshDoorCostBudgetEntry {
   gaps: string[];
 }
 
-export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
+export const MESH_GATEWAY_COST_BUDGETS: MeshGatewayCostBudgetEntry[] = [
   {
-    door: "chat-turn",
+    gateway: "chat-turn",
     unit: "usd-cents (paid-action spend)",
     caps: { perCall: 1000, perDay: 5000 },
     accountingSource:
       "mas_transactions (the ledger of record, src/payments/ledger.ts), read through PaymentsAgent.todaySpent / listPayments (src/agents/payments-agent.ts)",
     accountingScope:
-      "Spend is bucketed by agentId — AGENTIC_SPEND_AGENT_ID for orchestrator-attributed spend — not by door: the same bucket is charged by chat-initiated and schedule-initiated paid actions, so a ledger row's door attribution is partial (the S16 caller attribution and the S17 trace id ride the payment audit record, not the bucket).",
+      "Spend is bucketed by agentId — AGENTIC_SPEND_AGENT_ID for orchestrator-attributed spend — not by gateway: the same bucket is charged by chat-initiated and schedule-initiated paid actions, so a ledger row's gateway attribution is partial (the S16 caller attribution and the S17 trace id ride the payment audit record, not the bucket).",
     enforcement: "enforced",
     enforcingSurface:
-      "BudgetGuard (src/payments/budget-guard.ts) restored from the ledger inside PaymentsAgent.budgetCheck / processPaidRequest, fail-closed; the chat paid path reaches it through the S5 budget door (check_payment_budget) and the S10 paid-screen flow (src/agents/orchestrator/nlqPorts.ts)",
+      "BudgetGuard (src/payments/budget-guard.ts) restored from the ledger inside PaymentsAgent.budgetCheck / processPaidRequest, fail-closed; the chat paid path reaches it through the S5 budget gateway (check_payment_budget) and the S10 paid-screen flow (src/agents/orchestrator/nlqPorts.ts)",
     gaps: [
-      "Model/token cost of a chat turn is not metered anywhere in the turn path (the doors-and-layers §7.1 named gap): no per-turn usage record exists to price, so no token cap can honestly be recorded for this door. AI Gateway (#1741) is not activated (no AI_GATEWAY_ID set), so gateway-side metering is unavailable either.",
+      "Model/token cost of a chat turn is not metered anywhere in the turn path (the gateway-and-layers §7.1 named gap): no per-turn usage record exists to price, so no token cap can honestly be recorded for this gateway. AI Gateway (#1741) is not activated (no AI_GATEWAY_ID set), so gateway-side metering is unavailable either.",
     ],
   },
   {
-    door: "http-routes",
+    gateway: "http-routes",
     unit: "usd-cents (x402 settled charges)",
     caps: null,
     accountingSource:
@@ -1210,11 +1210,11 @@ export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
     enforcingSurface: null,
     gaps: [
       "No per-request cost metering exists for unpriced routes (no usage record is written on the general route path).",
-      "No aggregate cap exists at the route layer: the per-request charge is the operator PriceCatalogue price itself, and spend caps live in PaymentsAgent's BudgetGuard behind the chat/A2A paid paths, not in route handlers — so this door is accounted, not capped.",
+      "No aggregate cap exists at the route layer: the per-request charge is the operator PriceCatalogue price itself, and spend caps live in PaymentsAgent's BudgetGuard behind the chat/A2A paid paths, not in route handlers — so this gateway is accounted, not capped.",
     ],
   },
   {
-    door: "mcp",
+    gateway: "mcp",
     unit: "usd-cents (x402 scanner charges)",
     caps: null,
     accountingSource:
@@ -1224,27 +1224,27 @@ export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
     enforcement: "accounting-only",
     enforcingSurface: null,
     gaps: [
-      "Catalog commands carry no per-call cost metering: an external MCP call writes no usage row, so no cap can be charged on this door today.",
-      "Mesh-door commands invoked through this door by identified callers (#2496 acting-login carrier) execute exactly like chat-turn calls, but — like every catalog command on this door — write no per-call usage row, so their cost is unmetered here and remains attributed to the chat-turn record's accounting.",
+      "Catalog commands carry no per-call cost metering: an external MCP call writes no usage row, so no cap can be charged on this gateway today.",
+      "Mesh-gateway commands invoked through this gateway by identified callers (#2496 acting-login carrier) execute exactly like chat-turn calls, but — like every catalog command on this gateway — write no per-call usage row, so their cost is unmetered here and remains attributed to the chat-turn record's accounting.",
     ],
   },
   {
-    door: "a2a",
+    gateway: "a2a",
     unit: "usd-cents (paid-request spend)",
     caps: { perCall: 1000, perDay: 5000 },
     accountingSource:
       "mas_transactions via PaymentsAgent.processPaidRequest, which records only after facilitator verification (the S16/S17 attribution rides the record)",
     accountingScope:
-      "Per-agentId bucket, with S16's two-part attribution: the edge-authenticated caller is recorded beside the agentId on the payments audit record — A2A-origin spend is the one door whose rows carry caller attribution end to end.",
+      "Per-agentId bucket, with S16's two-part attribution: the edge-authenticated caller is recorded beside the agentId on the payments audit record — A2A-origin spend is the one gateway whose rows carry caller attribution end to end.",
     enforcement: "enforced",
     enforcingSurface:
       "BudgetGuard inside PaymentsAgent.processPaidRequest, reached from src/agents/payments/a2aDispatch.ts — a denied check throws before any payment work runs",
     gaps: [
-      "Non-payment A2A calls are unmetered. S17 records a trace hop per A2A call in agent_mesh_trace_hops, so invocation counts are observable — but hop recording is best-effort by design, and a lossy ledger cannot ground a hard cap, so no invocation cap is recorded for this door.",
+      "Non-payment A2A calls are unmetered. S17 records a trace hop per A2A call in agent_mesh_trace_hops, so invocation counts are observable — but hop recording is best-effort by design, and a lossy ledger cannot ground a hard cap, so no invocation cap is recorded for this gateway.",
     ],
   },
   {
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     unit: "model-tokens (sub-agent turns)",
     caps: null,
     accountingSource: null,
@@ -1257,13 +1257,13 @@ export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
   },
 ];
 
-/** The cost-budget record for one door. */
-export function doorCostBudget(
-  door: MeshDoorEntry["id"],
-): MeshDoorCostBudgetEntry {
-  const record = MESH_DOOR_COST_BUDGETS.find((r) => r.door === door);
+/** The cost-budget record for one gateway. */
+export function gatewayCostBudget(
+  gateway: MeshGatewayEntry["id"],
+): MeshGatewayCostBudgetEntry {
+  const record = MESH_GATEWAY_COST_BUDGETS.find((r) => r.gateway === gateway);
   if (!record) {
-    throw new Error(`no cost-budget record for door ${door}`);
+    throw new Error(`no cost-budget record for gateway ${gateway}`);
   }
   return record;
 }
@@ -1277,7 +1277,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     className: "TradingTradeWorkflow",
     binding: "TRADE_WORKFLOW",
     sourceFile: "src/agents/trading-trade-workflow.ts",
-    starters: ["TradingAgent (SDK runWorkflow, after the approval door)"],
+    starters: ["TradingAgent (SDK runWorkflow, after the approval gateway)"],
     role: "Approved trade execution with durable approval waits.",
   },
   {
@@ -1294,7 +1294,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     binding: "JOB_PIPELINE_WORKFLOW",
     sourceFile: "src/workflows/jobPipelineWorkflow.ts",
     starters: [
-      "JobPipelineControl dispatch (src/services/jobPipelineEngine.ts) from the copilot doors and the pipeline's schedule registration; the ScheduledAgent host declaration is #3543",
+      "JobPipelineControl dispatch (src/services/jobPipelineEngine.ts) from the copilot gateway and the pipeline's schedule registration; the ScheduledAgent host declaration is #3543",
       "Screen dispatch (src/workflows/screenDispatch.ts via the workflow port): manual, scheduled, and goal screens (#6836)",
     ],
     role: "Generic configured job pipeline (#3534): recursive producer/consumer job trees (feed -> enrich -> analyze -> generate -> deliver) executed on the stage-runner contract (#2869/#2601), with the uniform stage control plane (#3549). Since #6836 also the screen host: durable staged screen execution with qualified partials, collated by the flow tail.",
@@ -1320,19 +1320,19 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Capability × door census (S15, #2421, programme G12) — for every
-// fleet class, its reach through each of the five doors: exposed
+// Capability × gateway census (S15, #2421, programme G12) — for every
+// fleet class, its reach through each of the five gateway: exposed
 // (with the operations where they are enumerable, and the gate the
-// door applies) or not-exposed (with the reason — the honest
+// gateway applies) or not-exposed (with the reason — the honest
 // negative is a deliverable, not a gap).
 //
-// Derivation, per door: A2A from AGENT_CARDS + A2A_RESOLUTIONS +
+// Derivation, per gateway: A2A from AGENT_CARDS + A2A_RESOLUTIONS +
 // the per-agent dispatch constants + the classes' handleA2A
-// wiring; chat-turn from the mesh-door command registry
-// (src/mcps/openaimp/meshDoorCommands.ts) and the turn's own paths; MCP from
+// wiring; chat-turn from the mesh-gateway command registry
+// (src/mcps/openaimp/meshGatewayCommands.ts) and the turn's own paths; MCP from
 // the catalog's class-addressing commands; HTTP from the route
 // records above; agent-as-a-tool from the runAgentTool call sites
-// in src/. tests/mesh_every_door_s15_2421.test.ts pins the census
+// in src/. tests/mesh_every_gateway_s15_2421.test.ts pins the census
 // against those sources. Consumers: S16 took the A2A column as its
 // per-agent credential inventory (the identity records above);
 // S18 (#2439) exercised the exposure with the golden-task harness
@@ -1340,20 +1340,20 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
 // MESH_G12_PROOF below; S20 renders it.
 // ---------------------------------------------------------------------------
 
-export interface MeshCapabilityDoorEntry {
+export interface MeshCapabilityGatewayEntry {
   className: string;
-  door: MeshDoorEntry["id"];
+  gateway: MeshGatewayEntry["id"];
   status: "exposed" | "not-exposed";
   /**
-   * The enumerable operation/command names this door serves for
+   * The enumerable operation/command names this gateway serves for
    * the class. Empty where the reach is not an enumerable op set
    * (route families, workflow steps, a broadcast protocol) — the
    * notes carry the shape instead.
    */
   operations: string[];
-  /** The gate this door applies to the capability. Exposed only. */
+  /** The gate this gateway applies to the capability. Exposed only. */
   gate?: string;
-  /** Why this door does not serve the class. Not-exposed only. */
+  /** Why this gateway does not serve the class. Not-exposed only. */
   reason?: string;
   notes?: string;
 }
@@ -1361,22 +1361,22 @@ export interface MeshCapabilityDoorEntry {
 const A2A_EDGE_GATE =
   "Per-agent credential (A2A_TOKEN_<SURFACE>) verified timing-safely at the A2A edge, fail-closed (503 when the surface has no credential configured, 401 on a missing/wrong one, before agent resolution) — src/a2a/index.ts + src/a2a/meshCredentials.ts. TRANSITIONAL: the shared A2A_API_TOKEN authenticates surfaces whose per-agent secret is unset, and the call's attribution says so (S16, #2426; removal when every surface carries its own secret).";
 const NO_ACTING_LOGIN_CARRIER =
-  "The mesh-door commands that reach this class are OrchestratorAgent-hosted (their class reach is recorded on the chat-turn column). Since #2496 the /mcp route carries the caller's edge-verified acting login, so an identified external MCP caller can invoke those door commands as themselves through their own orchestrator instance — before #2496 they failed closed on this surface for lack of a carrier (#2341). The mcp column's derivation (catalog class-addressing) is unchanged in this slice; its re-derivation under the carrier is recorded as a follow-up for the MCP-server programme (#2494).";
+  "The mesh-gateway commands that reach this class are OrchestratorAgent-hosted (their class reach is recorded on the chat-turn column). Since #2496 the /mcp route carries the caller's edge-verified acting login, so an identified external MCP caller can invoke those gateway commands as themselves through their own orchestrator instance — before #2496 they failed closed on this surface for lack of a carrier (#2341). The mcp column's derivation (catalog class-addressing) is unchanged in this slice; its re-derivation under the carrier is recorded as a follow-up for the MCP-server programme (#2494).";
 
-export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
+export const MESH_CAPABILITY_GATEWAYS: MeshCapabilityGatewayEntry[] = [
   // -- OrchestratorAgent -------------------------------------------------
   {
     className: "OrchestratorAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: [],
     gate: "Session auth at connect; MCP permission scopes (#1744) enforced at the /mcp route (queue-time) and the async-job executor — the discovered tools execute through that route (#2496).",
     notes:
-      "The turn host class: since #2496 every catalog command reaches its turn by runtime DISCOVERY — the class registers the platform's own openaimp MCP server on the Agents SDK MCP client (src/agents/orchestrator/meshMcpClient.ts) and Think auto-merges the discovered set under tool_openaimp_<name> keys alongside the native turn tools; its outbound reach to the fleet is the G1 mesh doors (src/agents/orchestrator/meshDoors.ts). One catalog command is NOT in the turn's usable set by default (#2488): execute_nlq stays registered and wired (catalog, /mcp surface, facade, async nlq.execute capability, A2A, routes, channels) but is flagged off in the turn by the CHAT_NLQ_MODE switch (src/config/chatNlqModes.ts, built-in default off) — under discovery the flag restricts the merged set through TurnConfig.activeTools (chatNlqTurnGate in meshMcpClient.ts) — the turn's mesh runs without NLQ, chat stock screens go through the generated screener door (mcp_screener_screen_run), and chat options strategy screens go through the mesh options-strategy door (run_options_strategy_screen, #2581).",
+      "The turn host class: since #2496 every catalog command reaches its turn by runtime DISCOVERY — the class registers the platform's own openaimp MCP server on the Agents SDK MCP client (src/agents/orchestrator/meshMcpClient.ts) and Think auto-merges the discovered set under tool_openaimp_<name> keys alongside the native turn tools; its outbound reach to the fleet is the G1 mesh gateway (src/agents/orchestrator/meshGateways.ts). One catalog command is NOT in the turn's usable set by default (#2488): execute_nlq stays registered and wired (catalog, /mcp surface, facade, async nlq.execute capability, A2A, routes, channels) but is flagged off in the turn by the CHAT_NLQ_MODE switch (src/config/chatNlqModes.ts, built-in default off) — under discovery the flag restricts the merged set through TurnConfig.activeTools (chatNlqTurnGate in meshMcpClient.ts) — the turn's mesh runs without NLQ, chat stock screens go through the generated screener gateway (mcp_screener_screen_run), and chat options strategy screens go through the mesh options-strategy gateway (run_options_strategy_screen, #2581).",
   },
   {
     className: "OrchestratorAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "Per-route session/API authentication.",
@@ -1385,7 +1385,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "OrchestratorAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1393,7 +1393,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "OrchestratorAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: [
       "search.query",
@@ -1420,7 +1420,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "OrchestratorAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1429,16 +1429,16 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   // -- ResearchAgent ------------------------------------------------------
   {
     className: "ResearchAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: [],
     gate: "The orchestrator turn's session identity; the publish path fails closed without an explicit login (#2327).",
     notes:
-      "Reached from the turn through the orchestrator's research publish path (runResearchAndPublish: stub reads + the facet run recorded on the agent-as-a-tool door), not through mesh-door commands.",
+      "Reached from the turn through the orchestrator's research publish path (runResearchAndPublish: stub reads + the facet run recorded on the agent-as-a-tool gateway), not through mesh-gateway commands.",
   },
   {
     className: "ResearchAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "Session-authenticated research routes.",
@@ -1446,7 +1446,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "ResearchAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1454,7 +1454,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "ResearchAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: [
       "research.run",
@@ -1471,7 +1471,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "ResearchAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "exposed",
     operations: ["runAgentTool"],
     gate: "Runs inside the parent turn's identity and instance boundary; the facet input carries the acting login explicitly (no ambient identity).",
@@ -1481,7 +1481,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   // -- TradingAgent -------------------------------------------------------
   {
     className: "TradingAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: [
       "propose_stock_trade",
@@ -1493,12 +1493,12 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
       "decide_trade_approval",
       "get_trade_approval_status",
     ],
-    gate: "Acting-login carrier required (fail-closed without one). Proposals are preview-only; execution runs only through the approval door's TradingTradeWorkflow (#2375) — the synchronous settle (executeApprovedOrder) is never a door operation.",
-    notes: "Addressed to the acting user's own instance via tradingAgentName (src/agents/orchestrator/meshDoors.ts).",
+    gate: "Acting-login carrier required (fail-closed without one). Proposals are preview-only; execution runs only through the approval gateway's TradingTradeWorkflow (#2375) — the synchronous settle (executeApprovedOrder) is never a gateway operation.",
+    notes: "Addressed to the acting user's own instance via tradingAgentName (src/agents/orchestrator/meshGateways.ts).",
   },
   {
     className: "TradingAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "Session-authenticated trading routes; order execution through the shared approval engine (#1262).",
@@ -1506,7 +1506,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "TradingAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1515,7 +1515,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "TradingAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: [
       "trading.screen_stocks",
@@ -1525,29 +1525,29 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "Resolution lands on the service instance \"trading\". The trade_* operations run the class's approval-gated service path (#2223) — exposure through this door does not bypass the approval door.",
+      "Resolution lands on the service instance \"trading\". The trade_* operations run the class's approval-gated service path (#2223) — exposure through this gateway does not bypass the approval gateway.",
   },
   {
     className: "TradingAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
-      "No facet tool surface is defined on this class, and a model-driven turn on it would sit beside the approval door instead of through it. The chat reach is the typed G1/G4 door.",
+      "No facet tool surface is defined on this class, and a model-driven turn on it would sit beside the approval gateway instead of through it. The chat reach is the typed G1/G4 gateway.",
   },
   // -- PaymentsAgent ------------------------------------------------------
   {
     className: "PaymentsAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: ["check_payment_budget", "get_payment_budget", "get_payments_overview"],
     gate: "Acting-login carrier required (fail-closed without one); checks are attributed to AGENTIC_SPEND_AGENT_ID with the acting login carried as requester (#2341).",
     notes:
-      "processPaidRequest is deliberately NOT on this door: the chat paid-request flow is PaymentWorkflow with a budget check first (#2378), never the raw paid request.",
+      "processPaidRequest is deliberately NOT on this gateway: the chat paid-request flow is PaymentWorkflow with a budget check first (#2378), never the raw paid request.",
   },
   {
     className: "PaymentsAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1555,7 +1555,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "PaymentsAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1564,7 +1564,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "PaymentsAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: [
       "payments.budget_check",
@@ -1574,29 +1574,29 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "payments.process runs the agent's own gates — budget guard, facilitator verification, idempotency — unchanged; the door adds no path around them.",
+      "payments.process runs the agent's own gates — budget guard, facilitator verification, idempotency — unchanged; the gateway adds no path around them.",
   },
   {
     className: "PaymentsAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
-      "No facet tool surface is defined on this class; a conversational payments turn would sit beside the budget-guard-first discipline. Chat reach is the typed door plus the PaymentWorkflow path (#2378).",
+      "No facet tool surface is defined on this class; a conversational payments turn would sit beside the budget-guard-first discipline. Chat reach is the typed gateway plus the PaymentWorkflow path (#2378).",
   },
   // -- ScreenerAgent ------------------------------------------------------
   {
     className: "ScreenerAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: ["mcp_screener_screen_run", "run_options_strategy_screen", "nlq.execute"],
-    gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the generated screener door since #2488 (mcp_screener_screen_run), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
+    gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the generated screener gateway since #2488 (mcp_screener_screen_run), through the mesh options-strategy gateway since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
     notes:
-      "Reached as JobPipelineWorkflow execute steps (runScreen / runGoalScreen) since S8. The chat turn's own screen path is the generated mcp_screener_screen_run door since #7838 (src/supra/suprares/doors/screenerRoutes.ts), executing the SupraRes service directly. The NLQ stock-screen port still serves the surfaces that bind it — the async nlq.execute capability (deterministic submitters + A2A dispatch), handleA2A, and the chat error fallback — with its direct ScreenerAgent call as ITS recorded fallback; channel NLQ deps bind no stockScreenPort, so channel screens do NOT run this workflow (they take the NLQ listings branch). Since #2581 the turn also reaches options strategy screening through the mesh options-strategy door (run_options_strategy_screen → src/agents/orchestrator/meshOptionsStrategyDoor.ts): structured constraints assembled into the engine's filters and evaluated by runOptionsStrategyAction — the same seam the NLQ options_opportunities action dispatches to — with pipelineStorage, engineSql (#4066), and env (#4469) threaded so runs persist a durable engine record addressable by options_copilot_stage_control; before #2581 that capability reached the turn only through nlq.execute, which is flagged off the turn by default, and the copilot deflected strategy screens to the UI.",
+      "Reached as JobPipelineWorkflow execute steps (runScreen / runGoalScreen) since S8. The chat turn's own screen path is the generated mcp_screener_screen_run gateway since #7838 (src/supra/suprares/gateway/screenerRoutes.ts), executing the SupraRes service directly. The NLQ stock-screen port still serves the surfaces that bind it — the async nlq.execute capability (deterministic submitters + A2A dispatch), handleA2A, and the chat error fallback — with its direct ScreenerAgent call as ITS recorded fallback; channel NLQ deps bind no stockScreenPort, so channel screens do NOT run this workflow (they take the NLQ listings branch). Since #2581 the turn also reaches options strategy screening through the mesh options-strategy gateway (run_options_strategy_screen → src/agents/orchestrator/meshOptionsStrategyGateway.ts): structured constraints assembled into the engine's filters and evaluated by runOptionsStrategyAction — the same seam the NLQ options_opportunities action dispatches to — with pipelineStorage, engineSql (#4066), and env (#4469) threaded so runs persist a durable engine record addressable by options_copilot_stage_control; before #2581 that capability reached the turn only through nlq.execute, which is flagged off the turn by default, and the copilot deflected strategy screens to the UI.",
   },
   {
     className: "ScreenerAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "Session-authenticated screening routes.",
@@ -1604,15 +1604,15 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "ScreenerAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
-      "etrade_market_scan drives the pre-mesh listings engine (ETradeService.screenMarketsAsync — raw listings rows by filter): it never starts a workflow and never addresses this class. paid_options_screener drives the paid options screening service, not this class's instance surface. mcp_screener_screen_run addresses the class's workflow path and run_options_strategy_screen (#2581) its options-engine path; both are OrchestratorAgent-hosted (recorded on the chat-turn column); on this door they previously refused for lack of an actingLogin carrier — since #2496 the /mcp route carries the caller's edge-verified acting login, so an identified external caller can start a screen as themselves through their own instance (#2488).",
+      "etrade_market_scan drives the pre-mesh listings engine (ETradeService.screenMarketsAsync — raw listings rows by filter): it never starts a workflow and never addresses this class. paid_options_screener drives the paid options screening service, not this class's instance surface. mcp_screener_screen_run addresses the class's workflow path and run_options_strategy_screen (#2581) its options-engine path; both are OrchestratorAgent-hosted (recorded on the chat-turn column); on this gateway they previously refused for lack of an actingLogin carrier — since #2496 the /mcp route carries the caller's edge-verified acting login, so an identified external caller can start a screen as themselves through their own instance (#2488).",
   },
   {
     className: "ScreenerAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: [
       "screener.run_screen",
@@ -1623,11 +1623,11 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "#5828 thin shell: Worker service dispatch (no DO instance); resolution requires a configured service identity, and with none configured the door fails closed. Operations delegate to the engine seams and SupraRes D1 doors.",
+      "#5828 thin shell: Worker service dispatch (no DO instance); resolution requires a configured service identity, and with none configured the gateway fails closed. Operations delegate to the engine seams and SupraRes D1 gateway.",
   },
   {
     className: "ScreenerAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1636,7 +1636,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   // -- ScheduledAgent -----------------------------------------------------
   {
     className: "ScheduledAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: [
       "list_scheduled_goals",
@@ -1670,20 +1670,20 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
       "run_research_job",
       "define_pipeline_chain",
     ],
-    gate: "Acting-login carrier required (fail-closed without one). The door mirrors the shared operator catalogue's authority; add/remove/enable stay on the session-gated routes (#2341).",
+    gate: "Acting-login carrier required (fail-closed without one). The gateway mirrors the shared operator catalogue's authority; add/remove/enable stay on the session-gated routes (#2341).",
     notes: "Addressed to the singleton \"default\" instance — the live catalogue cron fires.",
   },
   {
     className: "ScheduledAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "Session-gated /api/schedule/* routes.",
-    notes: "The catalogue's management surface (add/remove/enable) lives on this door.",
+    notes: "The catalogue's management surface (add/remove/enable) lives on this gateway.",
   },
   {
     className: "ScheduledAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1691,7 +1691,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "ScheduledAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: [
       "scheduled.list_goals",
@@ -1703,30 +1703,30 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "Resolution pins the live \"default\" instance — any other instance would seed a virgin catalogue and serve plausible wrong state. Catalogue mutation authority on this door is the bearer credential, the door's enforcement point (#2223, unchanged by this slice). Cron firing itself (onCron) is deliberately not an A2A operation.",
+      "Resolution pins the live \"default\" instance — any other instance would seed a virgin catalogue and serve plausible wrong state. Catalogue mutation authority on this gateway is the bearer credential, the gateway's enforcement point (#2223, unchanged by this slice). Cron firing itself (onCron) is deliberately not an A2A operation.",
   },
   {
     className: "ScheduledAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
-      "No facet tool surface is defined on this class; the catalogue is data + methods reached via the chat door, the routes, and A2A.",
+      "No facet tool surface is defined on this class; the catalogue is data + methods reached via the chat gateway, the routes, and A2A.",
   },
   // -- SupraDoc (retired ReportAssetAgent, #7153) ---------------------------------------------------
   {
     className: "SupraDoc",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: ["generate_report_asset", "list_report_assets", "get_report_asset"],
     gate: "Acting-login carrier required (fail-closed without one); owner-scoped in the SupraDoc seam.",
     notes:
-      "Generation stays with the SupraDoc engine and the A2A door; the chat door is the read side. " +
+      "Generation stays with the SupraDoc engine and the A2A gateway; the chat gateway is the read side. " +
       "Retired class (#7214, decided #7153), frozen per gitops §22 — operations are served by the SupraDoc seam, never by ReportAssetAgent.",
   },
   {
     className: "SupraDoc",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1734,7 +1734,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "SupraDoc",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1743,7 +1743,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "SupraDoc",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: ["report_asset.generate", "report_asset.get", "report_asset.list"],
     gate: A2A_EDGE_GATE,
@@ -1753,7 +1753,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "SupraDoc",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1762,28 +1762,28 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   // -- BrowserAgent -------------------------------------------------------
   {
     className: "BrowserAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: [
       "browser_snap_transaction",
       "browser_capture_page",
       "browser_scrape_tables",
     ],
-    gate: "Acting-login carrier required (fail-closed without one). No caller-supplied webhookUrl on any door — delivery targets are env configuration only (#2351, the #2223 precedent).",
+    gate: "Acting-login carrier required (fail-closed without one). No caller-supplied webhookUrl on any gateway — delivery targets are env configuration only (#2351, the #2223 precedent).",
     notes: "Addressed to the fixed instance \"browser\" (the class is stateless/env-driven); results propagate verbatim, degraded labels included.",
   },
   {
     className: "BrowserAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "SDK agent routing to the class's onRequest surface.",
     notes:
-      "onRequest mirrors the A2A operations; production callers are the A2A dispatcher and the G1 chat door.",
+      "onRequest mirrors the A2A operations; production callers are the A2A dispatcher and the G1 chat gateway.",
   },
   {
     className: "BrowserAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1792,7 +1792,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "BrowserAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: [
       "browser.snap_transaction",
@@ -1803,11 +1803,11 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "The door never accepts or forwards a caller-supplied webhookUrl — delivery targets are env configuration only (the #2223 precedent, held on every door since #2351). The web operations (#3969) serve the class's webFetch / webSearch capabilities on this surface, behind the same capability gate as the turn path.",
+      "The gateway never accepts or forwards a caller-supplied webhookUrl — delivery targets are env configuration only (the #2223 precedent, held on every gateway since #2351). The web operations (#3969) serve the class's webFetch / webSearch capabilities on this surface, behind the same capability gate as the turn path.",
   },
   {
     className: "BrowserAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1816,15 +1816,15 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   // -- SlackAgent ---------------------------------------------------------
   {
     className: "SlackAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: ["slack_send_pre_trade_approval", "slack_dispatch_transaction_snap"],
     gate: "Acting-login carrier required (fail-closed without one). The approval-ticket operation posts the HITL gate — it approves and executes nothing. No caller-supplied webhookUrl.",
-    notes: "Addressed to the fixed instance \"slack\"; only the class's two outbound helpers are on this door (#2351).",
+    notes: "Addressed to the fixed instance \"slack\"; only the class's two outbound helpers are on this gateway (#2351).",
   },
   {
     className: "SlackAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "Slack signing secret via gateSlackRequest — mandatory (unconfigured → 503, bad signature → 401, 5-minute replay window).",
@@ -1833,7 +1833,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "SlackAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1842,16 +1842,16 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "SlackAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: ["slack.send_pre_trade_approval", "slack.dispatch_transaction_snap"],
     gate: A2A_EDGE_GATE,
     notes:
-      "Outbound helpers only — Slack event/command ingress is NOT served on this door; it stays behind the signature-gated channel routes. The no-caller-supplied-webhookUrl rule holds here as on every door (#2351).",
+      "Outbound helpers only — Slack event/command ingress is NOT served on this gateway; it stays behind the signature-gated channel routes. The no-caller-supplied-webhookUrl rule holds here as on every gateway (#2351).",
   },
   {
     className: "SlackAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1860,16 +1860,16 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   // -- AiSearchAgent ------------------------------------------------------
   {
     className: "AiSearchAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: ["ai_search_agent_search"],
     gate: "Threads the turn's session login as callerLogin; report-type results are served only to their owner (#2250).",
     notes:
-      "A catalog command, not a mesh-door command — the turn already had this typed reach before G1, so no second door was built (#2351).",
+      "A catalog command, not a mesh-gateway command — the turn already had this typed reach before G1, so no second gateway was built (#2351).",
   },
   {
     className: "AiSearchAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1877,15 +1877,15 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "AiSearchAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "exposed",
     operations: ["ai_search_agent_search"],
     gate: "MCP permission scopes (#1744) at the /mcp route + executor; the command owner-checks report-type results against the caller login its context carries.",
-    notes: "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS).",
+    notes: "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_GATEWAYS).",
   },
   {
     className: "AiSearchAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: ["aisearch.search"],
     gate: A2A_EDGE_GATE,
@@ -1893,16 +1893,16 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "AiSearchAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
-      "Turn-capable class, but no facet delegation from the orchestrator exists, and adding one is a behavior change, not an exposure fix. Its doors are the catalog command (chat + MCP) and A2A.",
+      "Turn-capable class, but no facet delegation from the orchestrator exists, and adding one is a behavior change, not an exposure fix. Its gateway are the catalog command (chat + MCP) and A2A.",
   },
   // -- TickerAgent --------------------------------------------------------
   {
     className: "TickerAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1910,7 +1910,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "TickerAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "None by design — the tape is public (no auth and no audit, survey M10); that posture is the capability's own, recorded here rather than silently inherited.",
@@ -1919,7 +1919,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "TickerAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1927,15 +1927,15 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "TickerAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "not-exposed",
     operations: [],
     reason:
-      "The capability is a streaming, per-connection WebSocket broadcast — A2A's authenticated request/response dispatch cannot carry it, and putting the bearer gate in front of a deliberately public tape would change the capability's gate rather than carry it. Quote reads are already served on the MCP and HTTP doors.",
+      "The capability is a streaming, per-connection WebSocket broadcast — A2A's authenticated request/response dispatch cannot carry it, and putting the bearer gate in front of a deliberately public tape would change the capability's gate rather than carry it. Quote reads are already served on the MCP and HTTP gateway.",
   },
   {
     className: "TickerAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1944,16 +1944,16 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   // -- SandboxAgent -------------------------------------------------------
   {
     className: "SandboxAgent",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "exposed",
     operations: ["run_sandbox_command"],
-    gate: "No caller identity is consumed on this door: the command takes { command, timeoutMs } only, on every door (input parity with the A2A dispatch and the onRequest /run handler).",
+    gate: "No caller identity is consumed on this gateway: the command takes { command, timeoutMs } only, on every gateway (input parity with the A2A dispatch and the onRequest /run handler).",
     notes:
-      "A catalog command, not a mesh-door command — the same catalog command serves the external MCP surface (see the mcp entry). Wired through this class by #2732 (tracker #2708 A4), the #2253 follow-up the earlier census recorded as this cell's gap: the command resolves the class on SANDBOX_AGENT (service instance 'sandbox') and calls runCommand, so the turn's sandbox reach lands on the class. Results keep the service's posture verbatim: with no container backend bound, executed:false — never emulated, never fabricated.",
+      "A catalog command, not a mesh-gateway command — the same catalog command serves the external MCP surface (see the mcp entry). Wired through this class by #2732 (tracker #2708 A4), the #2253 follow-up the earlier census recorded as this cell's gap: the command resolves the class on SANDBOX_AGENT (service instance 'sandbox') and calls runCommand, so the turn's sandbox reach lands on the class. Results keep the service's posture verbatim: with no container backend bound, executed:false — never emulated, never fabricated.",
   },
   {
     className: "SandboxAgent",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "exposed",
     operations: [],
     gate: "SDK agent routing to the class's onRequest surface.",
@@ -1962,34 +1962,34 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "SandboxAgent",
-    door: "mcp",
+    gateway: "mcp",
     status: "exposed",
     operations: ["run_sandbox_command"],
     gate: "MCP permission scope mcp:execute (#1744) at the /mcp route + executor; the command itself consumes no caller identity (input parity: { command, timeoutMs } only).",
     notes:
-      "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS). Wired by #2732 (tracker #2708 A4), the #2253 follow-up: SandboxRunCommand resolves this class on the SANDBOX_AGENT binding (service instance 'sandbox') and returns its runCommand result unchanged; a missing binding answers in the same honest shape from the command itself. The class delegates to the one SandboxService, so results carry the service's degraded posture verbatim (executed:false while no container backend is bound).",
+      "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_GATEWAYS). Wired by #2732 (tracker #2708 A4), the #2253 follow-up: SandboxRunCommand resolves this class on the SANDBOX_AGENT binding (service instance 'sandbox') and returns its runCommand result unchanged; a missing binding answers in the same honest shape from the command itself. The class delegates to the one SandboxService, so results carry the service's degraded posture verbatim (executed:false while no container backend is bound).",
   },
   {
     className: "SandboxAgent",
-    door: "a2a",
+    gateway: "a2a",
     status: "exposed",
     operations: ["sandbox.status", "sandbox.run_command", "sandbox.web_fetch", "sandbox.web_search"],
     gate: A2A_EDGE_GATE,
     notes:
-      "Added by #2421 — the #2253/S1 recorded follow-up (dispatch: src/agents/sandboxA2aDispatch.ts). Credential posture since S16 (#2426): this surface has its own mesh credential (A2A_TOKEN_SANDBOX), with the shared token as its transitional fallback, like every A2A surface. Results carry the service's degraded posture verbatim: with no container backend bound, run_command returns executed:false — never emulated, never fabricated. Input parity with the other doors: { command, timeoutMs } only; envVars/workingDir are accepted on no door and are not accepted here. The web operations (#3969) serve the class's webFetch / webSearch capabilities on this surface, behind the same capability gate as the turn path; they do not use the sandbox backend, so the degradation does not apply to them.",
+      "Added by #2421 — the #2253/S1 recorded follow-up (dispatch: src/agents/sandboxA2aDispatch.ts). Credential posture since S16 (#2426): this surface has its own mesh credential (A2A_TOKEN_SANDBOX), with the shared token as its transitional fallback, like every A2A surface. Results carry the service's degraded posture verbatim: with no container backend bound, run_command returns executed:false — never emulated, never fabricated. Input parity with the other gateway: { command, timeoutMs } only; envVars/workingDir are accepted on no gateway and are not accepted here. The web operations (#3969) serve the class's webFetch / webSearch capabilities on this surface, behind the same capability gate as the turn path; they do not use the sandbox backend, so the degradation does not apply to them.",
   },
   {
     className: "SandboxAgent",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason:
-      "The class defines no chat behavior and no facet (deliberately unset port hooks, #2253); its doors are its methods, onRequest, and A2A.",
+      "The class defines no chat behavior and no facet (deliberately unset port hooks, #2253); its gateway are its methods, onRequest, and A2A.",
   },
   // -- OptionsScannerMCP --------------------------------------------------
   {
     className: "OptionsScannerMCP",
-    door: "chat-turn",
+    gateway: "chat-turn",
     status: "not-exposed",
     operations: [],
     reason:
@@ -1997,7 +1997,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "OptionsScannerMCP",
-    door: "http-routes",
+    gateway: "http-routes",
     status: "not-exposed",
     operations: [],
     reason:
@@ -2005,7 +2005,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "OptionsScannerMCP",
-    door: "mcp",
+    gateway: "mcp",
     status: "exposed",
     operations: [],
     gate: "x402 payment gate — the class's own paid surface.",
@@ -2014,14 +2014,14 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
   },
   {
     className: "OptionsScannerMCP",
-    door: "a2a",
+    gateway: "a2a",
     status: "not-exposed",
     operations: [],
     reason: "It is an MCP server, not an A2A agent. OUT of mesh scope per #2225.",
   },
   {
     className: "OptionsScannerMCP",
-    door: "agent-as-a-tool",
+    gateway: "agent-as-a-tool",
     status: "not-exposed",
     operations: [],
     reason: "OUT of mesh scope per #2225; no facet relationship exists.",
@@ -2030,7 +2030,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
 
 // ---------------------------------------------------------------------------
 // Trace spine (S17, #2428, programme G13a) — the unified trace:
-// one W3C trace id (#1743) carried across doors, workflows, and
+// one W3C trace id (#1743) carried across gateway, workflows, and
 // agents. Each entry names one hop: carried (with its carrier
 // and where the hop is recorded) or break (a hop that cannot
 // carry the id today, with the consequence — a recorded trace
@@ -2070,11 +2070,11 @@ export const MESH_TRACE_SPINE: MeshTraceSpineEntry[] = [
     evidence: "Hop recorded at mint (kind \"turn\", caller = the turn's userLogin) in agent_mesh_trace_hops.",
   },
   {
-    hop: "door",
+    hop: "gateway",
     status: "carried",
     carrier:
-      "McpToolContext.traceparent resolver, read by every mesh door command before dispatch (src/mcps/openaimp/meshDoorCommands.ts recordDoorHop), under the S5 server-side-only carrier discipline — never a tool argument.",
-    evidence: "Hop per door call (kind \"door\", caller = acting login, agent = door target class).",
+      "McpToolContext.traceparent resolver, read by every mesh gateway command before dispatch (src/mcps/openaimp/meshGatewayCommands.ts recordGatewayHop), under the S5 server-side-only carrier discipline — never a tool argument.",
+    evidence: "Hop per gateway call (kind \"gateway\", caller = acting login, agent = gateway target class).",
   },
   {
     hop: "job-queue",
@@ -2129,7 +2129,7 @@ export const MESH_TRACE_SPINE: MeshTraceSpineEntry[] = [
     hop: "trading-workflow-steps",
     status: "carried",
     carrier:
-      "TradeApprovalParams.traceparent (#1743's field, grown by #2730): the start_trade_approval door stamps it from the turn's McpToolContext.traceparent resolver — server-side only, never a tool argument — through startTradeApprovalViaDoor and TradingAgent.startTradeApproval into TradingTradeWorkflow's params. Starts without a traceparent (route-originated approvals) record no step hops; never minted mid-flight.",
+      "TradeApprovalParams.traceparent (#1743's field, grown by #2730): the start_trade_approval gateway stamps it from the turn's McpToolContext.traceparent resolver — server-side only, never a tool argument — through startTradeApprovalViaGateway and TradingAgent.startTradeApproval into TradingTradeWorkflow's params. Starts without a traceparent (route-originated approvals) record no step hops; never minted mid-flight.",
     evidence:
       "Hops per completed step (kind \"workflow-step\", operations await-approval / settle-trade, jobId = the run's orderId) recorded by the trade flow from the params' traceparent via recordWorkflowTraceHop, deriving deterministic spans from (orderId, step name) so durable replay converges.",
   },
@@ -2223,9 +2223,9 @@ export const MESH_REGISTRY = {
   identities: MESH_IDENTITIES,
   channels: MESH_CHANNELS,
   toolFamilies: MESH_TOOL_FAMILIES,
-  doors: MESH_DOORS,
+  gateway: MESH_GATEWAYS,
   workflows: MESH_WORKFLOWS,
-  capabilityDoors: MESH_CAPABILITY_DOORS,
+  capabilityGateways: MESH_CAPABILITY_GATEWAYS,
   traceSpine: MESH_TRACE_SPINE,
   nonRenames: MESH_NON_RENAMES,
 } as const;
@@ -2263,11 +2263,11 @@ export function mcpCommandOwners(): Map<string, string> {
   const owners = new Map<string, string>();
   for (const family of MESH_TOOL_FAMILIES) {
     for (const command of family.commands) owners.set(command, family.id);
-    // #7838/#7466: direct-door tools (toolNames, non-factory) are
-    // catalog tools too — a *-doors family owns its toolNames for
+    // #7838/#7466: direct-gateway tools (toolNames, non-factory) are
+    // catalog tools too — a *-gateway family owns its toolNames for
     // OASF/catalog purposes, whatever their name prefix.
     for (const tool of family.toolNames ?? []) {
-      if (tool.startsWith("mcp_") || family.id.endsWith("-doors")) {
+      if (tool.startsWith("mcp_") || family.id.endsWith("-gateway")) {
         owners.set(tool, family.id);
       }
     }
@@ -2275,33 +2275,33 @@ export function mcpCommandOwners(): Map<string, string> {
   return owners;
 }
 
-export function getDoor(id: MeshDoorEntry["id"]): MeshDoorEntry | undefined {
-  return MESH_DOORS.find((d) => d.id === id);
+export function getGateway(id: MeshGatewayEntry["id"]): MeshGatewayEntry | undefined {
+  return MESH_GATEWAYS.find((d) => d.id === id);
 }
 
 export function getWorkflowByBinding(binding: string): MeshWorkflowEntry | undefined {
   return MESH_WORKFLOWS.find((w) => w.binding === binding);
 }
 
-/** One census cell: a class's reach through one door (S15, #2421). */
-export function capabilityDoor(
+/** One census cell: a class's reach through one gateway (S15, #2421). */
+export function capabilityGateway(
   className: string,
-  door: MeshDoorEntry["id"],
-): MeshCapabilityDoorEntry | undefined {
-  return MESH_CAPABILITY_DOORS.find(
-    (e) => e.className === className && e.door === door,
+  gateway: MeshGatewayEntry["id"],
+): MeshCapabilityGatewayEntry | undefined {
+  return MESH_CAPABILITY_GATEWAYS.find(
+    (e) => e.className === className && e.gateway === gateway,
   );
 }
 
-/** Every census cell for one class, in door order. */
-export function capabilityDoorsForClass(className: string): MeshCapabilityDoorEntry[] {
-  return MESH_CAPABILITY_DOORS.filter((e) => e.className === className);
+/** Every census cell for one class, in gateway order. */
+export function capabilityGatewaysForClass(className: string): MeshCapabilityGatewayEntry[] {
+  return MESH_CAPABILITY_GATEWAYS.filter((e) => e.className === className);
 }
 
-/** The classes exposed on one door (S16's per-door inventory). */
-export function classesExposedOn(door: MeshDoorEntry["id"]): string[] {
-  return MESH_CAPABILITY_DOORS.filter(
-    (e) => e.door === door && e.status === "exposed",
+/** The classes exposed on one gateway (S16's per-gateway inventory). */
+export function classesExposedOn(gateway: MeshGatewayEntry["id"]): string[] {
+  return MESH_CAPABILITY_GATEWAYS.filter(
+    (e) => e.gateway === gateway && e.status === "exposed",
   ).map((e) => e.className);
 }
 
@@ -2311,12 +2311,12 @@ export function classesExposedOn(door: MeshDoorEntry["id"]): string[] {
 // only when S18 lands. S18 landed the golden-task eval harness
 // (src/services/meshGoldenTasks.ts): every task in its catalog
 // names an EXPOSED cell of this census and drives that cell's
-// real door path (fakes only at binding seams), including the
+// real gateway path (fakes only at binding seams), including the
 // census-recorded gate behavior — refusals are golden outcomes.
 // Scored results are recorded in the eval result store
 // (agent_mesh_eval_results), where S19's RSI loop reads them.
 //
-// The claim's scope is exactly the catalog: all five doors are
+// The claim's scope is exactly the catalog: all five gateway are
 // exercised, across the cells the catalog enumerates. A census
 // cell the catalog does not name is NOT proven by this record —
 // exposure for those cells still rests on the S15 parity pins,
@@ -2332,7 +2332,7 @@ export const MESH_G12_PROOF = {
     "tests/mesh_golden_http_s18_2439.test.ts",
   ],
   store: "agent_mesh_eval_results",
-  doors: ["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"],
+  gateway: ["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"],
   scope:
     "Proven for the census cells the golden catalog enumerates, at binding-seam fidelity; unenumerated cells rest on the S15 parity pins.",
 } as const;
@@ -2363,13 +2363,13 @@ export const MESH_G12_PROOF = {
 export const MESH_SKILLS_ASSESSMENT = {
   issue: 2460,
   question:
-    "Agents SDK Skills (SKILL.md packs, loaded on demand via Think.getSkills()) as the RSI improvement loop's knowledge-packaging format — the format in which the loop's accumulated know-how (calibration notes, door playbooks, evaluation findings) would be carried to future turns.",
+    "Agents SDK Skills (SKILL.md packs, loaded on demand via Think.getSkills()) as the RSI improvement loop's knowledge-packaging format — the format in which the loop's accumulated know-how (calibration notes, gateway playbooks, evaluation findings) would be carried to future turns.",
   recommendation: "adopt-as-packaging",
   adoptionState:
-    "first slice adopted — the owner took the deferred decision on 2026-11-01 (build the enablement, do not park it) and #2705 landed slice 1: OrchestratorAgent serves one in-repo code-manifest pack (chat-screening-doors) through a getSkills() override. Fleet-wide adoption remains deferred per class: the other 11 PortThink agents adopt only through their own owner-sequenced follow-up slices, one class per slice, each with its own pack and conformance pins.",
+    "first slice adopted — the owner took the deferred decision on 2026-11-01 (build the enablement, do not park it) and #2705 landed slice 1: OrchestratorAgent serves one in-repo code-manifest pack (chat-screening-gateway) through a getSkills() override. Fleet-wide adoption remains deferred per class: the other 11 PortThink agents adopt only through their own owner-sequenced follow-up slices, one class per slice, each with its own pack and conformance pins.",
   fits: [
-    "A SKILL.md pack is a plain file in the repository: versioned, diffable, and reviewable through the same gitops gate (issue → PR → CI → merge) that the loop already writes back through — packaging knowledge as packs keeps the loop's only write path the gated repository (doors-and-layers §7.4).",
-    "The RSI loop's knowledge products are procedural know-how in prose — how a door behaves, what a falsified thesis taught, how a golden task is diagnosed — which is exactly the shape a skill pack carries (instructions plus bundled resources), unlike the registry (facts) or the eval store (outcomes).",
+    "A SKILL.md pack is a plain file in the repository: versioned, diffable, and reviewable through the same gitops gate (issue → PR → CI → merge) that the loop already writes back through — packaging knowledge as packs keeps the loop's only write path the gated repository (gateway-and-layers §7.4).",
+    "The RSI loop's knowledge products are procedural know-how in prose — how a gateway behaves, what a falsified thesis taught, how a golden task is diagnosed — which is exactly the shape a skill pack carries (instructions plus bundled resources), unlike the registry (facts) or the eval store (outcomes).",
     "The adapter is already present in the pinned SDK (@cloudflare/think 0.23.0's Think.getSkills(), inherited through PortThink), so packaging in this format does not pre-commit to a vendor-specific store: sources may be code-manifest (in-repo) packs, which is the source shape that keeps packs under repository review.",
   ],
   doesNotFit: [

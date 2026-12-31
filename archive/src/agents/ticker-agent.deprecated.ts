@@ -5,7 +5,7 @@
  * Successor: ticker-push record control is D1-direct through the shared
  * helpers in src/services/unifiedScheduleManagement.ts (readTickerPushRecord /
  * pauseTickerPush / resumeTickerPush / setTickerPushInterval) consumed by
- * src/supra/supratik/doors/schedulesHandler.ts; the quotes WebSocket is the
+ * src/supra/supratik/gateway/schedulesHandler.ts; the quotes WebSocket is the
  * Worker accept in src/services/marketStream.ts. Wrangler binding
  * TICKER_AGENT removed; migration v20 deleted_classes: ["TickerAgent"].
  * Frozen archive copy — never imported, never built.

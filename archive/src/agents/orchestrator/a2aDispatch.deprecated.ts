@@ -41,7 +41,7 @@ import {
   type AgentSchedulePrincipal,
   type AgentSdkTiming,
 } from "../../services/agentScheduleCapability";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 
 /**
  * The operations this dispatch serves. This constant is the

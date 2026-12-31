@@ -529,7 +529,7 @@ export function ScheduleRunLedgerPanel({
   );
 
   // Issue #6157 — the two named jobs run on demand from the ledger, through
-  // the trigger seams that already exist: the research manual door for OODA
+  // the trigger seams that already exist: the research manual gateway for OODA
   // and the goal trigger for Opportunity Hunt. No second trigger path.
   const [triggering, setTriggering] = useState<"ooda" | "hunt" | null>(null);
   const [triggerMsg, setTriggerMsg] = useState<string | null>(null);

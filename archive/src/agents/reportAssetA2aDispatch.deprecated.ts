@@ -47,7 +47,7 @@
  * names generate + a base64 get as the two honest options).
  * report_asset.list (#2421, Agent Mesh S15) enumerates the service
  * instance's asset metadata through the class's listAssets — the
- * list the chat door has had since #2349 — metadata only: asset
+ * list the chat gateway has had since #2349 — metadata only: asset
  * bytes never ride a listing.
  *
  * The executor has no module-local default: the methods are
@@ -90,7 +90,7 @@ type ReportAssetA2AErrorToken =
  * Map the local error tokens onto AGENT_ERROR_CATALOG keys (the
  * slice-1 pattern): request-shape, configuration, and not-found
  * failures are ERR_UNKNOWN_AGENT_ERROR (the request named something
- * this door cannot serve or find); execution failures, including a
+ * this gateway cannot serve or find); execution failures, including a
  * failed generation, are ERR_TOOL_EXECUTION_FAILED. No catalog keys
  * are invented here.
  */

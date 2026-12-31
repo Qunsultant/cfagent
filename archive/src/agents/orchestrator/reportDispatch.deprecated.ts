@@ -42,7 +42,7 @@ import { recordOptionsServeReport } from "../../services/optionsServeRecord";
 import { storeParentScreenReportCanonical } from "../../services/parentScreenReportStore";
 import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -94,7 +94,7 @@ export interface ReportDispatchDeps {
 }
 
 /**
- * The settings doors delegate to the dedicated settings port
+ * The settings gateway delegate to the dedicated settings port
  * (#2390, step 4g — the G-7 ruling): mas_settings is owned by
  * its adapter (src/data/doSqliteOrmAdapters.ts, composed via
  * createSettingsPorts); these functions keep the ctx-shaped
@@ -637,7 +637,7 @@ export async function persistScreenerReportCanonical(
  * Issue #3940 (#3550 precondition (a)) — store a pipeline
  * generate report's canonical copy through the one seam. The
  * J generate stage's tenant-aware leg calls this through the
- * OrchestratorAgent.recordPipelineGenerateReport door, so the
+ * OrchestratorAgent.recordPipelineGenerateReport gateway, so the
  * canonical row lands in THIS (the report-owning tenant's)
  * Orchestrator DO's mas_reports — the store the Reports read
  * path queries — in both pipeline residencies. The input
@@ -666,7 +666,7 @@ export async function persistPipelineGenerateReportCanonical(
 }
 
 /**
- * Issue #5170 — door for the engine options chain's serve step to write the
+ * Issue #5170 — gateway for the engine options chain's serve step to write the
  * `recordOptionsServeReport` summary row through this DO's `DatabaseORM`
  * and `storage`. Never throws (`recordOptionsServeReport` warns and continues).
  */
@@ -695,7 +695,7 @@ export async function persistOptionsServeReport(
  * Issue #6699 — the env-only report-dispatch context: the
  * canonical persists above read only ctx.env (the store seam is
  * D1/R2), so workflow residency runs them directly instead of
- * through the Orchestrator door. DO-bound members refuse by
+ * through the Orchestrator gateway. DO-bound members refuse by
  * name if a future persist reaches for one.
  */
 export function envOnlyReportDispatchContext(env: Env): ReportDispatchDeps {
@@ -714,7 +714,7 @@ export function envOnlyReportDispatchContext(env: Env): ReportDispatchDeps {
   };
 }
 
-/** Issue #6699 — recordPipelineGenerateReport without the door. */
+/** Issue #6699 — recordPipelineGenerateReport without the gateway. */
 export async function recordPipelineGenerateReportFromEnv(
   env: Env,
   input: ScheduledReportInput,
@@ -722,7 +722,7 @@ export async function recordPipelineGenerateReportFromEnv(
   return persistPipelineGenerateReportCanonical(undefined, undefined, envOnlyReportDispatchContext(env), input);
 }
 
-/** Issue #6699 — recordWorkflowScreenReport without the door. */
+/** Issue #6699 — recordWorkflowScreenReport without the gateway. */
 export async function persistScreenerReportCanonicalFromEnv(
   env: Env,
   result: Parameters<typeof persistScreenerReportCanonical>[3],
@@ -731,10 +731,10 @@ export async function persistScreenerReportCanonicalFromEnv(
 }
 
 /**
- * Issue #6699 — recordOptionsServeSummary without the door: the
+ * Issue #6699 — recordOptionsServeSummary without the gateway: the
  * canonical leg threads env into the D1 store seam; the DO
  * history leg records nothing (storage undefined — the workflow
- * chain already passed no storage through the door).
+ * chain already passed no storage through the gateway).
  */
 export async function persistOptionsServeReportFromEnv(
   env: Env,
@@ -801,7 +801,7 @@ export async function persistOptionsServeReportFromEnv(
  * creates a row), monotonic (missing fills, failed may
  * upgrade to generated, generated never overwritten),
  * owner re-checked. Called by the OrchestratorAgent
- * door (refreshCanonicalPdfFields) from the queue
+ * gateway (refreshCanonicalPdfFields) from the queue
  * handler, never by the ScreenerAgent — the screener
  * keeps zero canonical-store references.
  */
@@ -833,7 +833,7 @@ export async function persistParentScreenReportCanonical(
   void execution;
   void universal;
   // Issue #6835: the implementation lives in the D1 service
-  // seam (services/parentScreenReportStore); this door-facing
+  // seam (services/parentScreenReportStore); this gateway-facing
   // wrapper keeps the ctx-shaped signature for the
   // Orchestrator surface.
   return storeParentScreenReportCanonical(deps.env, input);

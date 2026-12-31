@@ -8,7 +8,7 @@
  *
  * Step 3a (#2345) ported the mas_reports READ side behind the
  * generic CanonicalReportPort and deliberately left the write
- * side in services/scheduledReports.ts — "the door stays
+ * side in services/scheduledReports.ts — "the gateway stays
  * storeReportAtGeneration (one writer, generation-id
  * idempotency)". Step 3c (#2347) landed the fan-out CONTRACT
  * on that seam (declared outcomes, R2-put-before-INSERT,

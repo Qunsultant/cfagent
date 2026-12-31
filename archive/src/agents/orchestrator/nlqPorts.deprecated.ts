@@ -19,7 +19,7 @@ import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { Env, StockScreenerFilter } from "../../types";
 import type { NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
 import type { ScreenerRunRequest } from "../../supra/suprares/ports/screenerPorts";
-import type { ScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
+import type { ScreenerGateways } from "../../supra/suprares/gateway/screenerGateways";
 import type { SocialBriefStore } from "@supra/pub/delivery";
 import { buildParentScreenCommand } from "../../workflows/screenExecutionBroker";
 import { shardsForUniverse } from "../../trading/universes";
@@ -47,7 +47,7 @@ import {
   type ScheduledReportHit,
 } from "../../services/scheduledReports";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
-import { checkPaymentBudgetViaDoor } from "./meshDoors";
+import { checkPaymentBudgetViaGateway } from "./meshGateways";
 import { submitPaidScreen, type PaidScreenStorePorts } from "../../services/paidScreenSubmission";
 import {
   paymentWorkflowInstanceId,
@@ -65,7 +65,7 @@ import {
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -88,7 +88,7 @@ export interface NlqPortsDeps {
   scheduleEvery: (intervalSeconds: number, callback: string, payload?: unknown) => Promise<unknown>;
   cancelSchedule: (id: string) => Promise<boolean>;
   listSchedules: () => Promise<unknown[]>;
-  getScreenerDoors: (userLogin?: string) => ScreenerDoors;
+  getScreenerGateways: (userLogin?: string) => ScreenerGateways;
   getSocialBriefStore: () => SocialBriefStore | null;
   /**
    * Issue #2369: the worker env — the workflow composition
@@ -149,9 +149,9 @@ export interface NlqPortsDeps {
    */
   paidScreenPriceUSD?: () => Promise<number | null>;
   /**
-   * PaymentsAgent budget check behind the S5 door machinery.
-   * Absent → checkPaymentBudgetViaDoor(env, actingLogin, input)
-   * — the door stamps the spend-attribution agentId and
+   * PaymentsAgent budget check behind the S5 gateway machinery.
+   * Absent → checkPaymentBudgetViaGateway(env, actingLogin, input)
+   * — the gateway stamps the spend-attribution agentId and
    * carries the acting login as the separate requester.
    */
   paidBudgetCheck?: (
@@ -163,7 +163,7 @@ export interface NlqPortsDeps {
    * production default exists: no verified email is carried
    * by a chat turn in this codebase (the routes take the
    * caller's checkout contact for the same reason). Issue
-   * #4435: the in-turn receipt email rides the mesh door's
+   * #4435: the in-turn receipt email rides the mesh gateway's
    * tool call, not this port — this seam is the fallback for
    * a composed source only. Until one is composed in, the
    * paid branch refuses honestly when monetization is on
@@ -211,7 +211,7 @@ export interface NlqPortsDeps {
  * dedupes onto the same screener:<timestamp> generation row
  * the workflow store wrote. When the workflow port is
  * unavailable (binding/projection unbound) or the start
- * fails, the port falls back to the direct ScreenerDoors
+ * fails, the port falls back to the direct ScreenerGateways
  * call below — the route precedent (tryStartScreenerWorkflow:
  * an adoption must never fail a screen the direct path can
  * serve) — with the failure logged, never silent.
@@ -226,7 +226,7 @@ export interface NlqPortsDeps {
  * Delivery: the NLQ screen request shape carries no
  * delivery request, so the command runs no deliver step and
  * no chat-side delivery path exists beside the workflow's —
- * delivery requested on other doors keeps flowing through
+ * delivery requested on other gateway keeps flowing through
  * the workflow's own deliver step.
  *
  * maxItems 10: the port's consumers take up to ten standout
@@ -234,7 +234,7 @@ export interface NlqPortsDeps {
  *
  * Issue #2378 (Agent Mesh S10, #2225 G5): with the
  * monetization flag ON, the same port is the chat PAID path:
- * a PaymentsAgent budget check through the S5 door runs
+ * a PaymentsAgent budget check through the S5 gateway runs
  * first (a refusal ends the request — no workflow start, no
  * free fallback), then the request is submitted through the
  * fail-closed caller seam (paymentWorkflowSubmission) as a
@@ -304,7 +304,7 @@ export function nlqStockScreenPort(
  * a fake success and never a silent second direct run.
  */
 // Issue #4202 — the shared chat await budget (./chatAwaitBudget.ts). This port
-// carried the door's fifteen-minute literal a second time; one budget now.
+// carried the gateway's fifteen-minute literal a second time; one budget now.
 // Issue #4782 S3 — the cadences are externalized, not constants:
 // the port's own await poll resolves through
 // resolveChatAwaitPollMs(env), and the parent workflow's
@@ -364,7 +364,7 @@ async function buildChatScreenCommand(
   // is a provider-carrying run, never a silent default. A
   // selection that is not a stock-screen provider leaves the
   // command without one, and the planner refuses the run loud
-  // and coded. The full door carry (schema, preset, steering)
+  // and coded. The full gateway carry (schema, preset, steering)
   // is N5 (#4434); this is only the command's provider fill.
   const provider = await resolveScreenProviderForRun(deps.env);
   const command: WorkflowJobCommand = buildParentScreenCommand({
@@ -559,7 +559,7 @@ async function runChatScreenViaWorkflow(
 /*                                                                     */
 /* Order of operations (each step fail-closed, in this order):         */
 /*   1. catalogue price (no stored price → refuse; never invent)       */
-/*   2. PaymentsAgent budget check via the S5 door (refusal →          */
+/*   2. PaymentsAgent budget check via the S5 gateway (refusal →          */
 /*      refuse; zero workflow starts, no free fallback)                */
 /*   3. checkout email (none resolvable → refuse, the route's          */
 /*      400 in chat shape)                                             */
@@ -580,7 +580,7 @@ async function runChatScreenViaWorkflow(
  * against. It is on PaymentsAgent's GUARD_ALLOWLIST, so the
  * guard evaluates the NLQ surface's spend limits. The amount
  * is the stored catalogue price for the stock family, in
- * cents; spend attribution is the door's (the orchestrator
+ * cents; spend attribution is the gateway's (the orchestrator
  * agentic-spend bucket), the acting login its requester.
  */
 const CHAT_PAID_BUDGET_OPERATION = "nlq.execute";
@@ -606,7 +606,7 @@ async function defaultPaidScreenPriceUSD(env: NlqPortsDeps["env"]): Promise<numb
   return adapter.getPrice("stock");
 }
 
-/** Production budget check: the S5 door (check_payment_budget's machinery, in-process). */
+/** Production budget check: the S5 gateway (check_payment_budget's machinery, in-process). */
 async function defaultPaidBudgetCheck(
   // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
   execution: ExecutionContext | undefined,
@@ -617,7 +617,7 @@ async function defaultPaidBudgetCheck(
 ): Promise<{ allowed: boolean; reason?: string }> {
   void execution;
   void universal;
-  const verdict = await checkPaymentBudgetViaDoor(deps.env, actingLogin, input);
+  const verdict = await checkPaymentBudgetViaGateway(deps.env, actingLogin, input);
   return {
     allowed: verdict.allowed,
     ...(verdict.reason !== undefined ? { reason: verdict.reason } : {}),
@@ -687,7 +687,7 @@ async function runChatPaidScreen(
     req,
   );
 
-  // The ONE submitPaidScreen door owns price → budget → email →
+  // The ONE submitPaidScreen gateway owns price → budget → email →
   // account → start → await; this adapter supplies the chat
   // surface's wording, composition, and await implementation.
   // Refusals throw plain Errors with the established chat wording.
@@ -721,7 +721,7 @@ async function runChatPaidScreen(
         `(operation "${CHAT_PAID_BUDGET_OPERATION}", amount ${amountCents} cents). No workflow was started and no screen ran.`,
     },
     // Checkout contact (issue #4435): this port takes no in-turn
-    // address — the in-turn receipt email rides the mesh door's
+    // address — the in-turn receipt email rides the mesh gateway's
     // tool call — so the only source here is the composed seam.
     emailPolicy: {
       kind: "required",

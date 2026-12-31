@@ -162,7 +162,7 @@ export class ReportAssetAgent extends PortThink {
   }
 
   /**
-   * Backward-compatible null-returning door for existing asset callers.
+   * Backward-compatible null-returning gateway for existing asset callers.
    *
    * @deprecated SupraDoc (#7152) — superseded by the SupraDoc engine
    * (src/supra/supradoc/engine.ts, generate.apply). See
@@ -175,7 +175,7 @@ export class ReportAssetAgent extends PortThink {
 
   /**
    * List this instance's stored assets, newest first (#2349, mesh
-   * G1 batch B: the chat door's list half). Every asset this
+   * G1 batch B: the chat gateway's list half). Every asset this
    * instance generated wrote a metadata record under its storage
    * key (reportBlobStore's ReportPdfMeta: fileName + storedAt,
    * with the bytes in R2 or as a legacy base64 field); a record is
@@ -235,7 +235,7 @@ export class ReportAssetAgent extends PortThink {
   }
 
   /**
-   * Issue #2223 (final slice): A2A door, cfpay signature — the edge
+   * Issue #2223 (final slice): A2A gateway, cfpay signature — the edge
    * dispatcher (src/a2a) resolves the hyphenated "report-asset"
    * name to this class on the service instance "default" and calls
    * this with the parsed body + origin (a Request cannot cross the
@@ -245,10 +245,10 @@ export class ReportAssetAgent extends PortThink {
    * signal surfaces as an honest failure there, never a success.
    * Returns the collected { text, data } outcome.
    *
-   * @deprecated SupraDoc (#7214, decides #7153) — the A2A door is
+   * @deprecated SupraDoc (#7214, decides #7153) — the A2A gateway is
    * frozen with the class: no new operations, no new callers. The
    * successor is the SupraDoc engine (generate) + the one SupraDoc
-   * fetch (reads); the door itself is repointed only when a SupraDoc
+   * fetch (reads); the gateway itself is repointed only when a SupraDoc
    * A2A surface exists, never in this slice.
    */
   async handleA2A(body: unknown, origin: string): Promise<ReportAssetA2AOutcome> {
@@ -384,7 +384,7 @@ export async function generatePdfAssetWithBytes(
  * one-fetch mechanism), instead of delegating to the
  * ReportAssetAgent DO (ns.get ... agent.getAsset(key)) — the
  * second fetch path retires here. The SupraDoc fetch seam
- * (src/supra/supradoc/fetch.ts, behind a SupraVia door) is the
+ * (src/supra/supradoc/fetch.ts, behind a SupraVia gateway) is the
  * successor: this helper delegates to it (fetchSupraDocArtifact);
  * the callers (five sites in src/agents/screener-agent.ts) keep
  * this signature either way.

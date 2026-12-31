@@ -15,7 +15,7 @@
  *
  * Reuse, not a second implementation:
  * - the list is `GET /api/data-providers`'s `feedJobs` (the one read; the
- *   route falls back to the catalog when the pipeline door is unbound — #6046);
+ *   route falls back to the catalog when the pipeline gateway is unbound — #6046);
  * - the actions are the existing per-job routes (`postFeedJobAction`,
  *   `postFeedJobSchedule`);
  * - the row vocabulary is the existing `FeedJobView` shape.

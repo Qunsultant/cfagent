@@ -4,15 +4,15 @@
  */
 /**
  * Stock Screener v2 (#7788) — pure model helpers for the Fluent
- * pilot page. No fetching, no rendering: catalogue-to-door universe
+ * pilot page. No fetching, no rendering: catalogue-to-gateway universe
  * mapping and defensive row parsing, unit-pinned in
  * tests/stock_screener_v2_7788.test.tsx.
  *
- * SupraReg catalogue universes are exactly the screen door universes
- * (#7838 reconciliation); catalogue ids are lowercase, door values
+ * SupraReg catalogue universes are exactly the screen gateway universes
+ * (#7838 reconciliation); catalogue ids are lowercase, gateway values
  * uppercase. Unknown ids refuse by name (null), never substituted.
  */
-export const CATALOGUE_TO_SCREEN_DOOR_UNIVERSE: Readonly<
+export const CATALOGUE_TO_SCREEN_GATEWAY_UNIVERSE: Readonly<
   Record<string, string | null>
 > = {
   nasdaq100: "NASDAQ100",
@@ -24,8 +24,8 @@ export const CATALOGUE_TO_SCREEN_DOOR_UNIVERSE: Readonly<
   all: "ALL",
 };
 
-export function screenDoorUniverse(catalogueUniverseId: string): string | null {
-  return CATALOGUE_TO_SCREEN_DOOR_UNIVERSE[catalogueUniverseId] ?? null;
+export function screenGatewayUniverse(catalogueUniverseId: string): string | null {
+  return CATALOGUE_TO_SCREEN_GATEWAY_UNIVERSE[catalogueUniverseId] ?? null;
 }
 
 export interface OpportunityRow {
@@ -50,8 +50,8 @@ function asString(value: unknown): string | null {
 }
 
 /**
- * Opportunity rows from either door shape: the screen door answers
- * `{ opportunities: [...] }`; the screener-latest door wraps the run
+ * Opportunity rows from either gateway shape: the screen gateway answers
+ * `{ opportunities: [...] }`; the screener-latest gateway wraps the run
  * record in `{ ok, result }`. A row without a symbol is dropped; a
  * missing field stays null (rendered as not reported, never zero).
  */
@@ -98,7 +98,7 @@ export function screenRunMetaFromPayload(payload: unknown): ScreenRunMeta {
 }
 
 /**
- * Raw row records for the generated table (#7838 Slice 2): the door's
+ * Raw row records for the generated table (#7838 Slice 2): the gateway's
  * row schema is untyped today, so rows pass through untouched and the
  * generated section derives columns from the keys actually returned.
  */

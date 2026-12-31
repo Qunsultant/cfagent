@@ -5,7 +5,7 @@
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { SupraFloAsyncJobsCatalogueSchema, supraFloAsyncJobsCatalogue } from "@supra/flo";
-import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import type { V2HonoEnv } from "@supra/sec/gateway/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 
 export function registerV2SupraFloRoutes(app: OpenAPIHono<V2HonoEnv>): void {

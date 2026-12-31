@@ -26,7 +26,7 @@ import { createPlatformCatalogTurnTools } from "../../services/platformTurnTools
 import { PLATFORM_MCP_TOOLS } from "../../mcps/openaimp/commands";
 import { synthesizeToolTurnSummary } from "./replyCompleteness";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -53,7 +53,7 @@ export interface ChatTurnHelpersDeps {
    * #2341 (Agent Mesh S5): resolver for the current turn's acting
    * login (the orchestrator's turn stash). Optional: contexts built
    * outside a turn supply none, and identity-gated turn tools (the
-   * mesh doors) then fail closed. Read lazily at tool-execution
+   * mesh gateway) then fail closed. Read lazily at tool-execution
    * time — the stash is filled by the turn drivers/beforeTurn,
    * which may run after the tool set is built.
    */
@@ -65,7 +65,7 @@ export interface ChatTurnHelpersDeps {
   /**
    * #3922: optional per-login settings reader (the hosting
    * instance's mas_settings read), forwarded into the turn's
-   * tool context — the generated screener door's ND gate resolves its
+   * tool context — the generated screener gateway's ND gate resolves its
    * stored layer through it. Unset → the gate stays env-only.
    */
   readSettingRaw?: (key: string) => string | null;
@@ -150,10 +150,10 @@ export function createTurnTools(
     // #3922: the settings reader carrier (see the context field).
     ...(deps.readSettingRaw ? { readSettingRaw: deps.readSettingRaw } : {}),
     // #2341 (Agent Mesh S5): the acting-identity carrier the mesh
-    // door commands resolve through (see McpToolContext.actingLogin).
+    // gateway commands resolve through (see McpToolContext.actingLogin).
     actingLogin: deps.turnUserLogin,
     ...(deps.agentScheduleExecute ? { agentScheduleExecute: deps.agentScheduleExecute } : {}),
-    // #2428 (Agent Mesh S17): the trace carrier the door/job
+    // #2428 (Agent Mesh S17): the trace carrier the gateway/job
     // paths resolve through (see McpToolContext.traceparent).
     traceparent: deps.turnTraceparent,
     permissionDecisionSink: createObservabilitySink(deps.env),

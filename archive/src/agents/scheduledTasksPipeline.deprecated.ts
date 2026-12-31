@@ -7,7 +7,7 @@
  * dispatch; the class owns storage.
  *
  * Host decision (recorded on #3543): the ScheduledAgent manages
- * and controls the pipeline; the OrchestratorAgent's doors are
+ * and controls the pipeline; the OrchestratorAgent's gateway are
  * invoking surfaces over the same control plane. Concretely:
  *
  * - The control plane is built over the shared D1 AgentDB
@@ -22,7 +22,7 @@
  *   JobScheduleHost: each registered (job, node) becomes one
  *   Think scheduled task whose handler dispatches
  *   runJob(jobId, { trigger: "scheduled", scopePath }) — the
- *   same dispatch the UX and copilot doors make (#3514).
+ *   same dispatch the UX and copilot gateway make (#3514).
  * - The workflow start path dispatches a run as a
  *   JobPipelineWorkflow instance (ids-only payload — the claim-
  *   check discipline): the definition is ensured and read in
@@ -119,7 +119,7 @@ import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
 } from "../services/pipelineJobResidency";
-import { createDoorDeliverySuppressor, type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { createGatewayDeliverySuppressor, type DeliveryClaimsGateway, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
@@ -167,7 +167,7 @@ import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
 } from "../services/optionsChainPipelineJobs";
-import type { PipelineGenerateReportDoor } from "../services/canonicalReportLeg";
+import type { PipelineGenerateReportGateway } from "../services/canonicalReportLeg";
 import { createDefaultResearchStepDeps } from "../services/researchPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
 import {
@@ -223,7 +223,7 @@ import type {
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -245,12 +245,12 @@ export interface PipelineWorkflowStartOpts {
   provenance?: JobRunProvenance;
 }
 
-export interface PipelineDoDoors {
-  deliveryClaimsDoor?: () => DeliveryClaimsDoor;
+export interface PipelineDoGateways {
+  deliveryClaimsGateway?: () => DeliveryClaimsGateway;
   screenerAgentFor?: ScreenerStepDeps["agentFor"];
   storeReport?: ScreenerStepDeps["storeReport"];
   deliverOutcome?: ScreenerStepDeps["deliverOutcome"];
-  optionsChainStoreReport?: PipelineGenerateReportDoor["recordPipelineGenerateReport"];
+  optionsChainStoreReport?: PipelineGenerateReportGateway["recordPipelineGenerateReport"];
   optionsChainRecordServeReport?: (
     outcome: ScreenerRunOutcome & { userLogin?: string },
   ) => Promise<boolean>;
@@ -277,8 +277,8 @@ export interface ScheduledTasksPipelineDeps {
    * control verbs, status reads — is D1 + env.
    */
   agentCtx?: AgentContext;
-  /** Issue #6928 (S8) — optional DO doors injected only by Agent hosts. */
-  doors?: PipelineDoDoors;
+  /** Issue #6928 (S8) — optional DO gateway injected only by Agent hosts. */
+  gateway?: PipelineDoGateways;
   /** Composition seam (tests): a prebuilt control plane. */
   control?: JobPipelineControl;
   /** Composition seam (tests): the workflow starter. */
@@ -604,7 +604,7 @@ export function analyzeStepDepsForScheduledAgent(
  * The canonical report-store seam (mas_reports) IS wired in
  * this residency — through the tenant-aware leg (#3940,
  * #3550 option (a)): the seam writes through the
- * orchestrator door (recordPipelineGenerateReport on the
+ * orchestrator gateway (recordPipelineGenerateReport on the
  * shared Orchestrator instance), never into this host's own
  * DO storage — writing canonical rows here would strand
  * them where no Reports view reads. The leg resolves the
@@ -630,7 +630,7 @@ export function generateStepDepsForScheduledAgent(
     canonicalReportStore: createTenantAwareCanonicalReportStore({
       ownerLogin: getServiceUserLogin(deps.env) ?? undefined,
       // Issue #6699 — the canonical write runs through the
-      // env-only D1 store seam; the door was transport only.
+      // env-only D1 store seam; the gateway was transport only.
       record: (input) => recordPipelineGenerateReportFromEnv(deps.env, input),
     }),
     // Issue #6087: format assets persist to R2 where bound.
@@ -686,11 +686,11 @@ export function deliverStepDepsForScheduledAgent(
     // with the same run id never re-sends. The table is the
     // host DO's own SQLite (the orchestrator's claims table
     // is a different DO's storage); the cross-residency
-    // claims door exists (#4438) and the workflow residency
+    // claims gateway exists (#4438) and the workflow residency
     // claims through it. Issue #6796 — a Worker-side context
     // (no agentCtx) has no DO SQLite to claim into, so it
-    // claims through that same door (the orchestrator's table,
-    // via the lazy door); the DO-host context keeps its local
+    // claims through that same gateway (the orchestrator's table,
+    // via the lazy gateway); the DO-host context keeps its local
     // SQLite claims store. Non-default-host-path only.
     suppressor: deps.agentCtx
       ? createDeliverySuppressor(
@@ -698,13 +698,13 @@ export function deliverStepDepsForScheduledAgent(
         )
       : deps.env.AGENT_DB
         ? createD1DeliverySuppressor(deps.env)
-        : deps.doors?.deliveryClaimsDoor
-          ? createDoorDeliverySuppressor(deps.doors.deliveryClaimsDoor)
+        : deps.gateway?.deliveryClaimsGateway
+          ? createGatewayDeliverySuppressor(deps.gateway.deliveryClaimsGateway)
           : createD1DeliverySuppressor(deps.env),
     shardsFor: (jobId) => shardsForPipelineJob(execution, universal, deps, jobId),
-    // Issue #6928 (S8): DO-hosted ScheduledAgent injects `deps.doors.deliverOutcome`;
+    // Issue #6928 (S8): DO-hosted ScheduledAgent injects `deps.gateway.deliverOutcome`;
     // Worker/dispatcher paths deliver via D1/R2 without importing DO stubs.
-    screenerDeliverOutcome: deps.doors?.deliverOutcome ?? buildWorkflowDeliverService(deps.env),
+    screenerDeliverOutcome: deps.gateway?.deliverOutcome ?? buildWorkflowDeliverService(deps.env),
   };
 }
 
@@ -735,13 +735,13 @@ export function screenerStepDepsForScheduledAgent(
   const wf = screenerStepDepsForWorkflow(ctx.env, feedDeps as FeedStepDeps);
   return {
     ...wf,
-    agentFor: ctx.doors?.screenerAgentFor ?? wf.agentFor,
-    storeReport: ctx.doors?.storeReport ?? wf.storeReport,
-    deliverOutcome: ctx.doors?.deliverOutcome ?? wf.deliverOutcome,
+    agentFor: ctx.gateway?.screenerAgentFor ?? wf.agentFor,
+    storeReport: ctx.gateway?.storeReport ?? wf.storeReport,
+    deliverOutcome: ctx.gateway?.deliverOutcome ?? wf.deliverOutcome,
   };
 }
 
-/** The step deps for the options-chain residency (DO doors injected by host when present, D1 workflow services on Worker paths). */
+/** The step deps for the options-chain residency (DO gateway injected by host when present, D1 workflow services on Worker paths). */
 export function optionsChainStepDepsForScheduledAgent(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -752,14 +752,14 @@ export function optionsChainStepDepsForScheduledAgent(
   const wf = optionsChainStepDepsForWorkflow(deps.env);
   return {
     ...wf,
-    ...(deps.doors?.optionsChainStoreReport
-      ? { storeReport: deps.doors.optionsChainStoreReport }
+    ...(deps.gateway?.optionsChainStoreReport
+      ? { storeReport: deps.gateway.optionsChainStoreReport }
       : {}),
-    ...(deps.doors?.optionsChainRecordServeReport
-      ? { recordServeReport: deps.doors.optionsChainRecordServeReport }
+    ...(deps.gateway?.optionsChainRecordServeReport
+      ? { recordServeReport: deps.gateway.optionsChainRecordServeReport }
       : {}),
-    ...(deps.doors?.optionsChainDeliverOutcome
-      ? { deliverOutcome: deps.doors.optionsChainDeliverOutcome }
+    ...(deps.gateway?.optionsChainDeliverOutcome
+      ? { deliverOutcome: deps.gateway.optionsChainDeliverOutcome }
       : {}),
   };
 }
@@ -797,7 +797,7 @@ export function optionsStepDepsForScheduledAgent(
  * a settled feed run's outcome lands in the job-outcome sink the
  * Autopilot Control Center reads. Residency: the sink is
  * per-Orchestrator-instance and the reader is the owning instance's
- * Autopilot Control, so the write doors to the shared Orchestrator
+ * Autopilot Control, so the write gateway to the shared Orchestrator
  * instance — the same addressing the tick's corpus/reports riders
  * write through — never into this host's own store (which no
  * Autopilot surface reads). The settled run's counts and status
@@ -1065,7 +1065,7 @@ export async function ensureScheduledAgentChainJobs(
  * Ensure EVERY pipeline job definition this host manages
  * (feed + enrich + analyze + generate + deliver + the composed
  * chains, #3540) — the ensure every host entry point runs, so
- * a job family's definitions exist whichever door arrives
+ * a job family's definitions exist whichever gateway arrives
  * first. Chains ensure LAST: their definitions derive from
  * the stage jobs' definitions.
  */
@@ -1081,7 +1081,7 @@ export async function ensureScheduledAgentPipelineJobs(
   const feed = await ensureScheduledAgentFeedJobs(execution, universal, deps, control);
   // Issue #7523 (one run place, 2026-12-11) — the seeding job is
   // ensured with every other family on the host, exactly as the
-  // workflow flow already ensures it, so the one dispatch door
+  // workflow flow already ensures it, so the one dispatch gateway
   // (runPipelineJob) and the Workflows catalogue (listPipelineJobs)
   // carry it like any other seeded definition. File-first this
   // composes in memory; switch ON the layered file fallback already
@@ -1275,7 +1275,7 @@ export function pipelineChainStageNodePath(
 }
 
 /**
- * One scheduled firing: the same dispatch the doors make. The
+ * One scheduled firing: the same dispatch the gateway make. The
  * firing is best-effort at the declaration boundary (a throw
  * would invite a scheduler retry double-fire); the run's own
  * record is the failure's durable surface.
@@ -1454,7 +1454,7 @@ export async function startPipelineJobWorkflow(
   return { instanceId: started.workflowId };
 }
 
-/** The outcome view the feed dispatch door returns (#4171). */
+/** The outcome view the feed dispatch gateway returns (#4171). */
 export interface FeedWorkflowDispatchOutcome {
   jobId: string;
   runId: string;
@@ -1508,7 +1508,7 @@ const PIPELINE_DISPATCH_CORE: PipelineDispatchCore = {
     "pipeline_job_in_memory_residency_unavailable: PIPELINE_JOB_RESIDENCY=in-memory requires an explicitly composed in-memory pipeline control; this host composition does not build one, so no run was created.",
 };
 
-/** The outcome view the pipeline dispatch door returns (#6796). */
+/** The outcome view the pipeline dispatch gateway returns (#6796). */
 export interface PipelineWorkflowDispatchOutcome {
   jobId: string;
   runId: string;
@@ -1590,13 +1590,13 @@ function dispatchBoundFor(
   const deadline = deadlineMs ?? Date.now() + boundMs;
   const deadlineError = (): Error =>
     new Error(
-      `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+      `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host gateway.`,
     );
   // Issue #6710 — every await on this dispatch path races the
   // remaining budget: the deadline was previously checked only
   // AFTER a status read settled, so a start or a status read
   // that never settles outlived the bound (and the stage /
-  // resume / retry door paths carry no outer race to catch it).
+  // resume / retry gateway paths carry no outer race to catch it).
   const bounded = async <T>(work: () => Promise<T>): Promise<T> => {
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) throw deadlineError();
@@ -1644,7 +1644,7 @@ async function startJobWorkflowFor(
 /**
  * Issue #6715 — start one feed operation's workflow instance
  * without awaiting its outcome. Queued HTTP delivery uses this
- * in the request/door path before the async wrapper is
+ * in the request/gateway path before the async wrapper is
  * submitted, so executor death after claim cannot lose the
  * start; the wrapper later awaits this exact instance.
  */
@@ -1701,7 +1701,7 @@ async function awaitJobWorkflowOutcomeFor(
     }
     if (Date.now() >= deadline) {
       throw new Error(
-        `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+        `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host gateway.`,
       );
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
@@ -1869,7 +1869,7 @@ async function startJobDispatchFor(
   const { bounded } = dispatchBoundFor(execution, universal, deps, jobId, core, deadlineMs);
   const control = dispatchControlFor(execution, universal, deps, residency, core, opts.userLogin);
   // Issue #6796 — the host control dispatches over the D1
-  // definitions: ensure them first, like the door does before
+  // definitions: ensure them first, like the gateway does before
   // dispatching (idempotent — an unchanged definition is
   // skipped). Skipped for an injected control (the composition
   // seam: the caller owns its prebuilt plane and its jobs are
@@ -1992,7 +1992,7 @@ async function awaitJobDispatchOutcomeFor(
     }
     if (Date.now() >= deadline) {
       throw new Error(
-        `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host door.`,
+        `${FEED_JOB_CODES.deadlineExceeded}: ${core.jobLabel} "${jobId}" dispatch did not settle within ${boundMs}ms at the pipeline host gateway.`,
       );
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
@@ -2107,7 +2107,7 @@ export async function dispatchPipelineJob(
  * Issue #4171 — dispatch one feed operation to workflow
  * residency and await THAT instance's outcome. The wait is
  * bounded by the feed execution + capture bounds; past them
- * the door refuses by name (the workflow run itself remains
+ * the gateway refuses by name (the workflow run itself remains
  * bounded by the engine's own deadline). An errored instance
  * surfaces the engine's refusal text by name.
  */
@@ -2212,7 +2212,7 @@ export interface PipelineRunOutcome {
 /**
  * Run one pipeline job now and settle it (#3535). A feed job
  * dispatches to the configured feed residency (workflow/R2 by
- * default; the feed execution bound covers the door legs). Any
+ * default; the feed execution bound covers the gateway legs). Any
  * other job dispatches through dispatchPipelineJob — workflow
  * residency (R2) by default, host/in-memory by
  * PIPELINE_JOB_RESIDENCY.
@@ -2238,12 +2238,12 @@ export async function runPipelineJob(
 ): Promise<PipelineRunOutcome> {
   void execution;
   void universal;
-  // Issue #3992 — a feed dispatch at this door is bounded:
+  // Issue #3992 — a feed dispatch at this gateway is bounded:
   // ensure + dispatch + settle must complete within the feed
   // execution bound plus the capture bound for the terminal
   // writes. The engine's own race settles the run record
   // first in the ordinary hang; this bound covers the legs
-  // outside it (definition ensure, door reads) so the caller
+  // outside it (definition ensure, gateway reads) so the caller
   // refuses by name instead of hanging until the async
   // executor's 90-minute backstop.
   const envStringsMap: Record<string, string> = {};
@@ -2254,9 +2254,9 @@ export async function runPipelineJob(
   const runDispatch = async (): Promise<PipelineRunOutcome> => {
     const control = createScheduledAgentPipelineControl(execution, universal, deps, opts?.userLogin);
     await ensurePipelineJobs(execution, universal, deps, control);
-    // Issue #7523 (one dispatch door) — a chain dispatched here
+    // Issue #7523 (one dispatch gateway) — a chain dispatched here
     // refreshes its definition from the stored stage definitions
-    // first, exactly as runPipelineChain does, so the one door
+    // first, exactly as runPipelineChain does, so the one gateway
     // runs every catalogue definition (chains included) and no
     // caller needs a second run verb to get a fresh chain.
     if (buildPipelineChainRegistry(envStrings(deps.env)).forId(jobId)) {
@@ -2321,17 +2321,17 @@ export async function runPipelineJob(
   // the config.
   const timeouts =
     deps.feedJobConfig?.timeouts ?? resolveFeedJobTimeouts(envStringsMap);
-  const doorBoundMs = timeouts.executionMs + timeouts.captureMs;
+  const gatewayBoundMs = timeouts.executionMs + timeouts.captureMs;
   try {
     return await withFeedDeadline(
       runDispatch(),
-      doorBoundMs,
+      gatewayBoundMs,
       FEED_JOB_CODES.deadlineExceeded,
     );
   } catch (error) {
     if (error instanceof FeedJobTimeoutError) {
       throw new Error(
-        `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${doorBoundMs}ms at the pipeline host door.`,
+        `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch did not settle within ${gatewayBoundMs}ms at the pipeline host gateway.`,
       );
     }
     throw error;
@@ -2343,7 +2343,7 @@ export async function runPipelineJob(
  * it; the scoped dispatch (scopePath = the stage's node path)
  * with the dispatching schedule id threaded, so the terminal run
  * record joins to the schedule and to the workflow instance.
- * Same door idiom as runPipelineJob: build control, ensure,
+ * Same gateway idiom as runPipelineJob: build control, ensure,
  * dispatch. The engine refuses a retired scope (fail-closed).
  */
 export async function runPipelineStage(
@@ -2399,7 +2399,7 @@ export async function runPipelineStage(
 /**
  * Reconfigure one pipeline job (#3530 scheduling-config): the
  * patch merges into the stored raw config through the engine's
- * configureJob — the schedule route's write path. Same door
+ * configureJob — the schedule route's write path. Same gateway
  * idiom as every RPC here: build control, ensure, dispatch.
  */
 export async function configurePipelineJob(
@@ -2445,7 +2445,7 @@ export async function resumePipelineJob(
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps, opts?.userLogin);
   await ensurePipelineJobs(execution, universal, deps, control);
-  // Issue #7523 (one dispatch door) — a chain resume refreshes its
+  // Issue #7523 (one dispatch gateway) — a chain resume refreshes its
   // definition from the stored stage definitions first, exactly as
   // runPipelineJob and the retired chain verbs do, so the uniform
   // verb never executes a stale composition.
@@ -2507,7 +2507,7 @@ export async function retryPipelineJob(
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps, opts?.userLogin);
   await ensurePipelineJobs(execution, universal, deps, control);
-  // Issue #7523 (one dispatch door) — a chain retry refreshes its
+  // Issue #7523 (one dispatch gateway) — a chain retry refreshes its
   // definition from the stored stage definitions first, exactly as
   // runPipelineJob and the retired chain verbs do, so the uniform
   // verb never executes a stale composition.
@@ -2572,7 +2572,7 @@ export async function getPipelineRunStages(
   void execution;
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps);
-  // #7654 — ensure definitions like every sibling door; without
+  // #7654 — ensure definitions like every sibling gateway; without
   // it getJobStages threw job_not_found before reading the D1
   // checkpoint and the ledger showed Stages (0).
   await ensurePipelineJobs(execution, universal, deps, control);
@@ -2762,7 +2762,7 @@ export async function controlPipelineStage(
 /**
  * Issue #4467 — replay a past run: a NEW run of the definition version
  * the original executed, with the original's trigger. The engine's own
- * `replayRun` does the work; this is the host seam behind the door, and
+ * `replayRun` does the work; this is the host seam behind the gateway, and
  * it shares `createScheduledAgentPipelineControl` with every other
  * control verb, so the operator identity and store residency are the
  * same as stage control.
@@ -3725,7 +3725,7 @@ export async function handlePipelineCompletion(
  *
  * Distinct from the four fixed data-pipeline dispatches above: those are
  * the feed pipeline's own wiring (feed → enrich → analyze → generate →
- * deliver), not owner-definable. This door is the generic binding — any
+ * deliver), not owner-definable. This gateway is the generic binding — any
  * target job whose raw config carries `completionTrigger` — and it reuses
  * the same control plane, so a fired target is an ordinary scheduled run.
  * The result names what fired and what could not, so the consumer's log

@@ -1,6 +1,6 @@
 /**
- * @deprecated Legacy schedules/runs v2 routes superseded by SupraTik api_tik_* doors
- * (src/supra/supratik/doors/operations.ts). Archived path-mirrored per #7865;
+ * @deprecated Legacy schedules/runs v2 routes superseded by SupraTik api_tik_* gateway
+ * (src/supra/supratik/gateway/operations.ts). Archived path-mirrored per #7865;
  * zero live callers after jobsApi/panel caller migration. Never delete.
  */
 /**
@@ -102,7 +102,7 @@ import {
   type DomainHandlerFn,
   type DomainHonoEnv,
 } from "./domainBridge";
-import { registerWorkflowRunDoorRoutes } from "./workflowRunDoorRoutes";
+import { registerWorkflowRunGatewayRoutes } from "./workflowRunGatewayRoutes";
 
 const TAG = "Schedules, jobs & runs";
 
@@ -479,7 +479,7 @@ export function registerSchedulesRunsRoutes(app: OpenAPIHono<DomainHonoEnv>): vo
       requestQuery: WorkflowRunsQuerySchema,
       responseSchema: WorkflowRunsListResponseSchema,
     },
-    // #7706: HMAC webhook door registered with its own wrap (the
+    // #7706: HMAC webhook gateway registered with its own wrap (the
     // schedules wrap would session-auth the signed caller).
     { method: "post", path: "/api/schedules/webhook/followup", summary: "Mint a schedule follow-up from a signed webhook", handler: wrapScheduleWebhook, requestBody: scheduleWebhookFollowupBodySchema.partial(), responseSchema: ScheduleWebhookFollowupResponseSchema },
   ];
@@ -487,9 +487,9 @@ export function registerSchedulesRunsRoutes(app: OpenAPIHono<DomainHonoEnv>): vo
   for (const r of routes) {
     registerBridgedDomainRoute(app, { ...r, tag: TAG, responseSchema: r.responseSchema });
   }
-  // #7523 — the Workflows run door: catalogue + run, strict, over
-  // the one dispatch door (workflowRunDoorRoutes.ts).
-  registerWorkflowRunDoorRoutes(app);
+  // #7523 — the Workflows run gateway: catalogue + run, strict, over
+  // the one dispatch gateway (workflowRunGatewayRoutes.ts).
+  registerWorkflowRunGatewayRoutes(app);
 }
 
 const schedulesRunsApp = createDomainOpenApiApp();

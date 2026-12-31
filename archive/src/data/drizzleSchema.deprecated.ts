@@ -3351,14 +3351,14 @@ export const agentMeshTraceHops = sqliteTable(
  * recording idempotency rule (the first record of a run wins).
  * Facts and failures are JSON text: scalar evidence only (codes,
  * ids, counts, booleans) — never payloads or free text from a
- * door response. DDL lives in MIGRATION_0024.
+ * gateway response. DDL lives in MIGRATION_0024.
  */
 export const agentMeshEvalResults = sqliteTable(
   "agent_mesh_eval_results",
   {
     runId: text("run_id").notNull(),
     taskId: text("task_id").notNull(),
-    door: text("door").notNull(),
+    gateway: text("gateway").notNull(),
     className: text("class_name").notNull(),
     seq: integer("seq").notNull(),
     passed: integer("passed").notNull(),
@@ -3385,7 +3385,7 @@ export const agentMeshEvalResults = sqliteTable(
  * evidence-bar verdict are JSON text: scalar evidence only (run
  * ids, trace ids, counts, codes) — never payloads. The proposal
  * text fields are the pipeline's own drafted prose (problem,
- * change, expected effect, falsification criterion), not door
+ * change, expected effect, falsification criterion), not gateway
  * output. DDL lives in MIGRATION_0025.
  */
 export const agentMeshProposals = sqliteTable("agent_mesh_proposals", {
@@ -4234,7 +4234,7 @@ export const agentMcpJobs = sqliteTable("agent_mcp_jobs", {
 /**
  * Issue #6699 (migration 0097) — delivery claims on D1: the
  * first-wins suppression ledger workflow-resident delivery uses
- * instead of the Orchestrator DO claims door. Grain: one row per
+ * instead of the Orchestrator DO claims gateway. Grain: one row per
  * (run_id, destination) claim (#6117 key atomization — the
  * encoded `<runId>::<destination>` key is gone); claimed_at is
  * the claim instant.
@@ -4891,7 +4891,7 @@ export const masSettings = sqliteTable("mas_settings", {
  * store was per-login-instance, so a shared key would collide
  * across logins. D1 starts empty (NO-COPY): pre-cutover DO rows
  * are not copied; owners re-enter their settings through the
- * `/api/copilot-channels/config` door after cutover. There are no
+ * `/api/copilot-channels/config` gateway after cutover. There are no
  * code defaults: absent, malformed, or unreadable settings fail
  * closed, exactly as the DO home behaved.
  */

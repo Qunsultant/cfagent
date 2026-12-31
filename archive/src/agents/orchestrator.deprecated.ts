@@ -57,7 +57,7 @@ import { generateHedgeProposals } from "../services/hedgeProposals";
 import { ensureFrameworkQueueIndexes } from "../services/frameworkQueueIndexes";
 
 import { sharedCorrelationService } from "../services/correlationService";
-import { createScreenerDoors, type ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
+import { createScreenerGateways, type ScreenerGateways } from "../supra/suprares/gateway/screenerGateways";
 import { researchExecutorForLogin, type ResearchExecutor } from "../supra/suprares/core/researchExecutor";
 import { evaluateResearchOutcome, type ResearchExecutionPath } from "../services/researchTaskLedger";
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../config/etapiConfig";
@@ -105,10 +105,10 @@ import { createOrchestratorAgentScheduleExecutorDeps } from "../supra/supratik/c
 import { readScheduleManagedSetting, resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
 import { LEGACY_ONSTART_LEGS_ENV_VAR, LEGACY_ONSTART_LEGS_SETTING_KEY, resolveLegacyOnStartLegsEnabled } from "../config/legacyOnStartLegs";
 import {
-  definePipelineJobFromSpecViaDoor,
+  definePipelineJobFromSpecViaGateway,
   jobStatusRouteContext,
-  getPipelineJobStatusViaDoor,
-} from "./orchestrator/meshDoors";
+  getPipelineJobStatusViaGateway,
+} from "./orchestrator/meshGateways";
 import { handleJobStatusRoutes } from "../server/routes/handlers/jobStatus";
 import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinitions";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
@@ -146,7 +146,7 @@ import { readResearchConfigD1, writeResearchConfigD1 } from "@supra/set";
 import { readActingLoginSetting, resolveSupraSet, writeActingLoginSetting } from "@supra/set";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import { wiredMembershipStore } from "@supra/sec";
-import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
+import { establishDoRoutePlatformContext } from "@supra/sec/gateway/doRoutePlatformContext";
 import { resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { submitAsyncJob, recoverQueuedAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "../supra/supratik/core/scheduleWatchdog";
@@ -181,7 +181,7 @@ import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandof
 import type { ResearchReport } from "../services/researchPipeline";
 import { ETradeEmailTradingService } from "../trading";
 import { BrowserService } from "../services/browserAgent";
-import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, recordSupraLinAudit, runShardJobReconcile, type ReconcileShardJobsReport, type UsageEventsDoorsDeps } from "@supra/lin";
+import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, recordSupraLinAudit, runShardJobReconcile, type ReconcileShardJobsReport, type UsageEventsGatewaysDeps } from "@supra/lin";
 import { ScheduledTasksService, type AutonomousOptionsAnalysisOptions, type AutonomousStrategyDiscoveryOptions } from "../services/scheduledTasks";
 // Issue #278: durable scheduled-run reports for the NextGenTP agent.
 // Issue #308: the single generate→store seam + canonical report bodies.
@@ -199,7 +199,7 @@ import {
 import { createAsyncCapabilityStepRegistry } from "../services/asyncCapabilitySteps";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 // Issue #359-01: reports + HITL routes live in src/server/routes/handlers/reports.ts;
 // routeRequest delegates to handleReportsRoutes at the original position.
 import { handleReportsRoutes } from "../server/routes/handlers/reports";
@@ -641,12 +641,12 @@ export class OrchestratorAgent extends PortThink {
    * preserving the ordering below (the #1096 Phase 6 steps run after
    * a successful awaited run). The direct `runResearchAndPublish`
    * call survives only as the execute seam the engine's analyze stage
-   * calls back into — the pre-existing Orchestrator-DO door seam for
+   * calls back into — the pre-existing Orchestrator-DO gateway seam for
    * research stage bodies, recorded in the #6798 design notes; a
    * deployment without the workflow bindings keeps the in-process
    * sync invocation (the engine's own fallback, not a second path
    * this slice owns). Routing through `runPipelineJobSchedule`
-   * instead would land on the ScheduledAgent door, whose research
+   * instead would land on the ScheduledAgent gateway, whose research
    * deps are the fail-closed defaults and would stop at
    * `FAILURE_RESEARCH_DEPS_MISSING` — a hollow run, which is the
    * outcome #6029 forbids.
@@ -820,7 +820,7 @@ export class OrchestratorAgent extends PortThink {
       cancelSchedule: (id) => schedule.cancelSchedule(id),
       listSchedules: () => schedule.listSchedules(),
       getSocialBriefStore: () => createSocialBriefStoreFromEnv(this.env),
-      getScreenerDoors: (userLogin?: string) => this.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin?: string) => this.getScreenerGateways(userLogin),
       // Issue #2369: env + this instance's SQL for the chat
       // screen's workflow start and mas_reports read-back.
       env: this.env,
@@ -835,7 +835,7 @@ export class OrchestratorAgent extends PortThink {
   /**
    * Issue #2428 (Agent Mesh S17): the in-flight turn's mesh
    * traceparent. Minted lazily on first read (one trace per
-   * turn, shared by the turn tools, the door calls, the queued
+   * turn, shared by the turn tools, the gateway calls, the queued
    * jobs, and the NLQ screen port) and the turn hop is recorded
    * once, best-effort, at mint time. No in-flight turn → no
    * trace (undefined): consumers outside a turn record nothing
@@ -900,18 +900,18 @@ export class OrchestratorAgent extends PortThink {
       nlqStockScreenPort: () => this.nlqStockScreenPort(),
       followupReportPort: () => ({
         getStockPdf: async (userLogin: string, key: string) => {
-          const pdf = await this.getScreenerDoors(userLogin).getPdfByKey(key);
+          const pdf = await this.getScreenerGateways(userLogin).getPdfByKey(key);
           return pdf ? { fileName: pdf.fileName } : null;
         },
         getOptionsPdf: async (userLogin: string, key: string) => {
-          const pdf = await this.getScreenerDoors(userLogin).getOptionsPdfByKey(key);
+          const pdf = await this.getScreenerGateways(userLogin).getOptionsPdfByKey(key);
           return pdf ? { fileName: pdf.fileName } : null;
         },
       }),
       followupDeliveryPort: () => createFollowupDeliveryPort({
         env: this.env,
         getOrm: () => this.getOrm(),
-        getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
+        getScreenerGateways: (userLogin) => this.getScreenerGateways(userLogin),
       }),
       deliverySuppressor: createLazySupraPubSuppressor(this.env), // #7893: SupraPub D1 claims only, no DO store.
       serviceMembershipStore: wiredMembershipStore(this.env),
@@ -978,13 +978,13 @@ export class OrchestratorAgent extends PortThink {
       getAsyncJob: (jobId) => this.getAsyncJob(jobId),
       listAsyncJobs: (limit) => this.listAsyncJobs(limit),
       getMessages: () => this.getPortMessages(),
-      // Issue #2341: the mesh doors' acting identity — the in-flight
+      // Issue #2341: the mesh gateway' acting identity — the in-flight
       // turn's userLogin from the turn stash (filled by the HTTP
       // driver before runTurn, or by portBeforeTurn for WS turns).
       turnUserLogin: () => this.pendingTurn?.userLogin,
       agentScheduleExecute: async (request: AgentScheduleActionRequest) =>
         executeAgentScheduleAction(await this.agentScheduleExecutorDeps(), request),
-      // Issue #2428 (Agent Mesh S17): the mesh doors' and jobs'
+      // Issue #2428 (Agent Mesh S17): the mesh gateway' and jobs'
       // trace carrier — the in-flight turn's traceparent, minted
       // lazily on the turn stash (see turnTraceparent()).
       turnTraceparent: () => this.turnTraceparent(),
@@ -1016,11 +1016,11 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
-   * Screener doors (#5828) — SupraRes/SupraDoc/SupraRec doors over
+   * Screener gateway (#5828) — SupraRes/SupraDoc/SupraRec gateway over
    * D1/R2; no ScreenerAgent DO. Identity is the bound user login.
    */
-  private getScreenerDoors(userLogin?: string): ScreenerDoors {
-    return createScreenerDoors(this.env as never, { userLogin });
+  private getScreenerGateways(userLogin?: string): ScreenerGateways {
+    return createScreenerGateways(this.env as never, { userLogin });
   }
 
   // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (getScreenerExecutionContext);
@@ -1042,7 +1042,7 @@ export class OrchestratorAgent extends PortThink {
    * ResearchExecutor stub (issue #319) — one agent owns options research.
    * Per-tenant instance id: research:<userLogin>.
    */
-  /** #5976/#7577: research config via SupraSet D1 door (login kept for MCP callers). */
+  /** #5976/#7577: research config via SupraSet D1 gateway (login kept for MCP callers). */
   async researchConfigForMcp(userLogin: string | undefined, patch?: Record<string, unknown>) {
     void userLogin;
     if (patch === undefined) return readResearchConfigD1(this.env);
@@ -1084,7 +1084,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
-   * Issue #6092 - the workflow residency's stage door: feed/enrich run on the
+   * Issue #6092 - the workflow residency's stage gateway: feed/enrich run on the
    * owning ResearchExecutor (its history/universe/account deps are bound there),
    * not rebuilt in the workflow host.
    */
@@ -1160,13 +1160,13 @@ export class OrchestratorAgent extends PortThink {
     return runShardJobReconcile(undefined, undefined, { env: this.env, listRailsJobs: () => this.listAsyncJobs(100) }, tenantId, Date.now());
   }
 
-  private usageEventsCtx(): UsageEventsDoorsDeps { return { env: this.env, sessionKey: () => this.sessionKey() }; }
+  private usageEventsCtx(): UsageEventsGatewaysDeps { return { env: this.env, sessionKey: () => this.sessionKey() }; }
   async reconcileUsageEventsProjection(args?: { limit?: number }) { return reconcileUsageEvents(undefined, undefined, this.usageEventsCtx(), args); }
   async pruneUsageEvents(args?: { nowMs?: number }) { return pruneUsageEvents(undefined, undefined, this.usageEventsCtx(), args); }
   async eraseUsageEventsData(userLogin: string) { return eraseUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin); }
   async countUsageEventsData(userLogin: string) { return countUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin); }
   /**
-   * Issue #2223 (slice 1): A2A door, cfpay signature — the edge
+   * Issue #2223 (slice 1): A2A gateway, cfpay signature — the edge
    * dispatcher (src/a2a) resolves the orchestrator-family names to
    * this class on the SHARED_ORCHESTRATOR_INSTANCE instance and
    * calls this with the parsed body + origin (a Request cannot
@@ -1180,7 +1180,7 @@ export class OrchestratorAgent extends PortThink {
    * audit-chain rework, leaving the five surfaces resolving at the
    * edge to a class with no handleA2A (every POST 500'd) and the
    * dispatch module with no production caller. The wiring below is
-   * the #2223 original; tests/mesh_every_door_s15_2421.test.ts
+   * the #2223 original; tests/mesh_every_gateway_s15_2421.test.ts
    * pins its presence so a future refactor cannot unwire it
    * silently again.
    */
@@ -1188,7 +1188,7 @@ export class OrchestratorAgent extends PortThink {
    * Issue #4366 — a schedule's dispatch of one engine job
    * (`runPipelineJobSchedule` is the schedule callback name). The job was
    * defined from an externalized spec; this method only runs it, through
-   * the ScheduledAgent door, with the schedule's owner as the acting
+   * the ScheduledAgent gateway, with the schedule's owner as the acting
    * login. A payload without a job id throws: a dispatch never guesses.
    */
   /** Issue #8473 — SupraTik Worker runtime: schedule surfaces execute in-process over D1, no ScheduledAgent DO RPC. */
@@ -1289,7 +1289,7 @@ export class OrchestratorAgent extends PortThink {
     // alarms port lists/cancels on ScheduledAgent, and the
     // runCallback resolves the callback methods on ScheduledAgent.
     // Goal CRUD rides the D1 goal service now (issue #7320 slice 2);
-    // only trigger still rides the door (firing). The stage
+    // only trigger still rides the gateway (firing). The stage
     // registry rides the pipeline dispatcher. The floor +
     // pending approvals still read this host's sql (known
     // limitation — see the build log); the ledger is D1 either way.
@@ -1315,7 +1315,7 @@ export class OrchestratorAgent extends PortThink {
    * in place: the key `agent_schedule_loop_settings` in the
    * instance's settings is never read anymore, and pre-cutover DO
    * rows do not carry over (NO-COPY — owners re-enter via the
-   * `/api/copilot-channels/config` door). An unbound AGENT_DB fails
+   * `/api/copilot-channels/config` gateway). An unbound AGENT_DB fails
    * closed with the D1-unavailable issue, never a DO read.
    */
   async getAgentScheduleLoopSettings(
@@ -1355,7 +1355,7 @@ export class OrchestratorAgent extends PortThink {
    * on start. at all." The nine deterministic legs that ran here
    * on every instance wake now live where they belong:
    * - table ensure: lazy request-time ensure (ensureTables) for
-   *   the DO-backed doors that remain (slices 6/7/9); every table
+   *   the DO-backed gateway that remain (slices 6/7/9); every table
    *   family already has a D1 home in the Drizzle schema.
    * - async-job queued/stale recovery + stale sweep: SupraFlo
    *   functions on the stored-schedule sweep trigger (#6503).
@@ -1562,7 +1562,7 @@ export class OrchestratorAgent extends PortThink {
   // Issue #2705 (Agents SDK Skills enablement, slice 1):
   // extracted to ./orchestrator/skillPacks.ts
   // (buildOrchestratorSkillSources). The class serves ONE
-  // in-repo code-manifest source — the chat-screening door
+  // in-repo code-manifest source — the chat-screening gateway
   // playbook pack; Think re-lists sources before every turn
   // and, with a non-empty catalog, adds activate_skill /
   // read_skill_resource to the turn's tool set. No other fleet
@@ -1849,7 +1849,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
-   * Issue #3530 slice B: the feed-outcome door. The ScheduledAgent
+   * Issue #3530 slice B: the feed-outcome gateway. The ScheduledAgent
    * host's settled feed runs fold directly onto the D1 run ledger
    * (#6101) — the store the Autopilot Control Center's job feed
    * reads (GET /autopilot/jobs) — keys + outcome codes only. Never
@@ -1979,7 +1979,7 @@ export class OrchestratorAgent extends PortThink {
     return new DatabaseORM(resolveAgentDbBinding(this.env));
   }
 
-  /** #7790: audit execution lives in the SupraLin audit door; this
+  /** #7790: audit execution lives in the SupraLin audit gateway; this
    * stays sync and fire-and-forgets, registering the settled
    * promise on waitUntil — a failed write never fails execution. */
   /** #7790: one-line delegation; route deps bind this name. */
@@ -2099,7 +2099,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
-   * Issue #1737: workflow doors. Thin PUBLIC wrappers over the
+   * Issue #1737: workflow gateway. Thin PUBLIC wrappers over the
    * same two functions the synchronous routes use, so the
    * async path stores and delivers through identical code —
    * no new delivery path, no duplicated logic. Called by
@@ -2130,32 +2130,32 @@ export class OrchestratorAgent extends PortThink {
     return this.persistScreenerReportCanonical(result);
   }
 
-  /** #2869: door over the one recorder's PDF refresh (update-only, monotonic, owner re-checked). */
+  /** #2869: gateway over the one recorder's PDF refresh (update-only, monotonic, owner re-checked). */
   async refreshCanonicalPdfFields(input: Parameters<typeof refreshCanonicalPdfFields>[3]) { return refreshCanonicalPdfFields(undefined, undefined, this.reportDispatchContext(), input); }
 
-  /** #2910 (G3): door — owner rides on the input; id or null, never delivers. */
+  /** #2910 (G3): gateway — owner rides on the input; id or null, never delivers. */
   async recordWorkflowParentScreenReport(input: Parameters<typeof persistParentScreenReportCanonical>[3]): Promise<{ reportId: string } | null> { return persistParentScreenReportCanonical(undefined, undefined, this.reportDispatchContext(), input); }
 
-  /** #3940 (#3550 precondition (a)): door — the J generate
+  /** #3940 (#3550 precondition (a)): gateway — the J generate
    *  stage's tenant-aware canonical leg stores its canonical
-   *  copy through this door, so the row lands in this (the
+   *  copy through this gateway, so the row lands in this (the
    *  report-owning tenant's) Orchestrator DO's mas_reports in
    *  both pipeline residencies. Thin wrapper over the one
-   *  seam, like the screener doors above. */
+   *  seam, like the screener gateway above. */
   async recordPipelineGenerateReport(
     input: ScheduledReportInput,
   ): Promise<CanonicalStoreResult | null> {
     return persistPipelineGenerateReportCanonical(undefined, undefined, this.reportDispatchContext(), input);
   }
 
-  /** #5170: door — write the serve-record summary row for the engine options chain. */
+  /** #5170: gateway — write the serve-record summary row for the engine options chain. */
   async recordOptionsServeSummary(
     outcome: Parameters<typeof persistOptionsServeReport>[3],
   ): Promise<boolean> {
     return persistOptionsServeReport(undefined, undefined, this.reportDispatchContext(), outcome);
   }
 
-  // #7884: claims DO door deleted — D1 mas_delivery_claims only.
+  // #7884: claims DO gateway deleted — D1 mas_delivery_claims only.
 
   async deliverWorkflowScreenOutcome(
     outcome: ScreenerRunOutcome,
@@ -2183,7 +2183,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
-   * Issue #1996 (#1972 slice 1): workflow doors for goal
+   * Issue #1996 (#1972 slice 1): workflow gateway for goal
    * screens. Thin PUBLIC wrappers over the goal dispatch
    * module — the same canonical seams the synchronous goal
    * path uses, so a workflow run and a direct run are
@@ -2222,16 +2222,16 @@ export class OrchestratorAgent extends PortThink {
 
   /**
    * Issue #2530: the non-deterministic mode's interpretation
-   * audit door. Called by the screen dispatch seam (#6836,
+   * audit gateway. Called by the screen dispatch seam (#6836,
    * via the shared orchestrator stub) from the ND head's
    * audit step: the prompt (the run's screenIntent), the raw
    * artifact the interpreter produced, and the deterministic
    * validator's verdict land in mas_events. Deliberately
-   * built on the SupraLin audit door, NOT the swallowing audit() helper:
+   * built on the SupraLin audit gateway, NOT the swallowing audit() helper:
    * the workflow's contract is no-audit-no-execution, so a
    * failed insert must throw back into the audit step (which
    * retries, then fails the run before any shard executes).
-   * The insert still funnels through the #270 single owner (SupraLin audit door, #7790).
+   * The insert still funnels through the #270 single owner (SupraLin audit gateway, #7790).
    */
   async recordWorkflowScreenInterpretationAudit(record: {
     jobId: string;
@@ -2685,14 +2685,14 @@ export class OrchestratorAgent extends PortThink {
 
     // Issue #4361 — the stage read: the whole-job roll-up and one sub-job.
     // Both read the engine's own status view through the ScheduledAgent
-    // door (one stage source); a missing job refuses by name, a door
+    // gateway (one stage source); a missing job refuses by name, a gateway
     // outage is a 503 rather than a pretend 404.
     // Issue #4366 — the definition catalogue and the define half of the
     // UX flow. The schedule half is the existing POST /api/schedules with
     // the runPipelineJobSchedule callback.
     const definitionsRoute = await handleJobDefinitionsRoutes(undefined, undefined, {
       defineJobFromSpec: (specId, jobId, params, overrides) =>
-        definePipelineJobFromSpecViaDoor(
+        definePipelineJobFromSpecViaGateway(
           this.env,
           request.headers.get("x-user-login"),
           specId,

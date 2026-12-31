@@ -2,7 +2,7 @@
  * Issue #1024 P2 — GET /api/v2/me as a contract handler (the proof route).
  *
  * Ported verbatim from the old router branch
- * (`src/supra/suprasec/doors/authHandlers.ts`, `handleAuthMeRoutes` — deleted in this
+ * (`src/supra/suprasec/gateway/authHandlers.ts`, `handleAuthMeRoutes` — deleted in this
  * slice, clean cutover, no fallback): same session read, same provider
  * block, same `{ authenticated: false }` for anonymous callers. The
  * only change is the seam: the session comes from the adapter-resolved

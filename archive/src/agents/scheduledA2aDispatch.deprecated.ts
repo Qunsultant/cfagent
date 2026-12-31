@@ -1,6 +1,6 @@
 /**
  * @deprecated (gitops section 22) — superseded by
- * src/supra/supratik/doors/scheduledA2aDispatch.ts (#8306, SupraTik move slice D).
+ * src/supra/supratik/gateway/scheduledA2aDispatch.ts (#8306, SupraTik move slice D).
  * Zero consumers; retained path-mirrored for audit only.
  * Do not import.
  */

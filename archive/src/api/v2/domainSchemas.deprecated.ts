@@ -211,7 +211,7 @@ export const SagaStatusResponseSchema = z.object({
   tradeWorkflowId: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Auth & public OAuth (src/supra/suprasec/doors/authHandlers.ts,
+// --- Auth & public OAuth (src/supra/suprasec/gateway/authHandlers.ts,
 // src/supra/suprasec/core/identity/etradeOAuth.ts, src/supra/suprasec/core/identity/publicOAuth.ts) ---
 
 export const PublicClientMetadataResponseSchema = z.object({
@@ -531,7 +531,7 @@ export const NlqWebhookResponseSchema = z.object({
 // RESPONSE schemas, where the handler can only ever emit those values.
 // ---------------------------------------------------------------------------
 
-// --- Market-data quotes (handlers: trading.ts, marketStream.ts; screen schemas: SupraRes doors #7835) ---
+// --- Market-data quotes (handlers: trading.ts, marketStream.ts; screen schemas: SupraRes gateway #7835) ---
 
 /**
  * POST /api/market/quotes/source body. `source` is a plain string, not
@@ -1070,7 +1070,7 @@ export const PopulateMarketGraphResponseSchema = z.object({
 // ---------------------------------------------------------------------------
 
 // --- Privacy, user & personal (handlers: src/privacy/privacyRoutes.ts,
-// src/privacy/privacyDsar.ts, src/supra/suprasec/doors/authHandlers.ts,
+// src/privacy/privacyDsar.ts, src/supra/suprasec/gateway/authHandlers.ts,
 // src/server/routes/handlers/memoryReset.ts, src/server/routes/messaging.ts) ---
 
 /** Stored privacy preferences (PrivacyPreferences, privacyDsar.ts). */
@@ -2028,10 +2028,10 @@ export const MeshAgentEntrySchema = z.object({
   notes: z.string().optional(),
 });
 
-/** One capability x door census cell, field-for-field the MeshCapabilityDoorEntry interface. */
-export const MeshCapabilityDoorEntrySchema = z.object({
+/** One capability x gateway census cell, field-for-field the MeshCapabilityGatewayEntry interface. */
+export const MeshCapabilityGatewayEntrySchema = z.object({
   className: z.string(),
-  door: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
+  gateway: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
   status: z.enum(["exposed", "not-exposed"]),
   operations: z.array(z.string()),
   gate: z.string().optional(),
@@ -2082,7 +2082,7 @@ export const MeshAgentViewSchema = z.object({
   status: z.enum(["live", "degraded", "retired"]),
   statusReason: z.string(),
   notes: z.string().optional(),
-  doors: z.array(MeshCapabilityDoorEntrySchema),
+  gateway: z.array(MeshCapabilityGatewayEntrySchema),
   identity: MeshIdentityRecordSchema.nullable(),
   capabilities: AgentCapabilityManifestSchema.nullable(),
 }).catchall(z.unknown());
@@ -2095,17 +2095,17 @@ export const MeshSurfaceEntrySchema = z.object({
   dispatch: z.boolean(),
 });
 
-/** One door, field-for-field the MeshDoorEntry interface. */
-export const MeshDoorEntrySchema = z.object({
+/** One gateway, field-for-field the MeshGatewayEntry interface. */
+export const MeshGatewayEntrySchema = z.object({
   id: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
   name: z.string(),
   entryPoint: z.string(),
   gate: z.string(),
 });
 
-/** One door's cost-budget record, field-for-field the MeshDoorCostBudgetEntry interface. */
-export const MeshDoorCostBudgetEntrySchema = z.object({
-  door: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
+/** One gateway's cost-budget record, field-for-field the MeshGatewayCostBudgetEntry interface. */
+export const MeshGatewayCostBudgetEntrySchema = z.object({
+  gateway: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
   unit: z.string(),
   caps: z.object({
     perCall: z.number().optional(),
@@ -2118,13 +2118,13 @@ export const MeshDoorCostBudgetEntrySchema = z.object({
   gaps: z.array(z.string()),
 });
 
-/** One door with its cost-budget record attached. */
-export const MeshDoorViewSchema = z.object({
+/** One gateway with its cost-budget record attached. */
+export const MeshGatewayViewSchema = z.object({
   id: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
   name: z.string(),
   entryPoint: z.string(),
   gate: z.string(),
-  budget: MeshDoorCostBudgetEntrySchema,
+  budget: MeshGatewayCostBudgetEntrySchema,
 }).catchall(z.unknown());
 
 /** One workflow, field-for-field the MeshWorkflowEntry interface. */
@@ -2173,10 +2173,10 @@ export const PlatformCapabilityMechanismSchema = z.object({
   note: z.string(),
 });
 
-/** One door a platform capability is served through. */
+/** One gateway a platform capability is served through. */
 export const PlatformCapabilitySurfaceSchema = z.object({
   id: z.string(),
-  door: z.string(),
+  gateway: z.string(),
   module: z.string(),
   exportName: z.string(),
 });
@@ -2210,7 +2210,7 @@ export const MeshRegistryResponseSchema = z.object({
   counts: z.object({
     agents: z.number().int(),
     surfaces: z.number().int(),
-    doors: z.number().int(),
+    gateway: z.number().int(),
     workflows: z.number().int(),
     channels: z.number().int(),
     toolFamilies: z.number().int(),
@@ -2219,7 +2219,7 @@ export const MeshRegistryResponseSchema = z.object({
   }),
   agents: z.array(MeshAgentViewSchema),
   surfaces: z.array(MeshSurfaceEntrySchema),
-  doors: z.array(MeshDoorViewSchema),
+  gateway: z.array(MeshGatewayViewSchema),
   workflows: z.array(MeshWorkflowEntrySchema),
   platformCapabilities: z.array(PlatformCapabilitySchema),
   channels: z.array(MeshChannelEntrySchema),
@@ -2231,7 +2231,7 @@ export const MeshRegistryResponseSchema = z.object({
       catalog: z.string(),
       suites: z.array(z.string()),
       store: z.string(),
-      doors: z.array(z.string()),
+      gateway: z.array(z.string()),
       scope: z.string(),
     }).catchall(z.unknown()),
     skillsAssessment: z.object({
@@ -2640,7 +2640,7 @@ export const ScheduleCancelAllResponseSchema = z.object({
 export const BulkScheduleBodySchema = z.object({
   // #7523 compose: derived from the one schedule vocabulary, never a
   // hand-copied list — slice 6's copy predated the "feeds" kind and
-  // refused the SupraTik feeds bulk actions at the schema door.
+  // refused the SupraTik feeds bulk actions at the schema gateway.
   scope: z.enum([SCHEDULE_LIST_ALL_FILTER, ...SCHEDULE_LIST_KIND_IDS]),
 });
 
@@ -3921,7 +3921,7 @@ export const BrowserTransactionSnapResponseSchema = z.object({
   timestamp: z.string(),
 }).catchall(z.unknown());
 
-// --- API keys (handler: src/supra/suprasec/doors/authHandlers.ts, security/apiKeys.ts) ---
+// --- API keys (handler: src/supra/suprasec/gateway/authHandlers.ts, security/apiKeys.ts) ---
 
 /** One key's public metadata (security/apiKeys ApiKeyMetadata). */
 export const ApiKeyMetadataSchema = z.object({
@@ -4704,7 +4704,7 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // ---------------------------------------------------------------------------
 // #7388 slice 7 — strict per-field schemas for the iaaa bridged routes
 // (the LAST slice). Every schema is derived from the handler it documents
-// (see src/supra/suprasec/doors/iaaaRoutes.ts); fields the handler only
+// (see src/supra/suprasec/gateway/iaaaRoutes.ts); fields the handler only
 // sometimes emits are optional. Responses carry `.catchall(z.unknown())`
 // transitionally so undocumented handler fields still render; requests
 // are strict `z.object({...})`.
@@ -4769,7 +4769,7 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // port, and PDP/PEP/PIP (frozen tables + D1/KV stores).
 // ---------------------------------------------------------------------------
 
-// --- Shared shapes (handler: src/supra/suprasec/doors/authHandlers.ts) ---
+// --- Shared shapes (handler: src/supra/suprasec/gateway/authHandlers.ts) ---
 
 /** The session-rotation report every privilege-change response carries. */
 export const IaaaSessionRotationSchema = z.object({
@@ -4837,7 +4837,7 @@ export const IaaaMembershipSchema = z.object({
   email: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Access requests (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Access requests (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One access-request record, field-for-field the store record. */
 export const IaaaAccessRequestSchema = z.object({
@@ -4881,7 +4881,7 @@ export const IaaaAccessRequestsResponseSchema = z.object({
   requests: z.array(IaaaAccessRequestSchema).optional(),
 }).catchall(z.unknown());
 
-// --- Memberships (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Memberships (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** GET /api/v2/sec/iaaa/memberships response. */
 export const IaaaMembershipsResponseSchema = z.object({
@@ -4943,7 +4943,7 @@ export const IaaaMembershipEditResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Permission denials (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Permission denials (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** POST /api/v2/sec/iaaa/permission/deny + /clear body. */
 export const IaaaPermissionDenialBodySchema = z.object({
@@ -4993,7 +4993,7 @@ export const GovernanceSeedHaltResponseSchema = z.object({
   state: z.enum(["halted", "clear"]).optional(),
 }).catchall(z.unknown());
 
-// --- Role grants (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Role grants (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** GET /api/v2/sec/iaaa/role-grants query (?review=true returns the review queue instead). */
 export const IaaaRoleGrantsQuerySchema = z.object({
@@ -5086,7 +5086,7 @@ export const IaaaRoleGrantRevokeResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Logged-in users (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Logged-in users (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One session row in the logged-in-users listing. */
 export const IaaaLoggedInSessionSchema = z.object({
@@ -5157,7 +5157,7 @@ export const IaaaLoggedInUsersRevokeResponseSchema = z.object({
   revokeBoundNote: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Quota usage (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Quota usage (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** GET /api/v2/sec/iaaa/quota-usage query. */
 export const IaaaQuotaUsageQuerySchema = z.object({
@@ -5220,7 +5220,7 @@ export const IaaaQuotaOverrideResponseSchema = z.object({
   audited: z.boolean().optional(),
 }).catchall(z.unknown());
 
-// --- Policy proposals (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Policy proposals (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One policy snapshot (version + permissions + role grants). */
 export const IaaaPolicySnapshotSchema = z.object({
@@ -5321,7 +5321,7 @@ export const IaaaPolicyPreviewResponseSchema = z.object({
   changedDecisions: z.array(IaaaPolicyDecisionChangeSchema).optional(),
 }).catchall(z.unknown());
 
-// --- Bootstrap proposals (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Bootstrap proposals (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One bootstrap proposal, field-for-field the store record. */
 export const IaaaBootstrapProposalSchema = z.object({
@@ -5405,7 +5405,7 @@ export const IaaaBootstrapProposalResponseSchema = z.object({
   proposal: IaaaBootstrapProposalSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Stale identities + membership-index repair (handler: src/supra/suprasec/doors/authHandlers.ts) ---
+// --- Stale identities + membership-index repair (handler: src/supra/suprasec/gateway/authHandlers.ts) ---
 
 /** One stale-cleanup item (src/supra/suprasec/core/identity/iaaaStaleCleanup.ts). */
 export const IaaaStaleCleanupItemSchema = z.object({
@@ -5486,7 +5486,7 @@ export const IaaaMembershipIndexRepairResponseSchema = z.object({
   note: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Identity lookup + profile (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Identity lookup + profile (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** GET /api/v2/sec/iaaa/identity/lookup query. */
 export const IaaaIdentityLookupQuerySchema = z.object({
@@ -5538,7 +5538,7 @@ export const IaaaIdentityProfileResponseSchema = z.object({
   profile: IaaaUserProfileViewSchema.nullable().optional(),
 }).catchall(z.unknown());
 
-// --- Identity profile config (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Identity profile config (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /**
  * The IDP profile config. GET returns the effective config; POST
@@ -5562,7 +5562,7 @@ export const IaaaIdentityProfileConfigResponseSchema = z.object({
   config: IaaaIdpProfileConfigSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Deactivate + offboard (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Deactivate + offboard (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** POST /api/v2/sec/iaaa/deactivate body. The handler 400s anything but { confirm: "deactivate" }. */
 export const IaaaDeactivateBodySchema = z.object({
@@ -5625,7 +5625,7 @@ export const IaaaOffboardResponseSchema = IaaaOffboardReportSchema.extend({
   ok: z.boolean().optional(),
 }).catchall(z.unknown());
 
-// --- Security PDP / PEP / PIP (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
+// --- Security PDP / PEP / PIP (handler: src/supra/suprasec/gateway/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** GET /api/v2/sec/pdp response. */
 export const IaaaPdpResponseSchema = z.object({
@@ -5705,7 +5705,7 @@ export const IaaaPipResponseSchema = z.object({
   }).catchall(z.unknown()).optional(),
 }).catchall(z.unknown());
 
-// --- Delegations (handler: src/supra/suprasec/doors/delegations.ts) ---
+// --- Delegations (handler: src/supra/suprasec/gateway/delegations.ts) ---
 
 /** One delegation, field-for-field the store record (src/supra/suprasec/core/authz/delegation.ts). */
 export const IaaaDelegationSchema = z.object({
@@ -5770,7 +5770,7 @@ export const IaaaDelegationRevokeResponseSchema = z.object({
   grantsRevoked: z.number().optional(),
 }).catchall(z.unknown());
 
-// --- Service user (handler: src/supra/suprasec/doors/serviceUser.ts) ---
+// --- Service user (handler: src/supra/suprasec/gateway/serviceUser.ts) ---
 
 /** GET /api/v2/sec/admin/service-user/status response. */
 export const IaaaServiceUserStatusResponseSchema = z.object({

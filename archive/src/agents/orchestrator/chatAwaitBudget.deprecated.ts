@@ -6,7 +6,7 @@
  * object is running or resident and unable to hibernate (the #4202 finding).
  * A chat screen or payment run used to be awaited *inside* the
  * OrchestratorAgent request for up to fifteen minutes — a 2s poll loop, twice
- * over, because the mesh door and the NLQ port each carried their own copy of
+ * over, because the mesh gateway and the NLQ port each carried their own copy of
  * the same 15-minute literal. A pending request is a resident object, so that
  * window was billed per run, and it dwarfed every other resident source.
  *

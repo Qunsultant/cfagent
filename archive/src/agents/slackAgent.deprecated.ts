@@ -3,7 +3,7 @@
  *
  * DEPRECATED — DO class retired under #8143 (2026-12-23, #CAIO-quns).
  * Successor consumed in the Worker; zero stub callers (A2A
- * workerHandler surfaces, mesh doors, HTTP intercepts, MCP/search
+ * workerHandler surfaces, mesh gateway, HTTP intercepts, MCP/search
  * routes all cut over in the same PR). Wrangler binding removed;
  * migration v21 deleted_classes. Rollback: revert the PR (binding +
  * class restored; v21 deletion is not reversible on a deployed
@@ -49,9 +49,9 @@
  * refuses honestly (see refusingNlqSchedulingPort) rather than
  * registering schedules whose callbacks this class cannot run.
  * The SLACK_AGENT DO binding exists since #2215; the class's first
- * production instantiation is its A2A door — handleA2A below,
+ * production instantiation is its A2A gateway — handleA2A below,
  * #2223 — and chat reaches its outbound helpers through the G1
- * door (#2351).
+ * gateway (#2351).
  *
  * Issue #1960 (think-fleet): migrated from AIChatAgent to PortThink
  * (src/actors/thinkAdapter.ts). Chat-surface mapping, verified from
@@ -239,7 +239,7 @@ export class SlackAgent extends PortThink {
   }
 
   /**
-   * Issue #2223 (final slice): A2A door, cfpay signature — the edge
+   * Issue #2223 (final slice): A2A gateway, cfpay signature — the edge
    * dispatcher (src/a2a) resolves the "slack" name to this class
    * and calls this with the parsed body + origin (a Request cannot
    * cross the DO RPC boundary). Thin delegation to the dispatch
@@ -247,7 +247,7 @@ export class SlackAgent extends PortThink {
    * helpers above — the Slack ingress in onRequest below is
    * HTTP-form shaped, carries its own signature gate, and is not
    * an A2A surface; the server-route ingress is unchanged. This
-   * door is the class's first production instantiation as a Durable
+   * gateway is the class's first production instantiation as a Durable
    * Object. Returns the collected { text, data } outcome.
    */
   async handleA2A(body: unknown, origin: string): Promise<SlackA2AOutcome> {

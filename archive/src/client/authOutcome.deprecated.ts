@@ -1,4 +1,4 @@
-// superseded-by: src/supra/supraexp/doors/authOutcome.ts
+// superseded-by: src/supra/supraexp/gateway/authOutcome.ts
 /**
  * Issue #2402: client-side sign-in outcome helpers (pure, no store,
  * no DOM access beyond the URL string passed in).
@@ -10,7 +10,7 @@
  *   string so a shown outcome is never reshown on refresh. Other
  *   parameters are preserved untouched.
  */
-import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "@supra/exp/doors";
+import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "@supra/exp/gateway";
 
 export function signedInMessage(
   outcome: unknown,

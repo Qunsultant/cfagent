@@ -29,7 +29,7 @@ import { getStrategyScanBaseline } from "@supra/tik/config";
 import { STRATEGY_SCAN_BASELINE_ORIGIN } from "../../services/unifiedScheduleManagement";
 import { buildSchedulePayload } from "../../trading";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 import {
   ensureStrategyScanSchedule as ensureStrategyScanScheduleCore,
   getStoredExecutionContext,

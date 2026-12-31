@@ -12,7 +12,7 @@
  * keys and the typed record hid the owner entirely. This
  * port's record completes the map: CanonicalReportRecord is
  * ScheduledReportRecord + userLogin + bodyR2Key, and adapters
- * map both columns. The write side does NOT move: the door
+ * map both columns. The write side does NOT move: the gateway
  * stays storeReportAtGeneration (one writer, generation-id
  * idempotency), reached through the facade's
  * storeCanonicalReport exactly as before; the fan-out's leg

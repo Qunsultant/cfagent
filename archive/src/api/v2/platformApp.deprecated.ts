@@ -16,8 +16,8 @@ import { handleHuntApiRoutes } from "../huntHonoApp";
 import { registerMcpMountRoutes, handleUnifiedMcpRoutes } from "./routes/mcpMountRoutes";
 import { registerOpportunityHuntRoutes } from "./routes/opportunityHuntRoutes";
 import { registerMarketDataRoutes, handleUnifiedMarketDataRoutes } from "./routes/marketDataRoutes";
-import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "@supra/sec/doors/iaaaRoutes";
-import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/sec/doors/authPublicRoutes";
+import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "@supra/sec/gateway/iaaaRoutes";
+import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/sec/gateway/authPublicRoutes";
 import { registerCommercialRoutes, handleUnifiedCommercialRoutes } from "./routes/commercialRoutes";
 import { registerDataProvidersRoutes, handleUnifiedDataProvidersRoutes } from "./routes/dataProvidersRoutes";
 import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";
@@ -27,7 +27,7 @@ import { registerMessagingSocialRoutes, handleUnifiedMessagingSocialRoutes } fro
 import { registerPrivacyUserRoutes, handleUnifiedPrivacyUserRoutes } from "./routes/privacyUserRoutes";
 import { registerOpsRoutes, handleUnifiedOpsRoutes } from "./routes/opsRoutes";
 import { registerCatalogRoutes, handleUnifiedCatalogRoutes } from "@supra/reg";
-import { applyGeneratedOperationIds } from "../../supra/suprareg/catalogue/operationDoors";
+import { applyGeneratedOperationIds } from "../../supra/suprareg/catalogue/operationGateways";
 
 let cachedSpecApp: ReturnType<typeof createDomainOpenApiApp> | null = null;
 function getUnifiedDomainSpecApp() {

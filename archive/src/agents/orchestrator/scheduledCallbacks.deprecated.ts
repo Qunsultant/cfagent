@@ -38,7 +38,7 @@ import { defaultStockScreenProvider } from "../../trading";
 import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { ScheduleWatchdogSweepResult } from "../../supra/supratik/core/scheduleWatchdog";
 import { resolveScheduledLogin } from "./scheduleMaintenance";
-import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../supra/supraflo/gateway/pipelineDispatcher";
 
 import { workflowStageId } from "../../supra/supraflo/core/workflowStageSchedule";
 import { deliverGatedSlack } from "@supra/pub";
@@ -1063,7 +1063,7 @@ export async function sendScheduledReminder(
  * (internal-only, recorded). An SDK alarm on a stage-schedule
  * carries the stage address (jobId + nodePath + stageId) and the
  * schedule id; the delegate dispatches the scoped run through
- * the ScheduledAgent door (`runPipelineStage`) and reports the
+ * the ScheduledAgent gateway (`runPipelineStage`) and reports the
  * run id as the descriptor, so the wrapper's per-run row and the
  * engine's terminal record join on the same run. Dispatch
  * enforcement runs first (#2331 slice 2): a firing with no

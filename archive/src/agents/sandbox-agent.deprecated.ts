@@ -3,7 +3,7 @@
  *
  * DEPRECATED — DO class retired under #8143 (2026-12-23, #CAIO-quns).
  * Successor consumed in the Worker; zero stub callers (A2A
- * workerHandler surfaces, mesh doors, HTTP intercepts, MCP/search
+ * workerHandler surfaces, mesh gateway, HTTP intercepts, MCP/search
  * routes all cut over in the same PR). Wrangler binding removed;
  * migration v21 deleted_classes. Rollback: revert the PR (binding +
  * class restored; v21 deletion is not reversible on a deployed
@@ -18,8 +18,8 @@
  * fleet member.
  *
  * What this class IS: a minimal PortThink Durable Object, bound as
- * SANDBOX_AGENT (wrangler migration v13), whose two doors — a status
- * surface and a run door — delegate to the ONE existing sandbox
+ * SANDBOX_AGENT (wrangler migration v13), whose two gateway — a status
+ * surface and a run gateway — delegate to the ONE existing sandbox
  * implementation, SandboxService (src/services/sandboxAgent.ts).
  * The agent adds no sandbox logic of its own; there is exactly one
  * implementation, and when a backend is ever bound, only the
@@ -27,12 +27,12 @@
  * registration landed first; the call-site wiring follow-up landed
  * in #2732 — the MCP command run_sandbox_command now resolves this
  * class on the SANDBOX_AGENT binding and calls runCommand, like the
- * A2A and HTTP doors).
+ * A2A and HTTP gateway).
  *
  * Degraded posture — read this before mistaking existence for
  * capability: NO container backend is bound. The service is
  * constructed with no container, exactly as the MCP facade
- * constructs it today, so the run door returns the service's honest
+ * constructs it today, so the run gateway returns the service's honest
  * not-executed result (issue #121: executed:false, exitCode:null, an
  * explicit error). Shell execution is never emulated and output is
  * never fabricated — by this agent or by the service. The status
@@ -52,12 +52,12 @@
  * turn the way it does for BrowserAgent/SlackAgent (beforeTurn
  * returns undefined, onChatResponse is a no-op, onChatError returns
  * the error). Giving it a model now would be new behavior, not
- * registration. Its doors are the domain methods below plus the
+ * registration. Its gateway are the domain methods below plus the
  * HTTP onRequest surface, mirroring BrowserAgent.
  *
  * OUT of scope (follow-up): the containers configuration itself
  * (owner step, above). The two call-site follow-ups recorded here
- * have landed: the A2A door/card in #2421 (Agent Mesh S15 —
+ * have landed: the A2A gateway/card in #2421 (Agent Mesh S15 —
  * handleA2A below, dispatch in ./sandboxA2aDispatch.ts, on the
  * shared A2A edge gate), and the run_sandbox_command rewiring in
  * #2732 (tracker #2708 A4) — the MCP command resolves this class on
@@ -169,9 +169,9 @@ export class SandboxAgent extends PortThink {
   }
 
   /**
-   * Run door: delegate to the one sandbox service and return its
+   * Run gateway: delegate to the one sandbox service and return its
    * result shape unchanged. With no backend bound that result is
-   * the honest not-executed shape (#121) — this door adds no
+   * the honest not-executed shape (#121) — this gateway adds no
    * execution, emulation, or output of its own.
    */
   async runCommand(
@@ -188,7 +188,7 @@ export class SandboxAgent extends PortThink {
    * service, so the absent container backend does not degrade it.
    * The capability gate is consulted first: a capability
    * withdrawn by configuration refuses by name before any fetch.
-   * Service failures return the port tool door's failure shape
+   * Service failures return the port tool gateway's failure shape
    * (named code + message), never fabricated content.
    */
   async fetchWeb(url: string): Promise<WebFetchResult | SandboxWebToolFailure> {
@@ -236,7 +236,7 @@ export class SandboxAgent extends PortThink {
   /**
    * Handles incoming HTTP requests dispatched to the Sandbox Agent
    * (the fleet's onRequest idiom, mirroring BrowserAgent): health/
-   * status at / and /health, the run door at POST /run.
+   * status at / and /health, the run gateway at POST /run.
    */
   async onRequest(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -292,7 +292,7 @@ export class SandboxAgent extends PortThink {
   }
 
   /**
-   * Issue #2421 (Agent Mesh S15): A2A door, cfpay signature — the
+   * Issue #2421 (Agent Mesh S15): A2A gateway, cfpay signature — the
    * edge dispatcher (src/a2a) resolves the "sandbox" name to this
    * class (stateless/env-driven, so the bare name is the instance,
    * browser parity) and calls this with the parsed body + origin
@@ -300,7 +300,7 @@ export class SandboxAgent extends PortThink {
    * to the dispatch module (./sandboxA2aDispatch); results are the
    * service's own — in this deployment the honest not-executed
    * shape. The deliberately unset portHooks do not block this
-   * door: it calls the real methods directly, never a turn.
+   * gateway: it calls the real methods directly, never a turn.
    * Returns the collected { text, data } outcome.
    */
   async handleA2A(body: unknown, origin: string): Promise<SandboxA2AOutcome> {

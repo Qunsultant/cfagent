@@ -1,10 +1,10 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/doors/goalScreenDispatch.ts (SupraPub slice 5, #7579).
+ * @deprecated Superseded by src/supra/suprapub/gateway/goalScreenDispatch.ts (SupraPub slice 5, #7579).
  * Archived path-mirrored per gitops §22; zero callers.
  */
 /**
  * Issue #1996 (#1972 slice 1) — the workflow child's goal
- * store/deliver doors, mirroring executeGoalScreenRun's
+ * store/deliver gateway, mirroring executeGoalScreenRun's
  * canonical seams (services/screeningRuntime.ts) for runs
  * that execute inside a workflow child instead of a route.
  *
@@ -16,10 +16,10 @@
  * the class body, following the #992 extraction pattern:
  * the class keeps two thin delegating methods.
  *
- * Difference from the market door (deliberate): a store
+ * Difference from the market gateway (deliberate): a store
  * failure THROWS here, so the flow records stored=false +
  * storeError on the shard output (honest) instead of the
- * market door's swallow-and-claim-stored. The flow never
+ * market gateway's swallow-and-claim-stored. The flow never
  * fails a run on a store/deliver error either way.
  */
 import type { DatabaseORM } from "../../orm";
@@ -35,10 +35,10 @@ import {
   type ScreeningChannel,
 } from "../../services/screeningDelivery";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 import { resolveTenantChannelGate } from "../../services/tenantChannelGate";
 
-/** #6983: the orchestrator-owned deps the goal doors need. Raw env stays
+/** #6983: the orchestrator-owned deps the goal gateway need. Raw env stays
  * in Deps (a passthrough to downstream seams; no Universal field covers it). */
 export interface GoalScreenDispatchDeps {
   env: unknown;
@@ -61,7 +61,7 @@ export interface GoalScreenDispatchDeps {
 /**
  * The child's full goal result, as the runner envelopes it
  * (task id + scenario source + trigger + result). The store
- * door unpacks it; the flow never inspects it.
+ * gateway unpacks it; the flow never inspects it.
  */
 export interface WorkflowGoalScreenEnvelope {
   taskId: string;

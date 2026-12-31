@@ -27,7 +27,7 @@ import {
   type GovernedHaltState,
 } from "../../../../src/data/governedHalt";
 import type { UniversalEnvContext } from "../../../../src/config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** #6983: the subset of OrchestratorAgent surface the governance seed needs. */
 export interface GovernanceSeedDeps {

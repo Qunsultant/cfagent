@@ -31,18 +31,18 @@
  * heartbeatScreenerTask | 1001-1004 | 4 | src/services/screenerTaskLedger.ts
  * completeScreenerTask | 1005-1019 | 15 | src/services/screenerTaskLedger.ts
  * failScreenerTask | 1020-1032 | 13 | src/services/screenerTaskLedger.ts
- * cancelScreenerTask | 1033-1036 | 4 | src/supra/suprares/doors/screenerDoors.ts
- * getScreenerTask | 1037-1040 | 4 | src/supra/suprares/doors/screenerDoors.ts
+ * cancelScreenerTask | 1033-1036 | 4 | src/supra/suprares/gateway/screenerGateways.ts
+ * getScreenerTask | 1037-1040 | 4 | src/supra/suprares/gateway/screenerGateways.ts
  * listScreenerTasks | 1041-1045 | 5 | src/api/v2/routes/marketDataRoutes.ts
- * findStaleScreenerTasks | 1046-1052 | 7 | src/supra/suprares/doors/screenerDoors.ts
+ * findStaleScreenerTasks | 1046-1052 | 7 | src/supra/suprares/gateway/screenerGateways.ts
  * sweepStaleScreenerTasks | 1053-1071 | 19 | src/agents/orchestrator.ts
- * recoverInterruptedScreenerTasks | 1072-1078 | 7 | src/supra/suprares/doors/screenerDoors.ts
+ * recoverInterruptedScreenerTasks | 1072-1078 | 7 | src/supra/suprares/gateway/screenerGateways.ts
  * pruneExpiredScreenerTasks | 1079-1100 | 22 | src/agents/orchestrator.ts
  * screenRunLock | 1101-1125 | 25 | src/data/createScreenRunLockPorts.ts
  * userRequestQuotaAsync | 1126-1159 | 34 | src/data/d1QuotaAdapter.ts createD1QuotaPort
  * userRequestQuotaPolicy | 1160-1180 | 21 | src/supra/supraset/core quota policy + resolveUserRequestQuota
  * getUserRequestQuotaUsage | 1181-1205 | 25 | src/security/userRequestQuota.ts
- * chargeScreenQuota | 1206-1226 | 21 | src/supra/suprares/doors/screenerA2aDoors.ts
+ * chargeScreenQuota | 1206-1226 | 21 | src/supra/suprares/gateway/screenerA2aGateways.ts
  * listUserRequestQuotaOverrides | 1227-1246 | 20 | src/server/routes/auth.ts quotaPort().listOverrides
  * grantUserRequestQuotaOverride | 1247-1271 | 25 | src/server/routes/auth.ts quotaPort().grantOverride
  * isScreenRunning | 1272-1298 | 27 | src/services/screenRunLock.ts
@@ -61,7 +61,7 @@
  * screenServeStage | 3037-3079 | 43 | src/services/screenerPipelineJobs.ts
  * screenDeliverStage | 3080-3125 | 46 | src/services/screenerPipelineJobs.ts
  * buildGoalUniverseDeps | 3126-3180 | 55 | generic goal nodes src/services/screenerPipelineJobs.ts
- * tradeService | 3181-3184 | 4 | src/agents/orchestrator/meshOptionsStageControlDoor.ts
+ * tradeService | 3181-3184 | 4 | src/agents/orchestrator/meshOptionsStageControlGateway.ts
  * buildGoalOptionsLegDeps | 3185-3295 | 111 | generic goal options node src/services/screenerPipelineJobs.ts
  * runGoalScreenOnEngine | 3296-3378 | 83 | src/services/screenerPipelineJobs.ts
  * chargeGoalScreenQuota | 3379-3390 | 12 | src/services/screenerPipelineJobs.ts
@@ -73,12 +73,12 @@
  * getHistory | 3800-3822 | 23 | src/agents/researchA2aDispatch.ts
  * runShardedRetired5828 | 3823-3844 | 22 | src/server/routes/handlers/etradeBrokerScreen.ts
  * getPdfAssetViaSupraDoc | 3845-3856 | 12 | src/supra/supradoc/fetch.ts fetchSupraDocArtifact
- * getLatestPdf | 3857-3866 | 10 | src/supra/suprares/doors/screenerDoors.ts
+ * getLatestPdf | 3857-3866 | 10 | src/supra/suprares/gateway/screenerGateways.ts
  * getPdfByKey | 3867-3876 | 10 | src/agents/orchestrator.ts
- * getLatestXlsx | 3877-3884 | 8 | src/supra/suprares/doors/screenerDoors.ts
+ * getLatestXlsx | 3877-3884 | 8 | src/supra/suprares/gateway/screenerGateways.ts
  * getXlsxByKey | 3885-3895 | 11 | src/services/screenerFollowupDelivery.ts
  * getCsvByKey | 3896-3903 | 8 | src/services/screenerFollowupDelivery.ts
- * getLatestCsv | 3904-3914 | 11 | src/supra/suprares/doors/screenerDoors.ts
+ * getLatestCsv | 3904-3914 | 11 | src/supra/suprares/gateway/screenerGateways.ts
  * getGoalScreenArtifactByKey | 3915-3926 | 12 | src/server/routes/handlers/screenerResearch.ts
  * getLatestOptionsPdf | 3927-3937 | 11 | src/server/routes/handlers/screenerResearch.ts
  * getDiscoveryReportByKey | 3938-3945 | 8 | src/server/routes/handlers/etradeOptionsDiscoveryReport.ts

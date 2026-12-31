@@ -34,7 +34,7 @@ import {
   type IdpProfileConfig,
 } from "@supra/sec/config/idpProfileConfig";
 import type { UniversalEnvContext } from "../../../../src/config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** #6983: the subset of OrchestratorAgent surface the IDP profile config needs. */
 export interface IdpProfileConfigDeps {

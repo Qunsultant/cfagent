@@ -12,12 +12,12 @@
  */
 
 /**
- * The one instance-name scheme, shared by every door: the SERVICE
+ * The one instance-name scheme, shared by every gateway: the SERVICE
  * identity's instance is the bare "trading" — the same name the A2A
  * dispatcher resolves from the URL — and other users get
  * "trading:<login>". (Before the #291 A2 fix, the RPC helper used
  * "default"/"trading:<login>" while A2A used "trading", forking state
- * per door.) Issue #1185: the bare name belongs to the configured
+ * per gateway.) Issue #1185: the bare name belongs to the configured
  * service identity (getServiceUserLogin) — the only login that maps to
  * it — so the live state behind it is never orphaned and no other
  * login inherits it.

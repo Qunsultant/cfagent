@@ -1,7 +1,7 @@
 /**
  * ARCHIVED 2026-12-22 (#7865): zero callers both ways proven on latest main
  * (only intra-cluster deprecated imports; no production/test consumer after
- * census shrink in same PR). Superseded by api_tik_/mcp_tik_ doors +
+ * census shrink in same PR). Superseded by api_tik_/mcp_tik_ gateway +
  * src/client/jobsApi.ts + unified_schedules D1 store. Never deleted,
  * never a fallback (deprecation-process.md).
  */

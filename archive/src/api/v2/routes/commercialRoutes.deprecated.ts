@@ -1,18 +1,18 @@
 /*
  * ARCHIVED (superseded): SupraSoc remainder of the commercial family,
  * archived lossless path-mirrored when its 24 operations moved to
- * src/supra/suprasoc/doors/commercialRoutes.ts (Phase B batch 1
+ * src/supra/suprasoc/gateway/commercialRoutes.ts (Phase B batch 1
  * completion, #7388; reconformed from PR #7813). Zero importers in src.
  * Superseded by: registerSupraSocCommercialRoutes (@supra/soc).
  */
 /**
  * SupraSoc remainder of the commercial family (Phase B batch 1 split,
- * #7388): every non-soc slice moved to its capability door
+ * #7388): every non-soc slice moved to its capability gateway
  * (SupraSku/Sub/Pay/Mkt/Rev/Sec, 120 operations, projection at the
- * door). This module registers ONLY the SupraSoc slice (24
- * operations) until CLO #8008 direct api_soc_/mcp_soc_ doors land;
+ * gateway). This module registers ONLY the SupraSoc slice (24
+ * operations) until CLO #8008 direct api_soc_/mcp_soc_ gateway land;
  * then it archives lossless with zero importers. Registering a
- * second soc door definition before #8008 would duplicate that
+ * second soc gateway definition before #8008 would duplicate that
  * lane's mechanism.
  *
  * Unified OpenAPIHono Commercial, Billing, Subscriptions & Payments routes

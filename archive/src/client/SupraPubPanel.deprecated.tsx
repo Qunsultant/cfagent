@@ -3,8 +3,8 @@
  * SupraPub panel (issue #7858, program #7579 slice 6).
  *
  * The dedicated operator surface for the one delivery
- * capability: the door catalogue (channels + API/MCP/edge
- * doors), the email/social channel descriptors, and a
+ * capability: the gateway catalogue (channels + API/MCP/edge
+ * gateway), the email/social channel descriptors, and a
  * send-test form that posts one real test delivery through
  * POST /api/v2/pub/send with a fresh deliveryKey per submit.
  *
@@ -48,33 +48,33 @@ import {
 } from "./components/ui";
 import { navigateToTab } from "./router";
 import {
-  fetchSupraPubDoorCatalogue,
+  fetchSupraPubGatewayCatalogue,
   fetchSupraPubEmailChannel,
   fetchSupraPubSocialChannel,
   isSupraPubUnauthenticated,
   newSupraPubTestDeliveryKey,
   sendSupraPubTest,
-  type SupraPubDoor,
-  type SupraPubDoorCatalogue,
+  type SupraPubGateway,
+  type SupraPubGatewayCatalogue,
   type SupraPubEmailChannel,
   type SupraPubSendChannel,
   type SupraPubSendResult,
   type SupraPubSocialChannel,
 } from "./suprapubApi";
 
-const DOOR_COLUMNS: TableColumn<SupraPubDoor>[] = [
-  { key: "name", header: "Door", render: (door) => <code>{door.name}</code> },
+const GATEWAY_COLUMNS: TableColumn<SupraPubGateway>[] = [
+  { key: "name", header: "Gateway", render: (gateway) => <code>{gateway.name}</code> },
   {
     key: "surface",
     header: "Surface",
-    render: (door) => (
-      <Badge tone={door.surface === "api" ? "accent" : door.surface === "mcp" ? "info" : "neutral"} size="sm">
-        {door.surface.toUpperCase()}
+    render: (gateway) => (
+      <Badge tone={gateway.surface === "api" ? "accent" : gateway.surface === "mcp" ? "info" : "neutral"} size="sm">
+        {gateway.surface.toUpperCase()}
       </Badge>
     ),
   },
-  { key: "path", header: "Path", render: (door) => <code>{door.path}</code> },
-  { key: "description", header: "Description", render: (door) => door.description },
+  { key: "path", header: "Path", render: (gateway) => <code>{gateway.path}</code> },
+  { key: "description", header: "Description", render: (gateway) => gateway.description },
 ];
 
 function resultTone(status: string): "success" | "warning" | "danger" {
@@ -84,7 +84,7 @@ function resultTone(status: string): "success" | "warning" | "danger" {
 }
 
 export function SupraPubPanel() {
-  const [catalogue, setCatalogue] = useState<SupraPubDoorCatalogue | null>(null);
+  const [catalogue, setCatalogue] = useState<SupraPubGatewayCatalogue | null>(null);
   const [email, setEmail] = useState<SupraPubEmailChannel | null>(null);
   const [social, setSocial] = useState<SupraPubSocialChannel | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,8 +110,8 @@ export function SupraPubPanel() {
       // The catalogue is the panel; the descriptors enrich it.
       // A descriptor failure is noted, never fatal — and never
       // presented as "not configured", which would be a lie.
-      const [door, emailResult, socialResult] = await Promise.all([
-        fetchSupraPubDoorCatalogue(),
+      const [gateway, emailResult, socialResult] = await Promise.all([
+        fetchSupraPubGatewayCatalogue(),
         fetchSupraPubEmailChannel().then(
           (value) => ({ value, failed: false }),
           () => ({ value: null, failed: true }),
@@ -121,7 +121,7 @@ export function SupraPubPanel() {
           () => ({ value: null, failed: true }),
         ),
       ]);
-      setCatalogue(door);
+      setCatalogue(gateway);
       setEmail(emailResult.value);
       setSocial(socialResult.value);
       const missing = [
@@ -139,7 +139,7 @@ export function SupraPubPanel() {
       if (isSupraPubUnauthenticated(err)) {
         setUnauthenticated(true);
       } else {
-        setLoadError(err instanceof Error ? err.message : "Failed to load the SupraPub doors.");
+        setLoadError(err instanceof Error ? err.message : "Failed to load the SupraPub gateway.");
       }
     } finally {
       setLoading(false);
@@ -186,7 +186,7 @@ export function SupraPubPanel() {
       <Stack gap="2">
         <CardHeader
           title="SupraPub"
-          subtitle="The one delivery capability — door catalogue, channel descriptors, and a real send test"
+          subtitle="The one delivery capability — gateway catalogue, channel descriptors, and a real send test"
         />
         <Notice tone="info">
           A test send below is a real delivery to the destination you type, claimed once under a
@@ -195,14 +195,14 @@ export function SupraPubPanel() {
         </Notice>
 
         {loading ? (
-          <Spinner label="Loading SupraPub doors" />
+          <Spinner label="Loading SupraPub gateway" />
         ) : unauthenticated ? (
           <Notice tone="warning" title="Sign-in required">
-            The SupraPub doors need an authenticated session. Sign in, then reload this panel.
+            The SupraPub gateway need an authenticated session. Sign in, then reload this panel.
           </Notice>
         ) : loadError || catalogue === null ? (
           <Stack gap="2">
-            <Notice tone="danger">{loadError || "The SupraPub doors could not be loaded."}</Notice>
+            <Notice tone="danger">{loadError || "The SupraPub gateway could not be loaded."}</Notice>
             <div>
               <Button type="button" variant="secondary" onClick={() => void load()}>
                 Try again
@@ -223,16 +223,16 @@ export function SupraPubPanel() {
             </Stack>
 
             <Stack gap="1">
-              <CardHeader title="Doors" subtitle="API, MCP, and edge surfaces from the one registry" />
+              <CardHeader title="Gateways" subtitle="API, MCP, and edge surfaces from the one registry" />
               <Table
-                columns={DOOR_COLUMNS}
-                rows={catalogue.doors}
-                rowKey={(door) => `${door.surface}:${door.name}:${door.path}`}
-                caption="SupraPub doors"
+                columns={GATEWAY_COLUMNS}
+                rows={catalogue.gateway}
+                rowKey={(gateway) => `${gateway.surface}:${gateway.name}:${gateway.path}`}
+                caption="SupraPub gateway"
                 empty={
                   <EmptyState
-                    title="No doors registered"
-                    description="The door catalogue answered with no doors."
+                    title="No gateway registered"
+                    description="The gateway catalogue answered with no gateway."
                   />
                 }
               />
@@ -282,7 +282,7 @@ export function SupraPubPanel() {
         <Stack gap="1">
           <CardHeader
             title="Send a test"
-            subtitle="One real delivery through the SupraPub send door"
+            subtitle="One real delivery through the SupraPub send gateway"
           />
           <form onSubmit={(event) => void handleSend(event)}>
             <Stack gap="2">
@@ -322,7 +322,7 @@ export function SupraPubPanel() {
               />
               {sendUnauthenticated && (
                 <Notice tone="warning" title="Sign-in required">
-                  The send door needs an authenticated session. Sign in, then send the test again —
+                  The send gateway needs an authenticated session. Sign in, then send the test again —
                   nothing was delivered.
                 </Notice>
               )}

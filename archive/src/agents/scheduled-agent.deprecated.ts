@@ -13,13 +13,13 @@
  * ScheduledAgent — thin Think wrapper (#7606).
  *
  * The agent owns nothing deterministic: no data, no logic, no
- * config, no doors. Every deterministic surface — callback
+ * config, no gateway. Every deterministic surface — callback
  * wrappers, approvals/agentic loop, pipeline delegates,
  * synthesized schedules, alarm plane, A2A/NLQ, async
- * sweeps, request hosting, settings, ScreenerAgent door,
+ * sweeps, request hosting, settings, ScreenerAgent gateway,
  * budget wiring, goal execution — lives in the SupraTik
  * capability folders (src/supra/supratik/{config,core,ports,
- * adapters,doors}) behind the one barrel, `@supra/tik`. This
+ * adapters,gateway}) behind the one barrel, `@supra/tik`. This
  * class only installs the delegates that keep the exact RPC
  * and SDK alarm-callback names resolving on the instance
  * (stored schedule rows address callbacks by string).
