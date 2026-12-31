@@ -259,7 +259,8 @@ automation is leveraged as much as possible and CEO review sits
 on top of the automation. The gate must not block a PR
 indefinitely: review is done with agreement, and the routing in
 stage 2 is the anti-block mechanism (owner correction
-2026-12-30 23:30 EST). The
+2026-12-30 23:30 EST; timeout 15 minutes, owner
+2026-12-31 00:24 EST). The
 mechanical checks live in the existing Policy Gate checks
 (ae)-(ak) plus SupraOps QA — one conformance mechanism, no new
 workflow, no parallel gate. This section is the one home for the

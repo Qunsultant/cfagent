@@ -76,8 +76,8 @@
     "capabilityPrefix": "src/supra/",
     "capabilityDocSuffix": ".md",
     "process": {
-      "_comment": "Pre-merge review process parameters (owner corrections 2026-12-30 23:30/23:32 EST). CEO reviews first; no verdict within reviewTimeoutMinutes (owner-set, at most reviewTimeoutMaxMinutes) of ready exact head routes review along reviewRoute (existing duty roster roles, author excluded per reviewAuthorExcluded), existing agents, one mechanism, no invented people. PASS is reviewer agreement on exact head (CEO or routed roster reviewer after timeout); timeout never auto-PASSes, proposer never approver, gate must not block indefinitely. Documented in docs/supra/supraops/verify.md.",
-      "reviewTimeoutMinutes": 30,
+      "_comment": "Pre-merge review process parameters (owner corrections 2026-12-30 23:30/23:32 EST, timeout 15 minutes owner 2026-12-31 00:24 EST). CEO reviews first; no verdict within reviewTimeoutMinutes (owner-set, at most reviewTimeoutMaxMinutes) of ready exact head routes review along reviewRoute (existing duty roster roles, author excluded per reviewAuthorExcluded), existing agents, one mechanism, no invented people. PASS is reviewer agreement on exact head (CEO or routed roster reviewer after timeout); timeout never auto-PASSes, proposer never approver, gate must not block indefinitely. Documented in docs/supra/supraops/verify.md.",
+      "reviewTimeoutMinutes": 15,
       "reviewRoute": [
         "lead",
         "co-lead1",
@@ -90,7 +90,7 @@
         "deep"
       ],
       "reviewCadenceMinutes": 15,
-      "reviewTimeoutMaxMinutes": 30
+      "reviewTimeoutMaxMinutes": 15
     }
   }
 }
