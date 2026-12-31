@@ -2,7 +2,9 @@
 
 Backstop for the event-driven watchdog: rechecks every PR closed
 unmerged inside the policy window with the one shared verdict core
-(workflow_watchdog.evaluate_closure) and reopens unproven closures
+(workflow_watchdog.evaluate_closure, which resolves the successor
+set through the one shared resolve_successor_resolution used by
+close/watchdog/preview/sweep, J1 #8843) and reopens unproven closures
 via the shared remediation. No label bypasses (policy
 enforcement.label_bypasses is empty): a `work-harvested` label is a
 claim, the disposition/successor/zero-diff verdict decides.
@@ -68,8 +70,11 @@ def _mislabelled_successors(args: SweepArgs) -> list:
         number = int(item["number"])
         body = str(item.get("body") or "")
         if args.dry_run:
-            from pr_closure.parsers import parse_supersedes
-            if parse_supersedes(body):
+            from pr_closure.parsers import (
+                parse_joint_successors,
+                parse_supersedes,
+            )
+            if parse_supersedes(body) or parse_joint_successors(body):
                 found.append(number)
         elif strip_superseded_from_successor(args.repo, number, body):
             found.append(number)
@@ -86,19 +91,27 @@ def _successor_chains(args: SweepArgs) -> list:
     is itself an open PR declaring Supersedes. One survivor per
     issue; sweep reports every chain by number.
     """
-    from pr_closure.parsers import parse_supersedes
+    from pr_closure.parsers import parse_joint_successors, parse_supersedes
     code, out, err = gh_api(
         f"repos/{args.repo}/pulls?state=open"
         f"&per_page={int(enforcement()['sweep']['page_size'])}")
     if code != 0:
         raise RuntimeError(f"list open PRs failed: {err.strip()}")
     declaring = {}
+    joint_only = {}
     for pr in json.loads(out or "[]"):
-        declared = parse_supersedes(str(pr.get("body") or ""))
+        body = str(pr.get("body") or "")
+        declared = parse_supersedes(body)
         if declared:
             declaring[int(pr["number"])] = declared
+        elif parse_joint_successors(body):
+            # Joint-only successor (J2): still a successor claim.
+            joint_only[int(pr["number"])] = parse_joint_successors(body)
     chains = [[n, old] for n, olds in declaring.items()
               for old in olds if old in declaring]
+    chains += [[n, member] for n, members in joint_only.items()
+               for member in members
+               if member in declaring and member != n]
     if chains:
         log(f"Successor chains >1 (reconform same PR, one survivor "
             f"per issue): {chains}")
