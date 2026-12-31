@@ -72,7 +72,7 @@ jobs:
               if len(parts)>2: t=parts[0]+'expect(proof.verdict).toBe("PASS");'+'expect(proof.verdict).toBe("FAIL");'.join(parts[1:])
               return t.replace('PASS with absolute gaps named','FAIL while absolute gaps remain')
           rw('tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts',prooftest)
-          rw('scripts/generate/generate-supraone-proof.mjs',lambda t:t.replace('suite.content',"readFileSync(join(ROOT, suite.templatePath), 'utf8')"))
+          rw('scripts/generate/generate-supraone-proof.mjs',lambda t:t.replace('suite.content',"readFileSync(resolve(ROOT, suite.templatePath), 'utf8')"))
           st=(root/'src/supra/supraops/generation/suiteTemplates.ts').read_text()
           paths=[]
           for p in re.findall(r"['\"](tests/[^'\"]+\.test\.ts)['\"]",st):
