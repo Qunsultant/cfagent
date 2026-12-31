@@ -684,3 +684,14 @@ Policy Gate check (ab) (#9035): capability-touching diffs declare owning capabil
 generated every run and gitignored; workflow artifact-upload path
 update to the proof folder is owner GUI residue.
 Policy Gate check (r) (#7772) classifies `tests/supra/supraivv/playwright/**/*.spec.ts` as Playwright acceptance/journey.
+
+## Standards allow for legacy navigation route id (owner 2026-12-30)
+
+Policy Gate check (ac) reads `standards` from the trusted base, so a
+named allow must land before a PR whose generated navigation catalogs
+carry the existing `stock-hub` route id. The allow
+`nav-generated-legacy-stock-hub-route` in
+`config/full-verification.json` names only the `stock-hub-naming` rule
+and the generated catalogue/nav-config paths, with reason and expiry;
+it authorizes no new StockHub naming and expires with the EquityHub
+route rename successor.
