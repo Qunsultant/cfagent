@@ -9,8 +9,9 @@
  * (SCREENER_DOOR_DEFINITIONS) and a generated drift pin proves
  * this subsection matches them field-for-field. No runtime
  * behavior changes in this slice and no client/form is hand-built:
- * generated surfaces are classification residue until the
- * generator-extraction slice (solution section 16.12 step 3).
+ * the catalogue projection is generated and drift-checked since
+ * the generator-extraction slice (#9170, solution 16.12 step 3);
+ * other generated surfaces remain classification residue.
  * Deterministic capability, no agents in the reference path.
  */
 import {
@@ -342,6 +343,15 @@ export const STOCK_SCREENER_DEFINITION = defineCapability({
     generatorVersion: "0.0.0-residue",
     residueSuccessor: "generator-extraction slice (solution 16.12 step 3, programme #8116)",
     overrides: {
+      "governance.catalogue-codeowners-census": {
+        generatorId: "capability-catalogue",
+        generatorVersion: "1.0.0",
+        proofStatus: "proven",
+        driftProof:
+          "capability-catalogue generator emits src/generated/capability-catalogue.generated.json from this definition; gen:check in SupraOps QA fails planted drift (issue #9170 generated suite)",
+        migrationTarget:
+          "terminal: catalogue projection generated and drift-checked; codeowners census aspects remain their own generators",
+      },
       "ui.bespoke-visualization": {
         classification: "none",
         noneReason:
