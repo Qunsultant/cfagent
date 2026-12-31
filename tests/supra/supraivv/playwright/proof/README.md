@@ -11,13 +11,3 @@ Paths are externalized in `config/ci/quality-gates.json`
 (fixtures) live in `tests/supra/supraivv/playwright/fixtures/`.
 Structure defined in
 `docs/architecture/solution/suprahub-solution.md` section 8.2.
-
-Docker leg (#9152): `scripts/ci/docker-proof.mjs`, run by the named
-`proof:live` step in the required `Docker image build (compose)` job
-once the staged workflow delta in
-`docs/ci-staged/ci-9152-docker-proof-live.yml` is applied, writes
-`live-proof-evidence.json` (SupraIVV verdict: health, Scalar, MCP,
-journeys, counts) and `live-proof-evidence-docker.json` (executor
-steps, signed-in leg state) here and uploads both as the
-`docker-proof-evidence` CI artifact. Generated evidence is never
-committed as a baseline.
