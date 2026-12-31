@@ -175,3 +175,8 @@ Way pointer: EquityHub definition (#8823) is documented in `docs/supra/supraexp.
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
 - Way: SupraExp surfaces consume generated clients from the one operation definition; a hand client beside the generated one is a duplicate implementation to archive on zero-caller proof, not a seam to keep.
+
+Way: a navigation change is made once in the one surface definition
+(`docs/architecture/solution/supraexp-solution.md`, Surface definition)
+and regenerated; hand-editing generated navigation, routes, URLs or the
+Ctrl+K index, or adding a surface outside the definition, breaks this way.

@@ -30,7 +30,7 @@ import {
   classifyAgentScheduleRequest,
   type AgentScheduleApprovalConfig,
 } from "../src/services/agentScheduleCapability";
-import { dispatchOrchestratorA2A } from "../src/agents/orchestrator/a2aDispatch";
+import { dispatchA2A } from "../src/supra/supravia/core/a2aDispatch";
 import { categorizeSchedule, scheduleDisplayName } from "../src/client/SchedulesPanel";
 
 const CONFIG: AgentScheduleApprovalConfig = {
@@ -329,7 +329,7 @@ describe("3310-D4 a scoped firing threads the schedule id into the terminal run 
 import {
   runWorkflowStage,
   type ScheduledCallbacksDeps,
-} from "../src/agents/orchestrator/scheduledCallbacks";
+} from "../src/supra/supratik/core/scheduledCallbackHandlers";
 
 describe("3310-D3 the firing callback dispatches the scoped run through the dispatcher", () => {
   interface FakeDispatcher {
@@ -906,7 +906,7 @@ describe("A2A schedule.* ops with kind workflow-stage (issue #3121 #3310)", () =
 
   it("3310-A2A1 schedule.create with kind workflow-stage delegates with jobId + nodePath", async () => {
     const { deps, requests } = makeScheduleDeps();
-    const data = await dispatchOrchestratorA2A(
+    const data = await dispatchA2A(
       ENV,
       {
         operation: "schedule.create",
@@ -932,7 +932,7 @@ describe("A2A schedule.* ops with kind workflow-stage (issue #3121 #3310)", () =
 
   it("3310-A2A2 schedule.create with kind workflow-stage but no nodePath refuses and never calls the capability", async () => {
     const { deps, requests } = makeScheduleDeps();
-    const data = await dispatchOrchestratorA2A(
+    const data = await dispatchA2A(
       ENV,
       {
         operation: "schedule.create",
@@ -949,13 +949,13 @@ describe("A2A schedule.* ops with kind workflow-stage (issue #3121 #3310)", () =
 
   it("3310-A2A3 schedule.list / pause with kind workflow-stage carry the kind through", async () => {
     const { deps, requests } = makeScheduleDeps();
-    const list = await dispatchOrchestratorA2A(
+    const list = await dispatchA2A(
       ENV,
       { operation: "schedule.list", kind: "workflow-stage" },
       deps as never,
     );
     expect(list.ok).toBe(true);
-    const pause = await dispatchOrchestratorA2A(
+    const pause = await dispatchA2A(
       ENV,
       { operation: "schedule.pause", kind: "workflow-stage", scheduleId: "stage-1" },
       deps as never,

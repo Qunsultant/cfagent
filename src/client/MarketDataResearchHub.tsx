@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
-import { mapScreenErrorFromBody } from "./paidScreenSubmit";
+import { mapScreenErrorFromBody } from "@supra/exp";
 import { UpgradeOffer } from "./UpgradeOffer";
 import { Badge, Card, CardHeader, SmallHeader, EmptyState, Spinner, Button, Notice, Select, Table, TextInput, PageSection, FieldShell, Stack, Flex, Grid, type BadgeTone } from "./components/ui";
 import { ResearchReportActions } from "./ResearchReportActions";

@@ -21,6 +21,7 @@ import {
 } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
+import { ScreenerResultsView, type ScreenerResultData } from "../run-report/custom";
 import {
   UNIVERSES,
   PROVIDERS,
@@ -30,6 +31,7 @@ import {
 import { EQUITY_SCREENER_DELIVERY_DEFAULTS } from "../../../config/equityScreenerDelivery";
 import {
   apiScreenerHistoryList,
+  apiScreenerPresetsList,
   apiScreenerScreenRun,
 } from "../../../../../client/v2/operationClient.generated";
 import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
@@ -37,7 +39,7 @@ import {
   buildPaidScreenBody,
   isMonetizationWorkflowError,
   isPaymentStarted,
-} from "../../../../../client/paidScreenSubmit";
+} from "../paidScreenSubmit";
 
 /** Run form schema derived from the published operation definition
  * (OpenAPI api_screener_screen_run request body) — no hand schema
@@ -216,51 +218,42 @@ export async function listStockScreenerRunsGenerated(
   }
 }
 
-/** History door rows (ScreenerRunResult) -> Recent runs table rows.
- * Field names are the door's: matchedCount (not matched), success/
- * error (not status), runId/timestamp (not id). Scanned derives
- * from the persisted stock rows when totalScanned was recorded 0. */
-export function mapRecentRunRows(list: Array<any>): Array<Record<string, unknown>> {
-  return list.slice(0, 100).map((x: any) => ({
-    run: String(x.runId ?? x.id ?? x.timestamp ?? ""),
-    universe: String(x.universe ?? x.label ?? ""),
-    status: String(
-      x.status ??
-        (x.error
-          ? "failed"
-          : x.success === true
-            ? "completed"
-            : x.success === false
-              ? "failed"
-              : ""),
-    ),
-    scanned:
-      x.totalScanned || x.allStocks?.length || x.stocks?.length || x.opportunities?.length || 0,
-    matched: x.matchedCount ?? x.matched ?? x.opportunities?.length ?? "",
+/** Full evaluated result, lossless: every symbol with ranking/scoring, signal, indicators, factor grades, technicals preserved for the one ScreenerResultsView. Matched flagged candidate. Counts from same object. */
+export function normalizeFullScreenerResult(d: any): ScreenerResultData {
+  const src = d?.result && typeof d.result === "object" ? { ...d.result, ...d } : (d ?? {});
+  const opportunities = Array.isArray(src.opportunities) ? src.opportunities : [];
+  const matched = new Set(opportunities.map((x: any) => String(x?.symbol ?? "")));
+  const rawAll = src.allStocks ?? src.stocks ?? src.results ?? opportunities;
+  const allStocks = (Array.isArray(rawAll) ? rawAll : []).map((x: any) => ({
+    ...x,
+    candidate: matched.has(String(x?.symbol ?? "")),
+    matched: matched.has(String(x?.symbol ?? "")),
   }));
-}
-
-/** Screen-run response -> result rows + counts. The door answers
- * stocks (alias results) / opportunities at top level. */
-export function mapScreenRunResult(d: any): {
-  rows: Array<Record<string, unknown>>;
-  scanned: number;
-  matched: number;
-} {
-  const stocks =
-    d?.stocks ?? d?.results ?? d?.allStocks ?? d?.opportunities ?? d?.result?.stocks ?? [];
   return {
-    rows: stocks.slice(0, 100).map((x: any) => ({
-      symbol: x.symbol,
-      company: x.companyName ?? "",
-      signal: x.signal ?? "",
-      score: x.momentumScore ?? "",
-      price: x.lastPrice ?? "",
-      changePct: x.changePercent ?? "",
-    })),
-    scanned: d?.totalScanned || stocks.length,
-    matched: d?.matchedCount ?? d?.opportunities?.length ?? stocks.length,
-  };
+    ...src,
+    timestamp: String(src.timestamp ?? src.runId ?? new Date(0).toISOString()),
+    trigger: src.trigger === "scheduled" ? "scheduled" : "manual",
+    sector: String(src.sector ?? src.universe ?? ""),
+    success: src.success !== false && !src.error,
+    totalScanned: Number(src.totalScanned) || allStocks.length,
+    matchedCount: Number(src.matchedCount ?? opportunities.length) || opportunities.length,
+    opportunities,
+    allStocks,
+  } as ScreenerResultData;
+}
+export function recentRunRows(list: Array<any>): Array<Record<string, unknown>> {
+  return list.slice(0, 100).map((x: any) => {
+    const full = normalizeFullScreenerResult(x);
+    return {
+      run: String(x.runId ?? x.id ?? x.timestamp ?? ""),
+      universe: String(x.universe ?? x.label ?? full.sector ?? ""),
+      status: String(
+        x.status ?? (x.error ? "failed" : x.success === false ? "failed" : "completed"),
+      ),
+      scanned: full.totalScanned,
+      matched: full.matchedCount,
+    };
+  });
 }
 
 export function StockScreenerV2FluentSurface() {
@@ -270,7 +263,8 @@ export function StockScreenerV2FluentSurface() {
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
-  const [resultRows, setResultRows] = useState<Array<Record<string, unknown>>>([]);
+  const [fullResult, setFullResult] = useState<ScreenerResultData | null>(null);
+  const [history, setHistory] = useState<Array<any>>([]);
   const [elapsed, setElapsed] = useState(0);
   // Monetization (#2373): checkout contact + payment state. Email is
   // demanded only when the gate says payment is needed; credits /
@@ -280,6 +274,8 @@ export function StockScreenerV2FluentSurface() {
   const [needsCheckout, setNeedsCheckout] = useState(false);
   const [page, setPage] = useState(0);
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
+  const [openApiError, setOpenApiError] = useState<string | null>(null);
+  const [presetRows, setPresetRows] = useState<Array<Record<string, unknown>>>([]);
   const [view, setView] = useState(() =>
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("view") === "runs"
@@ -291,7 +287,7 @@ export function StockScreenerV2FluentSurface() {
     const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
     setRunning(true);
     setRunError(null);
-    setResultRows([]);
+    setFullResult(null);
     setElapsed(0);
     setStatus(
       `Running ${String(fd.universe)} — ${dataMode === "yahoo-only" ? "Yahoo only (no broker)" : "Broker + Yahoo"}…`,
@@ -330,10 +326,10 @@ export function StockScreenerV2FluentSurface() {
         load();
         return;
       }
-      const mapped = mapScreenRunResult(out.value);
-      setResultRows(mapped.rows);
+      const full = normalizeFullScreenerResult(out.value);
+      setFullResult(full);
       setStatus(
-        `Completed ${String(fd.universe)}: ${mapped.scanned} scanned · ${mapped.matched} matched`,
+        `Completed ${String(fd.universe)}: ${full.totalScanned} scanned · ${full.matchedCount} matched`,
       );
       load();
     } finally {
@@ -350,7 +346,10 @@ export function StockScreenerV2FluentSurface() {
           setError(out.message);
           return;
         }
-        setRows(mapRecentRunRows(out.value));
+        setHistory(out.value);
+        setRows(recentRunRows(out.value));
+        if (out.value.length)
+          setFullResult((prev) => prev ?? normalizeFullScreenerResult(out.value[0]));
       })
       .finally(() => setLoading(false));
   };
@@ -360,9 +359,40 @@ export function StockScreenerV2FluentSurface() {
   // run sections render the fallback form below, never invented fields.
   useEffect(() => {
     let live = true;
+    const timer = setTimeout(() => {
+      if (live)
+        setOpenApiError(
+          "[FAILURE_OPENAPI_TIMEOUT] Generated form schema request timed out after 10s.",
+        );
+    }, 10000);
     fetch("/api/v2/openapi.json")
       .then(async (r) => {
-        if (live && r.ok) setOpenApiDocument(await r.json().catch(() => null));
+        clearTimeout(timer);
+        if (!live) return;
+        if (r.ok) setOpenApiDocument(await r.json().catch(() => null));
+        else
+          setOpenApiError(
+            `[FAILURE_OPENAPI_HTTP_${r.status}] Generated form schema request failed with HTTP ${r.status}.`,
+          );
+      })
+      .catch((cause) => {
+        clearTimeout(timer);
+        if (live)
+          setOpenApiError(
+            `[FAILURE_OPENAPI_NETWORK] Generated form schema request did not complete — ${cause instanceof Error ? cause.message : String(cause)}`,
+          );
+      });
+    apiScreenerPresetsList()
+      .then((out: any) => {
+        const body = out.data ?? {};
+        const list = Array.isArray(body?.result)
+          ? body.result
+          : Array.isArray(body?.presets)
+            ? body.presets
+            : Array.isArray(body)
+              ? body
+              : [];
+        if (live) setPresetRows(list);
       })
       .catch(() => {});
     return () => {
@@ -389,7 +419,13 @@ export function StockScreenerV2FluentSurface() {
         <TabList
           aria-label="Stock Screener v2"
           selectedValue={view}
-          onTabSelect={(_, d) => setView(String(d.value))}
+          onTabSelect={(_, d) => {
+            const v = String(d.value);
+            setView(v);
+            const url = new URL(window.location.href);
+            url.searchParams.set("view", v);
+            window.history.pushState(null, "", url);
+          }}
           style={{ marginTop: tokens.spacingVerticalM }}
         >
           <Tab value="screener">Screener</Tab>
@@ -418,9 +454,16 @@ export function StockScreenerV2FluentSurface() {
             onRun={run}
             formData={RUN_FORM_DATA}
             rowsBySection={{
-              stocks: resultRows,
-              "new-screen": resultRows,
+              stocks: (fullResult?.allStocks ?? []) as unknown as Array<Record<string, unknown>>,
+              "new-screen": (fullResult?.allStocks ?? []) as unknown as Array<
+                Record<string, unknown>
+              >,
               research: rows,
+              presets: presetRows,
+              "opportunity-hunt": (fullResult?.opportunities ?? []) as unknown as Array<
+                Record<string, unknown>
+              >,
+              patterns: [],
             }}
             unpublishedFallback={
               deriveRunSchema(openApiDocument) ? (
@@ -432,12 +475,17 @@ export function StockScreenerV2FluentSurface() {
                   onSubmit={run}
                   disabled={running}
                 />
+              ) : openApiError ? (
+                <MessageBar intent="error">
+                  <MessageBarBody>{openApiError}</MessageBarBody>
+                </MessageBar>
               ) : (
                 <Spinner label="Loading generated run form…" />
               )
             }
           />
         )}
+        {fullResult && <ScreenerResultsView result={fullResult} />}
         {running && (
           <Spinner
             label={`Running screen… ${elapsed}s`}
@@ -509,6 +557,21 @@ export function StockScreenerV2FluentSurface() {
               </>
             ) : (
               <>
+                <div>
+                  {history.slice(page * 10, page * 10 + 10).map((h: any, i: number) => (
+                    <Button
+                      key={String(h.runId ?? h.timestamp ?? i)}
+                      appearance="secondary"
+                      onClick={() => {
+                        setFullResult(normalizeFullScreenerResult(h));
+                        setView("screener");
+                      }}
+                    >
+                      Open full result {String(h.universe ?? "")}{" "}
+                      {String(h.timestamp ?? h.runId ?? "")}
+                    </Button>
+                  ))}
+                </div>
                 <GeneratedTableSection
                   sectionId="fluent-runs"
                   ariaLabel="Recent screener runs"

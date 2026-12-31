@@ -16,6 +16,8 @@ import type { PresentationColumn } from "../../../../generated/schemaSections";
 
 export const EQUITY_REPORT_PRESENTATION: ReadonlyArray<PresentationColumn> = [
   { key: "symbol", title: "Symbol" },
+  { key: "candidate", title: "Matched candidate" },
+  { key: "signal", title: "Signal" },
   { key: "lastPrice", title: "Price" },
   { key: "changePercent", title: "Change" },
   { key: "technicals.gapPercent", title: "Gap" },

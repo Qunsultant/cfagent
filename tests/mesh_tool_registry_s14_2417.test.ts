@@ -317,7 +317,7 @@ describe("absent status evidence (#2417)", () => {
       .sort();
     expect(withHook).toEqual([
       "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
-      "src/agents/orchestrator/skillPacks.ts",
+      "src/supra/suprakno/core/skillPacks.ts",
     ]);
   });
 

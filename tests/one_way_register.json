@@ -45,6 +45,14 @@
       {
         "capability": "SupraSrv",
         "reason": "32nd ownable capability (owner ruling 2026-12-15, #7779) not classified base/extension in suprapod.md; recorded, not hidden"
+      },
+      {
+        "capability": "SupraOps",
+        "reason": "33rd ownable capability (TekHub/CTO, scorecard collect/render; reconciled into suprahub.md #9061) not classified base/extension in suprapod.md; recorded, not hidden"
+      },
+      {
+        "capability": "SupraKit",
+        "reason": "34th ownable capability (TekHub/CTO, scorecard collect/render; reconciled into suprahub.md #9061) not classified base/extension in suprapod.md; recorded, not hidden"
       }
     ]
   },
@@ -72,13 +80,7 @@
           "src/api/v2/routes/suprafloRoutes.ts",
           "src/api/v2/routes/workflowRunDoorRoutes.ts"
         ],
-        "mcp": [
-          "src/mcps/openaimp/chainJobCommands.ts",
-          "src/mcps/openaimp/generateJobCommands.ts",
-          "src/mcps/openaimp/goalChainCommands.ts",
-          "src/mcps/openaimp/jobExecutionModeCommands.ts",
-          "src/mcps/openaimp/jobStageControlCommands.ts"
-        ],
+        "mcp": ["src/mcps/openaimp/goalChainCommands.ts"],
         "service": [
           "src/supra/supraflo/core/seeding/seedingJob.ts",
           "src/supra/supraflo/core/seeding/seedingStep.ts"
@@ -188,7 +190,6 @@
           "src/supra/supratap/feed/adapters/inMemoryFeedDatasetAdapter.ts",
           "src/supra/supratap/feed/catalog/feedJobCodes.ts",
           "src/supra/supratap/feed/catalog/feedPipelineJobs.ts",
-          "src/supra/supratap/feed/commands/feedJobCommands.ts",
           "src/supra/supratap/feed/pipeline/feedDispatchShape.ts",
           "src/supra/supratap/feed/pipeline/feedJobOutcomes.ts",
           "src/supra/supratap/feed/pipeline/feedJobs.ts",
@@ -447,11 +448,7 @@
       "doc": "docs/supra/suprarec.md",
       "doors": {
         "v2Api": [],
-        "mcp": [
-          "src/mcps/openaimp/agentDbReadCommands.ts",
-          "src/mcps/openaimp/executionStore.ts",
-          "src/mcps/openaimp/jobStatusCommands.ts"
-        ],
+        "mcp": ["src/mcps/openaimp/agentDbReadCommands.ts", "src/mcps/openaimp/executionStore.ts"],
         "service": ["src/supra/suprarec/core/seedingRunRecord.ts"],
         "missing": ["v2Api"]
       }
@@ -502,10 +499,7 @@
       "doors": {
         "v2Api": [],
         "mcp": ["src/mcps/openaimp/catalog.ts"],
-        "service": [
-          "src/supra/suprareg/core/capabilityDescriptor.ts",
-          "src/supra/suprareg/core/seedAreas.ts"
-        ],
+        "service": ["src/supra/suprareg/core/capabilityDescriptor.ts"],
         "missing": ["v2Api"]
       }
     },
@@ -530,7 +524,7 @@
           "src/api/v2/routes/messagingSocialRoutes.ts",
           "src/api/v2/routes/suprapubRoutes.ts"
         ],
-        "mcp": ["src/mcps/openaimp/deliverJobCommands.ts"],
+        "mcp": [],
         "service": [
           "src/supra/suprapub/adapters/cloudflareEmailSender.ts",
           "src/supra/suprapub/adapters/digestContentProvider.ts",
@@ -564,7 +558,7 @@
           "src/supra/suprapub/ports/emailPorts.ts",
           "src/supra/suprapub/ports/transportPorts.ts"
         ],
-        "missing": []
+        "missing": ["mcp"]
       }
     },
     {
@@ -584,10 +578,10 @@
       },
       "doc": "docs/supra/supradoc.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/supradocRoutes.ts"],
+        "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["mcp", "service"]
+        "missing": ["v2Api", "mcp", "service"]
       }
     },
     {
@@ -631,9 +625,9 @@
       "doc": "docs/supra/suprapay.md",
       "doors": {
         "v2Api": ["src/supra/supramkt/doors/commercialRoutes.ts"],
-        "mcp": ["src/mcps/openaimp/agenticPaymentCommands.ts"],
+        "mcp": [],
         "service": [],
-        "missing": ["service"]
+        "missing": ["mcp", "service"]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -649,7 +643,7 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "doors": false,
         "barrel": true
       },
       "doc": "docs/supra/supravia.md",
@@ -658,7 +652,6 @@
           "src/api/v2/routes/domainBridge.ts",
           "src/api/v2/routes/mcpMountRoutes.ts",
           "src/api/v2/routes/supraviaRoutes.ts",
-          "src/supra/supravia/core/doorInput.ts",
           "src/api/v2/routes/platformRoutes.ts"
         ],
         "mcp": [
@@ -673,7 +666,6 @@
           "src/mcps/v2/server.ts"
         ],
         "service": [
-          "src/supra/supravia/doorCatalogue.ts",
           "src/supra/supravia/httpEntry.ts",
           "src/supra/supravia/routeDispatch.ts",
           "src/supra/supravia/webhookIngress.ts"
@@ -735,7 +727,6 @@
           "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"
         ],
         "service": ["src/supra/suprasec/core/seedingDispatch.ts"],
-        "service": ["src/supra/suprasec/core/seedingDispatch.ts"],
         "missing": []
       }
     },
@@ -780,10 +771,10 @@
       },
       "doc": "docs/supra/suprasku.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/commercialRoutes.ts"],
+        "v2Api": [],
         "mcp": [],
         "service": [],
-        "missing": ["mcp", "service"]
+        "missing": ["v2Api", "mcp", "service"]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -806,8 +797,6 @@
       "doors": {
         "v2Api": ["src/api/v2/routes/opportunityHuntRoutes.ts"],
         "mcp": [
-          "src/mcps/openaimp/analyzeJobCommands.ts",
-          "src/mcps/openaimp/enrichJobCommands.ts",
           "src/mcps/openaimp/researchJobCommands.ts",
           "src/mcps/scanner/workerScannerHandler.ts"
         ],
@@ -860,10 +849,7 @@
       },
       "doc": "docs/supra/suprasoc.md",
       "doors": {
-        "v2Api": [
-          "src/api/v2/routes/messagingSocialRoutes.ts",
-          "src/api/v2/routes/suprasocRoutes.ts"
-        ],
+        "v2Api": ["src/api/v2/routes/messagingSocialRoutes.ts"],
         "mcp": [
           "src/supra/suprasoc/doors/operations.ts",
           "src/mcps/openaimp/bizCopilotAccountCommands.ts",
@@ -961,6 +947,45 @@
         "barrel": true
       },
       "doc": "docs/supra/suprasrv.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": ["v2Api", "mcp", "service"]
+      }
+    },
+    {
+      "name": "SupraOps",
+      "ownerHub": "TekHub",
+      "layer": "Platform Core",
+      "classification": "unclassified",
+      "home": "src/supra/supraops",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": false,
+        "ports": false,
+        "adapters": false,
+        "doors": false,
+        "barrel": true
+      },
+      "doc": "docs/supra/supraops.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": ["v2Api", "mcp", "service"]
+      }
+    },
+    {
+      "name": "SupraKit",
+      "ownerHub": "TekHub",
+      "layer": "Platform Core",
+      "classification": "unclassified",
+      "home": null,
+      "homeStatus": "not-yet-homed",
+      "slots": null,
+      "doc": "docs/supra/suprakit.md",
       "doors": {
         "v2Api": [],
         "mcp": [],
@@ -1283,7 +1308,7 @@
       {
         "id": "approvals",
         "surface": "shell",
-        "surfaceFile": "src/client/ApprovalsPanel.tsx"
+        "surfaceFile": "archive/src/client/ApprovalsPanel.deprecated.tsx"
       },
       {
         "id": "assets-hub",

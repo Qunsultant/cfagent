@@ -19,12 +19,13 @@ import {
 const ROOT = join(__dirname, "../../../..");
 
 describe("journeys + docker proof (#8800)", () => {
-  it("discovers equityhub + all-surfaces classified i3, filename=id", () => {
+  it("discovers equityhub + all-surfaces + referrals classified i3, filename=id", () => {
     const { journeys, failures } = discoverJourneys(ROOT);
     expect(failures).toEqual([]);
     expect(journeys.map((j: { id: string }) => j.id)).toEqual([
       "all-surfaces",
       "equityhub",
+      "referrals",
     ]);
   });
   it("duplicate/missing/unclassified fail closed coded", () => {
@@ -269,9 +270,9 @@ describe("playwright route universe (#8168)", () => {
     // the spec to CommonJS and require()s this .mjs — the shard died
     // at load with "No tests found" before capturing any route.
     const cjs = createRequire(
-      join(ROUTE_ROOT, "e2e", "rendered-conformance.spec.ts"),
+      join(ROUTE_ROOT, "tests", "e2e", "rendered-conformance.spec.ts"),
     );
-    const mod = cjs("../scripts/ci/selection/playwright-route-universe.mjs");
+    const mod = cjs("../../scripts/ci/selection/playwright-route-universe.mjs");
     expect(typeof mod.routeUniverse).toBe("function");
     expect(
       mod.routeUniverse(ROUTE_ROOT, cfg).map((r: { id: string }) => r.id),
@@ -281,7 +282,7 @@ describe("playwright route universe (#8168)", () => {
   it("waits/workers/timeouts are externalized, not hardcoded in config or spec", () => {
     for (const file of [
       "config/playwright.config.ts",
-      "e2e/rendered-conformance.spec.ts",
+      "tests/supra/supraivv/playwright/rendered-conformance.spec.ts",
     ]) {
       const text = readFileSync(join(ROUTE_ROOT, file), "utf8");
       expect(text).not.toMatch(/timeout:\s*\d/);

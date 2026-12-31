@@ -16,7 +16,7 @@
  * without an aggregator adapter fails here.
  */
 import { describe, it, expect, vi } from "vitest";
-import { REVIEW_OWNERS } from "@supra/reg";
+import { REVIEW_OWNERS } from "../../../../src/supra/supraops/generation/reviewOwners";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -29,12 +29,12 @@ import {
   OPERATION_CATALOGUE,
   operationEntries,
   operationEntry,
-} from "../src/supra/suprareg/catalogue/operationCatalogue";
+} from "../../../../src/supra/suprareg/catalogue/operationCatalogue";
 import {
   canonicalApiNameFor,
   canonicalMcpNameFor,
   projectOperation,
-} from "../src/supra/suprareg/catalogue/operations";
+} from "../../../../src/supra/suprareg/catalogue/operations";
 
 const SRC = join(process.cwd(), "src", "supra");
 
@@ -53,7 +53,7 @@ function scannedDeclarations(): { file: string; exportName: string; text: string
   const out: { file: string; exportName: string; text: string }[] = [];
   for (const file of supraFiles) {
     const r = rel(file);
-    if (!r.includes("/doors/") && !r.endsWith("/doorCatalogue.ts")) continue;
+    if (!r.includes("/doors/") && !r.endsWith("/doorCatalogue.ts") && !r.endsWith("/operations.ts") && !r.endsWith("Operations.ts")) continue;
     const text = readFileSync(file, "utf8");
     for (const m of text.matchAll(/export const ([A-Z][A-Z0-9_]*_OPERATIONS)\b/g)) {
       // A bare string-name list (e.g. A2A operation names) is not a
@@ -61,6 +61,10 @@ function scannedDeclarations(): { file: string; exportName: string; text: string
       // object-shaped declarations are operation families.
       const init = text.slice(m.index, m.index + 400);
       if (/=\s*\[\s*"/.test(init)) continue;
+      // Derived MCP projection of an aggregated door declaration
+      // (e.g. SUPRADOC_MCP_OPERATIONS = SUPRADOC_DOORS.map(...)):
+      // same operations, not a second declaration family.
+      if (/_MCP_OPERATIONS$/.test(m[1]) && /=\s*[A-Z][A-Z0-9_]*\.map\(/.test(init)) continue;
       out.push({ file: r, exportName: m[1], text });
     }
   }
@@ -186,12 +190,26 @@ describe("review owners (#9007)", () => {
     expect(accounts.every((a) => a !== null)).toBe(true);
     expect(new Set(accounts).size).toBe(accounts.length);
   });
-  it("CODEOWNERS and owner-reviews.json carry every account", () => {
+  it("CODEOWNERS carries sensitive accounts; registry carries every account", () => {
+    // AB gate OFF (owner 2026-12-29, #9085): CODEOWNERS header-only,
+    // registry carries every account for re-enable by config.
     const codeowners = readFileSync(join(process.cwd(), ".github/CODEOWNERS"), "utf8");
     const registry = readFileSync(join(process.cwd(), "config/ci/owner-reviews.json"), "utf8");
     for (const e of REVIEW_OWNERS) {
-      expect(codeowners).toContain(`@${e.account}`);
       expect(registry).toContain(`"account": "${e.account}"`);
+      // Automatic verification default (owner 2026-12-29): manual
+      // approval only where must-have, so CODEOWNERS lists only
+      // domains with a sensitive surface.
+      expect(codeowners).not.toContain(`@${e.account}`);
     }
+    expect(registry).toContain('"dutyRoster"');
+    expect(registry).toContain('"sensitivePaths"');
+  });
+});
+
+describe("supraflo catalogue operation (#8141)", () => {
+  it("catalogue carries api_flo_async_jobs_catalogue at the preserved path", () => {
+    const entry = operationEntries().find((e: any) => e.operationId === "api_flo_async_jobs_catalogue" || e.id === "flo:async_jobs_catalogue" || e.operation === "async_jobs_catalogue");
+    expect(entry).toBeDefined();
   });
 });

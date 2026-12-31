@@ -32,6 +32,7 @@ This listing is generated from the ADR folder tree; regenerate it in the same PR
 | [application/0027](application/0027-one-stage-runner-contract.md) | One stage-runner contract for every screen invocation mode | Proposed |
 | [application/0034](application/0034-cbo-api-layer.md) | CBO API layer — one security model, one catalog, one auth module | Accepted |
 | [application/0039](application/0039-one-report-body-access-point.md) | One access point for report bodies | Accepted |
+| [application/0040](application/0040-supraflo-execution-residency-and-identity-decisions.md) | SupraFlo execution, residency and identity decisions | Accepted |
 
 ## business
 

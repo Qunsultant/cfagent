@@ -12,18 +12,18 @@ import { BusinessError } from "../../../../outcomes/outcomeAspects";
 import { z } from "zod";
 import type { FloJobCaller } from "./types";
 import {
-  controlPipelineJobViaDoor,
-  controlPipelineStageViaDoor,
-  getPipelineJobStatusViaDoor,
-  setPipelineJobExecutionModeViaDoor,
-  PIPELINE_JOB_OPERATIONS,
+  controlPipelineJobViaGateway,
+  controlPipelineStageViaGateway,
+  getPipelineJobStatusViaGateway,
+  setPipelineJobExecutionModeViaGateway,
+  PIPELINE_JOB_ACTIONS,
   type PipelineJobOperation,
-} from "../../../../agents/orchestrator/meshDoors";
+} from "../pipelineGatewayOperations";
 import { buildJobStatusReport, resolveSubJob, type JobStatusReport } from "../jobStageStatus";
 import { jobStatusPayload } from "../../../../server/routes/handlers/jobStatus";
 
 async function readReport(ctx: FloJobCaller, jobId: string): Promise<JobStatusReport> {
-  const view = await getPipelineJobStatusViaDoor(ctx.env, jobId);
+  const view = await getPipelineJobStatusViaGateway(ctx.env, jobId);
   if (!view) {
     throw new BusinessError(`No job with id "${jobId}" exists on the workflow engine.`);
   }
@@ -99,7 +99,7 @@ export const stockCopilotStageControlRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await controlPipelineStageViaDoor(
+  const result = await controlPipelineStageViaGateway(
     ctx.env,
     actingLogin,
     input.jobId,
@@ -118,12 +118,12 @@ export const stockCopilotStageControlRun = async (
 
 export const stockCopilotJobControlSchema = z.object({
   jobId: z.string().min(1).describe("The engine job id to control"),
-  operation: z.enum(PIPELINE_JOB_OPERATIONS).describe("start | pause | resume | cancel | retry"),
+  operation: z.enum(PIPELINE_JOB_ACTIONS).describe("start | pause | resume | cancel | retry"),
 });
 
 export const stockCopilotJobControlRun = async (input: StockJobControlInput, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await controlPipelineJobViaDoor(
+  const result = await controlPipelineJobViaGateway(
     ctx.env,
     actingLogin,
     input.jobId,
@@ -156,7 +156,7 @@ export const setJobExecutionModeRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await setPipelineJobExecutionModeViaDoor(
+  const result = await setPipelineJobExecutionModeViaGateway(
     ctx.env,
     actingLogin,
     input.jobId,

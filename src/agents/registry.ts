@@ -70,7 +70,7 @@ export interface MeshSurfaceEntry {
    * (SupraRes): Worker dispatch, no class owns it.
    */
   ownerClass: string;
-  /** Published in AGENT_CARDS (src/a2a/agent-cards.ts). */
+  /** Published in AGENT_CARDS (src/supra/supravia/core/agentCards.ts). */
   card: boolean;
   /** Reachable through A2A_RESOLUTIONS (src/a2a/resolution.ts). */
   dispatch: boolean;
@@ -240,7 +240,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     statusReason:
       "Retired in #8494 (binding removed; Wrangler migration v24 deleted_classes; no data migration — DO rows abandoned); catalogue and triggers execute on the Worker SupraTik runtime over D1 (#8473).",
     notes:
-      "Chat reaches the goal catalogue through the G1 door (#2341, src/agents/orchestrator/meshDoors.ts): list/inspect + trigger, acting identity required. Add/remove/enable stay on the session-gated /api/schedule/* routes.",
+      "Chat reaches the goal catalogue through the G1 door (#2341, src/supra/supraflo/core/pipelineGatewayOperations.ts): list/inspect + trigger, acting identity required. Add/remove/enable stay on the session-gated /api/schedule/* routes.",
   },
   {
     className: "BrowserAgent",
@@ -903,7 +903,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       },
     ],
     notes:
-      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/supra/suprares/doors/optionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batches G–L job commands are retired (#7793, PR #8027): the 36 JOB operations are generated SupraFlo definitions (src/supra/supraflo/operations.ts) served as mcp_flo_<operation> / api_flo_<operation> through the one gateway; the nine command files are archived path-mirrored and chat-turn operations name the canonical tools. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/supra/suprares/doors/optionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
+      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/pipelineGatewayOperations.ts.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/supra/suprares/doors/optionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batches G–L job commands are retired (#7793, PR #8027): the 36 JOB operations are generated SupraFlo definitions (src/supra/supraflo/operations.ts) served as mcp_flo_<operation> / api_flo_<operation> through the one gateway; the nine command files are archived path-mirrored and chat-turn operations name the canonical tools. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/supra/suprares/doors/optionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
   },
   {
     id: "supraflo-gateway-doors",
@@ -915,6 +915,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "mcp_flo_get_async_job",
       "mcp_flo_resolve_id",
       "mcp_flo_list_async_jobs",
+      "mcp_flo_async_jobs_catalogue",
       "mcp_flo_get_job_status",
       "mcp_flo_get_job_stage_status",
       "mcp_flo_stock_copilot_stage_control",
@@ -1209,12 +1210,12 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     id: "agent-skills",
     name: "Agent Skills (SDK SKILL.md packs)",
     source:
-      "src/agents/orchestrator/skillPacks.ts (OrchestratorAgent getSkills() override — a thin delegation on the class) — the hook is Think.getSkills() in @cloudflare/think, inherited through PortThink (src/actors/thinkAdapter.ts)",
+      "src/supra/suprakno/core/skillPacks.ts (OrchestratorAgent getSkills() override — a thin delegation on the class) — the hook is Think.getSkills() in @cloudflare/think, inherited through PortThink (src/actors/thinkAdapter.ts)",
     status: "live",
     commands: [],
     toolNames: ["activate_skill", "read_skill_resource", "run_skill_script"],
     notes:
-      "Named by the owner's Agents SDK Skills addition to #2225 (comment 6517280689); recorded ABSENT by S14 (#2417); ADOPTED for OrchestratorAgent by #2705 (owner direction 2026-11-01, executing #2460's adopt-as-packaging recommendation). OrchestratorAgent overrides getSkills() to serve ONE in-repo code-manifest source (the Agents SDK skills.manifest factory) holding ONE pack — chat-screening-doors, the door playbook for the chat screening doors (#2488/#2581) — so on that class's turns Think's catalog block lists the pack and its turn assembly adds activate_skill / read_skill_resource to the tool set. Sources are re-listed before every turn. run_skill_script stays absent: no skill script runner is configured anywhere in the fleet. The other 11 PortThink agents do not override the hook and remain GAP in the G7 matrix — adoption is per-class, and theirs are follow-up slices. Conformance (the S14 open question — whether the port's adapter-driven turn surfaces Think's skills tools end-to-end): answered at the SDK seam by tests/agent_skills_enablement_s1_2705.test.ts, which drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory (loadSkillCatalog / createSkillTools — the exact modules and functions Think's turn assembly runs) and executes both tools against the pack; the residue is the live workerd model turn itself, which the Node harness cannot observe (it stubs Think's runTurn, #2003), so the model's production choice to activate is a follow-up observation, not a claim here. A skill is instructions the model follows, so a source is a trust decision — source write-access is the control point — and the in-repo code-manifest shape keeps packs under repository review; any external source binding (e.g. an R2 bucket for skills.r2()) remains an owner-gated config change. The toolNames listed are the SDK's turn-tool names: none is registered in the MCP catalog (pinned).",
+      "Named by the owner's Agents SDK Skills addition to #2225 (comment 6517280689); recorded ABSENT by S14 (#2417); ADOPTED for OrchestratorAgent by #2705 (owner direction 2026-11-01, executing #2460's adopt-as-packaging recommendation). OrchestratorAgent overrides getSkills() to serve ONE in-repo code-manifest source (the Agents SDK skills.manifest factory) holding ONE pack — chat-screening, the door playbook for the chat screening doors (#2488/#2581) — so on that class's turns Think's catalog block lists the pack and its turn assembly adds activate_skill / read_skill_resource to the tool set. Sources are re-listed before every turn. run_skill_script stays absent: no skill script runner is configured anywhere in the fleet. The other 11 PortThink agents do not override the hook and remain GAP in the G7 matrix — adoption is per-class, and theirs are follow-up slices. Conformance (the S14 open question — whether the port's adapter-driven turn surfaces Think's skills tools end-to-end): answered at the SDK seam by tests/agent_skills_enablement_s1_2705.test.ts, which drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory (loadSkillCatalog / createSkillTools — the exact modules and functions Think's turn assembly runs) and executes both tools against the pack; the residue is the live workerd model turn itself, which the Node harness cannot observe (it stubs Think's runTurn, #2003), so the model's production choice to activate is a follow-up observation, not a claim here. A skill is instructions the model follows, so a source is a trust decision — source write-access is the control point — and the in-repo code-manifest shape keeps packs under repository review; any external source binding (e.g. an R2 bucket for skills.r2()) remains an owner-gated config change. The toolNames listed are the SDK's turn-tool names: none is registered in the MCP catalog (pinned).",
   },
 ];
 
@@ -1249,7 +1250,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
     id: "a2a",
     name: "A2A",
     entryPoint:
-      "src/a2a/index.ts handleA2A (cards: src/a2a/agent-cards.ts; resolution: src/a2a/resolution.ts)",
+      "src/a2a/index.ts handleA2A (cards: src/supra/supravia/core/agentCards.ts; resolution: src/a2a/resolution.ts)",
     gate: "Per-agent bearer credential per surface (A2A_TOKEN_<SURFACE>) verified timing-safely at the edge, fail-closed (503 when no credential is configured for the surface, 401 on a wrong one, before agent resolution) — src/a2a/index.ts + src/a2a/meshCredentials.ts; the shared A2A_API_TOKEN is the TRANSITIONAL fallback for surfaces whose per-agent secret is unset (S16, #2426); per-agent dispatch modules under src/agents/.",
   },
   {
@@ -1306,7 +1307,7 @@ export const MESH_DOOR_COST_BUDGETS: MeshDoorCostBudgetEntry[] = [
       "Spend is bucketed by agentId — AGENTIC_SPEND_AGENT_ID for orchestrator-attributed spend — not by door: the same bucket is charged by chat-initiated and schedule-initiated paid actions, so a ledger row's door attribution is partial (the S16 caller attribution and the S17 trace id ride the payment audit record, not the bucket).",
     enforcement: "enforced",
     enforcingSurface:
-      "BudgetGuard (src/payments/budget-guard.ts) restored from the ledger inside PaymentsAgent.budgetCheck / processPaidRequest, fail-closed; the chat paid path reaches it through the S5 budget door (check_payment_budget) and the S10 paid-screen flow (src/agents/orchestrator/nlqPorts.ts)",
+      "BudgetGuard (src/payments/budget-guard.ts) restored from the ledger inside PaymentsAgent.budgetCheck / processPaidRequest, fail-closed; the chat paid path reaches it through the S5 budget door (check_payment_budget) and the S10 paid-screen flow (src/supra/supravia/core/copilotPorts.ts)",
     gaps: [
       "Model/token cost of a chat turn is not metered anywhere in the turn path (the doors-and-layers §7.1 named gap): no per-turn usage record exists to price, so no token cap can honestly be recorded for this door. AI Gateway (#1741) is not activated (no AI_GATEWAY_ID set), so gateway-side metering is unavailable either.",
     ],
@@ -1485,7 +1486,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "Session auth at connect; MCP permission scopes (#1744) enforced at the /mcp route (queue-time) and the async-job executor — the discovered tools execute through that route (#2496).",
     notes:
-      "The turn host class: since #2496 every catalog command reaches its turn by runtime DISCOVERY — the class registers the platform's own openaimp MCP server on the Agents SDK MCP client (src/agents/orchestrator/meshMcpClient.ts) and Think auto-merges the discovered set under tool_openaimp_<name> keys alongside the native turn tools; its outbound reach to the fleet is the G1 mesh doors (src/agents/orchestrator/meshDoors.ts). One catalog command is NOT in the turn's usable set by default (#2488): execute_nlq stays registered and wired (catalog, /mcp surface, facade, async nlq.execute capability, A2A, routes, channels) but is flagged off in the turn by the CHAT_NLQ_MODE switch (src/config/chatNlqModes.ts, built-in default off) — under discovery the flag restricts the merged set through TurnConfig.activeTools (chatNlqTurnGate in meshMcpClient.ts) — the turn's mesh runs without NLQ, chat stock screens go through the generated screener door (mcp_screener_screen_run), and chat options strategy screens go through the mesh options-strategy door (run_options_strategy_screen, #2581).",
+      "The turn host class: since #2496 every catalog command reaches its turn by runtime DISCOVERY — the class registers the platform's own openaimp MCP server on the Agents SDK MCP client (src/agents/orchestrator/meshMcpClient.ts) and Think auto-merges the discovered set under tool_openaimp_<name> keys alongside the native turn tools; its outbound reach to the fleet is the G1 mesh doors (src/supra/supraflo/core/pipelineGatewayOperations.ts). One catalog command is NOT in the turn's usable set by default (#2488): execute_nlq stays registered and wired (catalog, /mcp surface, facade, async nlq.execute capability, A2A, routes, channels) but is flagged off in the turn by the CHAT_NLQ_MODE switch (src/config/chatNlqModes.ts, built-in default off) — under discovery the flag restricts the merged set through TurnConfig.activeTools (chatNlqTurnGate in meshMcpClient.ts) — the turn's mesh runs without NLQ, chat stock screens go through the generated screener door (mcp_screener_screen_run), and chat options strategy screens go through the mesh options-strategy door (run_options_strategy_screen, #2581).",
   },
   {
     className: "OrchestratorAgent",
@@ -1518,7 +1519,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
       "nlq.execute",
       // Issue #3122 — the agent schedule-management capability,
       // served through the one capability in
-      // src/agents/orchestrator/a2aDispatch.ts (ORCHESTRATOR_A2A_OPERATIONS).
+      // src/supra/supravia/core/a2aDispatch.ts (A2A_ACTIONS).
       "schedule.create",
       "schedule.list",
       "schedule.update",
@@ -1529,7 +1530,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "Five surface names (orchestrator/search/tasks/memory/nlq) land on the shared instance; handleA2A delegates to src/agents/orchestrator/a2aDispatch.ts — wiring restored by #2421 after #2178 removed it (the dispatch had survived uncalled). payments.draft moves no funds (status awaiting_confirmation); payments.confirm is the human-approval second step — the capability's own gate travels with the exposure.",
+      "Five surface names (orchestrator/search/tasks/memory/nlq) land on the shared instance; handleA2A delegates to src/supra/supravia/core/a2aDispatch.ts — wiring restored by #2421 after #2178 removed it (the dispatch had survived uncalled). payments.draft moves no funds (status awaiting_confirmation); payments.confirm is the human-approval second step — the capability's own gate travels with the exposure.",
   },
   {
     className: "OrchestratorAgent",
@@ -2227,7 +2228,7 @@ export const MESH_TRACE_SPINE: MeshTraceSpineEntry[] = [
     hop: "trading-workflow-steps",
     status: "carried",
     carrier:
-      "TradeApprovalParams.traceparent (#1743's field, grown by #2730): the start_trade_approval door stamps it from the turn's McpToolContext.traceparent resolver — server-side only, never a tool argument — through startTradeApprovalViaDoor and TradingAgent.startTradeApproval into TradingTradeWorkflow's params. Starts without a traceparent (route-originated approvals) record no step hops; never minted mid-flight.",
+      "TradeApprovalParams.traceparent (#1743's field, grown by #2730): the start_trade_approval door stamps it from the turn's McpToolContext.traceparent resolver — server-side only, never a tool argument — through startTradeApprovalViaGateway and TradingAgent.startTradeApproval into TradingTradeWorkflow's params. Starts without a traceparent (route-originated approvals) record no step hops; never minted mid-flight.",
     evidence:
       "Hops per completed step (kind \"workflow-step\", operations await-approval / settle-trade, jobId = the run's orderId) recorded by the trade flow from the params' traceparent via recordWorkflowTraceHop, deriving deterministic spans from (orderId, step name) so durable replay converges.",
   },
@@ -2459,7 +2460,7 @@ export const MESH_SKILLS_ASSESSMENT = {
     "Agents SDK Skills (SKILL.md packs, loaded on demand via Think.getSkills()) as the RSI improvement loop's knowledge-packaging format — the format in which the loop's accumulated know-how (calibration notes, door playbooks, evaluation findings) would be carried to future turns.",
   recommendation: "adopt-as-packaging",
   adoptionState:
-    "first slice adopted — the owner took the deferred decision on 2026-11-01 (build the enablement, do not park it) and #2705 landed slice 1: OrchestratorAgent serves one in-repo code-manifest pack (chat-screening-doors) through a getSkills() override. Fleet-wide adoption remains deferred per class: the other 11 PortThink agents adopt only through their own owner-sequenced follow-up slices, one class per slice, each with its own pack and conformance pins.",
+    "first slice adopted — the owner took the deferred decision on 2026-11-01 (build the enablement, do not park it) and #2705 landed slice 1: OrchestratorAgent serves one in-repo code-manifest pack (chat-screening) through a getSkills() override. Fleet-wide adoption remains deferred per class: the other 11 PortThink agents adopt only through their own owner-sequenced follow-up slices, one class per slice, each with its own pack and conformance pins.",
   fits: [
     "A SKILL.md pack is a plain file in the repository: versioned, diffable, and reviewable through the same gitops gate (issue → PR → CI → merge) that the loop already writes back through — packaging knowledge as packs keeps the loop's only write path the gated repository (doors-and-layers §7.4).",
     "The RSI loop's knowledge products are procedural know-how in prose — how a door behaves, what a falsified thesis taught, how a golden task is diagnosed — which is exactly the shape a skill pack carries (instructions plus bundled resources), unlike the registry (facts) or the eval store (outcomes).",

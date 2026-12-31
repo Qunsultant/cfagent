@@ -391,13 +391,13 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
     // wiring alongside mas_settings) is unchanged.
     // #7893: mas_report_confirmations DO ensure deleted (D1 only);
     // the confirmations wiring lives in the D1 adapter composition.
-    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain(
+    expect(src("supra/supravia/adapters/workerTableSchema.ts")).not.toContain(
       "createOrchestratorTablePorts(",
     );
-    expect(src("agents/orchestrator/tableSchema.ts")).not.toContain(
+    expect(src("supra/supravia/adapters/workerTableSchema.ts")).not.toContain(
       ".confirmations.ensureSchema()",
     );
-    expect(src("agents/orchestrator/tableSchema.ts")).toContain("mas_settings");
+    expect(src("supra/supravia/adapters/workerTableSchema.ts")).toContain("mas_settings");
     expect(src("data/createReportConfirmationPorts.ts")).toContain(
       "createReportConfirmationAdapter(",
     );

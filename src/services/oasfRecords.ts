@@ -7,7 +7,7 @@
  * of truth and nothing else:
  *
  *   - one record per fleet agent, from the A2A agent cards
- *     (src/a2a/agent-cards.ts) joined with the mesh registry
+ *     (src/supra/supravia/core/agentCards.ts) joined with the mesh registry
  *     (src/agents/registry.ts: MESH_SURFACES for the owning class,
  *     MESH_IDENTITIES for the class DID when one is recorded);
  *   - one record for the openaimp MCP server, from MCP_SERVER_INFO
@@ -38,7 +38,7 @@
  * locators optional.
  */
 
-import { AGENT_CARDS, type AgentCard } from "../a2a/agent-cards";
+import { AGENT_CARDS, type AgentCard } from "../supra/supravia/core/agentCards";
 import {
   MESH_SURFACES,
   MESH_TOOL_FAMILIES,

@@ -213,3 +213,13 @@ Plan dependency: EquityHub definition (#8823) — see `docs/supra/supraexp.md`.
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
 - Plan status: generated-client consumption merged in #8928; next step is Docker rebuild plus Chrome proof (Run scanned>0 or exact coded error) before any working claim — merged is not working.
+
+## Surface definition sequence
+
+The one surface definition for menus, sub-menus, tabs, sub-tabs, actions,
+URLs and Ctrl+K is documented in
+`docs/architecture/solution/supraexp-solution.md` (Surface definition).
+Sequence: build the definition and generator, migrate the hand-authored
+navigation registry onto it, then retire the hand-maintained copies on
+generated-equivalence proof. Until then the registry remains hand-authored
+and only the Ctrl+K and deep-link indexes are derived from it.

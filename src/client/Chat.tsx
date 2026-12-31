@@ -85,7 +85,6 @@ import { MarketingHubHome } from "./MarketingHubHome";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { getCrumb } from "./routes";
 import { StockSearchBar } from "./components/StockSearchBar";
-import { PersonaSelector } from "./components/PersonaSelector";
 import { usePersona, personaAllows, personaUrlRefusal } from "./persona";
 import { enumerateNavAvailabilityIds } from "./navConfig";
 import { MarketTickerTape } from "./components/MarketTickerTape";
@@ -1832,7 +1831,6 @@ export function Chat({ user }: { user: User }) {
             </div>
 
             <div className="sub-header-right">
-              <PersonaSelector />
               {/* Global Stock Search Bar */}
               <StockSearchBar
                 onSelectTab={(newTab) => {

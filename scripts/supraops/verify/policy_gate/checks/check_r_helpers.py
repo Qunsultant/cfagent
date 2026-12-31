@@ -23,8 +23,18 @@ def _mirrored_capability(path: str) -> Optional[str]:
     return None
 
 
+def _is_classified_playwright_test(path: str) -> bool:
+    """CLO classification (#7772): tests/supra/supraivv/playwright/**/*.spec.ts is the
+    Playwright acceptance/journey family, not flat manual."""
+    return path.startswith("tests/supra/supraivv/playwright/") and path.endswith(".spec.ts")
+
+
 def _is_flat_manual_test(path: str) -> bool:
-    return _is_test_file(path) and _mirrored_capability(path) is None
+    return (
+        _is_test_file(path)
+        and _mirrored_capability(path) is None
+        and not _is_classified_playwright_test(path)
+    )
 
 
 _MIRRORED_GRAMMAR_RE = re.compile(
@@ -75,7 +85,7 @@ def _manual_census(ref: str) -> Dict[str, int]:
     ).stdout.splitlines()
     census: Dict[str, int] = {"total": 0}
     for path in paths:
-        if not _is_test_file(path) or _is_generated_test(path):
+        if not _is_test_file(path) or _is_generated_test(path) or _is_classified_playwright_test(path):
             continue
         family = _mirrored_capability(path) or "flat"
         census[family] = census.get(family, 0) + 1

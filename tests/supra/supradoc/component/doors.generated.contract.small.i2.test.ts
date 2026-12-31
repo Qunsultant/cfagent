@@ -65,8 +65,8 @@ describe("SupraDoc report Declared Doors (#8358)", () => {
     ]);
   });
   it("meshDoors carries no report code", () => {
-    const text = readFileSync(join(process.cwd(), "src/agents/orchestrator/meshDoors.ts"), "utf8");
-    expect(text).not.toMatch(/ReportAssetViaDoor|listSupraDocReportAssets|@supra\/doc/);
+    const text = readFileSync(join(process.cwd(), "src/supra/supraflo/core/pipelineGatewayOperations.ts"), "utf8");
+    expect(text).not.toMatch(/ReportAssetViaGateway|listSupraDocReportAssets|@supra\/doc/);
   });
 });
 

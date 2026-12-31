@@ -64,6 +64,74 @@ Experiences compose; pages are not built page-by-page.
   onto the one place or deprecated shrink-only with pins and archived per
   process; no parallel mechanisms left standing.
 
+## Surface definition
+
+One surface definition owns every menu, sub-menu, tab, sub-tab, action,
+URL, and Ctrl+K entry in the platform. Navigation knowledge is not spread
+across capability definitions, page components, or hand-maintained
+registries. A capability registers its operations and sections into the
+one definition; it does not define its own menus, tabs, or URLs.
+
+Each entry in the definition declares, once:
+
+- a stable identifier, unique across the platform;
+- its parent entry, which fixes its place in the menu, sub-menu, tab, and
+  sub-tab hierarchy;
+- its kind: menu, sub-menu, tab, sub-tab, or action;
+- its label and description, held as content in the definition rather than
+  as literals in component code;
+- its icon, by reference to the one asset catalogue;
+- its audience: the minimum role profile that may see and use it;
+- the operation or section it opens, by reference to the owning
+  capability's registered operation or section;
+- its order among siblings.
+
+### Naming
+
+Identifiers are lowercase kebab-case, derived from the capability and the
+surface purpose, and never reused for a different surface. Labels use the
+platform's canonical terminology: one term per concept, everywhere, in
+menus, tabs, actions, and Ctrl+K alike. A rename changes the label in the
+definition; the identifier and URL remain stable unless the surface itself
+is retired, in which case the entry is removed from the definition and its
+URL stops resolving rather than silently pointing elsewhere.
+
+### Generation
+
+The definition is the single input to generation. From it, the generator
+emits the navigation tree, the route table, the unique URL for every menu,
+sub-menu, tab, sub-tab, and action, the Ctrl+K index, the deep-link
+registry, and the navigation settings surface. Every entry resolves to
+exactly one URL, and every URL resolves back to exactly one entry;
+duplicate or missing URLs fail generation. Persona composition is derived
+from the audience declared on each entry, never hand-listed per profile.
+
+Generated output is never edited by hand. A change to generated output
+without a matching change to the definition is drift and fails
+verification.
+
+### Change process
+
+To add, move, rename, reorder, or retire a menu, sub-menu, tab, sub-tab,
+or action: change the one definition, regenerate, and land the definition
+change together with its regenerated output in the same change. No other
+file is edited to make a navigation change. Verification proves the
+generated navigation, URLs, and Ctrl+K index match the definition, that
+identifiers and URLs are unique, and that no surface exists outside the
+definition.
+
+### Current state
+
+This definition is the target design; it is not yet built. Today the
+navigation registry is a hand-authored configuration file
+(`src/supra/supraexp/config/nav-config.json`), and the generators derive
+only the Ctrl+K and deep-link indexes from it. Menus, tabs, and actions
+are not generated from a definition, content still appears as literals in
+component code, and inner tabs have not uniformly carried their own URLs.
+Convergence means replacing the hand-authored registry with the one
+surface definition and generating every surface from it, retiring the
+hand-maintained copies as each generated successor is proven consumed.
+
 ## Dependencies
 
 SupraReg (registry/catalogue/pickers), SupraSet (composition

@@ -21,7 +21,7 @@ import {
 import type { CapabilityImprovementProposal } from "../src/services/stockCopilotIntrospection";
 import { MeshDoorError } from "@supra/via/door-identity";
 import {
-  fileStockCopilotProposalViaDoor,
+  fileStockCopilotProposalViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { MeshProposalFiler } from "../src/services/meshProposalPipeline";
@@ -72,9 +72,7 @@ describe("Issue #5057 — governed proposal filing", () => {
         approvedAt: "2026-11-18T12:00:00Z",
       });
 
-      expect(issue.title).toBe(
-        "[Stock Copilot] Dynamic Universe Ingestion from ScreenerAgent",
-      );
+      expect(issue.title).toBe("[Stock Copilot] Dynamic Universe Ingestion from ScreenerAgent");
       expect(issue.labels).toEqual(["lane:clo-arsi", "enhancement"]);
       expect(issue.body).toContain("## Agent");
       expect(issue.body).toContain(proposal().diagnosis);
@@ -202,8 +200,10 @@ describe("Issue #5057 — governed proposal filing", () => {
 
     it("files an approved proposal and returns the issue", async () => {
       const { filer } = recordingFiler();
-      const filed = await fileStockCopilotProposalViaDoor(
-        undefined, undefined, ctx({ proposalFiler: filer }),
+      const filed = await fileStockCopilotProposalViaGateway(
+        undefined,
+        undefined,
+        ctx({ proposalFiler: filer }),
         "trader1",
         { gapId: "GAP_TEST_DYNAMIC_UNIVERSE", approve: true },
         [proposal()],
@@ -215,8 +215,10 @@ describe("Issue #5057 — governed proposal filing", () => {
     it("refuses without approval", async () => {
       const { filer } = recordingFiler();
       await expect(
-        fileStockCopilotProposalViaDoor(
-          undefined, undefined, ctx({ proposalFiler: filer }),
+        fileStockCopilotProposalViaGateway(
+          undefined,
+          undefined,
+          ctx({ proposalFiler: filer }),
           "trader1",
           { gapId: "GAP_TEST_DYNAMIC_UNIVERSE", approve: false },
           [proposal()],
@@ -227,8 +229,10 @@ describe("Issue #5057 — governed proposal filing", () => {
     it("refuses an unknown gap id", async () => {
       const { filer } = recordingFiler();
       await expect(
-        fileStockCopilotProposalViaDoor(
-          undefined, undefined, ctx({ proposalFiler: filer }),
+        fileStockCopilotProposalViaGateway(
+          undefined,
+          undefined,
+          ctx({ proposalFiler: filer }),
           "trader1",
           { gapId: "GAP_DOES_NOT_EXIST", approve: true },
           [proposal()],
@@ -238,10 +242,17 @@ describe("Issue #5057 — governed proposal filing", () => {
 
     it("refuses with the filer code when no token is configured", async () => {
       await expect(
-        fileStockCopilotProposalViaDoor(undefined, undefined, ctx(), "trader1", {
-          gapId: "GAP_TEST_DYNAMIC_UNIVERSE",
-          approve: true,
-        }, [proposal()]),
+        fileStockCopilotProposalViaGateway(
+          undefined,
+          undefined,
+          ctx(),
+          "trader1",
+          {
+            gapId: "GAP_TEST_DYNAMIC_UNIVERSE",
+            approve: true,
+          },
+          [proposal()],
+        ),
       ).rejects.toBeInstanceOf(MeshDoorError);
     });
   });

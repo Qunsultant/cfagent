@@ -6,6 +6,15 @@ parent #7665; extension capability composing on SupraPod base #7697
 Ways: [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
 Governing quality way: suprahub-SW-21 in [`supraway.md`](supraway.md).
 
+**Canonical live-proof specification (owner, 2026-12-28): this
+document is the one document fully defining automated live proof**
+for SupraHub (P0, #9061 combined cycle). The daily optimization
+plan, solution/machinery documents, orghub.md, and the CAIO
+decision record carry pointers to this document only; no
+fragmented live-proof definition lives elsewhere. The complete
+specification is the "Automated live proof — canonical
+specification" section below.
+
 SupraIVV owns independent verification & validation for SupraHub: proving,
 independently of the builder, that a change does what it claims and breaks
 nothing it should not — selective capability-suite testing, pin/census
@@ -20,6 +29,41 @@ selector, pin registry/catalogue, preflight gate, nightly full suite.
 No `src/supra/supraivv/` home yet and `tests/supra/` does not exist —
 home move (#7771) and mirrored-suite reorganization (#7772) are named
 slices, not claimed done.
+
+## Executors — itemized index
+
+SupraIVV is not Playwright only. Playwright is one executor; the
+verdict is the composition of every applicable executor below.
+Each item is clickable and jumps to its defining section in this
+document. An executor that cannot run for a named gap records
+that gap in evidence and fails closed when selected — never a
+silent skip, never a banner pass.
+
+- [Playwright journeys](#playwright-journeys) — generated
+  customer-journey proof executed in a real browser.
+- [API contract](#api-contract) — generated REST contract cases
+  against the one operation definition.
+- [MCP contract and parity](#mcp-contract-and-parity) — MCP
+  protocol listing, catalogue parity, advertised == callable.
+- [Docker and live proof](#docker-and-live-proof) — rebuilt
+  system proof on both volume legs, counts expected vs actual.
+- [Security](#security) — auth fail-closed, permission matrix,
+  secret/dependency/code scanning verdicts.
+- [Data](#data) — schema, seed, journal, foreign-key and
+  recorded-state integrity counts.
+- [Performance](#performance) — budget verdicts on the surfaces
+  the definition declares performance-critical.
+- [Accessibility](#accessibility) — rendered-surface
+  accessibility verdicts on generated journeys.
+- [Generated contract tests](#generated-contract-tests) —
+  definition invariants and permission matrix, generated.
+- [Property, mutation and QA tools](#property-mutation-and-qa-tools)
+  — fast-check, Stryker, ts-morph, ast-grep and architecture
+  rules, generated from definitions/source.
+- [Test selection and capability suites](#test-selection-and-capability-suites)
+  — affected-suite routing, full fallback, nightly verdict.
+- [Pins, censuses and manual retirement](#pins-censuses-and-manual-retirement)
+  — derived censuses only; manual tests retire on equivalence.
 
 ## 1. What SupraIVV owns
 
@@ -163,30 +207,239 @@ carries those fields, API/MCP parity; missing definition fields
 to a mirrored manual suite is not retirement; deletion/archive
 on generated equivalence is.
 
-## Automated Docker live proof (#8614)
+## Automated live proof — canonical specification (#8614, P0 #9061)
 
 Merged is not live, and live proof is not a manual chat checklist.
-`scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) runs against the
-rebuilt Docker/compose system and consumes only generated surfaces:
-app shell, generated OpenAPI document (Scalar Try-It cookie/bearer
-schemes, catalogue path documented), Scalar UI, and the served MCP
-catalogue compared set-equal with MCP protocol listing
-(tools/resources/prompts advertised == callable). Counts are read from
-the running system, never pinned. Catalogue/MCP auth is fail-closed:
-`LIVE_PROOF_TOKEN` or `LIVE_PROOF_COOKIE` must be supplied, a missing
-credential is a named failure, never a skip. Evidence is
-machine-readable JSON (`--evidence`); on failure an issue-ready summary
-(`--issue-body`) feeds the owned failure-issue loop in the SupraOps
-Docker CI job (#8548/#8549): merge -> proof -> failure issue -> fix ->
-re-proof, closing only on a passing verdict. SupraIVV (CISO) owns the
-verdict, CTO generation owns the definitions/catalogue, SupraOps owns
-CI execution; lanes contribute harness slices, never a parallel gate.
+This section is the complete specification; every other document
+points here.
 
-Surface map (#8744): live proof is server-side only (api/mcp/ux suites,
-selectable all/one/some, unknown/empty fails closed) — it does not
-drive Copilot/autopilot/scheduler/webhook/UX customer journeys. Where
-each surface is actually tested, required vs advisory, and the gap
-owner are stated in
-`docs/architecture/solution/supraivv-solution.md` (Surface testing
-map). Closing mechanism: `ci.ivv` profiles + generated journey
-inventory, CISO verdict; no parallel harness.
+**Ownership.** SupraIVV owns the verdict and the journeys.
+SupraOps owns execution (CI/QA machinery, artifacts, failure-issue
+loop). CTO generation owns definitions/catalogue. Lanes contribute
+harness slices through this mechanism, never a parallel gate or
+framework.
+
+**Existing frameworks/libraries only.** Playwright journeys
+(`tests/supra/supraivv/playwright/journeys/*.spec.ts`, discovered, filename = journey id,
+classified `journeyMeta`); the existing live-proof runner
+`scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) and
+evidence schema `supraivv-live-proof/1`; fast-check property tests
+and generated contract tests from operation definitions; gateway
+API/MCP parity through the one SupraVia gateway (served catalogue
+set-equal with MCP protocol listing, advertised == callable, auth
+fail-closed); the OrgHub scorecard/dashboard consuming the
+verdict; GitHub Actions artifacts carrying evidence. No custom
+parallel proof framework, dashboard, or catalogue.
+
+**Automation.** The proof runs automatically on every deploy and
+in the Docker CI leg against the rebuilt system, consuming only
+generated/recorded surfaces: app shell, generated OpenAPI/Scalar,
+served MCP catalogue vs protocol listing, Docker health, recorded
+readiness state, and Playwright journeys. Suites are
+config-externalized (`config/ci/quality-gates.json` `ci.ivv`,
+`config/ci/deploy.json` `liveProof`): `docker`, `api`, `mcp`,
+`ux`, `journeys`, `counts`; unknown/empty selection fails closed
+named. Exit 0 only when every check passes.
+
+**Human journeys.** Referrals (rules seeded, balance surface,
+console errors 0), payment (gate/charge/verify/receipt/compensate
+counts, negative paths coded by name), screener (paid run
+scanned > 0, no `instance.invalid_id`, outputs delivered),
+outputs (report/delivery evidence), credits (credited and
+consumed captured as counts), negative paths (auth fail-closed,
+persona denial coded and audited, generic/500 failure is a
+failure), and API/MCP parity. A journey that cannot run for a
+named gap fails closed named or records the gap in evidence —
+never a silent skip, never a banner pass.
+
+**Checks and counts (config-externalized, expected vs actual).**
+`ci.ivv.expectedCounts`: legacy tables 0, journal 1=1 (exactly
+one migration stage recorded for the one journal), seed areas 18,
+definitions 53, providers 9, routes 5, foreign-key violations 0,
+startup run-count exactly 1 across readiness polls (recorded
+state unchanged by polling; readiness reads state, never triggers
+a job — zero coupling), referral rules >= 1. Counts derive from
+the recorded readiness state; a count the state does not record
+fails closed named (`LIVE_PROOF_COUNTS_NOT_RECORDED`), never
+estimated. Mismatch fails by name
+(`LIVE_PROOF_COUNTS_MISMATCH`).
+
+**Legs and evidence.** Two legs, same proof: `existing-volume`
+and `wipe-volume` (pristine first-run). Each leg emits one
+`supraivv-live-proof/1` JSON evidence artifact (schema, issue,
+base URL, started-at, suites, leg, named gaps, counts, checks
+with expected/actual/pass, verdict) uploaded as a GitHub Actions
+artifact; on failure an issue-ready summary feeds the owned
+failure-issue loop: merge -> proof -> failure issue -> fix ->
+re-proof, closing only on a passing verdict. The OrgHub
+scorecard/dashboard consumes the verdict and counts into the
+daily trend (orghub.md §6.8, pointer only there).
+
+**Named gaps (carried in evidence, never hidden).**
+Signed-in CI session (#8549): signed-in UI/paid journeys require
+the session; absence is named in evidence until it lands. The
+no-session Docker leg asserts scanned>0 or the exact coded error
+verbatim and never `instance.invalid_id`; paid scanned>0 is
+asserted on the signed-in leg only.
+Credits capture: credits credited/consumed counts are a required
+assertion not yet captured by the proof. Frontend results
+discard: the CPO frontend results-discard defect must be caught
+by journey assertions, not absorbed as a pass.
+
+**Versioning and optimization.** This specification is versioned
+in this document; changes land in the PR that learns them, with
+config counts changed only in config and evidence schema changes
+versioned (`supraivv-live-proof/1` until a breaking change earns
+`/2`). Optimization means: asserted counts and journeys increase,
+named gaps close, manual proof shrinks to zero, and the trend on
+the OrgHub dashboard shows it — measured by census and verdict,
+not asserted.
+
+## Executor definitions
+
+One definition per executor. SupraIVV owns the verdict and the
+selection; SupraOps owns CI/Docker execution machinery and
+artifacts; the owning capability owns its custom behavior;
+generation owns everything derived from the one definition.
+Evidence for every executor lands in the same proof artifact
+family (`supraivv-live-proof/1` for live legs, CI artifacts for
+merge legs) with expected vs actual — proof is generated by
+the run, never hand-written.
+
+### Playwright journeys
+
+Generated from the customer-journey definition and the recorded
+route/nav universe; hand-written only for custom behavior the
+definition cannot express. Executes real browser flows —
+menus, sub-menus, tabs, sub-tabs and actions the journey
+declares — against the rebuilt system. Specs are tests,
+reviewed screenshots are fixtures, run output is proof (see
+the Playwright folders section below). Signed-in journeys need
+a session; absence is a named gap (#8549), never coverage.
+
+### API contract
+
+Generated REST contract cases (valid/invalid) from the one
+operation definition, executed against the generated gateway
+surface. Covers schema, error format, tenant/broker binding
+and default-deny. Hand cases only for custom business
+behavior; generated cases are never hand-edited, drift fails
+`gen:check`.
+
+### MCP contract and parity
+
+MCP protocol listing set-equal with the served catalogue,
+advertised == callable, REST/MCP alias parity for the same
+operation definition, auth fail-closed. Copilot reaches MCP
+over protocol only; parity is proven through that same path,
+never in-process.
+
+### Docker and live proof
+
+The automated live proof specification above: rebuilt Docker
+system, `existing-volume` and `wipe-volume` legs, suites
+`docker`, `api`, `mcp`, `ux`, `journeys`, `counts`, exit 0
+only when every check passes. Merged is not live; this
+executor is the live verdict.
+
+### Security
+
+Auth fail-closed and persona-denial negative paths, the
+generated permission matrix (anonymous/wrong-scope/exact-scope/
+wrong-tenant/expired-credential, default deny), secret
+scanning, dependency review and code scanning verdicts
+consumed into the IVV verdict — SupraSec decides trust,
+SupraIVV proves the change did not break it. A missing
+security verdict is pending/fail-closed, never a weakened
+check. Named gap: security executor results are not yet
+composed into the one `supraivv-live-proof/1` artifact;
+until they are, each scanner verdict is required by name in
+CI and the gap is carried in evidence.
+
+### Data
+
+Schema/journal/seed integrity as counts expected vs actual:
+legacy tables, journal stage, seed areas, definitions,
+providers, routes, foreign-key violations, startup run-count
+exactly 1 across readiness polls. Counts derive from recorded
+readiness state; an unrecorded count fails closed named,
+never estimated. Data migration DO-to-D1 never happens; D1
+starts empty and this executor proves the empty-start state.
+
+### Performance
+
+Budget verdicts for the surfaces and operations the
+definition declares performance-critical: response-time and
+resource budgets are externalized configuration, measured on
+the rebuilt Docker system, expected vs actual in evidence.
+Named gap: no performance executor is wired yet — budgets,
+measurement harness (existing frameworks/libraries only) and
+artifact composition are residue, carried named until the
+executor runs; an unmeasured budget is never claimed met.
+
+### Accessibility
+
+Rendered-surface accessibility verdicts executed on the
+generated Playwright journeys: every captured route and
+declared sub-view is checked, violations fail by name with
+the route and rule. Named gap: no accessibility executor is
+wired into the journeys yet — checks, rule set (existing
+frameworks/libraries only) and artifact composition are
+residue, carried named until the executor runs; an unchecked
+surface is never claimed accessible.
+
+### Generated contract tests
+
+Definition invariants, seeded valid/invalid cases, catalogue
+parity and the permission matrix generated by the one
+generation component (see "Generated operation-contract
+tests" above). Manual tests retire only on generated
+equivalence proven here.
+
+### Property, mutation and QA tools
+
+fast-check property tests generated from definitions,
+Stryker mutation verdicts, ts-morph/ast-grep AST checks,
+formatter, Knip and dependency-cruiser architecture rules
+(see "Generated QA tools" above), executed mechanically in
+SupraOps QA. Generated invariants replace manual pins.
+
+### Test selection and capability suites
+
+Affected-test classification per PR (import graph, textual
+references, pin registry), capability-mirrored suites under
+`tests/supra/<capability>/`, fail-safe full fallback for
+cross-cutting diffs, nightly full-suite verdict. Selection
+never silently narrows: unknown impact runs more, not less.
+
+### Pins, censuses and manual retirement
+
+Derived censuses only — manual-test, non-resident and archive
+censuses computed from the tree at base and head by the one
+Policy Gate; no hand pin/list. Every code/generated PR
+shrinks a named census; rename to a mirrored manual suite is
+not retirement (see "Manual census ratchet" above).
+
+## Playwright folders — tests, fixtures, proof (#7772, owner 2026-12-30)
+
+Playwright specs are tests (classified acceptance/journey family,
+check (r)), not fixtures and not proof. Exact folders:
+`tests/supra/supraivv/playwright/` (rendered-conformance + journeys),
+`tests/supra/supraivv/fixtures/playwright/` (reviewed screenshot
+baselines), `tests/supra/supraivv/proof/playwright/` (automated run
+artifact: tracking-summary JSON, captures, runner output; generated
+every run, gitignored). Structure defined in
+`docs/architecture/solution/suprahub-solution.md` section 8.2;
+execution in `docs/supra/supraops.md`. The current 17 baselines are
+the experimental baseline moved blob-identical; the reviewed real
+baseline replaces them as named residue — an unreviewed baseline is
+never compared as proof. Signed-in journeys need a session
+(`LIVE_PROOF_COOKIE`); absence is named residue, never coverage.
+Playwright classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` is the classified Playwright acceptance/journey family in check (r), alongside legacy `tests/e2e/` until the rename lands.
+
+Playwright classification: the Policy Gate mirrored-test check reuses the one `_is_classified_playwright_test` classification in `check_r_helpers.py`; classified specs in `tests/supra/supraivv/playwright/` (and legacy `tests/e2e/` until the rename lands) are not unclassified mirrored tests.
+
+Scope note: Playwright journeys scope capability is supraivv; classified home is tests/supra/supraivv/playwright.
+
+Declaration note: generated zero-do-boundary family retirement equivalents are named in PR #9099.
+Declaration note: generated family retirement equivalents are named in PR #9099 Generation line.

@@ -25,7 +25,7 @@ import {
   type PipelineCompletionNote,
   type ScheduledTasksPipelineDeps,
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { getPipelineDispatcher } from "../src/supra/supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../src/supra/supraflo/core/pipelineDispatcher";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
@@ -150,7 +150,9 @@ describe("the Worker-side pipeline dispatcher (#6796)", () => {
         output: { runId: "run-3", state: "completed" },
       }),
     };
-    const outcome = await runPipelineJob(undefined, undefined, ctx, CHAIN_ID, { trigger: "manual" });
+    const outcome = await runPipelineJob(undefined, undefined, ctx, CHAIN_ID, {
+      trigger: "manual",
+    });
     expect(outcome).toEqual({ jobId: CHAIN_ID, runId: "run-3", state: "completed" });
     expect(starts).toEqual([CHAIN_ID]);
   });

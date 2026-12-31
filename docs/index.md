@@ -140,14 +140,14 @@ SecHub is the first instance of this pattern; every other hub follows it.
 | SecHub | CISO-bhdm  | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/solution/sechub-solution.md](architecture/solution/sechub-solution.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance                               |
 | OrgHub | CEO-aimp   | `plans/orghub-plans.md`                        | `architecture/strategy/orghub-architecture.md`                                               | `architecture/solution/orghub-solution.md`                                           | [supra/hubs/orghub.md](supra/hubs/orghub.md) | —                                                                    | Hub document consolidated 2026-12-22 (#8051) |
 | TekHub | CTO lane   | `plans/tekhub-plans.md`                        | `architecture/technology/tekhub-architecture.md`                                             | `architecture/solution/tekhub-solution.md`                                           | [supra/hubs/tekhub.md](supra/hubs/tekhub.md) | —                                                                    | Hub document consolidated 2026-12-22 (#8051) |
-| FinHub | CFO lane   | `plans/finhub-plans.md`                        | `architecture/finance/finhub-architecture.md`                                                | `architecture/solution/finhub-solution.md`                                           | —                                            | —                                                                    | Follows SecHub pattern                       |
+| FinHub | CFO lane   | `plans/finhub-plans.md`                        | `architecture/finance/finhub-architecture.md`                                                | `architecture/solution/finhub-solution.md`                                           | [supra/hubs/finhub.md](supra/hubs/finhub.md) | —                                                                    | Hub document completed 2026-12-28 (#7665) |
 | OpsHub | COO lane   | `plans/opshub-plans.md`                        | `architecture/operations/opshub-architecture.md`                                             | `architecture/solution/opshub-solution.md`                                           | [supra/hubs/opshub.md](supra/hubs/opshub.md) | —                                                                    | Hub document consolidated 2026-12-22 (#8051) |
 | ExpHub | CPO lane   | `plans/exphub-plans.md`                        | `architecture/experience/exphub-architecture.md`                                             | `architecture/solution/exphub-solution.md`                                           | [supra/hubs/exphub.md](supra/hubs/exphub.md) | —                                                                    | Follows SecHub pattern                       |
-| WisHub | CDO lane   | `plans/wishub-plans.md`                        | `architecture/data/wishub-architecture.md`                                                   | `architecture/solution/wishub-solution.md`                                           | —                                            | —                                                                    | Follows SecHub pattern                       |
+| WisHub | CDO lane   | `plans/wishub-plans.md`                        | `architecture/data/wishub-architecture.md`                                                   | `architecture/solution/wishub-solution.md`                                           | [supra/hubs/wishub.md](supra/hubs/wishub.md) | —                                                                    | Hub document completed 2026-12-28 (#7665) |
 | InvHub | CIO lane   | `plans/invhub-plans.md`                        | `architecture/investment/invhub-architecture.md`                                             | `architecture/solution/invhub-solution.md`                                           | [supra/hubs/invhub.md](supra/hubs/invhub.md) | —                                                                    | Follows SecHub pattern                       |
 | GRCHub | CLO lane   | `plans/grchub-plans.md`                        | `architecture/governance/grchub-architecture.md`                                             | `architecture/solution/grchub-solution.md`                                           | —                                            | —                                                                    | Follows SecHub pattern                       |
 | BizHub | CBO lane   | `plans/bizhub-plans.md`                        | `architecture/business/bizhub-architecture.md`                                               | `architecture/solution/bizhub-solution.md`                                           | [supra/hubs/bizhub.md](supra/hubs/bizhub.md) | —                                                                    | Hub document consolidated 2026-12-22 (#8051) |
-| RSIHub | CAIO lane  | `plans/rsihub-plans.md`                        | `architecture/ai/rsihub-architecture.md`                                                     | `architecture/solution/rsihub-solution.md`                                           | —                                            | —                                                                    | Follows SecHub pattern                       |
+| RSIHub | CAIO lane  | `plans/rsihub-plans.md`                        | `architecture/ai/rsihub-architecture.md`                                                     | `architecture/solution/rsihub-solution.md`                                           | [supra/hubs/rsihub.md](supra/hubs/rsihub.md) | —                                                                    | Hub document completed 2026-12-28 (#7665) |
 
 A hub row is added (or its status changed from "follows" to linked) in the
 same PR that creates that hub's plans document. Plans come first: the plans
@@ -232,26 +232,26 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 125. Documents listed in folder indexes: 837.
+Folders: 126. Documents listed in folder indexes: 854.
 
 | Folder | Documents | Index |
 |---|---:|---|
 | docs/ | 0 | [index.md](index.md) |
 | docs/agentic-org/ | 14 | [agentic-org/index.md](agentic-org/index.md) |
-| docs/agents/ | 17 | [agents/index.md](agents/index.md) |
+| docs/agents/ | 18 | [agents/index.md](agents/index.md) |
 | docs/agents/fleet-memory/ | 5 | [agents/fleet-memory/index.md](agents/fleet-memory/index.md) |
 | docs/architecture/ | 1 | [architecture/index.md](architecture/index.md) |
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
 | docs/architecture/adr/UX/ | 3 | [architecture/adr/UX/index.md](architecture/adr/UX/index.md) |
 | docs/architecture/adr/agentic/ | 5 | [architecture/adr/agentic/index.md](architecture/adr/agentic/index.md) |
-| docs/architecture/adr/application/ | 7 | [architecture/adr/application/index.md](architecture/adr/application/index.md) |
+| docs/architecture/adr/application/ | 8 | [architecture/adr/application/index.md](architecture/adr/application/index.md) |
 | docs/architecture/adr/business/ | 3 | [architecture/adr/business/index.md](architecture/adr/business/index.md) |
 | docs/architecture/adr/cicd/ | 4 | [architecture/adr/cicd/index.md](architecture/adr/cicd/index.md) |
 | docs/architecture/adr/data/ | 15 | [architecture/adr/data/index.md](architecture/adr/data/index.md) |
 | docs/architecture/adr/deprecations/ | 8 | [architecture/adr/deprecations/index.md](architecture/adr/deprecations/index.md) |
 | docs/architecture/adr/integration/ | 4 | [architecture/adr/integration/index.md](architecture/adr/integration/index.md) |
 | docs/architecture/adr/observability/ | 4 | [architecture/adr/observability/index.md](architecture/adr/observability/index.md) |
-| docs/architecture/adr/platform/ | 5 | [architecture/adr/platform/index.md](architecture/adr/platform/index.md) |
+| docs/architecture/adr/platform/ | 6 | [architecture/adr/platform/index.md](architecture/adr/platform/index.md) |
 | docs/architecture/adr/quality/ | 2 | [architecture/adr/quality/index.md](architecture/adr/quality/index.md) |
 | docs/architecture/adr/scheduling/ | 6 | [architecture/adr/scheduling/index.md](architecture/adr/scheduling/index.md) |
 | docs/architecture/adr/security/ | 6 | [architecture/adr/security/index.md](architecture/adr/security/index.md) |
@@ -297,7 +297,7 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/architecture/foundations/principles/ | 1 | [architecture/foundations/principles/index.md](architecture/foundations/principles/index.md) |
 | docs/architecture/foundations/strategy/ | 2 | [architecture/foundations/strategy/index.md](architecture/foundations/strategy/index.md) |
 | docs/architecture/foundations/taxonomy/ | 1 | [architecture/foundations/taxonomy/index.md](architecture/foundations/taxonomy/index.md) |
-| docs/architecture/foundations/technology/ | 3 | [architecture/foundations/technology/index.md](architecture/foundations/technology/index.md) |
+| docs/architecture/foundations/technology/ | 4 | [architecture/foundations/technology/index.md](architecture/foundations/technology/index.md) |
 | docs/architecture/foundations/terminology/ | 1 | [architecture/foundations/terminology/index.md](architecture/foundations/terminology/index.md) |
 | docs/architecture/foundations/topology/ | 1 | [architecture/foundations/topology/index.md](architecture/foundations/topology/index.md) |
 | docs/architecture/frameworks/ | 1 | [architecture/frameworks/index.md](architecture/frameworks/index.md) |
@@ -310,8 +310,8 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/architecture/planning/transition/ | 2 | [architecture/planning/transition/index.md](architecture/planning/transition/index.md) |
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
-| docs/architecture/solution/ | 42 | [architecture/solution/index.md](architecture/solution/index.md) |
-| docs/architecture/standards/ | 25 | [architecture/standards/index.md](architecture/standards/index.md) |
+| docs/architecture/solution/ | 43 | [architecture/solution/index.md](architecture/solution/index.md) |
+| docs/architecture/standards/ | 26 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/UX/ | 7 | [architecture/survey/UX/index.md](architecture/survey/UX/index.md) |
@@ -323,7 +323,7 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/architecture/survey/deprecations/ | 6 | [architecture/survey/deprecations/index.md](architecture/survey/deprecations/index.md) |
 | docs/architecture/survey/integration/ | 6 | [architecture/survey/integration/index.md](architecture/survey/integration/index.md) |
 | docs/architecture/survey/observability/ | 4 | [architecture/survey/observability/index.md](architecture/survey/observability/index.md) |
-| docs/architecture/survey/platform/ | 19 | [architecture/survey/platform/index.md](architecture/survey/platform/index.md) |
+| docs/architecture/survey/platform/ | 20 | [architecture/survey/platform/index.md](architecture/survey/platform/index.md) |
 | docs/architecture/survey/quality/ | 7 | [architecture/survey/quality/index.md](architecture/survey/quality/index.md) |
 | docs/architecture/survey/scheduling/ | 10 | [architecture/survey/scheduling/index.md](architecture/survey/scheduling/index.md) |
 | docs/architecture/survey/security/ | 4 | [architecture/survey/security/index.md](architecture/survey/security/index.md) |
@@ -343,10 +343,11 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |
 | docs/patches/ | 1 | [patches/index.md](patches/index.md) |
 | docs/plans/ | 48 | [plans/index.md](plans/index.md) |
-| docs/plans/CAIO/ | 3 | [plans/CAIO/index.md](plans/CAIO/index.md) |
+| docs/plans/CAIO/ | 4 | [plans/CAIO/index.md](plans/CAIO/index.md) |
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |
 | docs/plans/cio/ | 1 | [plans/cio/index.md](plans/cio/index.md) |
+| docs/plans/suprakit/ | 4 | [plans/suprakit/index.md](plans/suprakit/index.md) |
 | docs/plans/supraops/ | 1 | [plans/supraops/index.md](plans/supraops/index.md) |
 | docs/research/ | 2 | [research/index.md](research/index.md) |
 | docs/specs/ | 2 | [specs/index.md](specs/index.md) |
@@ -357,9 +358,9 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/specs/FEAT-105-research-card-report/ | 2 | [specs/FEAT-105-research-card-report/index.md](specs/FEAT-105-research-card-report/index.md) |
 | docs/specs/FEAT-106-think-wrapper-fallback/ | 2 | [specs/FEAT-106-think-wrapper-fallback/index.md](specs/FEAT-106-think-wrapper-fallback/index.md) |
 | docs/specs/FEAT-107-outcome-evaluation/ | 2 | [specs/FEAT-107-outcome-evaluation/index.md](specs/FEAT-107-outcome-evaluation/index.md) |
-| docs/supra/ | 41 | [supra/index.md](supra/index.md) |
-| docs/supra/hubs/ | 9 | [supra/hubs/index.md](supra/hubs/index.md) |
+| docs/supra/ | 42 | [supra/index.md](supra/index.md) |
+| docs/supra/hubs/ | 12 | [supra/hubs/index.md](supra/hubs/index.md) |
 | docs/supra/supraops/ | 11 | [supra/supraops/index.md](supra/supraops/index.md) |
-| docs/supra/supraways/ | 34 | [supra/supraways/index.md](supra/supraways/index.md) |
+| docs/supra/supraways/ | 35 | [supra/supraways/index.md](supra/supraways/index.md) |
 
 <!-- END GENERATED DOCUMENT INDEX (#8051) -->

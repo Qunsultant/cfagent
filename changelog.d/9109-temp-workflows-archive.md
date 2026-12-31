@@ -1,0 +1,2 @@
+### Retired
+- **Deprecated workflows archived path-mirrored (Qunsultant/cfagent#9109):** seven successor-proven deprecated workflows moved from `.github/workflows/` to `archive/.github/workflows/` (watchdog.yml and pr-closed.yml successors verified live); successor-less/pinned deprecated files stay in place. temp-* Actions records have no file on main and are disabled via Actions, not by file deletion.

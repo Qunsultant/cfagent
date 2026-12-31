@@ -63,11 +63,6 @@
       ]
     },
     {
-      "test": "tests/codeql_workflow_pin.test.ts",
-      "kind": "pin",
-      "triggers": []
-    },
-    {
       "test": "tests/command_registry_deprecation_pin_7793.test.ts",
       "kind": "pin",
       "triggers": [
@@ -505,7 +500,7 @@
       ]
     },
     {
-      "test": "tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts",
+      "test": "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts",
       "kind": "pin",
       "triggers": []
     },

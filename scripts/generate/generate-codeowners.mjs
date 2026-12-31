@@ -5,7 +5,7 @@
  * The registered codeowners generator (SupraOps generation
  * pipeline) derives `.github/CODEOWNERS` and
  * `config/ci/owner-reviews.json` from the one review-owner
- * definition (src/supra/suprareg/catalogue/definition/reviewOwners.ts).
+ * definition (src/supra/supraops/generation/reviewOwners.ts).
  * This script is only its file entrypoint: regenerate, or --check
  * fail closed on drift (hand-edited generated artifact
  * included). Wired into `npm run gen:all` / `npm run gen:check`.
@@ -31,11 +31,13 @@ try {
   await build({
     stdin: {
       contents: [
-        'import { REVIEW_OWNERS } from "./src/supra/suprareg/catalogue/definition/reviewOwners.ts";',
+        'import { DUTY_ROSTER, MANUAL_APPROVAL_ENABLED, REVIEW_OWNERS } from "./src/supra/supraops/generation/reviewOwners.ts";',
         'import { codeownersGenerator } from "./src/supra/supraops/generation/codeownersGenerator.ts";',
         "export const artifacts = codeownersGenerator.generate({",
         "  definitions: [],",
         "  reviewOwners: REVIEW_OWNERS,",
+        "  dutyRoster: DUTY_ROSTER,",
+        "  manualApprovalEnabled: MANUAL_APPROVAL_ENABLED,",
         "  options: { seed: 9007, validCasesPerOperation: 0, strictSecurityMetadata: false },",
         "});",
       ].join("\n"),

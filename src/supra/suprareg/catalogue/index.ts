@@ -41,10 +41,8 @@ export { STOCK_SCREEN_PROVIDER_IDS, type ProviderSlug, type StockScreenProviderI
 export { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId, type SectorSlug } from "./sectors";
 export type { UniverseSlug } from "./universes";
 export * from "./routes";
-export { REVIEW_OWNERS, type ReviewOwnerEntry } from "./definition/reviewOwners"; // #9007 review-owner registry, one definition
 export * from "./serviceDefaults";
 export { NAV_SURFACES, type NavSurfaceEntry } from "./navSurfaces.generated";
-export * from "./screenerPresets"; // #8015 default preset definitions
 export {
   ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, DELIVER_CHANNEL_IDS, HORIZONS, INDEXES, JOBS,
   MODES, PATTERNS, PROVIDERS, REPORT_FORMATS, RESEARCH_SERVICES, SECTORS,

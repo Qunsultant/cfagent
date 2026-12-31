@@ -33,15 +33,12 @@ import {
   migrateLegacyScreenSchedules,
   LEGACY_SCHEDULE_MIGRATION_KEY,
   type ScheduleMaintenanceDeps,
-} from "../src/agents/orchestrator/scheduleMaintenance";
+} from "../src/supra/suprares/core/screenerBaselineBinding";
 
-const src = (rel: string) =>
-  readFileSync(new URL(`../src/${rel}`, import.meta.url), "utf8");
+const src = (rel: string) => readFileSync(new URL(`../src/${rel}`, import.meta.url), "utf8");
 
 describe("isDelegatedScheduleExecutionPath (completion sweep)", () => {
-  it.each([
-    "/api/schedules/trigger-retention",
-  ])("delegates %s", (path) => {
+  it.each(["/api/schedules/trigger-retention"])("delegates %s", (path) => {
     expect(isDelegatedScheduleExecutionPath(path)).toBe(true);
   });
 
@@ -96,7 +93,15 @@ describe("handleSchedulesRoutes with serveOnlyDelegatedExecutionPaths", () => {
     ["GET", "/api/schedules/trigger-retention"],
   ])("returns null for %s %s", async (method, path) => {
     const req = new Request(`https://agent.test${path}`, { method });
-    const res = await handleSchedulesRoutes(undefined, undefined, narrowedCtx(), req, new URL(`https://agent.test${path}`), path, "session-1");
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      narrowedCtx(),
+      req,
+      new URL(`https://agent.test${path}`),
+      path,
+      "session-1",
+    );
     expect(res).toBeNull();
   });
 });
@@ -109,9 +114,7 @@ describe("narrowed-branch wiring (source pins)", () => {
   });
 
   it("ScheduledAgent's routes context does not set the flag (full family)", () => {
-    expect(src("agents/scheduled-agent.ts")).not.toContain(
-      "serveOnlyDelegatedExecutionPaths",
-    );
+    expect(src("agents/scheduled-agent.ts")).not.toContain("serveOnlyDelegatedExecutionPaths");
   });
 
   it("the gate lives in the routes module, not inline in routeRequest", () => {
@@ -153,25 +156,57 @@ describe("migrateLegacyScreenSchedules (the retirement, kept on the orchestrator
 
   const login = "sweep_user";
   const alarms = [
-    { id: "legacy-stock-screen", callback: "autonomousMarketScreen", cron: "5 * * * *", payload: { userLogin: login, trigger: "scheduled", universe: "NASDAQ100", maxItems: 100 } },
-    { id: "legacy-options-screen", callback: "autonomousOptionsAnalysis", cron: "35 * * * *", payload: { userLogin: login, trigger: "scheduled", pushToSlack: true } },
-    { id: "legacy-token-renewal", callback: "autoRenewETradeTokens", payload: { userLogin: login } },
-    { id: "legacy-iv-collection", callback: "collectIvHistory", cron: "15 22 * * 1-5", payload: { userLogin: login } },
+    {
+      id: "legacy-stock-screen",
+      callback: "autonomousMarketScreen",
+      cron: "5 * * * *",
+      payload: { userLogin: login, trigger: "scheduled", universe: "NASDAQ100", maxItems: 100 },
+    },
+    {
+      id: "legacy-options-screen",
+      callback: "autonomousOptionsAnalysis",
+      cron: "35 * * * *",
+      payload: { userLogin: login, trigger: "scheduled", pushToSlack: true },
+    },
+    {
+      id: "legacy-token-renewal",
+      callback: "autoRenewETradeTokens",
+      payload: { userLogin: login },
+    },
+    {
+      id: "legacy-iv-collection",
+      callback: "collectIvHistory",
+      cron: "15 22 * * 1-5",
+      payload: { userLogin: login },
+    },
     // Another user's legacy alarms are not this request's to retire.
-    { id: "other-user-renewal", callback: "autoRenewETradeTokens", payload: { userLogin: "someone-else" } },
+    {
+      id: "other-user-renewal",
+      callback: "autoRenewETradeTokens",
+      payload: { userLogin: "someone-else" },
+    },
   ];
 
   it("cancels only the caller's legacy maintenance alarms and preserves the screens", async () => {
     const { ctx, stored, cancelled } = makeCtx(alarms);
-    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, { userLogin: login, environment: "TEST" });
+    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, {
+      userLogin: login,
+      environment: "TEST",
+    });
     expect(cancelled).toEqual(["legacy-token-renewal", "legacy-iv-collection"]);
     expect(stored.get(`${LEGACY_SCHEDULE_MIGRATION_KEY}:${login}:TEST`)).toBeDefined();
   });
 
   it("is a one-shot per user+environment (flag set, second run cancels nothing)", async () => {
     const { ctx, cancelled } = makeCtx(alarms);
-    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, { userLogin: login, environment: "TEST" });
-    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, { userLogin: login, environment: "TEST" });
+    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, {
+      userLogin: login,
+      environment: "TEST",
+    });
+    await migrateLegacyScreenSchedules(undefined, undefined, ctx, LEGACY_SCHEDULE_MIGRATION_KEY, {
+      userLogin: login,
+      environment: "TEST",
+    });
     expect(cancelled).toEqual(["legacy-token-renewal", "legacy-iv-collection"]);
   });
 

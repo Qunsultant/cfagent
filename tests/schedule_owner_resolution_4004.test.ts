@@ -10,31 +10,30 @@
  * by the last signed-in request held a real owner.
  */
 import { describe, it, expect } from "vitest";
-import { resolveScheduledLogin } from "../src/agents/orchestrator/scheduleMaintenance";
+import { resolveScheduledLogin } from "../src/supra/suprares/core/screenerBaselineBinding";
 import { resolveDispatchCandidate } from "@supra/sec/authz/serviceDispatch";
-import { LEGACY_SHARED_ORCHESTRATOR_INSTANCE, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
+import {
+  LEGACY_SHARED_ORCHESTRATOR_INSTANCE,
+  SHARED_ORCHESTRATOR_INSTANCE,
+} from "@supra/sec/identity/serviceIdentity";
 
 describe("Issue #4004 — scheduled login resolution prefers a usable principal", () => {
   it("falls back to the authenticated context when the payload is an instance address", () => {
     expect(resolveScheduledLogin(SHARED_ORCHESTRATOR_INSTANCE, "owner@example.com")).toBe(
       "owner@example.com",
     );
-    expect(
-      resolveScheduledLogin(LEGACY_SHARED_ORCHESTRATOR_INSTANCE, "owner@example.com"),
-    ).toBe("owner@example.com");
-  });
-
-  it("falls back to the authenticated context when the payload is malformed", () => {
-    expect(resolveScheduledLogin("", "owner@example.com")).toBe("owner@example.com");
-    expect(resolveScheduledLogin("has spaces", "owner@example.com")).toBe(
+    expect(resolveScheduledLogin(LEGACY_SHARED_ORCHESTRATOR_INSTANCE, "owner@example.com")).toBe(
       "owner@example.com",
     );
   });
 
+  it("falls back to the authenticated context when the payload is malformed", () => {
+    expect(resolveScheduledLogin("", "owner@example.com")).toBe("owner@example.com");
+    expect(resolveScheduledLogin("has spaces", "owner@example.com")).toBe("owner@example.com");
+  });
+
   it("keeps the recorded owner when it is a real login", () => {
-    expect(resolveScheduledLogin("alice@example.com", "bob@example.com")).toBe(
-      "alice@example.com",
-    );
+    expect(resolveScheduledLogin("alice@example.com", "bob@example.com")).toBe("alice@example.com");
   });
 
   it("returns the recorded value when neither side is usable, so the audit names the real reason", () => {

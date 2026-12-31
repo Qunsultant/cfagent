@@ -415,7 +415,7 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
             )}
 
             {(result.allStocks?.length ?? 0) > 0 && (
-              <details style={{ marginTop: "0.75rem" }}>
+              <details open style={{ marginTop: "0.75rem" }}>
                 <summary
                   style={{
                     fontSize: "var(--font-size-body)",

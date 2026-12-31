@@ -20,7 +20,7 @@
  */
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
-import { setPipelineJobExecutionModeViaDoor } from "../../agents/orchestrator/meshDoors";
+import { setPipelineJobExecutionModeViaGateway } from "../../supra/supraflo/core/pipelineGatewayOperations";
 
 export interface SetJobExecutionModeInput {
   jobId: string;
@@ -50,7 +50,7 @@ export class SetJobExecutionModeCommand implements IMcpToolCommand<SetJobExecuti
 
   async execute(input: SetJobExecutionModeInput, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await setPipelineJobExecutionModeViaDoor(
+    const result = await setPipelineJobExecutionModeViaGateway(
       context.env,
       actingLogin,
       input.jobId,

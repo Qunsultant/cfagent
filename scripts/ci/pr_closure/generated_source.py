@@ -17,8 +17,10 @@ def generated_source_entry(ctx, path, hunks, lines_total, successor_trees, main_
     spec = generated_inputs(path)
     if not spec or not spec.get("generator"): return None
     gen = spec["generator"]
-    old = _blob(ctx, gen, ctx.old_head_sha, "old-head") if hasattr(ctx,"old_head") else ""
-    base = _blob(ctx, gen, ctx.old_base_sha, "old-base") if hasattr(ctx,"old_base") else ""
+    # BundleContext fields are old_head_sha/old_base_sha (#8843:
+    # hasattr(ctx, "old_head") was never true, so this proof was dead).
+    old = _blob(ctx, gen, ctx.old_head_sha, "old-head") if getattr(ctx, "old_head_sha", "") else ""
+    base = _blob(ctx, gen, ctx.old_base_sha, "old-base") if getattr(ctx, "old_base_sha", "") else ""
     absorbed = ""
     for pr, merge_commit, tree in successor_trees:
         if tree.get(gen): absorbed = tree[gen]; break
@@ -35,4 +37,11 @@ def generated_source_entry(ctx, path, hunks, lines_total, successor_trees, main_
 def generated_only_changes(changes):
     """Watchdog leg: every changed file generated+mapped (hash proof
     in successor bundle; here no-successor stale-output leg)."""
-    return bool(changes) and all(is_generated_file(c) and generated_inputs(c) for c in changes)
+    # changes are {"status", "path"} dicts from check_unmerged_diff
+    # (plain path strings also accepted); passing the dict itself to
+    # is_generated_file crashed the watchdog leg (#8843).
+    paths = [c.get("path", "") if isinstance(c, dict) else c for c in changes or []]
+    return bool(paths) and all(
+        isinstance(p, str) and p and is_generated_file(p) and generated_inputs(p)
+        for p in paths
+    )

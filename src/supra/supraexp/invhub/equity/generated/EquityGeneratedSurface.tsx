@@ -50,7 +50,13 @@ export function EquityGeneratedSurface({
   onRun,
   unpublishedFallback,
 }: EquityGeneratedSurfaceProps) {
-  const [internal, setInternal] = useState<EquityHubTabId>("new-screen");
+  const [internal, setInternal] = useState<EquityHubTabId>(() => {
+    if (typeof window === "undefined") return "new-screen";
+    const q = new URLSearchParams(window.location.search).get("section");
+    return EQUITY_GENERATED_SECTIONS.some((x) => x.id === `invhub.equity.${q}`)
+      ? (q as EquityHubTabId)
+      : "new-screen";
+  });
   const active = activeSection ?? internal;
   const derived = useMemo(
     () =>
@@ -65,6 +71,11 @@ export function EquityGeneratedSurface({
   const select = (section: EquityHubTabId) => {
     setInternal(section);
     onSectionChange?.(section);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("section", section);
+      window.history.pushState(null, "", url);
+    }
   };
   return (
     <div data-invhub-area="equity" data-invhub-surface="equity">

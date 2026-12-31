@@ -30,6 +30,7 @@ export {
   type OperationService,
   type OperationLimits,
   type OperationContextRequirement,
+  type OperationA2aProjection,
 } from "./defineOperation";
 export {
   registerMcpOperations,
@@ -47,10 +48,23 @@ export {
   type GatewayInputResult,
   type ApiRegistrarDeps,
 } from "./registerApiOperations";
+export {
+  a2aCardOperations,
+  a2aErrorCatalogCode,
+  a2aOutcome,
+  dispatchA2aOperations,
+  extractA2aOperation,
+  A2aInputError,
+  type A2aDataResult,
+  type A2aErrorToken,
+  type A2aOutcome,
+  type DispatchA2aOperationsOptions,
+} from "./registerA2aOperations";
 export const SUPRAVIA_GATEWAY = [
   "defineOperation",
   "registerMcpOperations",
   "registerApiOperations",
+  "dispatchA2aOperations",
 ] as const;
 export {
   gatewayMiddlewareChain,

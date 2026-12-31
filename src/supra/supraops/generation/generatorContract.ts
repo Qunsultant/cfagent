@@ -9,10 +9,10 @@
  * (architecture gate `no-circular`). Definitions are injected
  * through `GenerationContext`; no capability logic lives here.
  */
-import type { ReviewOwnerEntry } from "@supra/reg";
+import type { DutyRoster, ReviewOwnerEntry } from "./reviewOwners";
 import type { GenerationOptions, OperationDefinition } from "./operationContractGenerator";
 
-export type { ReviewOwnerEntry };
+export type { DutyRoster, ReviewOwnerEntry };
 
 export type ComponentContractStep =
   | { kind: "fetchReturns"; value: "empty" | "fixture" | "revokedFixture" | "grants" }
@@ -66,6 +66,10 @@ export interface GenerationContext {
   componentContracts?: readonly ComponentContractDefinition[];
   /** Review-owner registry definition (#9007), injected by consumers. */
   reviewOwners?: readonly ReviewOwnerEntry[];
+  /** Duty-roster definition (#9080), injected with reviewOwners. */
+  dutyRoster?: DutyRoster;
+  /** Manual-approval gate switch; default OFF (owner 2026-12-29). */
+  manualApprovalEnabled?: boolean;
   options: GenerationOptions;
 }
 

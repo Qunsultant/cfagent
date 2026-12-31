@@ -38,16 +38,16 @@ import {
   StartTradeApprovalInputSchema,
 } from "../core/tradingDoorSchemas";
 import {
-  decideTradeApprovalViaDoor,
-  getTradeApprovalStatusViaDoor,
-  getTradingAccountsViaDoor,
-  getTradingPositionsViaDoor,
-  getTradingQuoteViaDoor,
-  proposeOptionsTradeViaDoor,
-  proposeStockTradeViaDoor,
-  startTradeApprovalViaDoor,
+  decideTradeApprovalViaGateway,
+  getTradeApprovalStatusViaGateway,
+  getTradingAccountsViaGateway,
+  getTradingPositionsViaGateway,
+  getTradingQuoteViaGateway,
+  proposeOptionsTradeViaGateway,
+  proposeStockTradeViaGateway,
+  startTradeApprovalViaGateway,
 } from "./tradingDoor";
-import { sendPreTradeApprovalTicketViaDoor } from "./approvalTicketDoor";
+import { sendPreTradeApprovalTicketViaGateway } from "./approvalTicketDoor";
 
 async function recordDoorHop(
   context: McpToolContext,
@@ -100,7 +100,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_propose_stock_trade");
         const provider = await providerFor(context, input.provider);
-        const result = await proposeStockTradeViaDoor(
+        const result = await proposeStockTradeViaGateway(
           context.env,
           actingLogin,
           provider ? { ...input, provider } : input,
@@ -133,7 +133,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_propose_options_trade");
         const provider = await providerFor(context, input.provider);
-        const result = await proposeOptionsTradeViaDoor(
+        const result = await proposeOptionsTradeViaGateway(
           context.env,
           actingLogin,
           provider ? { ...input, provider } : input,
@@ -168,7 +168,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_get_trading_accounts");
         const provider = await providerFor(context, input.provider);
-        const result = await getTradingAccountsViaDoor(context.env, actingLogin, provider);
+        const result = await getTradingAccountsViaGateway(context.env, actingLogin, provider);
         context.audit("mcp_exe_get_trading_accounts", "mcp", {
           actingLogin: actingLogin ?? null,
           provider: provider ?? null,
@@ -194,7 +194,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_get_trading_positions");
         const provider = await providerFor(context, input.provider);
-        const result = await getTradingPositionsViaDoor(
+        const result = await getTradingPositionsViaGateway(
           context.env,
           actingLogin,
           provider ? { ...input, provider } : input,
@@ -225,7 +225,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_get_trading_quote");
         const provider = await providerFor(context, input.provider);
-        const result = await getTradingQuoteViaDoor(
+        const result = await getTradingQuoteViaGateway(
           context.env,
           actingLogin,
           provider ? { ...input, provider } : input,
@@ -254,7 +254,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_start_trade_approval");
-        const result = await startTradeApprovalViaDoor(
+        const result = await startTradeApprovalViaGateway(
           context.env,
           actingLogin,
           input,
@@ -285,7 +285,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_decide_trade_approval");
-        const result = await decideTradeApprovalViaDoor(context.env, actingLogin, input);
+        const result = await decideTradeApprovalViaGateway(context.env, actingLogin, input);
         context.audit("mcp_exe_decide_trade_approval", "mcp", {
           actingLogin: actingLogin ?? null,
           workflowId: input.workflowId,
@@ -312,7 +312,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_get_trade_approval_status");
-        const result = await getTradeApprovalStatusViaDoor(context.env, actingLogin, input);
+        const result = await getTradeApprovalStatusViaGateway(context.env, actingLogin, input);
         context.audit("mcp_exe_get_trade_approval_status", "mcp", {
           actingLogin: actingLogin ?? null,
           workflowId: input.workflowId,
@@ -337,7 +337,7 @@ export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_exe_slack_send_pre_trade_approval", "SlackAgent");
-        const result = await sendPreTradeApprovalTicketViaDoor(context.env, actingLogin, input);
+        const result = await sendPreTradeApprovalTicketViaGateway(context.env, actingLogin, input);
         context.audit("mcp_exe_slack_send_pre_trade_approval", "mcp", {
           actingLogin: actingLogin ?? null,
           orderId: result.orderId,

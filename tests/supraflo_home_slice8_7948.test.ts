@@ -22,7 +22,7 @@ const MOVED: Array<[string, string]> = [
   ["src/services/jobPipelineEngine.ts", "src/supra/supraflo/core/jobPipelineEngine.ts"],
   ["src/services/jobPipelineSteps.ts", "src/supra/supraflo/core/jobPipelineSteps.ts"],
   ["src/services/analyzePipelineJobs.ts", "src/supra/supraflo/adapters/analyzePipelineJobs.ts"],
-  ["src/agents/pipelineDispatcher.ts", "src/supra/supraflo/doors/pipelineDispatcher.ts"],
+  ["src/agents/pipelineDispatcher.ts", "src/supra/supraflo/core/pipelineDispatcher.ts"],
   ["src/workflows/workflowCatalog.ts", "src/supra/supraflo/core/workflowCatalog.ts"],
   ["src/workflows/blocks/blockContract.ts", "src/supra/supraflo/core/blocks/blockContract.ts"],
 ];
@@ -60,7 +60,13 @@ describe("supraflo slice8 #7948 census", () => {
       (m) => m[2],
     );
     expect(bound).toHaveLength(9); // #8380: TickerAgent DO extraction (10 -> 9)
-    for (const deleted of ["OptionsScannerMCP", "SessionStore", "ScreenerAgent", "ReportAssetAgent", "TickerAgent"]) {
+    for (const deleted of [
+      "OptionsScannerMCP",
+      "SessionStore",
+      "ScreenerAgent",
+      "ReportAssetAgent",
+      "TickerAgent",
+    ]) {
       expect(bound).not.toContain(deleted);
     }
   });
@@ -86,7 +92,12 @@ describe("supraflo slice8 #7948 runtime job proof (moved engine/steps)", () => {
       units: ["u1", "u2", "u3", "u4", "u5"].map((unitId) => ({ unitId })),
     });
     const rows: StageRowLike[] = [];
-    const pipelineStage = { feed: "feed", analysis: "generate", store: "store", serve: "serve" } as const;
+    const pipelineStage = {
+      feed: "feed",
+      analysis: "generate",
+      store: "store",
+      serve: "serve",
+    } as const;
     let attempts = 0;
     let failedOnce = false;
     const resumedDone = new Set<string>();

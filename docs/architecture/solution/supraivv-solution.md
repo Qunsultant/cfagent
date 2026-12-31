@@ -84,13 +84,7 @@ partials, strict fail-closed until they land.
   equivalent manual test(s) deleted/archived in the same PR.
   Check (q) declaration is cross-checked against the delta.
 
-- **Automated live proof (#8614):** deterministic harness
-  `scripts/ci/live-proof.mjs` over generated surfaces only (catalogue,
-  OpenAPI/Scalar, MCP listing); advertised == callable set equality,
-  counts derived from the running system, auth fail-closed, JSON
-  evidence + issue-ready failure summary for the CI failure loop.
-  Workflow wiring rides SupraOps Docker CI (#8548/#8549); no second
-  gate, generator, or hand-maintained endpoint list.
+- **Automated live proof (#8614, P0 #9061):** canonical specification in [`docs/supra/supraivv.md`](../../supra/supraivv.md) — pointer only here, no fragmented definition.
 
 ## Surface testing map — where each surface is actually tested (#8744)
 
@@ -106,8 +100,8 @@ census at main `00ef6bf1f`, not coverage proof.
 |---|---|---|---|
 | API (REST/OpenAPI/Scalar) | Live-proof `api` suite: generated OpenAPI document, Scalar Try-It cookie/bearer schemes, catalogue path documented. Generated operation-contract tests (#8612) per definition. | Live proof on Docker rebuild; contract tests in CI | ~8 live routes missing from spec and request-body examples (Scalar audit 2026-12-24); legacy remainder 524 api unmigrated to definitions |
 | MCP | Live-proof `mcp` suite: served catalogue set-equal MCP protocol listing (tools/resources/prompts advertised == callable), auth fail-closed. MCP Explorer perform proof (#8534) called every advertised endpoint in tests | Live proof on Docker rebuild | Live proof lists, does not call each tool against Docker; legacy remainder 316 mcp unmigrated |
-| UX / rendered pages | Playwright `e2e/rendered-conformance.spec.ts`, route universe generated from nav config, selection in `config/ci/quality-gates.json` `ci.playwright`: related+smoke on PR/merge-group, all on nightly/dispatch (#8168). Live-proof `ux` suite: app shell + Scalar UI serve only | Playwright **advisory**, not required | No required customer-journey proof (login -> screener run -> result, Copilot chat, schedule create) in CI or Docker proof |
-| Copilot (chat) | Flat manual tests (67 files matching `copilot` in `tests/`+`e2e/`), MCP protocol-only boundary pinned | Related tests in Fast gates when selected | No journey/live proof of a Copilot conversation end-to-end; flat tests retire family-by-family under check (r) |
+| UX / rendered pages | Playwright `tests/supra/supraivv/playwright/rendered-conformance.spec.ts`, route universe generated from nav config, selection in `config/ci/quality-gates.json` `ci.playwright`: related+smoke on PR/merge-group, all on nightly/dispatch (#8168). Live-proof `ux` suite: app shell + Scalar UI serve only | Playwright **advisory**, not required | No required customer-journey proof (login -> screener run -> result, Copilot chat, schedule create) in CI or Docker proof |
+| Copilot (chat) | Flat manual tests (67 files matching `copilot` in `tests/`), MCP protocol-only boundary pinned | Related tests in Fast gates when selected | No journey/live proof of a Copilot conversation end-to-end; flat tests retire family-by-family under check (r) |
 | Autopilot | Flat manual tests (21 files matching `autopilot`) + rendered snapshot | Related tests when selected | No live autopilot run proof; no journey suite |
 | Scheduler (SupraTik) | Mirrored `tests/supra/supratik/` suites + 2 flat files matching `scheduler`; SupraTik is the one scheduler service | Related tests when selected | No live schedule-fire proof in Docker harness; cron/deploy cutover still owner decision |
 | Webhooks (inbound/outbound, Slack) | Flat manual tests (14 files matching `webhook`: fail-closed, SSRF, replay, settlement) | Related tests when selected | No live webhook delivery/ingress proof in Docker harness |
@@ -120,3 +114,11 @@ with its suite, so a partial proof can never read as a full one. This
 is the harness leg of the all/one/some direction; the profile config
 (`ci.ivv`) and journey suites remain the CISO-owned closing leg — no
 parallel harness, gate, or hand-maintained endpoint/route list.
+
+## Playwright home (#7772, owner 2026-12-30)
+
+Design pointer: specs `tests/supra/supraivv/playwright/`, fixtures
+`tests/supra/supraivv/fixtures/playwright/`, automated proof artifact
+`tests/supra/supraivv/proof/playwright/`. Definition in
+suprahub-solution.md section 8.2, capability record in
+`docs/supra/supraivv.md`; no fragmented definition here.

@@ -9,10 +9,10 @@
  * config records as not switchable.
  *
  * This composes the two door calls the platform already exposes
- * (`proposeStockTradeViaDoor`, `startTradeApprovalViaDoor`); it introduces no
+ * (`proposeStockTradeViaGateway`, `startTradeApprovalViaGateway`); it introduces no
  * second proposal path and no placement path of its own.
  */
-import { proposeStockTradeViaDoor, startTradeApprovalViaDoor } from "@supra/exe";
+import { proposeStockTradeViaGateway, startTradeApprovalViaGateway } from "@supra/exe";
 import { resolveTenantBrokerSelection } from "./tenantProviders";
 import type { Env } from "../types";
 
@@ -90,7 +90,7 @@ export async function createOrderViaSelectedBroker(
     undefined;
 
   try {
-    const proposal = await proposeStockTradeViaDoor(input.env, login, {
+    const proposal = await proposeStockTradeViaGateway(input.env, login, {
       symbol,
       action: action as never,
       quantity,
@@ -112,7 +112,7 @@ export async function createOrderViaSelectedBroker(
       };
     }
 
-    const approval = await startTradeApprovalViaDoor(input.env, login, {
+    const approval = await startTradeApprovalViaGateway(input.env, login, {
       orderId,
       ...(provider ? { provider } : {}),
     });

@@ -70,7 +70,7 @@ import {
   recordStrategyScanObserveOccurrence,
   type ScheduledTasksObserveDeps,
   type StrategyScanObserveOccurrence,
-} from "../src/agents/orchestrator/scheduledTasksObserve";
+} from "../src/supra/suprares/core/strategyScanObserve";
 import type { ThinkScheduledTaskContext } from "../src/actors/thinkAdapter";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -94,10 +94,12 @@ function taskCtx(overrides: Partial<ThinkScheduledTaskContext> = {}): ThinkSched
   };
 }
 
-function makeModuleCtx(options: {
-  executionContext?: { userLogin: string; environment?: "TEST" | "PROD" };
-  seedLedger?: StrategyScanObserveOccurrence[];
-} = {}) {
+function makeModuleCtx(
+  options: {
+    executionContext?: { userLogin: string; environment?: "TEST" | "PROD" };
+    seedLedger?: StrategyScanObserveOccurrence[];
+  } = {},
+) {
   const kv = new Map<string, unknown>();
   if (options.seedLedger) kv.set(STRATEGY_SCAN_OBSERVE_LEDGER_KEY, options.seedLedger);
   const audits: Array<[string, string, Record<string, unknown>]> = [];
@@ -120,7 +122,9 @@ function makeModuleCtx(options: {
 
 describe("declareStrategyScanObserveTasks (#2693)", () => {
   it("(a) declares exactly one handler-form hourly task on screener-context instances", async () => {
-    const { ctx } = makeModuleCtx({ executionContext: { userLogin: "venus", environment: "PROD" } });
+    const { ctx } = makeModuleCtx({
+      executionContext: { userLogin: "venus", environment: "PROD" },
+    });
     const tasks = await declareStrategyScanObserveTasks(undefined, undefined, ctx);
     expect(Object.keys(tasks)).toEqual([STRATEGY_SCAN_OBSERVE_TASK_ID]);
     const task = tasks[STRATEGY_SCAN_OBSERVE_TASK_ID];
@@ -186,7 +190,12 @@ describe("recordStrategyScanObserveOccurrence (#2693)", () => {
       }),
     );
     const { ctx, kv } = makeModuleCtx({ seedLedger: seed });
-    await recordStrategyScanObserveOccurrence(undefined, undefined, ctx, taskCtx({ occurrenceKey: "occ-new" }));
+    await recordStrategyScanObserveOccurrence(
+      undefined,
+      undefined,
+      ctx,
+      taskCtx({ occurrenceKey: "occ-new" }),
+    );
     const ledger = kv.get(STRATEGY_SCAN_OBSERVE_LEDGER_KEY) as StrategyScanObserveOccurrence[];
     expect(STRATEGY_SCAN_OBSERVE_LEDGER_CAP).toBe(50);
     expect(ledger).toHaveLength(STRATEGY_SCAN_OBSERVE_LEDGER_CAP);
@@ -265,7 +274,9 @@ describe("ScheduledAgent.getScheduledTasks (#2693 wiring — SupraTik phase 1 it
   it("(b) the class-declared handler records the occurrence and never dispatches the scan", async () => {
     kv.set(EXECUTION_CONTEXT_KEY, { userLogin: "venus", environment: "PROD" });
     await agent.getScheduledTasks();
-    const { ctx } = makeModuleCtx({ executionContext: { userLogin: "venus", environment: "PROD" } });
+    const { ctx } = makeModuleCtx({
+      executionContext: { userLogin: "venus", environment: "PROD" },
+    });
     // Share the agent kv/audits with the module ctx so the ledger
     // and audit assertions below read the handler's writes.
     (ctx as any).agentCtx = agent.ctx;

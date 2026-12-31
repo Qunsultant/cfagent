@@ -1,7 +1,7 @@
 /**
  * SupraHub capability structure index (issue #7631) — the one list of
  * every ownable capability home: owning hub, group, and status.
- * Source of truth for membership: docs/supra/suprahub.md (32 ownable)
+ * Source of truth for membership: docs/supra/suprahub.md (34 ownable)
  * and docs/supra/suprapod.md (base 17 on main; owner base decision
  * pending — see PR loose-ends, this index follows main). Status:
  * "exists" (home on main), "created" (structure landed by #7631),
@@ -270,6 +270,22 @@ export const SUPRA_CAPABILITY_HOMES: readonly SupraCapabilityHome[] = [
     home: "src/supra/suprarsi",
   },
   {
+    capability: "SupraOps",
+    alias: "@supra/ops",
+    hub: "TekHub",
+    group: "extension",
+    status: "in-flight",
+    home: "src/supra/supraops",
+  },
+  {
+    capability: "SupraKit",
+    alias: "@supra/kit",
+    hub: "TekHub",
+    group: "extension",
+    status: "in-flight",
+    home: "src/supra/suprakit",
+  },
+  {
     capability: "SupraSrv",
     alias: "@supra/srv",
     hub: "OpsHub",
@@ -280,4 +296,7 @@ export const SUPRA_CAPABILITY_HOMES: readonly SupraCapabilityHome[] = [
 ];
 
 /** In-flight homes and the work creating them (not duplicated here). */
-export const SUPRA_IN_FLIGHT_HOMES = {} as const;
+export const SUPRA_IN_FLIGHT_HOMES = {
+  SupraOps: "Qunsultant/cfagent#9061",
+  SupraKit: "Qunsultant/cfagent#9061",
+} as const;

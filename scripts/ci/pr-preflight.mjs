@@ -50,7 +50,10 @@ export const isTestFile = (p) =>
   p.startsWith("tests/") && /\.(test|spec)\.(ts|tsx|js|jsx)$/.test(p);
 export const isGeneratedTest = (p) =>
   isTestFile(p) && (p.split("/").pop().includes("generated") || p.includes("/generated/"));
-const isFlatManualTest = (p) => isTestFile(p) && !p.startsWith("tests/supra/");
+const isClassifiedPlaywrightTest = (p) =>
+  p.startsWith("tests/supra/supraivv/playwright/") && p.endsWith(".spec.ts");
+const isFlatManualTest = (p) =>
+  isTestFile(p) && !p.startsWith("tests/supra/") && !isClassifiedPlaywrightTest(p);
 const MIRRORED_GRAMMAR =
   /^tests\/supra\/[^/]+\/(component|component-integration|system|system-integration|acceptance|static)\/[^/]+\.[a-z][a-z-]*\.(small|medium|large)\.(i1|i2|i3)\.test\.(ts|tsx)$/;
 
@@ -592,7 +595,11 @@ function show(ref, path, cwd) {
 function manualCensus(ref, cwd) {
   const files = git(["ls-tree", "-r", "--name-only", ref], cwd).split("\n").filter(Boolean);
   const manual = files.filter(
-    (p) => isTestFile(p) && !isGeneratedTest(p) && !p.startsWith("archive/"),
+    (p) =>
+      isTestFile(p) &&
+      !isGeneratedTest(p) &&
+      !isClassifiedPlaywrightTest(p) &&
+      !p.startsWith("archive/"),
   );
   const families = {};
   for (const p of manual) {
