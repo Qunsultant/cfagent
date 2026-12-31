@@ -128,7 +128,7 @@ status header is the unique content reconciled from them.
   materialized goals carry system provenance (`synthesized-
   materialization`); the lifecycle audit moves into the
   `ScheduledAgent` mutation methods — the one DO-side sink (#3312
-  fixed: route, A2A, and mesh-door entry paths all emit through it,
+  fixed: route, A2A, and mesh-gateway entry paths all emit through it,
   the route threads the session actor instead of posting); the goals
   view renders provenance per goal and its run history from the one
   consolidated ledger read (`listGoalRuns`, the runs view's read —
@@ -262,7 +262,7 @@ status header is the unique content reconciled from them.
   precedent) whose firing is the internal-only callback
   `runWorkflowStage` (recorded via the #2964/#3788 wrapper, never
   agent-creatable): SDK alarm → OrchestratorAgent host method →
-  ScheduledAgent door `runPipelineStage` → `runJob` scoped to the
+  ScheduledAgent gateway `runPipelineStage` → `runJob` scoped to the
   stage, with the dispatching schedule id threaded through the
   engine and stamped on the terminal record (`run_schedule_id`,
   probed ADD COLUMN — the DO migration framework cannot express a
@@ -988,7 +988,7 @@ audited in the consolidated ledger).
   threads the session actor into the methods instead of posting,
   so each mutation still emits exactly one event with the same
   shape S1 pins; the A2A path threads the edge-authenticated
-  caller (`a2a-credential:<surface>`) as actor; the mesh door
+  caller (`a2a-credential:<surface>`) as actor; the mesh gateway
   threads its identified chat user. Same `mas_events` funnel, same
   best-effort swallow rule — no second audit system. #3312 stays
   open until live proof (an A2A-path event visible via GET
@@ -1217,7 +1217,7 @@ no home and no filed issue is a defect in the map.
 | Goal lifecycle audit events (`schedule.goal.*`) on every entry path | O2 | DO-side sink in the mutation methods | S1 (enumerated + route funnel); S3 (DO sink, #3312 fixed) — landed |
 | Goal creation provenance (user/system, creator, reason, time) | B-L-04 / S1-P09 | Route stamp (user) + `addGoal` validation + materialization stamp (system) | S1 (route/addGoal); S3 (materialization) — landed |
 | A2A scheduled operations (list/ticks/add/remove/enable/trigger) | #2223 | `dispatchScheduledA2A` + `handleA2A` (actor threaded) | S3 — landed (audited) |
-| Mesh-door goal list/trigger | #2331 door | `triggerScheduledGoalViaDoor` (actor threaded) | S3 — landed (audited) |
+| Mesh-gateway goal list/trigger | #2331 gateway | `triggerScheduledGoalViaGateway` (actor threaded) | S3 — landed (audited) |
 | Resource goals, index-refresh goals, social publish + pipeline, delivery pass | #1819/#1980/#1077/#1224 | `onCron` branches (unchanged) | S3 — landed (preserved verbatim) |
 | SessionStore resource-goals preset + delegation-contract preview | #1922/#1773 | `ScheduledGoalsPanel` (unchanged) | S3 — landed (preserved) |
 
@@ -1233,7 +1233,7 @@ no home and no filed issue is a defect in the map.
 | Per-schedule audit events (8, B-T2-06 funnel) | B-T2-06 | `SCHEDULE_LIFECYCLE_AUDIT_EVENTS` + `ctx.audit` | S1 (map); S2 — landed |
 | Per-run records for creatable callbacks + manual triggers | B-T2-07 | `recordScheduleCallbackRun` → `job_run_records` | S1 — landed |
 | Per-run records for SDK firings of internal-only callbacks | B-T2-07 (named gap) | `recordScheduleCallbackRun` → `job_run_records` | #3394 — landed (recording via #3788 wrappers; joinability proven per callback, SDK + no-schedule explicit nulls + route exactly-once); #4186 — landed (reminder callback recorded the same way, 3394 pins extended) |
-| Per-stage workflow firing: SDK alarm → `runWorkflowStage` → `runPipelineStage` → `runJob` scoped to the stage | B-T2-07 | `runWorkflowStage` (`INTERNAL_RECORDED_SCHEDULE_CALLBACKS`, recorded via #3788 wrapper) + `runPipelineStage` door | #3310 — landed |
+| Per-stage workflow firing: SDK alarm → `runWorkflowStage` → `runPipelineStage` → `runJob` scoped to the stage | B-T2-07 | `runWorkflowStage` (`INTERNAL_RECORDED_SCHEDULE_CALLBACKS`, recorded via #3788 wrapper) + `runPipelineStage` gateway | #3310 — landed |
 | Ticker-push live feed as a unified record (kind ticker-push, record-only — NO per-push ledger rows; health from lastPushAt) | B-T2-07 | `tickerPushScheduleToRecord` + `tickerPushHealth` in the TickerAgent's own store; list read by typed RPC | #4237 — landed |
 | Baseline reconciliation on agent start | B-T2-08 | `removeUnownedBaselineSchedules` | S2 — landed |
 | Renewal (`0 3`), tick (`*/30`), retention (`0 4`) incl. #2331 gate + #2037 trace | B-T1-01..03 | `scheduled()` dispatch → named entry points (`src/services/consolidatedCronEntries.ts`) | S5 — landed |

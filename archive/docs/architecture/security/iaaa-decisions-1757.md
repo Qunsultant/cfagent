@@ -56,7 +56,7 @@ by an explicit owner decision at any time.
 - **Revisit trigger:** an owner decision overriding either value, or a
   CTO-lane #945 wiring slice demonstrating that a specific action needs a
   different window (which then becomes a per-action Q4 answer, not a
-  change to the platform defaults by the back door).
+  change to the platform defaults by the back gateway).
 - **Consequential edits in this PR:** `authz.md` §9 and §10, the #1750
   target strings in `revocationTargets.ts`, and the #1750/#1751 comment
   pointers — all wording-only, values unchanged.

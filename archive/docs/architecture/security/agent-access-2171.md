@@ -53,7 +53,7 @@ deny (fail-closed). A deny audit that fails never changes the deny.
 | Invocation point | Status in this slice |
 |---|---|
 | MCP tool gate (`authorizeMcpToolCall` / `executeWithPermissionGate`, incl. the queued path's authorize-before-submit) | Enforced when the call site supplies `agentAccess` and the mode is `enforce`. The scope check always runs first; a scope denial keeps its own audit and never reaches the agent check. |
-| Agent-turn adapter (`McpAgentToolAdapter`) | Enforced when the turn context carries `agentAccess` (threaded through `McpToolContext.agentAccess`). This is the G-AUD-2 door: the turn's agent identity, not a null-login `agent-turn` principal, is the subject of the check. |
+| Agent-turn adapter (`McpAgentToolAdapter`) | Enforced when the turn context carries `agentAccess` (threaded through `McpToolContext.agentAccess`). This is the G-AUD-2 gateway: the turn's agent identity, not a null-login `agent-turn` principal, is the subject of the check. |
 | Scheduled runs | Inherit the factory-gate point: a scheduled run's tool calls pass the same gate. The run executor does not yet supply agent context (same pattern as the #2341 `actingLogin` stamping), so scheduled enforcement activates when the executor wires the run's agent context — a named residual, not a silent claim. |
 | A2A dispatch (`POST /a2a/*`) | NOT changed. The shared `A2A_API_TOKEN` gate stays exactly as #2053 governs it (aliasing token names is forbidden there). Agent grants apply to A2A only once #945 wiring resolves an A2A caller to an agent identity, which does not exist today (G-AUD-6). |
 

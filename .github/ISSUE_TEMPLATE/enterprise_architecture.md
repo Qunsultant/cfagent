@@ -99,7 +99,7 @@ Mark every surface Touched with evidence or Not-applicable with a reason. An una
 | Chat |  |  |
 | Schedule |  |  |
 | Residencies |  |  |
-| Doors |  |  |
+| Gateways |  |  |
 
 ## Systemic check (REQUIRED)
 Existing machinery reused/enhanced:
@@ -150,7 +150,7 @@ Allocation (or none — architecture decisions are human judgment; agents draft,
 
 ## Completion report (gitops §15 — fill on close)
 - Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
-- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+- Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason):
 - Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
 - Loose-ends register actuals (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none):
 - Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):

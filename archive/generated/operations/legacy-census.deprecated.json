@@ -161,9 +161,9 @@
     "GET /api/v2/jobs/{runId}",
     "GET /api/v2/mcp/catalog",
     "GET /api/v2/me",
-    "GET /api/v2/platforms/tekhub/pub/door",
+    "GET /api/v2/platforms/tekhub/pub/gateway",
     "GET /api/v2/set/settings/{family}",
-    "GET /api/v2/via/door",
+    "GET /api/v2/via/gateway",
     "GET /api/watchlists",
     "GET /auth/callback/{provider}",
     "GET /auth/etrade/callback",
@@ -553,7 +553,7 @@
     "v2_resolve_id",
     "v2_submit_job",
     "v2_whoami",
-    "via_door_catalogue",
+    "via_gateway_catalogue",
     "web_fetch",
     "web_search"
   ]

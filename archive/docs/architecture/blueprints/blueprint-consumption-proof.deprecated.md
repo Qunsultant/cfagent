@@ -112,7 +112,7 @@ output is red. From the one definition it emits:
 
 - Registry catalogue entry; API routes + API description and agent
   tools from the same operation string, through the one gateway — no
-  hand-built doors, no direct service calls, hubs never in the call
+  hand-built gateway, no direct service calls, hubs never in the call
   path.
 - Typed client; form controls through the one UI seam (adopted design
   system renders, seam passes through, one importer, swappable);
@@ -200,7 +200,7 @@ verification.
 ## 7. Legacy ratchet every PR
 
 Legacy exits with each and every PR, not in one PR. Every PR names
-its derived census shrink — manual tests, hand seams/clients/doors,
+its derived census shrink — manual tests, hand seams/clients/gateway,
 non-resident files, unmarked archive entries, deprecated-but-live
 files, unmigrated operations — and the census only falls. Counts
 derive from the tree/registry at run time; no hand pins, no hand
@@ -226,7 +226,7 @@ operation consumes; no bypass for anyone including the owner;
 insufficient credit is an exact coded error. Inputs:
 permission/audience/payment declaration. Outputs: enforcement,
 denial + audit record, credit debit. Owner: CISO/CLO verdict,
-capability owner. Failure: in-process duplicate, hand door, bypass,
+capability owner. Failure: in-process duplicate, hand gateway, bypass,
 unaudited denial.
 
 Definition-validator completeness (extending
@@ -296,7 +296,7 @@ moving the wrong way, or a delta left unnamed, fails the PR named.
 | Generated test % | Generated-taxonomy test files ÷ all test files | Same census, both counts derived | 100% | CTO pipeline | Check (r) + SupraOps QA generated-tests |
 | Mapped test % | Tests mapped to a capability ÷ all tests | Taxonomy path capability segment | 100% | CFO | Check (r) |
 | Hand seams | Hand client/form/nav/registry/catalogue files beside a definition | Manual-surface census (check (u) paths) | 0 | Capability owner | Check (u) reject-new + shrink |
-| Hand doors | Door files / door-definition occurrences | Tree census of door homes | 0 (one gateway) | CTO | Check (u)/(v) |
+| Hand gateway | Gateway files / gateway-definition occurrences | Tree census of gateway homes | 0 (one gateway) | CTO | Check (u)/(v) |
 | Direct tool registrations | `registerTool` occurrences outside generated gateway | AST census | 0 | CTO | Check (v) |
 | Hand clients | Hand-written API client files + direct fetch call sites | Tree/AST census | 0 | Consuming lane (CPO) | Check (u), zero-caller census |
 | Generated-client consumers | Callers importing the generated typed client | Import-graph census | 100% of callers | CPO consumption | Consumption census in PR |
@@ -472,7 +472,7 @@ not a waterfall. Read it as one PR's journey around the loop:
   after merge): Docker image, run-record trace, exact coded errors.
   Merged ≠ working until this node proves it in container + browser.
 - **Node 7, Legacy ratchet**: the loop-back arrow. Every pass around
-  the loop names a census shrink — manual tests, hand seams, doors,
+  the loop names a census shrink — manual tests, hand seams, gateway,
   non-resident files, unmarked archive — so the next definition
   starts from a smaller legacy denominator. The loop only converges
   if this arrow carries a strictly negative delta every PR.
@@ -584,7 +584,7 @@ regenerate from the definition, never hand-patch the output.
 | Checklist item (§16) | Exact component (workflow/job/script/config) | Trigger | Input | Output | Fail condition | Owner | Status |
 |---|---|---|---|---|---|---|---|
 | 1 Census denominator | Derived census scripts + SupraOne duty proof; config `config/pin-registry.json`, `config/residency.json` | Duty daily; PR base/head in Policy Gate | Tree/registry at base and head refs | Itemized counts, base→head delta | Hand pin/list, count not re-derivable, delta unnamed | Programme owners; CFO gate | Exists-wired (gate ratchets); in-repo SupraOne census gate missing (#8290) |
-| 2 Author one definition — definition validator | Definition schema validator in generation pipeline (validate stage before generate); interim Policy Gate check (u) `scripts/ci/policy_gate.py` | `pull_request`, `merge_group` | Authored definition in capability home; diff paths | Validated definition or named violations | Manual catalogue/registry/door/nav/client/form added; definition missing identity/operation/surface/proof fields | CTO shape; capability owner authors | Check (u) exists-wired; consumable definition validator missing (#8578) |
+| 2 Author one definition — definition validator | Definition schema validator in generation pipeline (validate stage before generate); interim Policy Gate check (u) `scripts/ci/policy_gate.py` | `pull_request`, `merge_group` | Authored definition in capability home; diff paths | Validated definition or named violations | Manual catalogue/registry/gateway/nav/client/form added; definition missing identity/operation/surface/proof fields | CTO shape; capability owner authors | Check (u) exists-wired; consumable definition validator missing (#8578) |
 | 3a Generation | `npm run gen:all` — six generators table above | Author locally; CI regeneration step every PR | Definition | Registry/API+MCP/client/form/nav/palette/tests/docs/audit artifacts | Generator error; artifact missing for a declared element | CTO owner, CDO builder | Exists-unwired as named CI step |
 | 3b Drift check | `npm run gen:check` (six `--check` twins) as named required step in `ci.yml` fast-gates | `pull_request`, `merge_group` | Committed generated output vs regeneration | Pass, or drift diff named by generator/path | Any byte drift; hand-edited generated output | CDO builder, CTO owner | Exists-unwired directly (zero workflow refs; indirect via `npm run build` only) |
 | 3c SupraOps QA | `.github/workflows/supraops-qa.yml` job `SupraOps QA` → `npm run qa:supraops` (`scripts/supraops/run-all.mjs`) | `pull_request`, `push`, `merge_group`, `workflow_dispatch` | Diff base ref, tree | QA verdict per step | Any step red; fix code, never gate | SupraOps/CTO; CFO standard | Exists-wired |
@@ -617,7 +617,7 @@ regenerate from the definition, never hand-patch the output.
    prose; enrollment verdict wait-not-fail audited to zero
    terminal-fail-on-pending.
 6. Archive-marker/SupraOne census gate in repo (#8290) so ratchet
-   row 7 covers archive, not only tests/doors/residency.
+   row 7 covers archive, not only tests/gateway/residency.
 
 Each step is one issue, one PR, serial queue, census shrink named;
 a step is done only when its row above flips to exists-wired with

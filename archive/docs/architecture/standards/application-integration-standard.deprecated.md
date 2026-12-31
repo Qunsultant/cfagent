@@ -19,7 +19,7 @@ issue: "#8187"
 
 ## Purpose
 
-One operation definition generates every door — API, tool interface, catalogue, client, and documentation — so names, paths, and payloads cannot drift apart.
+One operation definition generates every gateway — API, tool interface, catalogue, client, and documentation — so names, paths, and payloads cannot drift apart.
 
 ## Standards adopted
 
@@ -29,14 +29,14 @@ One operation definition generates every door — API, tool interface, catalogue
 | Hexagonal architecture | Core logic decoupled from infrastructure through ports and adapters |
 | Enterprise Integration Patterns | Content-based routing, idempotent receiver, circuit breaker, rate limiting |
 | OpenAPI 3.1 | Machine-readable API description generated from the definition |
-| Model Context Protocol | Tool door parallel to the API door over shared services |
+| Model Context Protocol | Tool gateway parallel to the API gateway over shared services |
 | RFC 9110 and API design guidance | Resource-oriented paths, methods carrying verbs, consistent error semantics |
 
 ## Normative requirements
 
-1. One field-level schema per operation is the single definition; API and tool doors carry the exact same operation string after their prefix and bind consumers by immutable operation identity, so renaming has no consumer effect.
-2. Consumption across boundaries is through doors only: versioned API paths, parallel tool door over shared services, generated client and catalogue by operation identity. No deep imports, no reading another capability's tables, no intermediary aliases.
-3. Auth scope, errors, pagination, idempotency, versioning, audit, quota, and tool annotations are part of the definition, not hand-written per door.
+1. One field-level schema per operation is the single definition; API and tool gateway carry the exact same operation string after their prefix and bind consumers by immutable operation identity, so renaming has no consumer effect.
+2. Consumption across boundaries is through gateway only: versioned API paths, parallel tool gateway over shared services, generated client and catalogue by operation identity. No deep imports, no reading another capability's tables, no intermediary aliases.
+3. Auth scope, errors, pagination, idempotency, versioning, audit, quota, and tool annotations are part of the definition, not hand-written per gateway.
 4. Mutating receivers are idempotent; retries use bounded backoff with jitter; circuit breakers and rate limits protect every external connector.
 5. Events are structured, correlation-identified, and schema-validated; consumers tolerate additive change and reject unknown critical fields by name.
 6. Advertised surfaces are implemented surfaces: a documented operation that does not answer at runtime is a defect, pinned by runtime tests.
@@ -96,15 +96,15 @@ it is never claimed done.
 | Definition element | Generated surface | Technologies / capabilities | Policy Gate / mechanical gate | Status |
 | --- | --- | --- | --- | --- |
 | Identity (slug, hub, owner lane, product, SupraOne ID) | SupraReg catalogue entry; canonical `api_<slug>_<op>` / `mcp_<slug>_<op>` names | SupraReg (`defineOperation`, operation catalogue), SupraOne #8287, SupraHub placement | (u) manual catalogue/registry rejected; (n) no manual pin/census; (b) lane label, (c) agent hashtag | Partial: new family still needs a manual aggregator line until the one pipeline derives it |
-| Operations (field-level schema, permission, service) | API routes + OpenAPI through the one Hono gateway | Zod (one schema), Hono + `@hono/zod-openapi`, SupraVia `registerGatewayOperations`, Scalar docs | (u) new manual door file rejected; (q) `Generation:` declaration; (p) client bundle boundary | Partial: SupraTik/SupraTap consume the registrar; tenant/broker/limits/rate/audit middleware residue; survivor naming vs `defineDoor` owed |
-| Operations (same definition) | MCP tools; Copilot via MCP client over protocol only, never in-process | `@hono/mcp`, MCP protocol, SupraVia gateway | (u) manual door rejected; (q) generation declaration | Residue: MCP tool registration not yet generated platform-wide from definitions |
+| Operations (field-level schema, permission, service) | API routes + OpenAPI through the one Hono gateway | Zod (one schema), Hono + `@hono/zod-openapi`, SupraVia `registerGatewayOperations`, Scalar docs | (u) new manual gateway file rejected; (q) `Generation:` declaration; (p) client bundle boundary | Partial: SupraTik/SupraTap consume the registrar; tenant/broker/limits/rate/audit middleware residue; survivor naming vs `defineGateway` owed |
+| Operations (same definition) | MCP tools; Copilot via MCP client over protocol only, never in-process | `@hono/mcp`, MCP protocol, SupraVia gateway | (u) manual gateway rejected; (q) generation declaration | Residue: MCP tool registration not yet generated platform-wide from definitions |
 | Data (owned tables, adapters/ports) | DB schema files, Zod insert/select schemas, seeds | Drizzle ORM + `drizzle-kit generate`, drizzle-zod, D1, capability-owned adapters | (s) DO growth ratchet; (n) pin discipline; (o) doc-sync | Partial: schema files generated; drizzle-zod derivation covers only part of the tables; data definition not yet joined to operations |
 | UI surfaces (audience/persona, route/deep-link, Ctrl+K, generated-vs-custom) | Nav, routes, Ctrl+K, forms | SupraExp consumption #8157, generated nav surfaces, React primitives from `src/client/components/ui/` | (p) client bundle boundary; (u) manual catalogue rejected; (o) doc-sync | Partial: nav generated; screens/forms not generated platform-wide |
 | Test invariants (authored only) | Generated contract/property tests, mirrored suites | fast-check, Vitest, Playwright, Stryker (mutation strength), SupraIVV verdict/selection | (r) generated mirrored test delta required, manual growth rejected; (n) no manual pins; (q) generation declaration | In progress: required per PR (#8621); manual retirement per PR, not complete |
 | Documentation (capability, SupraWay, plan, solution minimum) | Docs stubs from the definition | SupraOne, documentation-promotion process, doc-sync map | (o) doc-sync mapped/minimum/relevant documents; (h) process documentation line; (q) decision documentation; (d) changelog | Docs required same PR, not yet generated from definitions |
 | Catalogue (every selectable thing) | SupraReg generated catalogue, REST catalogue, nav catalogue | SupraReg, one CTO pipeline #8116/#8152/#8163, SupraOps CI | (u) reject-new/expanded manual surface by filename and content scan + census never up (#8743); (n) pin discipline | Partial: hand-maintained picker/catalogue data files remain; census must only shrink |
 | Generation itself (one pipeline, no private generator) | All surfaces above, regenerated in CI | SupraOps modular scripts (`scripts/supraops/`, `npm run qa:supraops`): ts-morph codemods, ast-grep structural rules, Knip unused report, dependency-cruiser architecture rules, Prettier formatter | (q) generation declaration; (r) one-pipeline test delta; drift gate #8646 (open, not merged) | Residue: drift gate and full pipeline owned CTO/CDO/CISO, consumed here, not duplicated |
-| Deprecation / archive (manual surfaces, doors, NLQ) | `.deprecated.ts` then `archive/` path-mirrored | SupraOne Deprecate/Archive on proof, deprecation process §9/§10, ts-morph/ast-grep for caller rewires | (i) no-deletion / archive naming; (j) deprecation completeness; (u) census shrink | Per-surface proof required: successor consumed, zero callers both ways |
+| Deprecation / archive (manual surfaces, gateway, NLQ) | `.deprecated.ts` then `archive/` path-mirrored | SupraOne Deprecate/Archive on proof, deprecation process §9/§10, ts-morph/ast-grep for caller rewires | (i) no-deletion / archive naming; (j) deprecation completeness; (u) census shrink | Per-surface proof required: successor consumed, zero callers both ways |
 | Delivery (every PR) | Merge-queue-only, serial, auto-merge on | SupraOps CI, GitHub Merge Queue, Policy Gate | (a) linked issue, (b) lane label, (c) hashtag, (k) out-of-scope, (l) reuse/dependencies, (t) root reorganization, (f) stale-base guard, (e) docs scope, (m) AOP growth | Enforced; PR-zero and stop-the-line take precedence |
 
 ### Process, every PR, and manual-surface gate
@@ -125,21 +125,21 @@ it is never claimed done.
 
 Policy Gate check (u) (#8695, conformance extension #8743) rejects
 added/renamed/copied files under `src/` in a
-`catalogue`/`catalog`/`registry`/`doors` directory, or named
-`*Catalogue`/`*Catalog`/`*Registry`/`*Door(s)`, and content-scans added
+`catalogue`/`catalog`/`registry`/`gateway` directory, or named
+`*Catalogue`/`*Catalog`/`*Registry`/`*Gateway(s)`, and content-scans added
 lines in `src/**` at any path for net-new hand operation registries
-(`*_DOOR_OPERATIONS`/`*_OPERATIONS` hand arrays, `scope: 'mcp:'`
+(`*_GATEWAY_OPERATIONS`/`*_OPERATIONS` hand arrays, `scope: 'mcp:'`
 operation entries with inputSchema/handler, fake
 `*_GENERATED_DEFINITIONS` projections) — expanding an existing manual
-file or renaming it to `operations.ts` outside `doors/` fails, removing
+file or renaming it to `operations.ts` outside `gateway/` fails, removing
 such patterns passes. Exemption is proven, never name-only: generated
 only with an `@generated` / DO NOT EDIT header, definition only for an
 exact `definition`/`definitions` filename or `definition/` directory
 declaring identity/operations/data/ui/test markers, or
-`defineDoor`/`defineOperation` used in the same file. Diff-derived, no
+`defineGateway`/`defineOperation` used in the same file. Diff-derived, no
 hand pin/list. Beside reject-new, check (u) derives the existing
 manual-surface census at base and head (no stored baseline/pin) and
-fails any increase; no second hand-door count duplicates it. Residue
+fails any increase; no second hand-gateway count duplicates it. Residue
 named, not duplicated here: `registerTool` registrar gating is CBO
 #8333, client bundle boundary check (p) is CEO #8450, residency is COO
 #8716. Existing manual surfaces retire only by deprecation proof:
@@ -150,8 +150,8 @@ path-mirrored.
 ## Enforcement
 
 - Generated catalogue and client with drift checks in continuous integration.
-- Policy Gate rejects hand-edits to generated files and unclassified operations; check (u) rejects new/expanded manual catalogue/registry/door surfaces by filename and content scan and any increase in the derived manual-surface census (#8695/#8743); check (q) rejects `Generation: behavior`/`not-applicable` on `src/supra/**` without a named residue issue and why (#8743). Guard proof: `tests/supra/supraops/component/policy-gate-guards.generated.contract.medium.i2.test.ts` planted bypasses fail, conforming cases pass.
-- Contract tests for every cross-capability door, both doors as consumers.
+- Policy Gate rejects hand-edits to generated files and unclassified operations; check (u) rejects new/expanded manual catalogue/registry/gateway surfaces by filename and content scan and any increase in the derived manual-surface census (#8695/#8743); check (q) rejects `Generation: behavior`/`not-applicable` on `src/supra/**` without a named residue issue and why (#8743). Guard proof: `tests/supra/supraops/component/policy-gate-guards.generated.contract.medium.i2.test.ts` planted bypasses fail, conforming cases pass.
+- Contract tests for every cross-capability gateway, both gateway as consumers.
 
 ## Evidence
 
@@ -161,7 +161,7 @@ path-mirrored.
 
 ## Conformance and named gaps
 
-Runtime registration still hand-wires some doors and documented operations have been found unreachable; generation completion is tracked under the generator program. A standard with no owner capability and no enforcement mechanism is named as a gap in the catalogue row, never claimed as conformance. Waivers require owner, reason, compensating control, and expiry; expired waivers block the affected change.
+Runtime registration still hand-wires some gateway and documented operations have been found unreachable; generation completion is tracked under the generator program. A standard with no owner capability and no enforcement mechanism is named as a gap in the catalogue row, never claimed as conformance. Waivers require owner, reason, compensating control, and expiry; expired waivers block the affected change.
 
 ---
 

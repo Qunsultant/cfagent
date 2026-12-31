@@ -107,7 +107,7 @@ ships in; the greps are stated so the check is repeatable.
   share (`src/services/feedRunSettledObserverWiring.ts`): a
   workflow-resident feed run reads its own feed record back through
   the same dataset adapter and writes its Job outcomes row through
-  the same Orchestrator door as a host-resident run did. Parity is
+  the same Orchestrator gateway as a host-resident run did. Parity is
   pinned by `tests/feed_workflow_residency_4171.test.ts` (dataset
   records, run records, surface views, and outcome rows match
   across residencies).
@@ -115,8 +115,8 @@ ships in; the greps are stated so the check is repeatable.
   carries the acting user login, the firing schedule id, the
   operation (run / resume / retry / stage actions / replays), and
   the #6584 provenance carrier, so per-login providers resolve
-  exactly as at the host door and the terminal record joins to its
-  schedule. The door awaits the specific workflow instance it
+  exactly as at the host gateway and the terminal record joins to its
+  schedule. The gateway awaits the specific workflow instance it
   started (status read through `readManagedWorkflowStatus`), so
   simultaneous dispatches by the same user, other users, or other
   tenants never read one another's outcomes.

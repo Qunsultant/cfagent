@@ -15,8 +15,8 @@ STUCK (Running, no end, no alert) and jobs that do NOT WORK AT ALL
 | Enrich (J3) | Compute technicals (RSI, SMA, MACD, Bollinger, ATR) over the persisted feed | The enrich job reads the PERSISTED feed dataset and computes its elements; a missing input refuses by name (`ENRICH_INPUT_MISSING`, fail-closed — the failed run is recorded on the enriched store, never a silent empty success) | **Already closed in the engine; proven here**: `tests/screener_chain_stuck_3787.test.ts` runs the enrich job with an empty feed store and pins the `ENRICH_INPUT_MISSING` failure in the run outcome and the run record. No engine change was needed |
 | Analyze (J4) | Apply screening criteria & filter rules | The analyze job derives from the enriched copy; a missing input refuses by name (`ANALYZE_INPUT_MISSING`, same fail-closed pattern as enrich) | **Already closed in the engine** (same pattern as Enrich; the chain test below proves the halt propagates end-to-end) |
 | Generate (J5) | Assemble candidate stock matches + thesis cards | The generate job renders from the analyzed copy; the chain composes it after Analyze | **Already closed in the engine** (same composition; see the chain test) |
-| Deliver (J6) | Route candidate lists to Chat UI, Slack, email | The deliver job delivers the generated reports to the configured channels; the screen result reaches chat via the door's read-back + chat | **Already closed in the engine** (the settled-chain test runs the full lineage end-to-end, including deliver) |
-| J7 composition | Compose feed→enrich→analyze→generate→deliver as one schedulable, checkpointed chain | The chain exists (`runPipelineChain` via the mesh door; chain definitions in `src/services/pipelineChains.ts`) and the live screen path STILL does not invoke it — the live path runs `ScreenerScreenWorkflow` through the mesh door. The Phase 2 migration (moving the copilot loop + screening onto J1–J7, §10.4.4) is NOT this slice: the audit proves the smaller repair below closes every named failure mode without it | **Closed here (stuck + visibility)**: chain runs are bridged into `mas_async_jobs` (see "The run bridge"); a chain run with missing feed data fails visibly with the named coded error in the run outcome, the chain surface view, and the bridge row (see "Missing feed data") |
+| Deliver (J6) | Route candidate lists to Chat UI, Slack, email | The deliver job delivers the generated reports to the configured channels; the screen result reaches chat via the gateway's read-back + chat | **Already closed in the engine** (the settled-chain test runs the full lineage end-to-end, including deliver) |
+| J7 composition | Compose feed→enrich→analyze→generate→deliver as one schedulable, checkpointed chain | The chain exists (`runPipelineChain` via the mesh gateway; chain definitions in `src/services/pipelineChains.ts`) and the live screen path STILL does not invoke it — the live path runs `ScreenerScreenWorkflow` through the mesh gateway. The Phase 2 migration (moving the copilot loop + screening onto J1–J7, §10.4.4) is NOT this slice: the audit proves the smaller repair below closes every named failure mode without it | **Closed here (stuck + visibility)**: chain runs are bridged into `mas_async_jobs` (see "The run bridge"); a chain run with missing feed data fails visibly with the named coded error in the run outcome, the chain surface view, and the bridge row (see "Missing feed data") |
 
 ## The run bridge
 
@@ -26,23 +26,23 @@ The ONLY stuck mechanism in `src/` is the #3784 sweep over
 detection at all. The bridge (`src/agents/orchestrator/runBridge.ts`)
 closes that gap with NO second sweep and NO new substrate:
 
-- The mesh screen door (`runStockScreenViaDoor`) inserts + claims a
+- The mesh screen gateway (`runStockScreenViaGateway`) inserts + claims a
   `running` row for the screen run (capability `screener.run`, row id
   = the screener job id) immediately after the workflow starts, and
-  settles it from the door's own verdict when a terminal state is
+  settles it from the gateway's own verdict when a terminal state is
   observed (collation or terminal workflow status): completed on
   success, failed with the result's error otherwise.
-- `runPipelineChainViaDoor` does the same for chain runs
+- `runPipelineChainViaGateway` does the same for chain runs
   (capability `pipeline.chain`, row id `chain:<chainJobId>:<iso>:<rand>`)
   when the caller supplies a bridge handle; `RunPipelineChainCommand`
   builds it from the tool context's own store + session id.
 - A run whose await never settles leaves its row `running`: the
-  #3784 sweep alerts at 30 min and reaps at 2h. The door's
+  #3784 sweep alerts at 30 min and reaps at 2h. The gateway's
   await-deadline return deliberately does NOT settle the row.
 - Best-effort by construction: a bridge that cannot write never
   fails the run. No execution is ever scheduled for a bridge row
   (insert + claim directly through the queue port, never
-  `submitAsyncJob` — the door already owns the run). The payload
+  `submitAsyncJob` — the gateway already owns the run). The payload
   carries no `chain` key, so the already-running gate
   (`hasActiveChain`) can never match a bridge row. Retention rides
   the existing submit-time prune (500 terminal rows per session).
@@ -54,7 +54,7 @@ fails at the feed frontier with the named code
 (`FEED_NO_QUOTES_RETURNED`), and the enrich stage refuses by name
 (`ENRICH_INPUT_MISSING`) when no usable persisted dataset exists.
 Both are pinned end-to-end in
-`tests/screener_chain_stuck_3787.test.ts`: the door returns
+`tests/screener_chain_stuck_3787.test.ts`: the gateway returns
 `state: "failed"` with the code in `error`, `get_pipeline_chain_status`
 reports `frontier: "feed"` with `lastError` naming the code, and the
 bridge row is `failed` with the same error. Never

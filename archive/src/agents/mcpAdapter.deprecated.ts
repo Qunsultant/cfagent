@@ -22,7 +22,7 @@
  *   the session-memory helpers, valuation comparison) that
  *   Think's getTools() contributes alongside the discovered set;
  * - McpAgentToolAdapter: retained as the direct command adapter —
- *   the mesh-door suites drive commands through it, and it keeps
+ *   the mesh-gateway suites drive commands through it, and it keeps
  *   the #1744 gate + queue-stamp discipline for any in-process
  *   caller that adapts a command directly.
  */

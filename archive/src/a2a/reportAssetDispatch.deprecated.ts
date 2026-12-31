@@ -1,8 +1,8 @@
-/** @deprecated superseded by src/supra/supradoc/doors/a2aDispatch.ts (#7800 SupraDoc residency); archived path-mirrored, content preserved. */
+/** @deprecated superseded by src/supra/supradoc/gateway/a2aDispatch.ts (#7800 SupraDoc residency); archived path-mirrored, content preserved. */
 /**
  * Report-asset A2A dispatch (#7214).
  *
- * The live A2A door for report assets. It validates the operation
+ * The live A2A gateway for report assets. It validates the operation
  * envelope and delegates to the SupraDoc report-asset seam executor
  * injected by the A2A edge: generation through the SupraDoc engine,
  * reads through the one SupraDoc fetch behind the seam's owner
@@ -56,7 +56,7 @@ type ReportAssetA2AErrorToken =
  * Map the local error tokens onto AGENT_ERROR_CATALOG keys (the
  * slice-1 pattern): request-shape, configuration, and not-found
  * failures are ERR_UNKNOWN_AGENT_ERROR (the request named something
- * this door cannot serve or find); execution failures, including a
+ * this gateway cannot serve or find); execution failures, including a
  * failed generation, are ERR_TOOL_EXECUTION_FAILED. No catalog keys
  * are invented here.
  */

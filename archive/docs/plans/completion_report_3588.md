@@ -32,15 +32,15 @@ Issue #3588 implemented the Tool-Driven Reflection & Self-Explanation Engine for
 - **Introspection Service (`src/services/stockCopilotIntrospection.ts`):**
   - `buildPipelineStageCatalog`: Filters and maps tools by semantic prefixes, tags, and namespaces into the 5 stages.
   - `introspectStockCopilot`: Reads DO SQLite settings, positions, and activity; evaluates recent cycle refusals and adaptations; formats human-readable Markdown reflection summaries.
-- **Mesh Door Integration (`src/agents/orchestrator/meshStockCopilotDoor.ts`):**
-  - Added `introspectStockCopilotViaDoor` with strict authentication requirement (`actingLogin`). Fails closed on missing identity. Emits `copilot.stock.door.introspect` audit events.
-- **MCP Command Registration (`src/mcps/openaimp/meshDoorCommands.ts` & `src/mcps/openaimp/commands.ts`):**
-  - Registered `StockCopilotIntrospectCommand` (`stock_copilot_introspect`) under the `mesh-doors` family with `mcp:read` permission.
+- **Mesh Gateway Integration (`src/agents/orchestrator/meshStockCopilotGateway.ts`):**
+  - Added `introspectStockCopilotViaGateway` with strict authentication requirement (`actingLogin`). Fails closed on missing identity. Emits `copilot.stock.gateway.introspect` audit events.
+- **MCP Command Registration (`src/mcps/openaimp/meshGatewayCommands.ts` & `src/mcps/openaimp/commands.ts`):**
+  - Registered `StockCopilotIntrospectCommand` (`stock_copilot_introspect`) under the `mesh-gateway` family with `mcp:read` permission.
 - **REST Endpoint (`src/agents/routes/stockCopilot.ts`):**
   - Added `GET /stock-copilot/introspect` for web dashboards and diagnostic UIs.
 - **Governance & Traceability:**
   - Updated tool attribution audit count (87 $\rightarrow$ 88) in `docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md` and test pins in `tests/tool_attribution_audit_1763.test.ts` and `tests/web_fetch_2760.test.ts`.
-  - Added `"stock_copilot_introspect"` to mesh door tool unions in `tests/mesh_every_door_s15_2421.test.ts`.
+  - Added `"stock_copilot_introspect"` to mesh gateway tool unions in `tests/mesh_every_gateway_s15_2421.test.ts`.
   - Created unit test suite `tests/stock_copilot_introspection_3588.test.ts` with 7 comprehensive test scenarios.
   - Updated architectural reference in `docs/architecture/domains/agentic/stockcopilot-evoluation.md`.
   - Added `changelog.d/3588-stock-copilot-introspection.md`.
@@ -49,7 +49,7 @@ Issue #3588 implemented the Tool-Driven Reflection & Self-Explanation Engine for
 
 ## 3. Verification & CI Status
 - `tests/stock_copilot_introspection_3588.test.ts`: 7/7 passed.
-- `tests/mesh_every_door_s15_2421.test.ts`: 38/38 passed.
+- `tests/mesh_every_gateway_s15_2421.test.ts`: 38/38 passed.
 - `tests/tool_attribution_audit_1763.test.ts` & `tests/web_fetch_2760.test.ts`: 19/19 passed.
 - Policy Gate diff-only check: Passed.
 - Policy Gate PR check on CI: Passed.

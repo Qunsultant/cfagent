@@ -1463,8 +1463,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read latest screener run (SupraRes door, D1 run record)
-         * @description Read latest screener run (SupraRes door, D1 run record)
+         * Read latest screener run (SupraRes gateway, D1 run record)
+         * @description Read latest screener run (SupraRes gateway, D1 run record)
          */
         get: operations["api_screener_latest_read"];
         put?: never;
@@ -1503,8 +1503,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read screener run history (SupraRes door, D1 run records)
-         * @description Read screener run history (SupraRes door, D1 run records)
+         * Read screener run history (SupraRes gateway, D1 run records)
+         * @description Read screener run history (SupraRes gateway, D1 run records)
          */
         get: operations["api_screener_history_list"];
         put?: never;
@@ -1523,8 +1523,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List screener tasks (SupraRes door, D1 task ledger)
-         * @description List screener tasks (SupraRes door, D1 task ledger)
+         * List screener tasks (SupraRes gateway, D1 task ledger)
+         * @description List screener tasks (SupraRes gateway, D1 task ledger)
          */
         get: operations["api_screener_tasks_list"];
         put?: never;
@@ -19884,7 +19884,7 @@ export interface paths {
         put?: never;
         /**
          * Run one provider's feed job now
-         * @description Dispatches the provider's feed job through the pipeline host door and returns the settled run outcome + the fresh status block. A run that fails at the provider still answers 200 with run.status "failed" + codedError.
+         * @description Dispatches the provider's feed job through the pipeline host gateway and returns the settled run outcome + the fresh status block. A run that fails at the provider still answers 200 with run.status "failed" + codedError.
          */
         post: {
             parameters: {
@@ -20318,7 +20318,7 @@ export interface paths {
         put?: never;
         /**
          * Trigger a re-seed of providers, routes, and feed job definitions
-         * @description Runs the one SupraFlo seeding job on demand (providers + capability routes + the 13 parameterized feed definitions + the seeding job's own definition, idempotent D1 writes, one SupraRec ledger row per run). Platform admins and tenant admins only; the dispatch carries the caller's authenticated identity. The run dispatches through the one pipeline door (runPipelineJob) — file-first when the D1 definition is absent, DB-first otherwise.
+         * @description Runs the one SupraFlo seeding job on demand (providers + capability routes + the 13 parameterized feed definitions + the seeding job's own definition, idempotent D1 writes, one SupraRec ledger row per run). Platform admins and tenant admins only; the dispatch carries the caller's authenticated identity. The run dispatches through the one pipeline gateway (runPipelineJob) — file-first when the D1 definition is absent, DB-first otherwise.
          */
         post: {
             parameters: {
@@ -29730,7 +29730,7 @@ export interface paths {
                             counts: {
                                 agents: number;
                                 surfaces: number;
-                                doors: number;
+                                gateway: number;
                                 workflows: number;
                                 channels: number;
                                 toolFamilies: number;
@@ -29750,10 +29750,10 @@ export interface paths {
                                 status: "live" | "degraded" | "retired";
                                 statusReason: string;
                                 notes?: string;
-                                doors: {
+                                gateway: {
                                     className: string;
                                     /** @enum {string} */
-                                    door: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
+                                    gateway: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
                                     /** @enum {string} */
                                     status: "exposed" | "not-exposed";
                                     operations: string[];
@@ -29821,7 +29821,7 @@ export interface paths {
                                 card: boolean;
                                 dispatch: boolean;
                             }[];
-                            doors: ({
+                            gateway: ({
                                 /** @enum {string} */
                                 id: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
                                 name: string;
@@ -29829,7 +29829,7 @@ export interface paths {
                                 gate: string;
                                 budget: {
                                     /** @enum {string} */
-                                    door: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
+                                    gateway: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
                                     unit: string;
                                     caps: {
                                         perCall?: number;
@@ -29866,7 +29866,7 @@ export interface paths {
                                 };
                                 surfaces: {
                                     id: string;
-                                    door: string;
+                                    gateway: string;
                                     module: string;
                                     exportName: string;
                                 }[];
@@ -29916,7 +29916,7 @@ export interface paths {
                                     catalog: string;
                                     suites: string[];
                                     store: string;
-                                    doors: string[];
+                                    gateway: string[];
                                     scope: string;
                                 } & {
                                     [key: string]: unknown;
@@ -37237,14 +37237,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/via/door": {
+    "/api/v2/via/gateway": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces) */
+        /** SupraVia HTTP gateway catalogue (dispatch groups, API + MCP surfaces) */
         get: {
             parameters: {
                 query?: never;
@@ -37254,7 +37254,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description SupraVia door catalogue */
+                /** @description SupraVia gateway catalogue */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -37343,15 +37343,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/pub/door": {
+    "/api/v2/pub/gateway": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** SupraPub delivery door catalogue (channels, API + MCP surfaces). */
-        get: operations["pub_door_catalogue"];
+        /** SupraPub delivery gateway catalogue (channels, API + MCP surfaces). */
+        get: operations["pub_gateway_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -37403,7 +37403,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured). */
+        /** SupraPub send gateway: deliver one message once per deliveryKey (slack/email; webhook/social not_configured). */
         post: operations["pub_send"];
         delete?: never;
         options?: never;
@@ -38420,15 +38420,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/set/door": {
+    "/api/v2/set/gateway": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** SupraSet door catalogue (settings estate, API + MCP surfaces) */
-        get: operations["set_door_catalogue"];
+        /** SupraSet gateway catalogue (settings estate, API + MCP surfaces) */
+        get: operations["set_gateway_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38576,15 +38576,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/sec/door": {
+    "/api/v2/sec/gateway": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** SupraSec door catalogue (security settings estate, API + MCP surfaces) */
-        get: operations["api_sec_door_catalogue"];
+        /** SupraSec gateway catalogue (security settings estate, API + MCP surfaces) */
+        get: operations["api_sec_gateway_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38629,15 +38629,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/lin/door": {
+    "/api/v2/lin/gateway": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces) */
-        get: operations["lin_door_catalogue"];
+        /** SupraLin gateway catalogue (reconciles + audit estate, API + MCP surfaces) */
+        get: operations["lin_gateway_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38697,14 +38697,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/platforms/tekhub/pub/door": {
+    "/api/v2/platforms/tekhub/pub/gateway": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** SupraPub door catalogue served by the tekhub platform worker */
+        /** SupraPub gateway catalogue served by the tekhub platform worker */
         get: {
             parameters: {
                 query?: never;
@@ -38714,7 +38714,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description SupraPub delivery door catalogue from tekhub */
+                /** @description SupraPub delivery gateway catalogue from tekhub */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -38726,7 +38726,7 @@ export interface paths {
                             /** @enum {string} */
                             capability: "SupraPub";
                             channels: ("slack" | "email" | "webhook" | "social")[];
-                            doors: {
+                            gateway: {
                                 name: string;
                                 /** @enum {string} */
                                 surface: "api" | "mcp" | "edge";
@@ -41175,7 +41175,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Read latest screener run (SupraRes door, D1 run record) response */
+            /** @description Read latest screener run (SupraRes gateway, D1 run record) response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -41546,7 +41546,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Read screener run history (SupraRes door, D1 run records) response */
+            /** @description Read screener run history (SupraRes gateway, D1 run records) response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -41723,7 +41723,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description List screener tasks (SupraRes door, D1 task ledger) response */
+            /** @description List screener tasks (SupraRes gateway, D1 task ledger) response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -47103,7 +47103,7 @@ export interface operations {
             };
         };
     };
-    pub_door_catalogue: {
+    pub_gateway_catalogue: {
         parameters: {
             query?: never;
             header?: never;
@@ -47112,7 +47112,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description SupraPub delivery door catalogue (channels, API + MCP surfaces). */
+            /** @description SupraPub delivery gateway catalogue (channels, API + MCP surfaces). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -47124,7 +47124,7 @@ export interface operations {
                         /** @enum {string} */
                         capability: "SupraPub";
                         channels: ("slack" | "email" | "webhook" | "social")[];
-                        doors: {
+                        gateway: {
                             name: string;
                             /** @enum {string} */
                             surface: "api" | "mcp" | "edge";
@@ -47180,7 +47180,7 @@ export interface operations {
                             cloudflareEmailBinding: boolean;
                             cfpayEmail: boolean;
                         };
-                        doors: {
+                        gateway: {
                             name: string;
                             /** @enum {string} */
                             surface: "api" | "mcp";
@@ -47242,7 +47242,7 @@ export interface operations {
                             tokenConfigured: boolean;
                             accountConfigured?: boolean;
                         }[];
-                        doors: {
+                        gateway: {
                             name: string;
                             /** @enum {string} */
                             surface: "api" | "mcp";
@@ -47292,7 +47292,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured). */
+            /** @description SupraPub send gateway: deliver one message once per deliveryKey (slack/email; webhook/social not_configured). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -50239,7 +50239,7 @@ export interface operations {
             };
         };
     };
-    set_door_catalogue: {
+    set_gateway_catalogue: {
         parameters: {
             query?: never;
             header?: never;
@@ -50248,7 +50248,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description SupraSet door catalogue */
+            /** @description SupraSet gateway catalogue */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -50997,7 +50997,7 @@ export interface operations {
             };
         };
     };
-    api_sec_door_catalogue: {
+    api_sec_gateway_catalogue: {
         parameters: {
             query?: never;
             header?: never;
@@ -51006,7 +51006,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description SupraSec door catalogue (security settings estate, API + MCP surfaces) */
+            /** @description SupraSec gateway catalogue (security settings estate, API + MCP surfaces) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -51364,7 +51364,7 @@ export interface operations {
             };
         };
     };
-    lin_door_catalogue: {
+    lin_gateway_catalogue: {
         parameters: {
             query?: never;
             header?: never;
@@ -51373,7 +51373,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description SupraLin door catalogue */
+            /** @description SupraLin gateway catalogue */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -29,7 +29,7 @@ Issue #3668 resolved critical broker interaction defects:
    - Added BYOK Provider Credentials configuration card under the `data-providers` tab (`/?tab=platform-admin&view=data-providers`).
 4. **Broker-Neutral Trade Proposal & Order Drafting:**
    - Added `'alpaca'` to `TRADING_AGENT_CONFIG_BASELINE.enabledProviders` in `src/config/tradingAgentConfig.ts`.
-   - Updated `src/mcps/openaimp/meshDoorCommands.ts` to dynamically resolve active broker tenant.
+   - Updated `src/mcps/openaimp/meshGatewayCommands.ts` to dynamically resolve active broker tenant.
    - Stamped `broker: 'alpaca'` and threaded bracket legs (`orderClass: 'bracket'`, `takeProfit`, `stopLoss`) in `src/trading/alpaca/platform.ts`.
    - Updated `src/client/chat/ToolResultView.tsx` to render broker-neutral presentation labels (`brokerPresentation(brokerId).label`).
 

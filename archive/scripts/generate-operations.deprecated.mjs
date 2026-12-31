@@ -4,17 +4,17 @@
  * Issue #7793 / programme #7949 — operation generation, CTO model.
  *
  * ONE operation definition + ONE Zod schema per capability,
- * declared once in the capability door home with uniform
+ * declared once in the capability gateway home with uniform
  * definition fields (capability, slug, operation, apiName,
  * mcpName, scope, method, path, description, source), generates
- * every door and registration. This generator scans the door
+ * every gateway and registration. This generator scans the gateway
  * homes and reads the definitions DIRECTLY — no catalogue file,
  * no declaration aggregation, no family adapter between a
  * definition and generation (owner ruling 2026-12-21):
  *
- *   definitions (src/supra/<capability>/doors/*_OPERATIONS)
+ *   definitions (src/supra/<capability>/gateway/*_OPERATIONS)
  *     -> src/supra/suprareg/operations.generated.ts
- *        (generated doors manifest + SupraReg operation seed rows,
+ *        (generated gateway manifest + SupraReg operation seed rows,
  *        kind "operation")
  *     -> src/client/v2/operationClient.generated.ts
  *        (typed client: one callable per migrated operation)
@@ -23,7 +23,7 @@
  *        derived from the definitions at document build)
  *
  * The served API/MCP surfaces are read ONLY to prove parity for
- * migrated operations (every definition's API door served at its
+ * migrated operations (every definition's API gateway served at its
  * method+path with its operationId, every MCP tool served with its
  * scope) and to census the unmigrated legacy remainder. Legacy is
  * NOT indexed as registration: it is named in
@@ -77,10 +77,10 @@ const fail = (message) => {
 };
 
 /**
- * Scan capability door homes for *_OPERATIONS definition
+ * Scan capability gateway homes for *_OPERATIONS definition
  * registries. A registry is a generation source when its entries
  * carry uniform definition fields whose `source` names this
- * exact file:export; subset registries composed into a door
+ * exact file:export; subset registries composed into a gateway
  * registry (source naming the parent) and bare name lists are
  * not generation sources.
  */
@@ -93,7 +93,7 @@ function scanDefinitionRegistries() {
       if (statSync(full).isDirectory()) walk(full);
       else if (entry.endsWith(".ts")) {
         const rel = path.relative(path.join(root, "src"), full);
-        if (!rel.includes("/doors/")) continue;
+        if (!rel.includes("/gateway/")) continue;
         const text = readFileSync(full, "utf8");
         for (const match of text.matchAll(/export const ([A-Z][A-Z0-9_]*_OPERATIONS)\b/g)) {
           found.push({
@@ -107,14 +107,14 @@ function scanDefinitionRegistries() {
   };
   walk(supraRoot);
   found.sort((a, b) => a.file.localeCompare(b.file) || a.exportName.localeCompare(b.exportName));
-  if (found.length === 0) fail("OPERATION_GENERATION_NO_DEFINITIONS — no *_OPERATIONS registry found in any capability door home.");
+  if (found.length === 0) fail("OPERATION_GENERATION_NO_DEFINITIONS — no *_OPERATIONS registry found in any capability gateway home.");
   return found;
 }
 
 const outputs = [];
 const emit = (target, source, label) => outputs.push([target, source, label]);
 
-// 1. Scan the door homes; the bundle imports each registry
+// 1. Scan the gateway homes; the bundle imports each registry
 //    directly from its capability home.
 const registries = scanDefinitionRegistries();
 const registryImports = registries.map(({ file, exportName }, i) => {
@@ -169,7 +169,7 @@ let openapiSource;
 let legacyCurrent;
 try {
   const mod = await import(pathToFileURL(bundle).href);
-  // Definitions read directly from the capability door homes.
+  // Definitions read directly from the capability gateway homes.
   // Uniform-field validation replaces any declaration helper:
   // a malformed definition fails generation by name.
   const scannedSources = new Set(registries.map((r) => r.source));
@@ -215,7 +215,7 @@ try {
   }
   const doc = mod.getPlatformOpenApiDocument();
   const catalog = await mod.buildUnifiedV2McpCatalog();
-  if (!definitions.length) fail("OPERATION_GENERATION_EMPTY — no uniform operation definitions found in any capability door home.");
+  if (!definitions.length) fail("OPERATION_GENERATION_EMPTY — no uniform operation definitions found in any capability gateway home.");
 
   // Derive operationIds from the definitions (same rule the runtime
   // applies from the generated manifest) so first generation and
@@ -241,9 +241,9 @@ try {
     fail(`OPERATION_GENERATION_EMPTY_SURFACE api=${apiServed.size} mcp=${mcpServed.size}`);
   }
 
-  // Parity: every migrated definition's doors are served as defined.
+  // Parity: every migrated definition's gateway are served as defined.
   const seen = { id: new Set(), api: new Set(), mcp: new Set(), route: new Set(), client: new Set() };
-  const doors = [];
+  const gateway = [];
   for (const def of definitions) {
     const id = `${def.slug}:${def.operation}`;
     const keys = {
@@ -259,7 +259,7 @@ try {
     }
     const routeKey = `${def.method.toUpperCase()} ${def.path}`;
     if (!apiServed.has(routeKey)) {
-      fail(`OPERATION_PARITY_API_MISSING ${def.apiName} ${routeKey} (${def.source}) — definition has no served API door.`);
+      fail(`OPERATION_PARITY_API_MISSING ${def.apiName} ${routeKey} (${def.source}) — definition has no served API gateway.`);
     }
     if (apiServed.get(routeKey) !== def.apiName) {
       fail(`OPERATION_PARITY_OPERATION_ID ${routeKey} served=${apiServed.get(routeKey)} defined=${def.apiName} (${def.source})`);
@@ -271,7 +271,7 @@ try {
     if (servedScope && !servedScope.includes(def.scope)) {
       fail(`OPERATION_PARITY_SCOPE ${def.mcpName} served=${servedScope} defined=${def.scope} (${def.source})`);
     }
-    doors.push({
+    gateway.push({
       id,
       capability: def.capability,
       slug: def.slug,
@@ -287,10 +287,10 @@ try {
       source: def.source,
     });
   }
-  doors.sort((a, b) => a.id.localeCompare(b.id));
-  const canonical = doors.filter((d) => d.api.name === d.canonicalApiName && d.mcp.name === d.canonicalMcpName).length;
+  gateway.sort((a, b) => a.id.localeCompare(b.id));
+  const canonical = gateway.filter((d) => d.api.name === d.canonicalApiName && d.mcp.name === d.canonicalMcpName).length;
 
-  const seedRows = doors.map((d) => ({
+  const seedRows = gateway.map((d) => ({
     kind: "operation",
     id: `operation:${d.id}`,
     capability: d.capability,
@@ -307,15 +307,15 @@ try {
   manifestSource =
     "/**\n" +
     " * GENERATED by `scripts/generate-operations.mjs` (#7793). Do not hand-edit.\n" +
-    " * Generated doors + SupraReg operation seed rows, derived directly\n" +
-    " * from the one operation definitions in the capability door homes.\n" +
+    " * Generated gateway + SupraReg operation seed rows, derived directly\n" +
+    " * from the one operation definitions in the capability gateway homes.\n" +
     " * Parity with the served\n" +
     " * API/MCP surfaces is proven by the generator and the pin suite;\n" +
     " * unmigrated legacy operations are censused separately in\n" +
     " * generated/operations/legacy-census.json (shrink-only) and are NOT\n" +
     " * registered here. Regenerate with `npm run gen:operations`.\n" +
     " */\n\n" +
-    "export interface GeneratedOperationDoor {\n" +
+    "export interface GeneratedOperationGateway {\n" +
     "  id: string;\n  capability: string;\n  slug: string;\n  operation: string;\n" +
     "  operationId: string | null;\n" +
     "  api: { name: string; method: string; path: string };\n" +
@@ -326,10 +326,10 @@ try {
     '  kind: "operation";\n  id: string;\n  capability: string;\n  slug: string;\n  operation: string;\n' +
     "  apiName: string;\n  mcpName: string;\n  method: string;\n  path: string;\n" +
     '  scope: "read" | "write";\n  source: string;\n}\n\n' +
-    `export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = ${JSON.stringify(doors, null, 2)};\n\n` +
+    `export const GENERATED_OPERATION_GATEWAYS: readonly GeneratedOperationGateway[] = ${JSON.stringify(gateway, null, 2)};\n\n` +
     `export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = ${JSON.stringify(seedRows, null, 2)};\n`;
 
-  const clientFns = [...doors]
+  const clientFns = [...gateway]
     .sort((a, b) => a.clientFunction.localeCompare(b.clientFunction))
     .map(
       (d) =>
@@ -349,7 +349,7 @@ try {
     " * GENERATED by `scripts/generate-operations.mjs` (#7793). Do not hand-edit.\n" +
     " * Typed client for migrated operations: one callable per operation\n" +
     " * definition, request/response types from the generated OpenAPI\n" +
-    " * operations (operationId = the definition's API door name).\n" +
+    " * operations (operationId = the definition's API gateway name).\n" +
     " * Regenerate with `npm run gen:operations`.\n" +
     " */\n" +
     'import { platformApiClient } from "./apiClient";\n' +
@@ -379,14 +379,14 @@ try {
     " */\n\n" +
     astToString(ast);
 
-  const migratedRoutes = new Set(doors.map((d) => `${d.api.method} ${d.api.path}`));
-  const migratedTools = new Set(doors.map((d) => d.mcp.name));
+  const migratedRoutes = new Set(gateway.map((d) => `${d.api.method} ${d.api.path}`));
+  const migratedTools = new Set(gateway.map((d) => d.mcp.name));
   legacyCurrent = {
     api: [...apiServed.keys()].filter((k) => !migratedRoutes.has(k)).sort(),
     mcp: [...mcpServed.keys()].filter((k) => !migratedTools.has(k)).sort(),
   };
   console.log(
-    `operations: ${doors.length} migrated definitions (${canonical} canonical names, ${doors.length - canonical} legacy-named) ` +
+    `operations: ${gateway.length} migrated definitions (${canonical} canonical names, ${gateway.length - canonical} legacy-named) ` +
       `with API+MCP+OpenAPI+client+SupraReg seed parity; legacy remainder ${legacyCurrent.api.length} api + ${legacyCurrent.mcp.length} mcp (shrink-only census)`,
   );
 } finally {

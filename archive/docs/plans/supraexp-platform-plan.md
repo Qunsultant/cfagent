@@ -36,7 +36,7 @@ deprecation in place, agent thins with every slice.
 | 1 | #7610 | One-Way Register, whole-platform census | One canonical implementation per slot across all capabilities, machine-enforced | PR #7662 open, merge held behind fleet sequence |
 | 2 | #7494 | Deep links slice 2: typed route tree as source | Every button/tab/action addressable; registry and URL helpers generated | Slice 1 merged; slice 2 next |
 | 3 | #5268 | Wave 2 W2-3 → W2-6 shell migration | One template, one inset, one vocabulary on every route; interiors conforming | W2-1, W2-2 merged (17 template / 14 shell) |
-| 4 | #7320 | Slices 3–4: tokens/scheduler off DO, interiors | No deterministic code in DOs/agents; client talks only through doors | Slices 1–2 merged-and-held (deploy freeze #7431) |
+| 4 | #7320 | Slices 3–4: tokens/scheduler off DO, interiors | No deterministic code in DOs/agents; client talks only through gateway | Slices 1–2 merged-and-held (deploy freeze #7431) |
 | 5 | #3837 follow-on | Whole-platform rendered-page tracking | All routes from the registry, configurable checks, recorded never blocking | To file |
 | 6 | — | Component-library adoption (after Wave 2) | Headless behavior layer under primitives; stop hand-building solved components | Evaluation done; decision after Wave 2 |
 | 7 | #3695 | Remaining standards, checklist gate last | Conformance by construction; non-conforming surface cannot merge | 28/38 sub-issues done (2026-12-08) |

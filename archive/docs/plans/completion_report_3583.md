@@ -30,7 +30,7 @@ This issue integrates 8 interactive quick-chips into the Stock Copilot chat inte
 ## 3. Verification & Evidence
 
 - Unit Tests: `tests/stock_copilot_trading_chips_3583.test.ts` (2/2 passed).
-- Regression Suite: `tests/stock_copilot_cadence_3452.test.ts`, `tests/stock_copilot_chat_door_3513.test.ts`, `tests/chat_copilots_subtabs_3449.test.tsx` (51/51 passed).
+- Regression Suite: `tests/stock_copilot_cadence_3452.test.ts`, `tests/stock_copilot_chat_gateway_3513.test.ts`, `tests/chat_copilots_subtabs_3449.test.tsx` (51/51 passed).
 - Client Build: `npm run build` completed in 14.99s with zero errors.
 - Policy Gate: Passed with zero deletions, valid CHANGELOG fragment, and `#ceo-aimp` attribution.
 - Merge Queue: Passed all 4 test shards and CodeQL analysis on branch head.

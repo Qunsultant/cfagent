@@ -20,7 +20,7 @@ OWED post-merge (parent lane, owner Chrome): re-run the stockscr end-to-end veri
 
 ## Actuals
 - Use-case: a failed feed run names its provider cause in the job history; feeds carry no DO dependency.
-- Surface checklist: UX — not touched. API — the S1 run view now includes the run's `errorMessage`; no route change, no new endpoint. MCP, Chat, Schedule, Residencies, Doors — not touched. Touched: feed runner, feed step, capture-deps deprecation markers, deprecation ledger, changelog fragment, new test. Neutrality census baseline untouched (the ledger entry was worded to add no provider-brand mention; the census file is unchanged from main).
+- Surface checklist: UX — not touched. API — the S1 run view now includes the run's `errorMessage`; no route change, no new endpoint. MCP, Chat, Schedule, Residencies, Gateways — not touched. Touched: feed runner, feed step, capture-deps deprecation markers, deprecation ledger, changelog fragment, new test. Neutrality census baseline untouched (the ledger entry was worded to add no provider-brand mention; the census file is unchanged from main).
 - Systemic: one mechanism in the feed runner, consumed uniformly by every feed job and every provider; no new mechanism, no second failure-naming path, no new timeout/config/constant.
 - Loose-ends: the actual Alpaca cause is named by the next live run (verification step, not separate work); DO adapter files + pipeline DO fallback handed off to #7298 (CDO lane); goalGather remains the live consumer of the legacy `recordCapture(sql)` flow (deletion condition in the ledger); #7318/#7319 are separate issues.
 - Live verification: owed (see above).

@@ -28,7 +28,7 @@ Production sign-in (GitHub and Google) works again after the #7321 Drizzle cutov
 - UX: not touched — no UI change; the login page renders the same, sign-in now succeeds.
 - API: touched — the sign-in/login path (`completeWiredLogin` → `resolveProviderBinding` → `createSession`) no longer runs a DDL ensure; D1 adapter contracts unchanged.
 - MCP: touched only by removal — `ensureUsageEventMirrorTables` call in `src/mcps/openaimp/index.ts` removed; no MCP surface changed.
-- Chat: not touched. Schedule: not touched. Residencies: not touched. Doors: not touched (DO-sqlite DDL family is follow-up #7329).
+- Chat: not touched. Schedule: not touched. Residencies: not touched. Gateways: not touched (DO-sqlite DDL family is follow-up #7329).
 
 ## Systemic
 

@@ -3,7 +3,7 @@
  *
  * DEPRECATED — DO class retired under #8143 (2026-12-23, #CAIO-quns).
  * Successor consumed in the Worker; zero stub callers (A2A
- * workerHandler surfaces, mesh doors, HTTP intercepts, MCP/search
+ * workerHandler surfaces, mesh gateway, HTTP intercepts, MCP/search
  * routes all cut over in the same PR). Wrangler binding removed;
  * migration v21 deleted_classes. Rollback: revert the PR (binding +
  * class restored; v21 deletion is not reversible on a deployed
@@ -23,17 +23,17 @@
  * - https://developers.cloudflare.com/ai-search/agent-sdks/agents-sdk/
  * - https://developers.cloudflare.com/ai-search/api/search/mcp/
  *
- * Design (one paragraph): this agent gives the fleet one agent door
+ * Design (one paragraph): this agent gives the fleet one agent gateway
  * onto the SAME Cloudflare AI Search instance the SearchHub
  * knowledge surface serves, and it reaches that instance two ways,
  * in the priority order set by the user directive of 2026-10-29 —
- * tool first, MCP second. PRIMARY is the agent-tool door: the
+ * tool first, MCP second. PRIMARY is the agent-tool gateway: the
  * ai_search_namespaces binding's search, which powers BOTH the
  * turn tool below (getTools) and the direct search() method, so a
  * model turn and a programmatic caller get the same answer from
- * the same door. SECOND is the instance's public MCP endpoint,
+ * the same gateway. SECOND is the instance's public MCP endpoint,
  * consumed through the repo's RemoteMcpClient exactly as any MCP
- * client would. A third door — the standalone REST API over the
+ * client would. A third gateway — the standalone REST API over the
  * public endpoint — existed as last resort until issue #3342
  * retired it (the endpoint is unauthenticated by design; every
  * consumer migrated onto the binding and AI_SEARCH_ENDPOINT was
@@ -45,17 +45,17 @@
  * bucket-key provenance via the shared mapping).
  *
  * The behavior lives in src/agents/aiSearchPaths.ts (the two-path
- * runner) and src/agents/aiSearchDispatch.ts (the A2A door); this
+ * runner) and src/agents/aiSearchDispatch.ts (the A2A gateway); this
  * class is the thin PortThink shell over them, mirroring how slice 1
  * split OrchestratorAgent from its dispatch module.
  *
- * Issue #2246 adds the agent's indexing door (indexDocument): the
+ * Issue #2246 adds the agent's indexing gateway (indexDocument): the
  * namespace binding's items upload, used by the report pipeline to
  * index generated reports into this same instance at store time.
  * That pipeline leg is feature-flagged — env
  * AI_SEARCH_REPORT_INDEXING_ENABLED ("1"/"true"/"on" = on, absence
  * = OFF, deliberately not in wrangler.jsonc) — and ships OFF; the
- * door itself is an explicit call, never a background behaviour.
+ * gateway itself is an explicit call, never a background behaviour.
  * Report-type results are served only to their owner's login (the
  * runner's login discipline).
  *
@@ -139,9 +139,9 @@ export class AiSearchAgent extends PortThink {
   }
 
   /**
-   * Door 1 (direct/RPC): search the AI Search instance through the
+   * Gateway 1 (direct/RPC): search the AI Search instance through the
    * two-path runner (namespace -> MCP). The same runner backs the
-   * turn tool above and the A2A door below, so every door returns
+   * turn tool above and the A2A gateway below, so every gateway returns
    * the same typed, path-labelled, honestly-degraded result.
    * Never throws.
    */
@@ -153,12 +153,12 @@ export class AiSearchAgent extends PortThink {
   }
 
   /**
-   * Indexing door (issue #2246): upload one document into the AI
+   * Indexing gateway (issue #2246): upload one document into the AI
    * Search instance via the namespace binding's items API,
    * delegating to the path layer's executor. The report pipeline's
    * store hook calls the same executor (behind
    * AI_SEARCH_REPORT_INDEXING_ENABLED, default OFF); this method is
-   * the agent-owned door for explicit callers. Never throws; an
+   * the agent-owned gateway for explicit callers. Never throws; an
    * unconfigured namespace path is a typed not_configured outcome,
    * never a fabricated success.
    */
@@ -170,7 +170,7 @@ export class AiSearchAgent extends PortThink {
   }
 
   /**
-   * Door 2: A2A endpoint, cfpay signature — the dispatcher in
+   * Gateway 2: A2A endpoint, cfpay signature — the dispatcher in
    * src/a2a parses the HTTP request at the edge and calls this with
    * the plain body + origin (a Request cannot cross the DO RPC
    * boundary). Returns the collected { text, data } outcome; the

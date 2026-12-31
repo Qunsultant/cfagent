@@ -12,7 +12,7 @@
 > generated survey index entry and neutrality-census rows pointed here,
 > both updated in this PR. Archived path-mirrored; original preserved
 > verbatim below.
-> superseded-by: docs/architecture/business/screener-workflow.md
+> superseded-by: docs/supra/supraflo.md
 
 ---
 

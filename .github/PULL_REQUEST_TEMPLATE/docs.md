@@ -58,14 +58,14 @@ How the change was checked (read-through, render check — no code or tests ride
 - [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
 - [ ] Linked issue's completion report updated with this PR's full report (or none, for a zero-touch docs change)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines (or none, for a zero-touch docs change)
-- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
+- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason)
 - [ ] Systemic check complete (existing machinery reused/enhanced and derived invariant / generated census named)
 - [ ] Loose-ends register complete (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
 ## Surface checklist
-Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
+Surface checklist: <UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason>
 
 ## Systemic check
 Systemic check: <existing machinery reused/enhanced; derived invariant / generated census named>

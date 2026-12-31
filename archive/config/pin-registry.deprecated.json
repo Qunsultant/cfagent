@@ -271,7 +271,7 @@
     "docs/architecture/agentic/agents-sdk-conformance-matrix.md",
     "docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
     "docs/architecture/agentic/autopilot-capabilities.md",
-    "docs/architecture/agentic/doors-and-layers.md"
+    "docs/architecture/agentic/gateway-and-layers.md"
    ]
   },
   {
@@ -326,7 +326,7 @@
     "src/supra/suprareg/store/d1CatalogAdapter.ts",
     "src/supra/suprareg/usage/index.ts",
     "src/supra/suprares/taxonomy/index.ts",
-    "src/supra/supravia/doorCatalogue.ts",
+    "src/supra/supravia/gatewayCatalogue.ts",
     "src/supra/supravia/routeDispatch.ts",
     "src/trading/options/strategies/directionTags.ts",
     "src/trading/options/strategies/index.ts",
@@ -431,8 +431,8 @@
    "test": "tests/platform_context_census_6151.test.ts",
    "kind": "census",
    "triggers": [
-    "src/agents/orchestrator/meshOptionsStrategyDoor.ts",
-    "src/agents/orchestrator/meshScreenDoor.ts",
+    "src/agents/orchestrator/meshOptionsStrategyGateway.ts",
+    "src/agents/orchestrator/meshScreenGateway.ts",
     "src/agents/orchestrator/nlqPorts.ts",
     "src/agents/orchestrator/researchPublish.ts",
     "src/data/subscriptionPorts.ts",
@@ -531,8 +531,8 @@
    "kind": "pin",
    "triggers": [
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/meshDoors.ts",
-    "src/agents/orchestrator/meshScreenDoor.ts",
+    "src/agents/orchestrator/meshGateways.ts",
+    "src/agents/orchestrator/meshScreenGateway.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/agents/orchestrator/scheduledCallbacks.ts",
     "src/agents/screener-agent.ts",
@@ -558,7 +558,7 @@
     "src/services/scheduledReports.ts",
     "src/services/scheduledTasks.ts",
     "src/services/screenerStageServices.ts",
-    "src/supra/suprares/doors/screenerDoors.ts",
+    "src/supra/suprares/gateway/screenerGateways.ts",
     "src/trading/factorGrades.ts",
     "src/trading/screenerConfig.ts",
     "src/workflows/runStockScreenViaEngine.ts"
@@ -685,10 +685,10 @@
     "src/agents/model.ts",
     "src/agents/nlqOptionsStrategy.ts",
     "src/agents/orchestrator/chatAwaitBudget.ts",
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/agents/orchestrator/meshGateways.ts",
     "src/agents/orchestrator/meshMcpClient.ts",
-    "src/agents/orchestrator/meshOptionsStrategyDoor.ts",
-    "src/agents/orchestrator/meshStockCopilotDoor.ts",
+    "src/agents/orchestrator/meshOptionsStrategyGateway.ts",
+    "src/agents/orchestrator/meshStockCopilotGateway.ts",
     "src/agents/orchestrator/scheduleMaintenance.ts",
     "src/agents/orchestrator/scheduledCallbacks.ts",
     "src/agents/orchestrator/usageEventsReconcile.ts",

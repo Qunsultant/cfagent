@@ -68,7 +68,7 @@ rules stay in [`docs/agents/gitops.md`](docs/agents/gitops.md).
 
 SupraHub is built as a composable suite of platforms: each Supra capability
 an independently deployable sub-platform (own home, registry, configuration,
-doors, Docker/Miniflare service), SupraHub their composition over APIs.
+gateway, Docker/Miniflare service), SupraHub their composition over APIs.
 Parent issue **#7665**; capability programs filed and linked under it
 (counts live only in `docs/supra/suprahub.md`; incl. SupraPod #7697 base
 platform). Plan: `docs/plans/composable-platform-program.md`. No agent
@@ -97,13 +97,13 @@ is a slice of each capability program when owner-authorized.
   §9/§10 (successor proven better-or-equivalent and consumed, zero callers
   both ways, evidence record, deprecate in place, move to repo-root
   `archive/` path-mirrored). Deterministic work never runs in an agent or
-  Durable Object; agents call capability services over protocol doors.
-- **Doors and NLQ deprecated (owner direction 2026-12-24, #8523):** hand-built
-  doors are deprecated/archived, replaced by one Hono middleware gateway built
+  Durable Object; agents call capability services over protocol gateway.
+- **Gateways and NLQ deprecated (owner direction 2026-12-24, #8523):** hand-built
+  gateway are deprecated/archived, replaced by one Hono middleware gateway built
   once, lossless/additive. Generated definitions (operation, schema,
   permission, service) generate API+MCP; middleware does validation,
   user/tenant/broker checks, limits, rate limit, audit, and error format once.
-  No new hand-built doors. NLQ is deprecated/archived, replaced by Copilot+MCP
+  No new hand-built gateway. NLQ is deprecated/archived, replaced by Copilot+MCP
   through the Hono gateway, no direct service calls. Copilot must use MCP
   client -> MCP server over MCP protocol only, never in-process communication.
   Fleet work: batch writes, one agent for single/simple tasks, no census or
@@ -115,7 +115,7 @@ is a slice of each capability program when owner-authorized.
   [`docs/architecture/solution/suprahub-solution.md`](docs/architecture/solution/suprahub-solution.md).
   The one CTO generation pipeline generates the SupraReg catalogue,
   API, MCP, DB/Zod, UI, tests and docs stubs from it. No new manual
-  catalogue/registry/door file: Policy Gate check (u) rejects added
+  catalogue/registry/gateway file: Policy Gate check (u) rejects added
   manual surfaces outside generated/definition paths. SupraIVV
   verifies; it is not a second generator.
 - **Generation routine, every PR (owner direction 2026-12-25, #8606):**

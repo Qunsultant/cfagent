@@ -17,7 +17,7 @@ maintained by hand.
 
 ## Never do again — deprecated and archived zero-live
 
-- deprecated: doors of any kind, hand or generated; door files,
+- deprecated: gateway of any kind, hand or generated; gateway files,
   catalogues, registrations
   successor: one capability definition, gateway registration only
   status: deprecated-archive-pending-proof
@@ -83,11 +83,11 @@ slice.
 
 ## 2026-12-23 — #8128 (6c-0) archives the Orchestrator legacy set
 
-- Files: `archive/src/agents/orchestrator/governanceSeed.deprecated.ts`, `archive/src/agents/orchestrator/idpProfileConfig.deprecated.ts`, `archive/src/agents/orchestrator/meshResearchDoor.deprecated.ts`, `archive/src/agents/orchestrator/researchConfigDoor.deprecated.ts`, `archive/src/agents/orchestrator/settingsWebhook.deprecated.ts`, `archive/src/agents/orchestrator/meshMcpClient.deprecated.ts`, `archive/src/agents/orchestrator/pipelinePolicySettings.deprecated.ts` (path-mirrored from `src/agents/orchestrator/`; the last two renamed to `.deprecated.ts` in the same move)
+- Files: `archive/src/agents/orchestrator/governanceSeed.deprecated.ts`, `archive/src/agents/orchestrator/idpProfileConfig.deprecated.ts`, `archive/src/agents/orchestrator/meshResearchGateway.deprecated.ts`, `archive/src/agents/orchestrator/researchConfigGateway.deprecated.ts`, `archive/src/agents/orchestrator/settingsWebhook.deprecated.ts`, `archive/src/agents/orchestrator/meshMcpClient.deprecated.ts`, `archive/src/agents/orchestrator/pipelinePolicySettings.deprecated.ts` (path-mirrored from `src/agents/orchestrator/`; the last two renamed to `.deprecated.ts` in the same move)
 - Date: 2026-12-23
 - Reason: Orchestrator extraction #7456, General Copilot 6c-0 (#8128): the agent folder owns nothing deterministic and carries no frozen legacy; every file already named its replacement and had zero production consumers (search-verified on latest main, both ways).
-- Replacement: governance seed → `src/supra/suprasec/core/governance/governedHalt.ts`; IdP profile config → `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`; research door → `dispatchResearchEngineRun` + the `run_research_job` MCP command; research config door → `src/supra/supraset/core/researchConfig/researchConfigDoor.ts`; settings webhook → `src/supra/supraset/core/webhook/settingsWebhook.ts`; mesh MCP client → `src/services/platformTurnTools.ts` (#6771; its hosted broker MCP registration leg is flagged for 6d Stock, no production consumer); pipeline policy settings → `src/server/routes/pipelinePolicyWorkerApi.ts` (#6914).
-- Consumers at deprecation: none in production. Test consumers repointed to the platformTurnTools replacement (identical gate/activation symbols) or archived with their surface under `archive/tests/` (research door suites, mesh MCP client suites, testkit).
+- Replacement: governance seed → `src/supra/suprasec/core/governance/governedHalt.ts`; IdP profile config → `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`; research gateway → `dispatchResearchEngineRun` + the `run_research_job` MCP command; research config gateway → `src/supra/supraset/core/researchConfig/researchConfigGateway.ts`; settings webhook → `src/supra/supraset/core/webhook/settingsWebhook.ts`; mesh MCP client → `src/services/platformTurnTools.ts` (#6771; its hosted broker MCP registration leg is flagged for 6d Stock, no production consumer); pipeline policy settings → `src/server/routes/pipelinePolicyWorkerApi.ts` (#6914).
+- Consumers at deprecation: none in production. Test consumers repointed to the platformTurnTools replacement (identical gate/activation symbols) or archived with their surface under `archive/tests/` (research gateway suites, mesh MCP client suites, testkit).
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
 ## 2026-12-20 — #7725 retires .github/CODEOWNERS
@@ -113,7 +113,7 @@ slice.
 - File: `src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts` (bodies formerly in `src/agents/scheduled-agent.ts`)
 - Date: 2026-12-13
 - Reason: Issue #7606 (one-PR thin-agent extraction): the agent file owns nothing deterministic; deprecated bodies move to `.deprecated.ts` in the capability tree, never left in the agent file and never deleted (gitops §22).
-- Replacement: direct in-process execution through the SupraTik core/doors services; the delegations remain only for the executions that still ride the orchestrator RPC.
+- Replacement: direct in-process execution through the SupraTik core/gateway services; the delegations remain only for the executions that still ride the orchestrator RPC.
 - Consumers at deprecation: the recorded callback wrappers and tick riders that still call them by name through the installed delegates.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
@@ -148,9 +148,9 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 - Files: `src/services/platformCommandRegistry.ts`, `src/services/platformTurnTools.ts` (direct in-process catalog execution)
 - Date: 2026-12-15
-- Reason: Owner ruling 2026-12-15. The orchestrator remains a Think agent owning only the chat turn and delegation; it consumes capabilities through its built-in MCP client calling our MCP server. Every capability has a service with v2 API + MCP doors generated from one field-level schema, so a command registry between the doors and the services is a duplicate catalogue with no end-state place. #6769 created it and #6771 made the agent consume it directly; both are superseded by this ruling. supravia-SW-7 corrected in the same change.
-- Exit: shrink-only. No new command registrations. Each capability's operations move into its service with generated doors; the registry entry is removed in that capability's slice. Direct agent execution retires when the orchestrator is back on the built-in MCP client. Deletion at zero consumers plus owner decision plus gate amendment, per this ledger's rule.
-- Consumers at deprecation: MCP server (`src/mcps/v2/server.ts`, `src/mcps/openaimp/*`), REST bridge (`restToolBridge.ts`, `payments.ts`), chat turn tools (`platformTurnTools.ts`), SupraFlo async jobs. Each migrates to the owning capability service's doors.
+- Reason: Owner ruling 2026-12-15. The orchestrator remains a Think agent owning only the chat turn and delegation; it consumes capabilities through its built-in MCP client calling our MCP server. Every capability has a service with v2 API + MCP gateway generated from one field-level schema, so a command registry between the gateway and the services is a duplicate catalogue with no end-state place. #6769 created it and #6771 made the agent consume it directly; both are superseded by this ruling. supravia-SW-7 corrected in the same change.
+- Exit: shrink-only. No new command registrations. Each capability's operations move into its service with generated gateway; the registry entry is removed in that capability's slice. Direct agent execution retires when the orchestrator is back on the built-in MCP client. Deletion at zero consumers plus owner decision plus gate amendment, per this ledger's rule.
+- Consumers at deprecation: MCP server (`src/mcps/v2/server.ts`, `src/mcps/openaimp/*`), REST bridge (`restToolBridge.ts`, `payments.ts`), chat turn tools (`platformTurnTools.ts`), SupraFlo async jobs. Each migrates to the owning capability service's gateway.
 
 ## 2026-12-10 — #7402 S3 deprecates the old strategy-profile port path
 
@@ -203,8 +203,8 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Date: 2026-12-05 (class deprecated in place); 2026-12-10 (rename form)
 - Reason: Issue #7214 (sub of #5109), deciding #7153 (deprecate). The SupraDoc engine now owns generation and the one SupraDoc fetch owns reads; the class keeps reasoning only in name, but its service surface was already deprecated in place by #7152. The class itself is deprecated in place per gitops §22 — `@deprecated` with successor, frozen, no new consumers. The binding stays: binding removal is a separate sequenced decision after the data question is settled, never part of this slice.
 - Replacement: SupraDoc engine (`src/supra/supradoc/engine.ts`, `generate.apply`) for generation; the one SupraDoc fetch (`src/supra/supradoc/fetch.ts`, R2-direct by key) for reads; the D1 read projection (`agentdb.reports.list`) for canonical-asset listing.
-- Consumers at deprecation: the READ surface is live — MCP `meshDoorCommands` (`listReportAssetsViaDoor` / `getReportAssetViaDoor`, `src/mcps/openaimp/meshDoorCommands.ts`), the A2A door (`report-asset`, `src/a2a/resolution.ts`, operations `report_asset.generate` / `report_asset.get` / `report_asset.list`), and the chat-turn door (`list_report_assets` / `get_report_asset`). All three are frozen with the class (annotated `@deprecated`, no new callers). The GENERATE surface (`generateAsset` / `generateAssetOutcome`) has zero production callers (deprecated by #7152). Verified again at the 2026-12-10 rename: the same three doors remain the only live door consumers — no new consumer appeared since #7214 — plus the ScreenerAgent module-helper imports of `getPdfAsset` (storage fallback; reads R2 directly, no DO delegation) and the `src/server/exports.ts` re-export. The rename alone does not remove the live door consumers; "no one must use it at all" is satisfied only when those doors are removed, which is deletion-scope work for a separate owner decision.
-- Consumers now (2026-12-11, PR #7539): zero callers of both deprecated files — the mesh door (list/get), the A2A door (`report-asset`), and the chat-turn door read/generate through the one SupraDoc seam (`src/supra/supradoc/reportAssets.ts`), owner-scoped per the owner's option-(A) ruling; the live A2A dispatch is `src/a2a/reportAssetDispatch.ts` over that seam; ScreenerAgent's PDF fallback uses the one SupraDoc fetch directly; the seam owns the report-asset types. Both deprecated files keep their frozen bodies per gitops §22. The only remaining reference is the `src/server/exports.ts` re-export of the class from the deprecated file, so the `REPORT_ASSET_AGENT` binding still resolves; no instance is resolved, so nothing calls it and it calls nothing at runtime.
+- Consumers at deprecation: the READ surface is live — MCP `meshGatewayCommands` (`listReportAssetsViaGateway` / `getReportAssetViaGateway`, `src/mcps/openaimp/meshGatewayCommands.ts`), the A2A gateway (`report-asset`, `src/a2a/resolution.ts`, operations `report_asset.generate` / `report_asset.get` / `report_asset.list`), and the chat-turn gateway (`list_report_assets` / `get_report_asset`). All three are frozen with the class (annotated `@deprecated`, no new callers). The GENERATE surface (`generateAsset` / `generateAssetOutcome`) has zero production callers (deprecated by #7152). Verified again at the 2026-12-10 rename: the same three gateway remain the only live gateway consumers — no new consumer appeared since #7214 — plus the ScreenerAgent module-helper imports of `getPdfAsset` (storage fallback; reads R2 directly, no DO delegation) and the `src/server/exports.ts` re-export. The rename alone does not remove the live gateway consumers; "no one must use it at all" is satisfied only when those gateway are removed, which is deletion-scope work for a separate owner decision.
+- Consumers now (2026-12-11, PR #7539): zero callers of both deprecated files — the mesh gateway (list/get), the A2A gateway (`report-asset`), and the chat-turn gateway read/generate through the one SupraDoc seam (`src/supra/supradoc/reportAssets.ts`), owner-scoped per the owner's option-(A) ruling; the live A2A dispatch is `src/a2a/reportAssetDispatch.ts` over that seam; ScreenerAgent's PDF fallback uses the one SupraDoc fetch directly; the seam owns the report-asset types. Both deprecated files keep their frozen bodies per gitops §22. The only remaining reference is the `src/server/exports.ts` re-export of the class from the deprecated file, so the `REPORT_ASSET_AGENT` binding still resolves; no instance is resolved, so nothing calls it and it calls nothing at runtime.
 - Deletion condition: zero consumers (reached 2026-12-11, PR #7539) plus an owner decision plus a gate amendment; deletion is never part of a program slice. The binding removal is a separate sequenced decision.
 
 ## 2026-12-08 — #7390 deprecates `apiFetch` in place (slice 1)
@@ -233,7 +233,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   step, and the only family executing these jobs is the stock
   screener family (the stockscr spec overrides the kind to
   `screener-report`; the goal stock leg inherits the override;
-  the J1 definitions / MCP door run the defaults). No options,
+  the J1 definitions / MCP gateway run the defaults). No options,
   research, hunt, discovery, or goal-screen family runs
   `runGenerateJob`. `ReportAssetKind` is extended in place to
   the six registry types (screener, options, research,
@@ -346,7 +346,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   `@deprecated`.
 - Date: 2026-12-03
 - Reason: Issue #7152. The leg (#3940) writes through the
-  Orchestrator DO door, and the one SupraDoc writer
+  Orchestrator DO gateway, and the one SupraDoc writer
   (`src/supra/supradoc/writer.ts`, over
   `storeReportAtGeneration` in D1) supersedes it. The marker
   on the leg module itself (`src/services/canonicalReportLeg.ts`)
@@ -391,7 +391,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   production callers outside this file (verified 2026-12-03 —
   the only other src mention is a comment in
   `src/agents/screener-agent.ts`); the methods keep serving the
-  A2A door (`handleA2A`) frozen until #7153. `listAssets` is
+  A2A gateway (`handleA2A`) frozen until #7153. `listAssets` is
   NOT deprecated here (a listing, not the generate/store/fetch
   surface).
 - Deletion condition: zero consumers plus an owner decision
@@ -408,7 +408,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   now reads R2 directly via `getReportPdf` with the R2-only
   meta shim, the design note's one-fetch mechanism. The
   SupraDoc fetch seam (`src/supra/supradoc/fetch.ts`, behind a
-  SupraVia door) is the successor this helper will delegate to
+  SupraVia gateway) is the successor this helper will delegate to
   when it lands.
 - Replacement: the one SupraDoc fetch
   (`src/supra/supradoc/fetch.ts`); the interim implementation
@@ -640,13 +640,13 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none in live code — every importer was re-pointed at the D1 writers in #6101 steps 2–9; the two test files are skipped placeholders with no live assertions.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice. The frozen DO tables themselves drop in #6627.
 
-## 2026-11-25 — #6040 retires the Copilot research door (one dispatch)
+## 2026-11-25 — #6040 retires the Copilot research gateway (one dispatch)
 
-- File: `src/agents/orchestrator/meshResearchDoor.ts` → `src/agents/orchestrator/meshResearchDoor.deprecated.ts`
+- File: `src/agents/orchestrator/meshResearchGateway.ts` → `src/agents/orchestrator/meshResearchGateway.deprecated.ts`
 - Date: 2026-11-25
-- Reason: Issue #6040 (sub of #5973). The door was the #5123 Copilot path for `research:<runId>`, but no production module imported it and its deterministic `execute` returned a literal `{mode: "deterministic"}` — a dispatched run that ran nothing, so the audit trail reported a run that never happened. The Copilot surface is the `run_research_job` MCP command, which now dispatches through `dispatchResearchEngineRun` with a real six-stage target; keeping a second door beside it would leave two dispatch paths for one event, one of them hollow.
+- Reason: Issue #6040 (sub of #5973). The gateway was the #5123 Copilot path for `research:<runId>`, but no production module imported it and its deterministic `execute` returned a literal `{mode: "deterministic"}` — a dispatched run that ran nothing, so the audit trail reported a run that never happened. The Copilot surface is the `run_research_job` MCP command, which now dispatches through `dispatchResearchEngineRun` with a real six-stage target; keeping a second gateway beside it would leave two dispatch paths for one event, one of them hollow.
 - Replacement: `dispatchResearchEngineRun` (`src/workflows/researchScreenEngine.ts`) with a `ResearchDispatchTarget`, driven by the `run_research_job` command (`src/mcps/openaimp/researchJobCommands.ts`); per-stage control is `executeResearchStageControl` over `(runId, stageId)`.
-- Consumers at deprecation: none in live code — the only importers were three tests (`tests/research_agentic_5123.test.ts`, `tests/research_door_mcp_durable_5286.test.ts`, `tests/research_real_deps_5287.test.ts`), repointed to the deprecated path in the same slice and still running.
+- Consumers at deprecation: none in live code — the only importers were three tests (`tests/research_agentic_5123.test.ts`, `tests/research_gateway_mcp_durable_5286.test.ts`, `tests/research_real_deps_5287.test.ts`), repointed to the deprecated path in the same slice and still running.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice. The HITL #277 deliver gate (`evaluateResearchDeliverHitlGate`) stays frozen here until a production deliver-stage gate supersedes it.
 
 ## 2026-11-22 — #6165 retires the second grant surface (one admin-creation path)
@@ -1313,12 +1313,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 ## 2026-12-09 — #7481 moves agentic-loop settings off the DO into D1
 
 - Store / methods deprecated in place:
-  - The per-login OrchestratorAgent DO `mas_settings` key `agent_schedule_loop_settings` (read via `createSettingsPort(this.ctx.storage.sql)` in `src/agents/orchestrator.ts` `getAgentScheduleLoopSettings()` and written via the DO-served `/api/copilot-channels/config` door in `src/agents/orchestrator/routeRequest.ts`)
+  - The per-login OrchestratorAgent DO `mas_settings` key `agent_schedule_loop_settings` (read via `createSettingsPort(this.ctx.storage.sql)` in `src/agents/orchestrator.ts` `getAgentScheduleLoopSettings()` and written via the DO-served `/api/copilot-channels/config` gateway in `src/agents/orchestrator/routeRequest.ts`)
   - The `ScheduledAgent.getAgentScheduleLoopSettingsForLogin()` RPC into the per-login OrchestratorAgent instance (`actorGateway.stub(env.ORCHESTRATOR_AGENT, login)` in `src/agents/scheduled-agent.ts`)
 - Date: 2026-12-09
-- Reason: Issue #7481 (sub of #6861) gives the agentic-loop settings a D1 home (`agent_schedule_loop_settings`, one row per login) so PR #7419 (#7215) can merge: its host resolves `agentScheduleLoopSettings` on the ScheduledAgent host, and DO-only settings resolved to `null` there, aborting in-flight loops with `settings-unavailable`. The D1 home replicates the DO behavior exactly (stored-layer-only resolution, no code defaults, absent/malformed fails closed, `enabled: false` is the owner kill switch); only the store changes. No DO rows are copied (NO-COPY): owners re-enter their four-field JSON via the `/api/copilot-channels/config` door after cutover.
-- Replacement: `src/data/d1AgentScheduleLoopSettingsAdapter.ts` + `resolveAgentConfigAsync` / `writeAgentConfigValueAsync` in `src/services/agentConfigResolver.ts` (entry `storedBackend: "d1"` in `src/services/agentScheduleLoopSettings.ts`); the Worker config door in `src/server/routes/copilotSchedulesWorkerApi.ts` and the DO route in `src/agents/orchestrator/routeRequest.ts` both serve the door from D1 now.
-- Consumers at deprecation: none — both read paths (`OrchestratorAgent.getAgentScheduleLoopSettings(login)`, `ScheduledAgent.getAgentScheduleLoopSettingsForLogin(login)`) and both door mounts read/write D1. The DO key is unread and unwritten.
+- Reason: Issue #7481 (sub of #6861) gives the agentic-loop settings a D1 home (`agent_schedule_loop_settings`, one row per login) so PR #7419 (#7215) can merge: its host resolves `agentScheduleLoopSettings` on the ScheduledAgent host, and DO-only settings resolved to `null` there, aborting in-flight loops with `settings-unavailable`. The D1 home replicates the DO behavior exactly (stored-layer-only resolution, no code defaults, absent/malformed fails closed, `enabled: false` is the owner kill switch); only the store changes. No DO rows are copied (NO-COPY): owners re-enter their four-field JSON via the `/api/copilot-channels/config` gateway after cutover.
+- Replacement: `src/data/d1AgentScheduleLoopSettingsAdapter.ts` + `resolveAgentConfigAsync` / `writeAgentConfigValueAsync` in `src/services/agentConfigResolver.ts` (entry `storedBackend: "d1"` in `src/services/agentScheduleLoopSettings.ts`); the Worker config gateway in `src/server/routes/copilotSchedulesWorkerApi.ts` and the DO route in `src/agents/orchestrator/routeRequest.ts` both serve the gateway from D1 now.
+- Consumers at deprecation: none — both read paths (`OrchestratorAgent.getAgentScheduleLoopSettings(login)`, `ScheduledAgent.getAgentScheduleLoopSettingsForLogin(login)`) and both gateway mounts read/write D1. The DO key is unread and unwritten.
 - Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
 
 ## 2026-12-10 — #7505 moves the async-job ledger off the DO into D1
@@ -1405,16 +1405,16 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Files deprecated by rename: `src/agents/screener-agent.ts` → `archive/src/agents/screener-agent.deprecated.ts` (class `ScreenerAgent`); `src/agents/screenerAgentName.ts` → `archive/src/agents/screenerAgentName.deprecated.ts` (instance naming). Both carry a "Superseded by …" header naming the successor and a deliberate `@deprecated` marker.
 - Date: 2026-12-12
 - Reason: Issue #5828 (owner rulings 2026-12-11/12): deprecate ScreenerAgent completely in one PR, no slices, no dependency left. The stage logic already lives in the SupraRes stage services (`createScreenerStageServices`) executing as JobPipelineWorkflow steps; the DO held only bindings, artifact/latest/history reads, and the A2A host. No data migration: the DO tables are deleted with the class (Wrangler migration v17 `deleted_classes: ["ScreenerAgent"]`, binding removed; historical v4 entry stays).
-- Replacement: SupraRes stage services on SupraFlo/JobPipelineWorkflow (execution); SupraRes doors over D1 run records and the D1 task ledger (latest/history/list_tasks); SupraDoc fetch/writer over SupraFlo/R2 (reports); the thin Worker A2A shell (`dispatchScreenerA2A` over `createScreenerDoors`, operations unchanged: `screener.run_screen` / `run_goal_screen` / `latest` / `history` / `list_tasks`) — no logic, data, schema, or state of its own, and everything it does is doable without it through the same doors. Catalogue listing reads registry/SupraSku data (no agent card, no class name); PayPerUse charging is deterministic in D1 (SupraPay), decoupled from A2A. Identity is SupraWho context (service login for A2A), replacing instance naming.
-- Consumers at deprecation: zero production consumers after this PR — every binding site re-points to stage services/doors/engine seams, the `SCREENER_AGENT` binding and Env field are removed, the registry entry is a retired tombstone with empty bindings, and the capability-manifest entry is deleted. The frozen files keep their bodies per gitops §22; deprecated tests keep running until deletion.
+- Replacement: SupraRes stage services on SupraFlo/JobPipelineWorkflow (execution); SupraRes gateway over D1 run records and the D1 task ledger (latest/history/list_tasks); SupraDoc fetch/writer over SupraFlo/R2 (reports); the thin Worker A2A shell (`dispatchScreenerA2A` over `createScreenerGateways`, operations unchanged: `screener.run_screen` / `run_goal_screen` / `latest` / `history` / `list_tasks`) — no logic, data, schema, or state of its own, and everything it does is doable without it through the same gateway. Catalogue listing reads registry/SupraSku data (no agent card, no class name); PayPerUse charging is deterministic in D1 (SupraPay), decoupled from A2A. Identity is SupraWho context (service login for A2A), replacing instance naming.
+- Consumers at deprecation: zero production consumers after this PR — every binding site re-points to stage services/gateway/engine seams, the `SCREENER_AGENT` binding and Env field are removed, the registry entry is a retired tombstone with empty bindings, and the capability-manifest entry is deleted. The frozen files keep their bodies per gitops §22; deprecated tests keep running until deletion.
 - Deletion condition: zero consumers (reached in this PR for the class surface) plus an owner decision plus a gate amendment; deletion is never part of a program slice. The DO namespace deletion itself ships in this PR as migration v17 per the owner ruling (no data migration, DO tables deleted).
 ## 2026-12-12 — #7577 moves the config/settings estate out of the Orchestrator
 
-- Files deprecated by rename: `src/agents/orchestrator/settingsWebhook.ts` → `src/agents/orchestrator/settingsWebhook.deprecated.ts`; `src/agents/orchestrator/researchConfigDoor.ts` → `src/agents/orchestrator/researchConfigDoor.deprecated.ts`; `src/agents/orchestrator/idpProfileConfig.ts` → `src/agents/orchestrator/idpProfileConfig.deprecated.ts`; `src/agents/orchestrator/governanceSeed.ts` → `src/agents/orchestrator/governanceSeed.deprecated.ts`
+- Files deprecated by rename: `src/agents/orchestrator/settingsWebhook.ts` → `src/agents/orchestrator/settingsWebhook.deprecated.ts`; `src/agents/orchestrator/researchConfigGateway.ts` → `src/agents/orchestrator/researchConfigGateway.deprecated.ts`; `src/agents/orchestrator/idpProfileConfig.ts` → `src/agents/orchestrator/idpProfileConfig.deprecated.ts`; `src/agents/orchestrator/governanceSeed.ts` → `src/agents/orchestrator/governanceSeed.deprecated.ts`
 - Date: 2026-12-12
-- Reason: Issue #7577 (slice 3 of #7456) moves deterministic settings ownership out of the Orchestrator agent into SupraSet/SupraSec services with API+MCP doors; the agent keeps only delegation.
-- Replacement: `src/supra/supraset/core/webhook/settingsWebhook.ts`, `src/supra/supraset/core/researchConfig/researchConfigDoor.ts`, `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`, `src/supra/suprasec/core/governance/governedHalt.ts`.
-- Consumers at deprecation: none — all consumers serve through the SupraSet/SupraSec doors.
+- Reason: Issue #7577 (slice 3 of #7456) moves deterministic settings ownership out of the Orchestrator agent into SupraSet/SupraSec services with API+MCP gateway; the agent keeps only delegation.
+- Replacement: `src/supra/supraset/core/webhook/settingsWebhook.ts`, `src/supra/supraset/core/researchConfig/researchConfigGateway.ts`, `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`, `src/supra/suprasec/core/governance/governedHalt.ts`.
+- Consumers at deprecation: none — all consumers serve through the SupraSet/SupraSec gateway.
 - Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
 
 ## 2026-12-15 — ReportAssetAgent retired (#7153, owner-directed)
@@ -1423,15 +1423,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   server export) and its deprecated A2A dispatch
   (`reportAssetA2aDispatch`) are retired. The class and identity records
   are removed from `src/agents/registry.ts`; the `report-asset` A2A
-  surface and the five capability-door records now name the conformed
+  surface and the five capability-gateway records now name the conformed
   home, `SupraDoc`, as owner.
 - **Archive (mirrored path):** `archive/src/agents/report-asset-agent.deprecated.ts`
   (421 lines) and `archive/src/agents/reportAssetA2aDispatch.deprecated.ts`
   (403 lines) — 824 deprecated lines mapped; the archived test is
   `archive/tests/report-asset-agent.test.ts`.
 - **Replacement:** the conformed SupraDoc home
-  `src/supra/supradoc/{core,doors,ports,adapters,config}` with V2 HTTP
-  and MCP doors (`reportAsset.list` / `reportAsset.get`, plus the
+  `src/supra/supradoc/{core,gateway,ports,adapters,config}` with V2 HTTP
+  and MCP gateway (`reportAsset.list` / `reportAsset.get`, plus the
   `report-asset` A2A surface). The old flat paths
   `src/supra/supradoc/{registry,reportAssets,tabular,types}.ts` are
   deleted; the moved copies live under `src/supra/supradoc/core/`.
@@ -1441,24 +1441,24 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   Worker-side) and are lost on retirement; only R2-backed report blobs
   (D1 metadata + R2 bytes) continue to serve.
 
-## 2026-12-15 — Orchestrator reconciles + audit door to SupraLin (#7790)
+## 2026-12-15 — Orchestrator reconciles + audit gateway to SupraLin (#7790)
 
-- Files deprecated by rename: `src/agents/orchestrator/usageEventsReconcile.ts` → `archive/src/agents/orchestrator/usageEventsReconcile.deprecated.ts`; `src/agents/orchestrator/usageEventsDoors.ts` → `archive/src/agents/orchestrator/usageEventsDoors.deprecated.ts`; `src/agents/orchestrator/shardJobReconcile.ts` → `archive/src/agents/orchestrator/shardJobReconcile.deprecated.ts` (rename + archive move, path-mirrored)
+- Files deprecated by rename: `src/agents/orchestrator/usageEventsReconcile.ts` → `archive/src/agents/orchestrator/usageEventsReconcile.deprecated.ts`; `src/agents/orchestrator/usageEventsGateways.ts` → `archive/src/agents/orchestrator/usageEventsGateways.deprecated.ts`; `src/agents/orchestrator/shardJobReconcile.ts` → `archive/src/agents/orchestrator/shardJobReconcile.deprecated.ts` (rename + archive move, path-mirrored)
 - Date: 2026-12-15
-- Reason: Issue #7790 (slice 4 of #7456) moves deterministic reconcile + audit ownership out of the Orchestrator agent into the WisHub/CDO-owned SupraLin service with API+MCP doors; the agent keeps only delegation.
-- Replacement: `src/supra/supralin/core/usageEventsReconcile.ts`, `src/supra/supralin/core/usageEventsDoors.ts`, `src/supra/supralin/core/shardJobReconcile.ts`, `src/supra/supralin/core/usageEventsFromD1.ts`, `src/supra/supralin/doors/auditDoor.ts`.
-- Consumers at deprecation: none — all consumers serve through the `@supra/lin` barrel / SupraLin doors.
+- Reason: Issue #7790 (slice 4 of #7456) moves deterministic reconcile + audit ownership out of the Orchestrator agent into the WisHub/CDO-owned SupraLin service with API+MCP gateway; the agent keeps only delegation.
+- Replacement: `src/supra/supralin/core/usageEventsReconcile.ts`, `src/supra/supralin/core/usageEventsGateways.ts`, `src/supra/supralin/core/shardJobReconcile.ts`, `src/supra/supralin/core/usageEventsFromD1.ts`, `src/supra/supralin/gateway/auditGateway.ts`.
+- Consumers at deprecation: none — all consumers serve through the `@supra/lin` barrel / SupraLin gateway.
 - Deletion condition: zero consumers (already met) plus an owner deletion decision; deletion is never part of this slice.
 
 
 
-## 2026-12-15 — #7780 SupraSec doors deprecation markers
+## 2026-12-15 — #7780 SupraSec gateway deprecation markers
 
-13 old security-door locations are frozen `@deprecated` markers naming their SupraSec-home successors (zero consumers, no code); archive/ path-mirrored move follows the deprecation lifecycle in batched slices (snapshot-push rename limitation, Policy Gate batched-rename guard).
+13 old security-gateway locations are frozen `@deprecated` markers naming their SupraSec-home successors (zero consumers, no code); archive/ path-mirrored move follows the deprecation lifecycle in batched slices (snapshot-push rename limitation, Policy Gate batched-rename guard).
 
 ## 2026-12-15 — #7706 archives the bridge OpenAPI spec generator (SupraVia #7677)
 
-- File deprecated and archived: `src/supra/suprasec/doors/openapiSpec.ts` (conformed home on latest main; originally `src/security/openapiSpec.ts`) → `archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts` (path mirrored, lossless, superseded-by header; gitops §22 lifecycle).
+- File deprecated and archived: `src/supra/suprasec/gateway/openapiSpec.ts` (conformed home on latest main; originally `src/security/openapiSpec.ts`) → `archive/src/supra/suprasec/gateway/openapiSpec.deprecated.ts` (path mirrored, lossless, superseded-by header; gitops §22 lifecycle).
 - Date: 2026-12-15
 - Reason: two spec generators served two truths (bridge 305 ops, 164 schema-less, 241 ops of disagreement with the platform document). Designation recorded on #7677: platform surfaces canonical (`/api/v2/openapi.json` + `/api/v2/docs` from `getPlatformOpenApiDocument()`); legacy `/openapi.json` + `/api/docs` regenerate from the platform document; `/api/opportunity-hunt/docs` redirects to `/api/v2/docs`; REST explorer generates from the platform document. All 45 legacy-only census operations dispositioned by name (live ones registered in v2 route modules; wildcards retired; WebSocket/static documented non-REST).
 - Replacement: `getPlatformOpenApiDocument()` (`src/api/v2/platformApp.ts`); supravia-SW-8 (one spec surface way).
@@ -1482,7 +1482,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): the 31 delivery/publishing modules listed in `tests/suprapub_remainder_7579.test.ts` (agent/service/event/workflow homes under `src/agents/`, `src/services/`, `src/events/`, `src/workflows/`) → `archive/<old path>.deprecated.ts`.
 - Date: 2026-12-16
 - Reason: SupraPub consolidation slice 5 — deterministic delivery code leaves agent/service homes for the one delivery capability (SW-59/SW-60); document publish legs converge on SupraDoc.
-- Replacement: `src/supra/suprapub/{core,ports,adapters,doors}/` behind `@supra/pub` / `@supra/pub/delivery`; `src/supra/supradoc/adapters/` behind `@supra/doc`.
+- Replacement: `src/supra/suprapub/{core,ports,adapters,gateway}/` behind `@supra/pub` / `@supra/pub/delivery`; `src/supra/supradoc/adapters/` behind `@supra/doc`.
 - Consumers at deprecation: none — zero old-path imports pinned by `tests/suprapub_remainder_7579.test.ts` (both directions: new homes exist, old homes absent + archived).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
@@ -1498,7 +1498,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 ### screenerPresets handler (#7838)
 - Date: 2026-12-17
 - Reason: presets moved whole to the SupraRes screener service, D1 only; the DO/SQLite branch was deleted and an unbound AGENT_DB is a named 503.
-- Replacement: `src/supra/suprares/core/screenerPresetService.ts` via `createScreenerService` (generated doors only; legacy dispatch retired #7949).
+- Replacement: `src/supra/suprares/core/screenerPresetService.ts` via `createScreenerService` (generated gateway only; legacy dispatch retired #7949).
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
@@ -1535,17 +1535,17 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
 ### Screener merge reconciliation duplicates (#7949 x #7838)
 - Date: 2026-12-18
-- Reason: one definition, one execution path — the CTO generated-door handler modules and the CPO legacy-path dispatch duplicated the SupraRes service; the CTO base-URL resolver duplicated the env binding port; the CTO MCP door factory duplicated the generated-tools registration.
-- Replacement: `src/supra/suprares/core/screenerService.ts` behind the generated doors in `src/supra/suprares/doors/screenerRoutes.ts`; `src/config/envBindings.ts`; generated tools in `src/mcps/openaimp/index.ts` + `registerScreenerMcpTools`.
+- Reason: one definition, one execution path — the CTO generated-gateway handler modules and the CPO legacy-path dispatch duplicated the SupraRes service; the CTO base-URL resolver duplicated the env binding port; the CTO MCP gateway factory duplicated the generated-tools registration.
+- Replacement: `src/supra/suprares/core/screenerService.ts` behind the generated gateway in `src/supra/suprares/gateway/screenerRoutes.ts`; `src/config/envBindings.ts`; generated tools in `src/mcps/openaimp/index.ts` + `registerScreenerMcpTools`.
 - Consumers at deprecation: none — all consumers re-pointed in the same merge.
-- Archived: `archive/src/supra/suprares/doors/screenerScreenDoor.deprecated.ts`, `archive/src/supra/suprares/doors/screenerPresetDoors.deprecated.ts`, `archive/src/supra/suprares/doors/screenerReportDoors.deprecated.ts`, `archive/src/supra/suprares/doors/legacyScreenerDispatch.deprecated.ts`, `archive/src/supra/suprares/ports/screenerStorePort.deprecated.ts`, `archive/src/mcps/openaimp/screenerMcpDoors.deprecated.ts`, `archive/src/config/appBaseUrl.deprecated.ts` (path mirrored).
+- Archived: `archive/src/supra/suprares/gateway/screenerScreenGateway.deprecated.ts`, `archive/src/supra/suprares/gateway/screenerPresetGateways.deprecated.ts`, `archive/src/supra/suprares/gateway/screenerReportGateways.deprecated.ts`, `archive/src/supra/suprares/gateway/legacyScreenerDispatch.deprecated.ts`, `archive/src/supra/suprares/ports/screenerStorePort.deprecated.ts`, `archive/src/mcps/openaimp/screenerMcpGateways.deprecated.ts`, `archive/src/config/appBaseUrl.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
 ## 2026-12-20 — Index-list job/provider homes (#8045)
 
 - Moved as-is into SupraTap: `src/services/indexListProducer.ts` → `src/supra/supratap/core/indexListProducer.ts`; `src/services/nasdaqListings.ts` → `src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts`; job skeleton + Wikipedia fetcher extracted from `src/services/indexListJob.ts` to `core/indexListJob.ts` + `adapters/providers/wikipedia/indexHtmlFetcher.ts`.
 - Delegate remainders stay at the old paths for existing importers (re-export only, except the iShares section awaiting PR #8040); archive mirrored + rename once importers reach the barrel — remainder tracked in #8035.
-- Replacement: `@supra/tap` barrel; door via `@supra/tap/doors`.
+- Replacement: `@supra/tap` barrel; gateway via `@supra/tap/gateway`.
 ## 2026-12-20 — SupraTap Yahoo/Nasdaq provider + Public broker homes (#8046)
 
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/services/nasdaqListings.ts`, `src/services/publicData.ts`, `src/config/yahooDataMode.ts` → `archive/src/services/*.deprecated.ts`, `archive/src/config/yahooDataMode.deprecated.ts`.
@@ -1555,13 +1555,13 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none on old paths — all repointed to barrel in same PR, pinned by `tests/supratap_providers_ynp_8046.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.
 
-## 2026-12-21 — Options Copilot doors out of Orchestrator (#8127, 6b of #7466)
+## 2026-12-21 — Options Copilot gateway out of Orchestrator (#8127, 6b of #7466)
 
-- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/agents/orchestrator/meshOptionsStrategyDoor.ts`, `src/agents/orchestrator/meshOptionsStageControlDoor.ts` → `archive/src/agents/orchestrator/*.deprecated.ts`.
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/agents/orchestrator/meshOptionsStrategyGateway.ts`, `src/agents/orchestrator/meshOptionsStageControlGateway.ts` → `archive/src/agents/orchestrator/*.deprecated.ts`.
 - Date: 2026-12-21
-- Reason: deterministic Options Copilot doors are capability code; OrchestratorAgent is a thin think wrapper owning no copilot doors (Mars 2026-12-21).
-- Replacement: `src/supra/suprares/doors/optionsStrategyDoor.ts`, `src/supra/suprares/doors/optionsStageControlDoor.ts` (direct server-door import, screenerDoors precedent).
-- Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_doors_home_8127.test.ts`.
+- Reason: deterministic Options Copilot gateway are capability code; OrchestratorAgent is a thin think wrapper owning no copilot gateway (Mars 2026-12-21).
+- Replacement: `src/supra/suprares/gateway/optionsStrategyGateway.ts`, `src/supra/suprares/gateway/optionsStageControlGateway.ts` (direct server-gateway import, screenerGateways precedent).
+- Consumers at deprecation: none on old paths — MCP commands, patterns seam, registry/productAccess text and tests repointed in the same PR; zero old-path imports pinned by `tests/options_gateway_home_8127.test.ts`.
 ### DO/in-memory screener preset adapters (#8015)
 - Date: 2026-12-20
 - Reason: parallel preset store — CRUD wrote the D1 ledger (#7838) while run-time resolution read the DO-SQLite adapter; one D1 ledger only.
@@ -1586,22 +1586,22 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archive: `archive/src/supra/supratap/adapters/providers/alpaca/README.deprecated.md`.
 - Consumers at deprecation: none on old paths — all repointed in same PR, pinned by `tests/supratap_alpaca_provider_8043.test.ts` and `tests/feed_registry_move_7412.test.ts`.
 
-## 2026-12-23 — SupraTik move slice D meshDoors/handler (#8306)
+## 2026-12-23 — SupraTik move slice D meshGateways/handler (#8306)
 
-- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/services/goalScheduleService.ts` → `archive/src/services/goalScheduleService.deprecated.ts`; `src/agents/scheduledA2aDispatch.ts` → `archive/src/agents/scheduledA2aDispatch.deprecated.ts`; `src/server/routes/handlers/schedules.ts` → `archive/src/server/routes/handlers/schedules.deprecated.ts`. Scheduled-goal mesh door section extracted from `src/agents/orchestrator/meshDoors.ts` (file stays live for CBO #8193 6c-1+ families; unique logic moved, not archived).
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/services/goalScheduleService.ts` → `archive/src/services/goalScheduleService.deprecated.ts`; `src/agents/scheduledA2aDispatch.ts` → `archive/src/agents/scheduledA2aDispatch.deprecated.ts`; `src/server/routes/handlers/schedules.ts` → `archive/src/server/routes/handlers/schedules.deprecated.ts`. Scheduled-goal mesh gateway section extracted from `src/agents/orchestrator/meshGateways.ts` (file stays live for CBO #8193 6c-1+ families; unique logic moved, not archived).
 - Date: 2026-12-23
-- Reason: SupraTik-owned goal/schedule code lives in the SupraTik folder; consumers reach it only through `@supra/tik` / `api_tik_*`/`mcp_tik_*` doors.
-- Replacement: `src/supra/supratik/core/goalScheduleService.ts`, `src/supra/supratik/doors/{scheduledA2aDispatch,schedulesHandler,scheduledGoalsDoor}.ts` behind `@supra/tik`.
-- Consumers at deprecation: none on old paths — repointed in the same PR, zero callers both ways (`tests/supratik_meshdoors_handler_home_8306.test.ts`).
+- Reason: SupraTik-owned goal/schedule code lives in the SupraTik folder; consumers reach it only through `@supra/tik` / `api_tik_*`/`mcp_tik_*` gateway.
+- Replacement: `src/supra/supratik/core/goalScheduleService.ts`, `src/supra/supratik/gateway/{scheduledA2aDispatch,schedulesHandler,scheduledGoalsGateway}.ts` behind `@supra/tik`.
+- Consumers at deprecation: none on old paths — repointed in the same PR, zero callers both ways (`tests/supratik_meshgateway_handler_home_8306.test.ts`).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
-## 2026-12-23 — Stock Copilot door out of Orchestrator (#8129, 6d-1 of #7466)
+## 2026-12-23 — Stock Copilot gateway out of Orchestrator (#8129, 6d-1 of #7466)
 
-- File deprecated by rename + archive move (path-mirrored, superseded-by header, identical apart from header): `src/agents/orchestrator/meshStockCopilotDoor.ts` -> `archive/src/agents/orchestrator/meshStockCopilotDoor.deprecated.ts`.
+- File deprecated by rename + archive move (path-mirrored, superseded-by header, identical apart from header): `src/agents/orchestrator/meshStockCopilotGateway.ts` -> `archive/src/agents/orchestrator/meshStockCopilotGateway.deprecated.ts`.
 - Date: 2026-12-23
-- Reason: deterministic Stock Copilot door is capability code; OrchestratorAgent is a thin think wrapper owning no copilot doors (Mars 2026-12-21; SupraOne evidence record in the PR body).
-- Replacement: `src/supra/suprares/doors/stockCopilotDoor.ts` + `src/supra/suprares/doors/stockCopilotMcpTools.ts` (direct MCP doors) + `src/supra/suprares/core/stockCopilotSchemas.ts`, consumed in the same PR by the openaimp catalogue, /mcp/v2, chat turn tools and the REST handler.
-- Consumers at deprecation: none on the old path — production consumers (meshDoorCommands command classes, REST handler) and all test consumers repointed/deleted in the same PR; zero old-path imports pinned by `tests/stock_copilot_doors_home_8129.test.ts`.
+- Reason: deterministic Stock Copilot gateway is capability code; OrchestratorAgent is a thin think wrapper owning no copilot gateway (Mars 2026-12-21; SupraOne evidence record in the PR body).
+- Replacement: `src/supra/suprares/gateway/stockCopilotGateway.ts` + `src/supra/suprares/gateway/stockCopilotMcpTools.ts` (direct MCP gateway) + `src/supra/suprares/core/stockCopilotSchemas.ts`, consumed in the same PR by the openaimp catalogue, /mcp/v2, chat turn tools and the REST handler.
+- Consumers at deprecation: none on the old path — production consumers (meshGatewayCommands command classes, REST handler) and all test consumers repointed/deleted in the same PR; zero old-path imports pinned by `tests/stock_copilot_gateway_home_8129.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
 ## 2026-12-23 — SupraTik data-ports home move (programme #7675)
@@ -1609,7 +1609,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/data/{unifiedSchedulePorts,chainSchedulePorts,createUnifiedSchedulePorts,d1UnifiedScheduleAdapter,inMemoryUnifiedScheduleAdapter,unifiedScheduleIndexSchema,d1ScheduleSettings,d1AgentScheduleLoopSettingsAdapter,d1ScheduleTickHistoryAdapter,d1PendingScheduleApprovalsAdapter,tikGoalStore,createChainSchedulePorts,d1ChainScheduleAdapter,inMemoryChainScheduleAdapter,chainScheduleProjection,chainAuthority,chainStatusRoute}.ts`, `src/services/agentScheduleLoopSettings.ts` → `archive/<old path>.deprecated.ts`.
 - Date: 2026-12-23
 - Reason: SupraTik-owned data ports/adapters/settings/tick/pending/tikGoal/chain code lives in the SupraTik capability folder; `src/data/` and `src/services/` held it as parallel residency.
-- Replacement: `src/supra/supratik/{ports,adapters,config,core,doors}/` behind the `@supra/tik` barrel.
+- Replacement: `src/supra/supratik/{ports,adapters,config,core,gateway}/` behind the `@supra/tik` barrel.
 - Consumers at deprecation: none on old paths — production consumers repointed to the barrel and tests to the new home in the same PR; zero old-path imports proven by `tests/supratik_data_ports_home.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 ## 2026-12-22 — SecHub residency slice 2: SupraAud home (#8125)
@@ -1624,22 +1624,22 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - File deprecated by rename + archive move (path-mirrored, superseded-by header, identical apart from header): `src/agents/ticker-agent.ts` -> `archive/src/agents/ticker-agent.deprecated.ts`.
 - Date: 2026-12-23
 - Reason: deterministic ticker-push record control ran as record-only RPCs on a Durable Object; deterministic work never runs in a DO (SupraOne Deprecate/Archive, programme #8287).
-- Replacement: D1-direct helpers `readTickerPushRecord` / `pauseTickerPush` / `resumeTickerPush` / `setTickerPushInterval` in `src/services/unifiedScheduleManagement.ts`, consumed by `src/supra/supratik/doors/schedulesHandler.ts`; quotes WebSocket remains the Worker accept in `src/services/marketStream.ts`.
-- Consumers at deprecation: none — schedulesHandler cut over in the same PR; wrangler `TICKER_AGENT` binding removed, migration v20 `deleted_classes: ["TickerAgent"]`, Env/exports/registry/identity/door/stub/manifest entries removed; zero callers both ways (grep census in PR).
+- Replacement: D1-direct helpers `readTickerPushRecord` / `pauseTickerPush` / `resumeTickerPush` / `setTickerPushInterval` in `src/services/unifiedScheduleManagement.ts`, consumed by `src/supra/supratik/gateway/schedulesHandler.ts`; quotes WebSocket remains the Worker accept in `src/services/marketStream.ts`.
+- Consumers at deprecation: none — schedulesHandler cut over in the same PR; wrangler `TICKER_AGENT` binding removed, migration v20 `deleted_classes: ["TickerAgent"]`, Env/exports/registry/identity/gateway/stub/manifest entries removed; zero callers both ways (grep census in PR).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
 ## 2026-12-23 — Browser/Slack/AiSearch/Sandbox/Payments DO batch extraction (#8143)
 
 - Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/agents/browserAgent.ts`, `src/agents/slackAgent.ts`, `src/agents/aiSearchAgent.ts`, `src/agents/sandbox-agent.ts`, `src/agents/payments-agent.ts` -> `archive/src/agents/*.deprecated.ts`.
 - Date: 2026-12-23
-- Reason: stateless/env-driven Think shells executed deterministic doors in Durable Objects; deterministic work never runs in a DO (SupraOne Deprecate/Archive, programme #8287).
-- Replacement: Worker executors in the existing dispatch modules (`browserA2aDispatch`, `slackA2aDispatch`, `sandboxA2aDispatch`, `aiSearchDispatch`/`aiSearchPaths`, `payments/workerExecutor`) over the same services; A2A workerHandler surfaces, mesh doors, HTTP intercepts and MCP/search routes consume them.
+- Reason: stateless/env-driven Think shells executed deterministic gateway in Durable Objects; deterministic work never runs in a DO (SupraOne Deprecate/Archive, programme #8287).
+- Replacement: Worker executors in the existing dispatch modules (`browserA2aDispatch`, `slackA2aDispatch`, `sandboxA2aDispatch`, `aiSearchDispatch`/`aiSearchPaths`, `payments/workerExecutor`) over the same services; A2A workerHandler surfaces, mesh gateway, HTTP intercepts and MCP/search routes consume them.
 - Consumers at deprecation: none on the classes — all stub callers cut over in the same PR; wrangler bindings removed, migration v21 `deleted_classes` names all five, Env/exports removed, registry entries tombstoned retired.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
-## 2026-12-25 — Options doors flat manual test retired on generated equivalence (#7895)
+## 2026-12-25 — Options gateway flat manual test retired on generated equivalence (#7895)
 
-- File retired by deletion on generated equivalence (titles preserved verbatim in the successor, assertion superset — the SupraTik door-parity pattern): `tests/options_doors_8031.test.ts`.
+- File retired by deletion on generated equivalence (titles preserved verbatim in the successor, assertion superset — the SupraTik gateway-parity pattern): `tests/options_gateway_8031.test.ts`.
 - Date: 2026-12-25
 - Reason: manual tests retire per PR on generated equivalence (owner direction 2026-12-25, Policy Gate check (r) #8621/#8643); the flat pin's subject is the one OPTIONS_OPERATIONS definition, which the generated mirrored suite already consumes.
 - Replacement: `tests/supra/suprares/component/options-operation-contract.generated.contract.small.i2.test.ts` — every retired title preserved verbatim with its assertions, plus generated valid/invalid contract cases and the default-deny permission matrix from `src/supra/supraops/generation` (#8612, pipeline #8163).
@@ -1660,7 +1660,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 # SupraFlo migration + legacy deprecation census (#7948)
 
 Owner direction 2026-12-20: multiple PRs migrate SupraFlo into
-`src/supra/supraflo/` {core,ports,adapters,doors,seeds}; deprecate ALL
+`src/supra/supraflo/` {core,ports,adapters,gateway,seeds}; deprecate ALL
 legacy in place and archive it; DO-independent platform. No legacy
 left parallel.
 
@@ -1680,7 +1680,7 @@ left parallel.
 2. Stage contract: stageMessage, stageRuntimeIds, stageRunnerPlan,
    stageRunnerCheckpoint(+Adapter) → core/ports.
 3. Stage transport/consumers: stageQueueTransport, stageBoundaryEmitter,
-   stageReportConsumer/Production, stageTabularConsumer → adapters/doors.
+   stageReportConsumer/Production, stageTabularConsumer → adapters/gateway.
 4. Workflow classes: jobPipeline/discrete/payment/saga ThinkWorkflow
    classes → core; wrangler binding/class-name plan per class.
 5. Orchestrator/pipeline/dispatcher evacuation (coordinate COO #7904).
@@ -1718,7 +1718,7 @@ left parallel.
   89 -> 84; `src/agents/` 90, `src/services/` 333 unchanged.
 - Remains outside: stageRunnerCheckpointAdapter (not pure: logger +
   store projection) stays in `src/workflows/` for slice 3
-  adapters/doors, imports rewired; slices 3-8 unchanged.
+  adapters/gateway, imports rewired; slices 3-8 unchanged.
 - Legacy: no deprecated file in slice-2 scope, nothing archived
   (moved code lives on in the home). Deprecated-named in src
   re-censused: 65 = 40 .ts + 2 .tsx + 20 .css + 3 .json, remaining
@@ -1731,7 +1731,7 @@ left parallel.
   stageReportConsumer, stageReportProduction, stageTabularConsumer,
   stageRunnerCheckpointAdapter `src/workflows/` ->
   `src/supra/supraflo/adapters/`. Consumers execute claim/generate
-  work, so adapters not doors (doors execute nothing). Import-path
+  work, so adapters not gateway (gateway execute nothing). Import-path
   and logger-component lines only; no logic change.
 - Rewired: 46 files (src + tests), path literals and census pins
   updated not weakened; old-path references in src/tests: 0.
@@ -1799,8 +1799,8 @@ split by what the code computes, not its filename:
   `shardJobs` -> `core/` (shard.execute planning/advance on the
   async-job rails), `storePipelineJobs` -> `adapters/` (generic
   `store.apply` engine stage over the dataset ports),
-  `supraFloJobs` -> `doors/` (unified SupraFlo submit/ID door).
-  Import-path lines only; barrel + doors/adapters barrels export
+  `supraFloJobs` -> `gateway/` (unified SupraFlo submit/ID gateway).
+  Import-path lines only; barrel + gateway/adapters barrels export
   them; 40 caller/test files rewired, census pins repointed not
   weakened.
 - Stay, product-owned (11): analyze/analyzePipeline,
@@ -1817,7 +1817,7 @@ split by what the code computes, not its filename:
 - Adjacent *Jobs already in capability homes (8, verified, no
   move): SupraPub deliver/deliverPipeline, SupraTap
   feed/feedPipeline + seeds/feedJobs, SupraReg catalogue/jobs,
-  SupraTik core/jobs + doors/jobs.
+  SupraTik core/jobs + gateway/jobs.
 - `src/client/scheduledOptionsManager/systemJobs.ts` discrepancy
   resolved: client-only derived view of the one externalized
   catalogue (`supra/supraflo/core/jobCatalogue.ts`); no server duplicate
@@ -1832,7 +1832,7 @@ split by what the code computes, not its filename:
   moved executors through the barrel — store.apply for all 5
   storeOf kinds (expected 5, actual 5; counts 101/99/2 each,
   artifact refs recorded), shard advance across three providers
-  (1 spec each), SupraFlo submit door (exactly 1 workflow
+  (1 spec each), SupraFlo submit gateway (exactly 1 workflow
   create), failures by name STORE_ARTIFACT_UNREADABLE and
   supraflo_unknown_job. Owner-Docker/D1 persisted-count proof
   remains the live gate, not claimed here.
@@ -1887,13 +1887,13 @@ split by what the code computes, not its filename:
   SupraTik schedule surfaces in `src/agents/orchestrator/` stay COO.
 - Moved (20): pipeline, scheduledTasksPipeline, workflowCatalog,
   envStrings, blocks/{blockContract,contractStack,uniformExecution}
-  -> core/; pipelineDispatcher, scheduledTasksPipelineDoors,
-  pipelineTick -> doors/; cfWorkflowAdapter, inMemoryWorkflowAdapter,
+  -> core/; pipelineDispatcher, scheduledTasksPipelineGateways,
+  pipelineTick -> gateway/; cfWorkflowAdapter, inMemoryWorkflowAdapter,
   createWorkflowPorts, workflowInstanceSeam, orchestrator/runBridge
   -> adapters/; workflowPorts, workflowEventWait,
   workflowCommandEnvelope, legRegistry, blocks/plannerPort -> ports/.
   Imports rewired repo-wide (src+tests), barrel exports added
-  (DO-coupled scheduledTasksPipelineDoors/scheduledTasksPipeline not
+  (DO-coupled scheduledTasksPipelineGateways/scheduledTasksPipeline not
   barrelled). Old-path references in src/tests: 0.
 - Legacy (2 archived, zero callers both ways, @deprecated stubs):
   workflows/runLedgerQueueTransport and
@@ -1908,7 +1908,7 @@ split by what the code computes, not its filename:
   semantics in `src/workflows/` (screen/options/research/saga/payment
   flows, 56 files), jobPipelineEngine and
   *PipelineJobs families in `src/services/` (slice 8 + engine slice),
-  OrchestratorAgent + SupraTik/mesh/settings doors in
+  OrchestratorAgent + SupraTik/mesh/settings gateway in
   `src/agents/orchestrator/` (COO/SupraTik, slice 7 DO census).
   Capability not done until slice 8 lands and remains = 0.
 - Runtime proof: tests/supraflo_home_slice5_7948.test.ts executes the
@@ -1929,12 +1929,12 @@ split by what the code computes, not its filename:
   asyncJobGate, jobCatalogueResolution -> core/); stage families
   analyze/chain/generate/options PipelineJobs + jobPipelineWorkflowFlow
   -> adapters/; orchestrator pipelinePolicySettings -> config/.
-  (pipeline/pipelineDispatcher/scheduledTasksPipelineDoors/runBridge
+  (pipeline/pipelineDispatcher/scheduledTasksPipelineGateways/runBridge
   and workflows residency already moved by slice 5.) Importers
   rewired repo-wide; old-path import references verified on the
   composed tree.
 - Legacy archived (34): zero-prod-importer .deprecated files
-  (exact-import census) + cascade + test-only meshResearchDoor,
+  (exact-import census) + cascade + test-only meshResearchGateway,
   feedsFamily, startScheduledShardedChain -> archive/ path-mirrored.
   Legacy deprecated-named in src 54 -> 21.
 - Census after slice 8 (composed tree, slices 1-7 merged): home

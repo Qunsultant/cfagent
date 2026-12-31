@@ -10,7 +10,7 @@ Sub-issue tracking under #2764
 - **BYOK in Platform Admin**: Added a dedicated Bring-Your-Own-Key (BYOK) Provider Credentials section in `src/client/DataProvidersPanel.tsx` under Platform Admin (`/?tab=platform-admin&view=data-providers`) enabling platform administrators to inspect and configure custom Alpaca Paper (`TEST`) and Live (`PROD`) key pairs.
 - **Broker-Neutral Order Drafting**:
   - Added `"alpaca"` to `TRADING_AGENT_CONFIG_BASELINE.enabledProviders` in `src/config/tradingAgentConfig.ts`.
-  - In `src/mcps/openaimp/meshDoorCommands.ts`, dynamic resolution defaults omitted `provider` to the tenant's active broker via `resolveTenantBroker`.
+  - In `src/mcps/openaimp/meshGatewayCommands.ts`, dynamic resolution defaults omitted `provider` to the tenant's active broker via `resolveTenantBroker`.
   - In `src/trading/alpaca/platform.ts`, order preview metadata explicitly stamps `broker: "alpaca"` and threads bracket legs (`orderClass: "bracket"`, `takeProfit`, `stopLoss`).
   - In `src/client/chat/ToolResultView.tsx`, dynamically formats broker labels (`Alpaca Trade Intent`, `Alpaca Order ID`, `Alpaca Execution`, `Alpaca Quote`) using `brokerPresentation(brokerId).label`.
   - In `src/agents/chatPrompt.ts`, updated Rule 6 and command tool descriptions to steer LLM to broker-neutral `tool_openaimp_propose_stock_trade`.

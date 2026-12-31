@@ -8,9 +8,9 @@
 
 ## 1. Executive Summary & Value Delivered
 Stock Copilot capabilities are now fully unified across all platform ingress channels:
-- **Uniform Invocation**: The same core stock copilot capabilities (status, control, loop run, reflection learnings, strategy evaluation) are callable via Web Chat UI, REST/Webhook API endpoints, cron/schedule execution, mesh door RPCs, and OpenAIMP Platform MCP tools.
+- **Uniform Invocation**: The same core stock copilot capabilities (status, control, loop run, reflection learnings, strategy evaluation) are callable via Web Chat UI, REST/Webhook API endpoints, cron/schedule execution, mesh gateway RPCs, and OpenAIMP Platform MCP tools.
 - **Dynamic Configurable Universe & Strategies**: Stock Copilot operates over configurable universes (`NASDAQ100`, `SP100`, `MEGA_TECH`, `SEMIS`, or custom symbol lists) and pattern strategies (`sma_crossover`, `rsi_reversal`, `mean_reversion`, `breakout`, or `"all"`), externalized and persisted in `mas_settings` without code constants or rebuilds.
-- **On-Demand Evaluation Without Order Side-Effects**: Evaluates live market data against active pattern strategies on demand across all channels (`POST /stock-copilot/evaluate`, MCP tool `stock_copilot_evaluate`, mesh door `evaluateStockCopilotViaDoor`).
+- **On-Demand Evaluation Without Order Side-Effects**: Evaluates live market data against active pattern strategies on demand across all channels (`POST /stock-copilot/evaluate`, MCP tool `stock_copilot_evaluate`, mesh gateway `evaluateStockCopilotViaGateway`).
 - **Omnichannel Architecture Documentation**: Fully documented in `docs/architecture/domains/agentic/stockcopilot-evoluation.md` Section 8.
 
 ## 2. Key Changes Landed
@@ -21,11 +21,11 @@ Stock Copilot capabilities are now fully unified across all platform ingress cha
    - `evaluateStockCopilotStrategy`: fetches recent market bars and evaluates pattern signals without placing orders or mutating account state.
 3. **Dynamic Introspection (`src/services/stockCopilotIntrospection.ts`)**:
    - Updated `introspectStockCopilot` to dynamically read configured universe and strategies.
-4. **Mesh Copilot Door Extension (`src/agents/orchestrator/meshStockCopilotDoor.ts`)**:
+4. **Mesh Copilot Gateway Extension (`src/agents/orchestrator/meshStockCopilotGateway.ts`)**:
    - Extended `StockCopilotStatusResult` with `universe` and `strategies`.
    - Extended `StockCopilotControlInput` & `StockCopilotControlResult` with `universe` and `strategies`.
-   - Added `evaluateStockCopilotViaDoor` export.
-5. **Platform MCP Commands (`src/mcps/openaimp/meshDoorCommands.ts` & `src/mcps/openaimp/commands.ts`)**:
+   - Added `evaluateStockCopilotViaGateway` export.
+5. **Platform MCP Commands (`src/mcps/openaimp/meshGatewayCommands.ts` & `src/mcps/openaimp/commands.ts`)**:
    - Extended `StockCopilotControlCommand` schema with `universe`, `strategies`, and `executionMode`.
    - Added `StockCopilotLearningsCommand` (`stock_copilot_learnings`).
    - Added `StockCopilotEvaluateCommand` (`stock_copilot_evaluate`).
@@ -43,7 +43,7 @@ Stock Copilot capabilities are now fully unified across all platform ingress cha
   - Verifies universe resolution & persistence.
   - Verifies strategy resolution & persistence.
   - Verifies pattern evaluation without order side-effects.
-  - Verifies door status, control, and evaluate operations.
+  - Verifies gateway status, control, and evaluate operations.
   - Verifies MCP command factory and tool execution.
   - Verifies HTTP routes status, control, learnings, and evaluate.
 - **CI Fast Gates**: TypeScript strict typecheck clean (`tsc --noEmit`), Vite build passing.

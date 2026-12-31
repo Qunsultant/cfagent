@@ -4,7 +4,7 @@
 > Byte-identical duplicate of the single-source owning document
 > `docs/architecture/data/data-provider-platform-survey.md` (verified identical content hash on current main).
 > Archived path-mirrored; original preserved verbatim below.
-> superseded-by: docs/architecture/data/data-provider-platform-survey.md
+> superseded-by: docs/architecture/domains/data/screening-consolidation-survey.md
 
 ---
 

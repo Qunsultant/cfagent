@@ -1,7 +1,7 @@
 // @deprecated Archived 2026-12-23 (#7666 slice 3): superseded by src/supra/suprasec/core/identity/meshCredentials.ts; consumers import @supra/sec. #CISO-bhdm
 /**
  * Issue #2426 (Agent Mesh S16, programme #2225 goal G14) — per-agent
- * mesh credentials for the A2A door.
+ * mesh credentials for the A2A gateway.
  *
  * Until this slice, every A2A surface authenticated at the edge
  * with ONE shared bearer secret (env A2A_API_TOKEN): possession of
@@ -23,7 +23,7 @@
  *   the moment its own secret exists — rotation is per surface.
  * - A surface whose per-agent credential is NOT set falls back to
  *   the shared A2A_API_TOKEN. This fallback is TRANSITIONAL: it is
- *   recorded here, in the registry's A2A door record, and in issue
+ *   recorded here, in the registry's A2A gateway record, and in issue
  *   #2426's completion report. Removal condition: once every
  *   surface carries its own per-agent secret in production, a
  *   follow-up slice deletes the fallback and the shared token

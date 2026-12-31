@@ -89,7 +89,7 @@ four personas to `"alltabs"` — persona mechanism exists, restriction does not.
   one registry either way, generated index.
 - **SupraSet config** `src/supra/supraset/`: settings-family contract
   `{id,owner,keys,defaults,validate}`, scope global|tenant|login, D1 store,
-  door + MCP tools. Only 2 families registered (pipeline, quota). Persona
+  gateway + MCP tools. Only 2 families registered (pipeline, quota). Persona
   compositions land as a SupraSet family (versioned config, add/remove =
   config change), replacing nav-config.json + D1 nav-admin/preset stores over
   time.
@@ -99,12 +99,12 @@ four personas to `"alltabs"` — persona mechanism exists, restriction does not.
   **no role/persona/tier/entitlements field**. Persona reaches the client
   only via nav-availability response (`persona, tier, userClass`). Foundation
   slice adds persona/audience to PlatformContext identity (resolved
-  server-side from SupraWho/SupraSec), so shell and doors read one context.
+  server-side from SupraWho/SupraSec), so shell and gateway read one context.
 - **SupraSec authorization**: PDP with 18 permissions, 7 roles
   (platform-admin, tenant-admin, store-operator, workspace-admin, member,
   approver, auditor), scopes, default-deny. Live PEP coverage thin: 10 gates
   in `PEP_GATE_INVENTORY`, conditional enforcement. Audience enforcement
-  extends this: surface/door classification checked server-side, not menu
+  extends this: surface/gateway classification checked server-side, not menu
   hiding.
 - **platformApiClient + OpenAPI/Zod**: typed `openapi-fetch` client over
   `generated/openapi/platformV2.ts` (469 paths), generated from
@@ -112,31 +112,31 @@ four personas to `"alltabs"` — persona mechanism exists, restriction does not.
   Caveats: many response schemas transitional `.catchall(z.unknown())`,
   generic placeholders remain, only 50 `createRoute(` calls — much surface is
   bridged, not field-level Zod. Schema-generated sections are only as good as
-  door schemas; tightening row schemas is part of each surface's slice.
+  gateway schemas; tightening row schemas is part of each surface's slice.
 - **Fluent seam** (PR #7799 branch `fix/7788-fluent-stock-screener`, worktree
   `~/workspace/cfagent-7788`): `src/supra/supraexp/fluent.tsx` (69 lines) is
   the only `@fluentui` importer, pass-through re-exports (Fluent components,
   our names/props), pin-enforced. Page consumes `@supra/exp` only. Renderer
   library imports join behind this seam.
 
-## 3. CTO stock-screener door contract (#7835 / PR #7836)
+## 3. CTO stock-screener gateway contract (#7835 / PR #7836)
 
 **Not merged.** PR #7836 open, held for merge tap, auto-merge off, head
 `8c7713fc`, base `513d70e99c`, 16 files +2452/−1931, checks: shard 1/4 +
-Test & Build [PROD] failing. `src/supra/suprares/doors/screenerRoutes.ts`
+Test & Build [PROD] failing. `src/supra/suprares/gateway/screenerRoutes.ts`
 does not exist on main; the 12 paths pre-exist via `marketDataRoutes.ts`,
 this PR redefines them. Until merge+deploy, page consumes main's routes
 without the new projection/auth guarantees.
 
 **One-definition mechanism**: `SCREENER_OPERATIONS` in
-`src/supra/suprares/doors/screenerRoutes.ts` + strict Zod in
+`src/supra/suprares/gateway/screenerRoutes.ts` + strict Zod in
 `screenerSchemas.ts` (presets are drizzle-zod projections; userLogin/
 tenantId/criteriaJson never on wire). Generates REST registration
 (`app.openapi(createRoute(...))`), OpenAPI 3.1 document + checked-in
 generated types (469 paths), MCP input schema (shared
 `RunStockScreenInputSchema`), and `screenerCatalogue()` — caveat: catalogue
 and `mcpInputSchema` field have no consumer except the pin test; no
-platformApiClient change in PR. Door: auth once (`resolveApiCaller`, session
+platformApiClient change in PR. Gateway: auth once (`resolveApiCaller`, session
 or tenant service token, caller headers deleted/re-stamped server-side),
 audit `screener.<id>`, dispatch to legacy handlers, response projection
 through declared schema (undeclared fields stripped). No PlatformContext,
@@ -151,12 +151,12 @@ GET `/api/screener/history`, GET `/api/screener/tasks`. Error envelope
 `{error, code?, message?, success?}`.
 
 **MCP**: one tool `run_stock_screen` (scope `mcp:write`), input schema
-shared with door, catalogue-derived JSON Schema pin-proven. No output Zod
+shared with gateway, catalogue-derived JSON Schema pin-proven. No output Zod
 schema (TS-only result type). No MCP tools for presets/latest/history/tasks.
 
 **Gaps for the composed Stock Screener page**:
 - Positions: nothing. Schedules: nothing (`tasks` is run ledger, not
-  schedules). Page keeps existing positions/schedules doors until their
+  schedules). Page keeps existing positions/schedules gateway until their
   capabilities publish definitions the same way.
 - Row typing absent: `opportunities/stocks/allStocks` rows are
   `z.looseObject({})` — no declared symbol/price/score columns. Generated
@@ -207,30 +207,30 @@ tenant/platform/admin surface, census re-derives denominators. Verify: pin
 tests + rendered shell per persona (screenshot in Ceos's Chrome owed; jsdom
 alone insufficient).
 
-**Slice 2 of 3 — Stock Screener first consumer composed page on CTO doors.**
+**Slice 2 of 3 — Stock Screener first consumer composed page on CTO gateway.**
 Immediately after foundation, not deferred behind enforcement/admin UI.
-Depends: PR #7836 merged (doors published) + typed row schema for
+Depends: PR #7836 merged (gateway published) + typed row schema for
 opportunities (CTO lane or ride-along), #7799 Fluent seam merged or carried.
 Page = composition of sections: generated filter form (RJSF Fluent theme
 from API-layer Zod schema), generated opportunities table (DataGrid columns
 from row schema), generated preset/schedule forms; custom header + Buying
-power/Day P&L KPI cards + tab composition (mock layout). Consumes doors via
+power/Day P&L KPI cards + tab composition (mock layout). Consumes gateway via
 `platformApiClient` only. Consumer composition sees KPIs+opportunities+
 positions; admin adds run history/tasks/raw payloads. Replaces Stock
 Screener v2 pilot and StockHub screener surface — one screener. Verify:
-rendered page over real doors, planted-schema-change proof (filter/table
+rendered page over real gateway, planted-schema-change proof (filter/table
 regenerate without UX code change).
 
 **Slice 3 of 3 — Enforcement + PlatformContext persona + surface conversion.**
 Server-side audience enforcement via SupraSec PDP (extend PEP inventory;
-consumer principal 403 on tenant/platform/admin doors, proven per class);
+consumer principal 403 on tenant/platform/admin gateway, proven per class);
 persona/audience into canonical PlatformContext identity (SupraWho port);
 surface registry entries registered in SupraReg catalogue (generated index,
 one registry); compositions editable via admin UI over SupraSet config with
 preview; audit composition changes via SupraAud; remaining surfaces convert
 in value order (positions, options screener, order ticket, schedules…):
 composed sections (generated default, custom by exception), Fluent in place,
-custom primitives shrink-only archived, door schemas tightened to
+custom primitives shrink-only archived, gateway schemas tightened to
 field-level Zod as touched. Consumer composition grows only by configuration.
 
 ## 6. Dependencies and risks
@@ -279,18 +279,18 @@ standouts/all-stocks tables — typed rows are a Slice 2 prerequisite.
 Every capability must be preserved in the composed model; strict-schema
 stripping is the main preservation risk (delivery envelope, patternRef,
 provider claims, extra criteria keys, partial/quoteTrace/csvKey/
-historyLimit must survive CTO door projection).
+historyLimit must survive CTO gateway projection).
 
 CTO #7836 covers: POST/GET screen (1 of 3 run endpoints today — broker/
 broker variants are a consolidation decision), presets GET/POST/DELETE,
 report regenerate + PDF/XLSX/CSV, latest. In contract, no UI today:
 history, tasks (admin composition), MCP run_stock_screen.
-GAP doors beyond the 12: schedules create; catalog entries/definitions/
+GAP gateway beyond the 12: schedules create; catalog entries/definitions/
 status (patterns); opportunity-hunt run/report/PDF + ledger; market-data
 research/quote/fundamentals/bars/snapshot/compare; reports
 replay/pending/confirmations/runs/semantic-search; audit; tenant
 providers; commercial pricing/offer/check-payment; trading reports
-email/webhook, slack test, voice turn. Slice 2 keeps existing doors for
+email/webhook, slack test, voice turn. Slice 2 keeps existing gateway for
 gap capabilities until their capabilities publish definitions the same
 way; no capability is dropped. Positions/KPI cards do not exist today
 (mock-only) — new custom sections in Slice 2. Singularity debt:
@@ -310,7 +310,7 @@ duplicates such as pending queue, replay, artifact downloads,
 regenerate, UpgradeOffer appear per surface and are consolidation
 candidates). Generated share conditional on typed row schemas.
 
-| # | Capability | Where | G/C | CTO #7836 door / GAP |
+| # | Capability | Where | G/C | CTO #7836 gateway / GAP |
 |---|---|---|---|---|
 | 1 | Morning digest run summary + per-run cards | stocks, MorningDigest.tsx | C | latest/history data; composition client-side |
 | 2 | Held-for-review list + queue link | stocks, MorningDigest.tsx | G | GAP reports pending |
@@ -338,7 +338,7 @@ candidates). Generated share conditional on typed row schemas.
 | 24 | My Presets list + Load | presets, ScreenerPresetManager.tsx | G | GET presets |
 | 25 | Save preset | presets, ScreenerPresetManager.tsx | G | POST presets |
 | 26 | Delete preset confirmation | presets, ScreenerPresetManager.tsx | G | DELETE presets/{id} |
-| 27 | Starter presets cards + Copy | presets, PresetsPanel.tsx | G | POST presets; GAP starter catalogue door |
+| 27 | Starter presets cards + Copy | presets, PresetsPanel.tsx | G | POST presets; GAP starter catalogue gateway |
 | 28 | Pattern/strategy catalog cards | patterns, PatternsPanel.tsx | G | GAP catalog entries |
 | 29 | Apply pattern to New Screen | patterns, PatternsPanel.tsx | C | GAP handoff |
 | 30 | Indicators & signals cards | patterns, PatternsPanel.tsx | G | GAP catalog entries |
@@ -357,7 +357,7 @@ candidates). Generated share conditional on typed row schemas.
 | 43 | Hunt methodology list | opportunity-hunt, ReportView | C | GAP hunt run result |
 | 44 | Latest scheduled hunt run + ledger link | opportunity-hunt, Panel | G | GAP ledger runs |
 | 45 | Provider badges + Research Agent DID card | research shell, MarketDataResearchHub.tsx | C | GAP hardcoded |
-| 46 | Active-symbol search / Analyze Ticker | research shell | G | GAP fan-out doors |
+| 46 | Active-symbol search / Analyze Ticker | research shell | G | GAP fan-out gateway |
 | 47 | Trade on broker handoff | research shell | C | GAP navigation |
 | 48 | Research screener filter form + Run Scan | research/screener | G | GET screen |
 | 49 | Research results meta/filter summary | research/screener | G | GET screen |
@@ -374,11 +374,11 @@ candidates). Generated share conditional on typed row schemas.
 | 60 | Publish recommendations webhook | research/screener | G | GAP trading reports webhook |
 | 61 | Replay stored research report | research/report | G | GAP reports replay |
 | 62 | Report header + key metrics | research/report | G | GAP market-data research |
-| 63 | AI research synthesis narrative | research/report | C | GAP research door |
-| 64 | Technical summary cards RSI/MACD/SMA/S-R | research/report | C | GAP research door |
-| 65 | DID attestation stamp | research/report | C | GAP research door |
-| 66 | Wall Street consensus/profile rating | research/report | G | GAP research door |
-| 67 | Business overview | research/report | G | GAP research door |
+| 63 | AI research synthesis narrative | research/report | C | GAP research gateway |
+| 64 | Technical summary cards RSI/MACD/SMA/S-R | research/report | C | GAP research gateway |
+| 65 | DID attestation stamp | research/report | C | GAP research gateway |
+| 66 | Wall Street consensus/profile rating | research/report | G | GAP research gateway |
+| 67 | Business overview | research/report | G | GAP research gateway |
 | 68 | Provider quote card | research/quoting | G | GAP quote provider |
 | 69 | Broker quote card | research/quoting | G | GAP quote broker |
 | 70 | Valuation multiples | research/fundamentals | G | GAP fundamentals |
@@ -434,7 +434,7 @@ Stock -> Equity, EquityHub. Skeleton under `src/supra/supraexp/`:
 shell/, registry/, composition/, seam/, generated/,
 hubs/equityhub/{new-screen,run-report,presets,patterns,
 opportunity-hunt,research}/, each with barrel. Existing
-core/adapters/doors/ports/config retained (one home). Equity naming
+core/adapters/gateway/ports/config retained (one home). Equity naming
 registered over existing surface ids; routes/labels not renamed yet.
 Gate pin tests/supraexp_structure_7838.test.ts: no flat files, exact
 structure folders, barrels present.

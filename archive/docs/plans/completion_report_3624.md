@@ -60,7 +60,7 @@ This PR fixes both issues:
 
 - `tests/stock_copilot_sync_tools_3624.test.ts`: 9/9 passing.
 - `tests/schedule-3121-s2-parity.test.tsx`: 33/33 passing.
-- `tests/stock_copilot_chat_door_3513.test.ts`: 8/8 passing.
+- `tests/stock_copilot_chat_gateway_3513.test.ts`: 8/8 passing.
 - `tests/stock_copilot_omnichannel_3514.test.ts`: 12/12 passing.
 - `tests/mcp.test.ts`: 15/15 passing.
 - Policy Gate: PASS (zero deletions, changelog fragment, valid issue linkage).

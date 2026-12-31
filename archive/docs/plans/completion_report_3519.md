@@ -29,9 +29,9 @@ Issue #3519 implements dual-mode operation for Stock Copilot per the owner's dir
 - **`src/services/stockCopilotExecutionMode.ts`:**
   - Resolves active execution mode (`"deterministic"` vs `"agentic"` / `"non_deterministic"`).
   - Reads tenancy setting `stock_copilot:execution_mode` from `mas_settings` in OrchestratorAgent DO, with fallback to environment variable `STOCK_COPILOT_EXECUTION_MODE`. Default: `"deterministic"`.
-- **`src/agents/orchestrator/meshStockCopilotDoor.ts` & `src/agents/routes/stockCopilot.ts`:**
+- **`src/agents/orchestrator/meshStockCopilotGateway.ts` & `src/agents/routes/stockCopilot.ts`:**
   - Surfaced `executionMode` in `GET /stock-copilot/status` and `GET /stock-copilot/introspect`.
-  - Added support for switching mode via `POST /stock-copilot/control` (`{ executionMode: "agentic" | "deterministic" }`) and `controlStockCopilotViaDoor`.
+  - Added support for switching mode via `POST /stock-copilot/control` (`{ executionMode: "agentic" | "deterministic" }`) and `controlStockCopilotViaGateway`.
 
 ### 2.2 Critic & Reflection Engine
 - **`src/services/stockCopilotCritic.ts`:**
@@ -63,7 +63,7 @@ Issue #3519 implements dual-mode operation for Stock Copilot per the owner's dir
 ### 2.5 Chat Surface Quick-Chips
 - **`src/client/chat/copilotRegistry.ts`:**
   - Added quick-chips:
-    - `"💡 What have you learned?"` (queries `getLearningsViaDoor`).
+    - `"💡 What have you learned?"` (queries `getLearningsViaGateway`).
     - `"🧠 Switch to Agentic Dual-Mode"` (switches execution mode via control route).
 
 ---

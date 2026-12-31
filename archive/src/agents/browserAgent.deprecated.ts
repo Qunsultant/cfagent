@@ -3,7 +3,7 @@
  *
  * DEPRECATED — DO class retired under #8143 (2026-12-23, #CAIO-quns).
  * Successor consumed in the Worker; zero stub callers (A2A
- * workerHandler surfaces, mesh doors, HTTP intercepts, MCP/search
+ * workerHandler surfaces, mesh gateway, HTTP intercepts, MCP/search
  * routes all cut over in the same PR). Wrangler binding removed;
  * migration v21 deleted_classes. Rollback: revert the PR (binding +
  * class restored; v21 deletion is not reversible on a deployed
@@ -65,7 +65,7 @@ import { BrowserService } from "../services/browserAgent";
  * reads messages/session state; and no caller, route, or client opens a
  * WebSocket chat to it — its only in-process constructor is SlackAgent
  * (agent-side); the trading-integrations route calls BrowserService
- * directly since #6935 slice 3, and the chat door + A2A reach it via
+ * directly since #6935 slice 3, and the chat gateway + A2A reach it via
  * stub / bound methods — callers use only the domain methods below
  * (plus the HTTP onRequest, which is an Agent-surface override, not an
  * AIChatAgent one, and is kept verbatim). Its port hooks are therefore
@@ -158,7 +158,7 @@ export class BrowserAgent extends PortThink {
    * web_fetch tool calls. The capability gate is consulted first:
    * a capability withdrawn by configuration refuses by name
    * before any fetch. Service failures return the port tool
-   * door's failure shape (named code + message), never fabricated
+   * gateway's failure shape (named code + message), never fabricated
    * content.
    */
   async fetchWeb(url: string): Promise<WebFetchResult | BrowserWebToolFailure> {
@@ -204,7 +204,7 @@ export class BrowserAgent extends PortThink {
   }
 
   /**
-   * Issue #2223 (final slice): A2A door, cfpay signature — the edge
+   * Issue #2223 (final slice): A2A gateway, cfpay signature — the edge
    * dispatcher (src/a2a) resolves the "browser" name to this class
    * (the class is stateless, so the bare name is the instance) and
    * calls this with the parsed body + origin (a Request cannot
@@ -214,7 +214,7 @@ export class BrowserAgent extends PortThink {
    * (#3969) through fetchWeb / searchWeb, and never forwards a
    * caller-supplied webhookUrl — delivery targets come from env
    * configuration only. The deliberately unset portHooks do not
-   * block this door: it calls the real methods directly, never a
+   * block this gateway: it calls the real methods directly, never a
    * turn. Returns the collected { text, data } outcome.
    */
   async handleA2A(body: unknown, origin: string): Promise<BrowserA2AOutcome> {

@@ -45,7 +45,7 @@ Rank | Issue (parent) | Title | State (checked 2026-11-23) | Size / Priority | W
 9 | #5216 (#5199) | Per-family pipeline-job schedule tools (enrich / analyze / generate / deliver) | open | — | Read and change a pipeline job's schedule from chat or the UI, the way feed jobs already allow — no more schedules that can only be set at definition time and never changed.
 10 | #5208 (#5199) | Proactive hedge check (schedule / on position open / MCP) | open | — | Hedge drafts appear proactively — when a position opens or on a daily check — instead of only when the user happens to open the portfolio panel.
 11 | #5205 (#5199) | Surface rebalance proposals (route + panel) | open | — | Drift-rebalance proposals the system already computes become visible, with buy/sell/hold per symbol, so the user can act on a drifting portfolio instead of never seeing it.
-12 | #5211 (#5199) | Production trigger for the golden-task eval harness | open | — | The evaluation loop finally gets real evidence: scheduled eval passes score the doors and record results, so proposals and RSI decisions are judged on measured performance.
+12 | #5211 (#5199) | Production trigger for the golden-task eval harness | open | — | The evaluation loop finally gets real evidence: scheduled eval passes score the gateway and record results, so proposals and RSI decisions are judged on measured performance.
 13 | #5213 (#5056†) | Wire sandbox strategy synthesis into the self-RSI path + activation cards | open | — | The tested strategy-synthesis module gets called by the copilot loop and its results surface as activation cards. Overlaps #5502 (rank 7) — likely folds into it; do not build both separately.
 14 | #5212 (#5058†) | Hand introspection proposals to the proposal pipeline | open | — | The copilot's own improvement proposals stop being prose nobody reads and start flowing into the pipeline that files and tracks them.
 15 | #5202 (#5199) | LLM-vs-quant comparison track record across runs | open | — | A track record showing, across runs, whether the LLM, the quant, or the hybrid actually wins — so the user can trust (or stop trusting) each approach with evidence.
@@ -97,7 +97,7 @@ user trusting the copilot loop at all.
 
 **3. #3542 — delivery as a job.** Body verified on main 2026-11-06:
 no `delivery` schedule kind exists; delivery only rides a screen run's
-`deliver` stage. MCP doors take no caller-supplied webhookUrl (env
+`deliver` stage. MCP gateway take no caller-supplied webhookUrl (env
 config only). Scope: delivery job kind, now + interval/cron/one-time/
 delayed, reusing the one delivery bridge + `(runId, destination)`
 suppression, status UX, Copilot run/report tools. Implementation not
@@ -129,7 +129,7 @@ missing stock capability, and it feeds directly into #5203's queue
 
 **7. #5502 — the Self-RSI build (Large, Low).** #5056 (AG-2) closed
 2026-11-18 as a correction: the §7 pipeline is recorded as
-`specified_only`, `self` mode resolves to `governed`, door writes of
+`specified_only`, `self` mode resolves to `governed`, gateway writes of
 `self` are refused. #5502 is the build the gate waits for: research →
 synthesis → backtest → `StrategyCard` → 1-click activation, with a
 human deciding activation. Low priority is the issue's own label — the

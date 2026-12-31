@@ -33,12 +33,12 @@ corrected in the same PR that proves the disagreement.
    Agents are thin think wrappers over deterministic APIs/MCPs and own
    no data, logic, config, or surfaces.
 3. **Define once.** Every operation is declared once with one
-   `defineDoor` definition: field-level Zod schema, permission, named
+   `defineGateway` definition: field-level Zod schema, permission, named
    service, immutable operation ID. The capability definition also
    carries identity/owner/hub, data, UI surfaces, and test invariants
    per the Application Integration Standard.
 4. **Never hand-build what generation owns.** No hand-built registries,
-   catalogues, doors, routes, MCP registration (`server.registerTool`),
+   catalogues, gateway, routes, MCP registration (`server.registerTool`),
    clients, forms, or tests that generation owns. No fake "generated"
    projections, no retired `scope`/`inputSchema`/`outputSchema`/
    `handler` shapes, no renaming a hand registry to `operations.ts` to
@@ -49,7 +49,7 @@ corrected in the same PR that proves the disagreement.
    from the definition. Drift between definition and generated output
    fails the build. Generated output is never hand-edited.
 6. **One gateway.** Generated definitions register through
-   `registerDoors` and the one Hono middleware gateway. Validation,
+   `registerGateways` and the one Hono middleware gateway. Validation,
    identity, tenant/broker checks, limits, rate limit, audit, and
    error format happen once there. Copilot uses MCP client to MCP
    server over MCP protocol only, never in-process.
@@ -62,7 +62,7 @@ corrected in the same PR that proves the disagreement.
    generated, classified, and capability-mirrored
    (`tests/supra/<capability>/<level>/`). Every PR retires manual
    equivalents title-preserved and shrinks a named derived census;
-   manual surfaces/tests/hand doors/NLQ/DO counts never increase. No
+   manual surfaces/tests/hand gateway/NLQ/DO counts never increase. No
    manual pins, no hand-maintained lists.
 9. **Documentation minimum plus relevant.** Capability doc, SupraWay
    doc, plan, and solution doc are the minimum for a capability slice,
@@ -96,7 +96,7 @@ corrected in the same PR that proves the disagreement.
 | [`AGENTS.md`](../../AGENTS.md)                                                                         | Entry point and mandatory orientation; points here and to the master index                               |
 | [`process-index.md`](process-index.md)                                                                 | Master index of agent process documentation; which document owns each process                            |
 | [`application-integration-standard.md`](../architecture/standards/application-integration-standard.md) | One capability/operation definition, generated surfaces, gateway, ports/adapters, definition conformance |
-| [`supravia.md`](../supra/supravia.md)                                                                  | Gateway/generation model; hand doors and NLQ deprecated                                                  |
+| [`supravia.md`](../supra/supravia.md)                                                                  | Gateway/generation model; hand gateway and NLQ deprecated                                                  |
 | [`supraone.md`](../supra/supraone.md)                                                                  | One implementation: reuse proof, survivor, deprecate/archive on evidence, fleet coordination             |
 | [`gitops.md`](gitops.md)                                                                               | GitHub delivery only: issues, branches, PRs, CI, Policy Gate, merge queue, superseded proof              |
 | [`quality-assurance-standard.md`](../architecture/standards/quality-assurance-standard.md)             | Test levels/types, classification grammar, generated/mirrored tests                                      |

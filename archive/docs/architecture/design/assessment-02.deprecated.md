@@ -13,7 +13,7 @@
 > the generated design index entry and neutrality-census rows pointed here,
 > both updated in this PR. Archived path-mirrored; original preserved
 > verbatim below.
-> superseded-by: docs/architecture/design/design-analysis.md
+> superseded-by: docs/architecture/solution/design-analysis.md
 
 ---
 

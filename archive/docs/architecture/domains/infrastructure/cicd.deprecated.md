@@ -343,7 +343,7 @@ of a server capability barrel (bare `@supra/<slug>` except the client
 capability `@supra/exp`, or a non-`client`/`config` subpath) fails,
 as does a relative specifier resolving into
 `src/supra/<capability>/` outside `client`/`config` (`components/`
-included — SupraExp owns experiences). `/client` entries (doors/API,
+included — SupraExp owns experiences). `/client` entries (gateway/API,
 generated constants/types) and type-only imports — multiline and
 inline `type` specifiers included, read as whole statements — pass;
 a mixed type+value clause fails. Third named exception: any
@@ -452,7 +452,7 @@ derives bound classes == migration arithmetic == Env
 
 Capability-definition gate conformance (#8743): Policy Gate check
 (u) content-scans added lines in `src/**` at any path for net-new
-hand operation registries (`*_DOOR_OPERATIONS`/`*_OPERATIONS`,
+hand operation registries (`*_GATEWAY_OPERATIONS`/`*_OPERATIONS`,
 `scope: 'mcp:'` entries with inputSchema/handler, fake
 `*_GENERATED_DEFINITIONS`), with proven generated/definition
 exemptions only and a manual-surface census that never increases;
