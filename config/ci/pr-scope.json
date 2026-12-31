@@ -63,14 +63,7 @@
     ],
     "Category-Priority": ["P0", "P1", "P2", "P3"],
     "Category-Size": ["XS", "S", "M", "L", "XL"],
-    "Category-Status": [
-      "triage",
-      "ready",
-      "in-progress",
-      "in-review",
-      "blocked",
-      "done"
-    ],
+    "Category-Status": ["triage", "ready", "in-progress", "in-review", "blocked", "done"],
     "Category-Type": ["Task", "Bug", "Feature"]
   },
   "enabled": true,
@@ -89,14 +82,7 @@
     "Scope-Product": "Plan",
     "Scope-Tests": "Build"
   },
-  "placeholderValues": [
-    "<product>",
-    "<feature>",
-    "<capability>",
-    "tbd",
-    "todo",
-    "none"
-  ],
+  "placeholderValues": ["<product>", "<feature>", "<capability>", "tbd", "todo", "none"],
   "requireDeclaration": true,
   "requiredFields": [
     "Scope-Product",
