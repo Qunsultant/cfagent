@@ -96,6 +96,7 @@
       "@supra/soc/seeds": ["./src/supra/suprasoc/seeds/index.ts"],
       "@supra/soc": ["./src/supra/suprasoc/index.ts"],
       "@supra/sub/seeds": ["./src/supra/suprasub/seeds/index.ts"],
+      "@supra/sub/tier-plans": ["./src/supra/suprasub/seeds/tierPlans.ts"],
       "@supra/sub": ["./src/supra/suprasub/index.ts"],
       "@supra/syn": ["./src/supra/suprasyn/index.ts"],
       "@supra/rsi": ["./src/supra/suprarsi/index.ts"],
