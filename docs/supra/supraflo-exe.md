@@ -1,7 +1,8 @@
 # SupraFlo execution model — moved
 
-This document was consolidated into the one canonical SupraFlo capability
-document on 2026-12-30 (#8141). Read
-[Execution model (one tree, one id convention)](supraflo.md#14-execution-model-one-tree-one-id-convention)
-in [`supraflo.md`](supraflo.md). This stub remains only so existing inbound
-links to `docs/supra/supraflo-exe.md` stay valid; do not add content here.
+The execution-model design lives in
+[Execution model (one tree, one id convention)](../architecture/solution/supraflo-solution.md#2-execution-model-one-tree-one-id-convention)
+in the SupraFlo design document; the durable invariants are stated in
+[`supraflo.md`](supraflo.md) §10. This stub remains only so existing
+inbound links to `docs/supra/supraflo-exe.md` stay valid; do not add
+content here.
