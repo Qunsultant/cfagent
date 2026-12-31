@@ -7,7 +7,7 @@
  * surface derives: the server vocabulary reader (src/config/vocabulary.ts),
  * the sector leaf (src/data/sectorIds.ts), the trading universe registry
  * (src/trading/universes.ts), the stock-screen provider list
- * (src/shared/stockScreenProviders.ts) and the client pickers.
+ * (src/supra/suprareg/client/stockScreenProviders.ts) and the client pickers.
  *
  * Zero-duplicate rule pinned here: no second literal definition of any of
  * those vocabularies may reappear in the named duplicate homes, and
@@ -28,7 +28,7 @@ import {
 import { CAPABILITIES, providerCapabilities } from "../src/supra/suprareg/catalogue/capabilities";
 import { axisIds, getVocabulary } from "../src/supra/supraflo/seeds/vocabulary";
 import { SECTOR_GICS_NAME, SECTOR_IDS } from "../src/supra/suprareg/catalogue/sectors";
-import { STOCK_SCREEN_PROVIDERS } from "../src/shared/stockScreenProviders";
+import { STOCK_SCREEN_PROVIDERS } from "../src/supra/suprareg/client/stockScreenProviders";
 import { UNIVERSES as TRADING_UNIVERSES } from "../src/trading/universes";
 
 function read(path: string): string {
@@ -75,7 +75,7 @@ describe("#8016 vocabulary singularity — one catalogue definition", () => {
       (p) => p.id,
     );
     expect([...STOCK_SCREEN_PROVIDERS].sort()).toEqual([...derived].sort());
-    expect(read("src/shared/stockScreenProviders.ts")).not.toMatch(/\[\s*"etrade"\s*,\s*"yahoo"/);
+    expect(read("src/supra/suprareg/client/stockScreenProviders.ts")).not.toMatch(/\[\s*"etrade"\s*,\s*"yahoo"/);
   });
 
   it("capabilities: every provider capability token is a declared capability", () => {

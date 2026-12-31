@@ -11,7 +11,7 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.8.0 |
+| Version | 1.9.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -138,6 +138,13 @@ CopilotKit agentic UI (OSS self-hosted). Internal versioned SDK;
 no public SDK in this phase. Extraction census and folder structure:
 solution §16.3/§16.5.
 
+**Status (#9162):** slices (1) definition contract and (2)
+validator landed together as the first code slice (creator +
+validator + Stock Screener v2 reference definition, planted-invalid
+CI proof, definitions 1/35 → 2/35). Next in sequence: (3) generator
+extraction move-as-is with equivalence proof; (4) reference end to
+end. Spikes unchanged, adoption on evidence only.
+
 ## 3. Owners and collaborators
 
 CTO owns SupraKit (core, TCK, compatibility matrix) and the definition
@@ -245,6 +252,7 @@ Open items: see register `docs/plans/suprakit/open-items.md` (plan document).
 
 | Version | Date | Change |
 |---|---|---|
+| 1.9.0 | 2026-12-30 | First code slice status (§2.7, #9162): definition+validator landed with reference definition and planted-invalid CI proof; generator extraction next, reference end-to-end after. |
 | 1.8.0 | 2026-12-30 | Decided sequence definition→validator→generator→reference and first code slices (§2.7, Venus 2026-12-30 22:51 EST): Stock Screener v2 reference, extraction move-as-is with equivalence proof, hey-api/CopilotKit spikes. |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): plan document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 

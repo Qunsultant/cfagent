@@ -14,7 +14,7 @@ import {
   EQUITYHUB_TABS_COMPOSITION,
   type EquityHubTabId,
 } from "../../../composition/equityHubComposition";
-import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
+import { STOCK_SCREEN_PROVIDERS } from "../../../../suprareg/client/stockScreenProviders";
 import type { GeneratedSectionDescriptor } from "../../surface";
 
 type SectionWiring = Omit<GeneratedSectionDescriptor, "id" | "area" | "title" | "kind">;

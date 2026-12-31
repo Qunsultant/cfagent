@@ -11,7 +11,7 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.13.0 |
+| Version | 1.14.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -1258,6 +1258,19 @@ permission, classification, ownership, schema, or proof denies the
 operation/projection/registration with a coded error; no permissive
 default, no silent fallback, no grandfathered pass presented as proof.
 
+**Slice 1+2 landed (issue #9162):** definition contract +
+hybrid creator + fail-closed validator are code in
+`src/supra/suprakit/{definition,creator,validator}/` behind the
+`@supra/kit` barrel, with the canonical JSON Schema generated from
+the Zod definition schema and drift-checked in the SupraOps QA
+"definition validator" CI step; Stock Screener v2 reference
+definition authored in `src/supra/suprares/core/` validates there
+(definitions census 1/35 → 2/35). Generator extraction (step 3)
+and reference end-to-end (step 4) remain residue, named as such;
+generated/hybrid classification bases carry `proofStatus: residue`
+until planted-drift proof lands. Live proof owed: deploys paused,
+merged is not live.
+
 ## Decisions owed by Venus
 
 Open items: see register `docs/plans/suprakit/open-items.md` (solution document).
@@ -1266,6 +1279,7 @@ Open items: see register `docs/plans/suprakit/open-items.md` (solution document)
 
 | Version | Date | Change |
 |---|---|---|
+| 1.14.0 | 2026-12-30 | First code slice landed (#9162): definition contract, hybrid creator, coded fail-closed validator wired into SupraOps QA definition-validator CI step, generated canonical JSON Schema with drift check, Stock Screener v2 reference definition; definitions 1/35 → 2/35, generator/reference residue named (§16.12). |
 | 1.13.0 | 2026-12-30 | Decided architecture §16 (Venus 2026-12-30 22:51 EST): extraction mechanism only with exact 35-capability move/stay census, A2A generated agent-card projection, responsibility before/after, folder structure projections/bindings/operator/TCK, import model, define enumeration, typed-TS definition with generated JSON Schema canonical, Zod stack with no zod-mcp, hybrid creator, Stock Screener v2 reference, hey-api + CopilotKit spikes, internal versioned SDK, fail-closed security, sequence definition→validator→generator→reference. |
 | 1.12.0 | 2026-12-30 | Technology-name census (Venus): Vitest, Playwright, ESLint, TypeDoc, Mermaid were missing word-for-word from every SupraKit document (main and local); added §9 disposition rows — Vitest/Playwright/ESLint adopted repo stack (TCK execution, browser proof, lint/boundary), TypeDoc/Mermaid evaluate at package/generated-reference boundary. |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): solution document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |

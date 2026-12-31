@@ -17,6 +17,7 @@
     "paths": {
       "@supra/via": ["./src/supra/supravia/index.ts"],
       "@supra/ops": ["./src/supra/supraops/index.ts"],
+      "@supra/kit": ["./src/supra/suprakit/index.ts"],
       "@supra/via/gateway": ["./src/supra/supravia/gateway/index.ts"],
       "@supra/via/door-identity": ["./src/supra/supravia/core/doorIdentity.ts"],
       "@supra/via/copilot-ports": ["./src/supra/supravia/core/copilotPorts.ts"],

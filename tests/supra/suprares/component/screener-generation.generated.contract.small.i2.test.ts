@@ -11,6 +11,7 @@ import { mapTabToTradingSubTab } from "../../../../src/client/chat/types";
 import { getRoute } from "../../../../src/client/routes";
 import { navConfigData as navConfig } from "@supra/exp";
 import { PERSONA_COMPOSITIONS, buildDefaultLeftNavConfig } from "../../../../src/client/navConfig";
+import { STOCK_SCREENER_DEFINITION } from "../../../../src/supra/suprares/core/stockScreenerDefinition";
 
 describe("stock screener v2 own sub-menu/sub-tab (#7838)", () => {
   it("registers separate routes/labels: Equity Hub vs Stock Screener v2", () => {
@@ -2330,3 +2331,19 @@ describe("ORM-core DML catalogue execution (#4386)", () => {
 });
 
 */
+
+/**
+ * #9162: Stock Screener v2 capability definition (SupraKit reference).
+ */
+describe("stock screener v2 capability definition (#9162)", () => {
+  it("declares 13 deterministic operations with named service and payment", () => {
+    const operations = STOCK_SCREENER_DEFINITION.operations as readonly any[];
+    expect(operations).toHaveLength(13);
+    expect(STOCK_SCREENER_DEFINITION.identity.executionKind).toBe("deterministic");
+    expect(operations.every((op) => op.service.name.startsWith("screenerService."))).toBe(true);
+    expect(operations.find((op) => op.operation === "screen_run")?.payment).toBe(
+      "credits-or-subscription",
+    );
+  });
+});
+
