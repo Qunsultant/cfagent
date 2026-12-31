@@ -54,3 +54,4 @@ describe("codeql.yml — runner pin and v4 action bump (#1312)", () => {
     expect(workflow).toContain("steps.docs.outputs.docs_only != 'true'");
   });
 });
+

@@ -1765,3 +1765,4 @@ against fixtures in `tests/supra/supraivv/fixtures/playwright/`, and
 writes the automated proof artifact to
 `tests/supra/supraivv/proof/playwright/` (gitignored, regenerated
 every run, never committed as closure evidence).
+Check (r) classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.

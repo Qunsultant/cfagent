@@ -683,3 +683,4 @@ Policy Gate check (ab) (#9035): capability-touching diffs declare owning capabil
 `tests/supra/supraivv/playwright/journeys`. Proof artifact is
 generated every run and gitignored; workflow artifact-upload path
 update to the proof folder is owner GUI residue.
+Policy Gate check (r) (#7772) classifies `tests/supra/supraivv/playwright/**/*.spec.ts` as Playwright acceptance/journey.
