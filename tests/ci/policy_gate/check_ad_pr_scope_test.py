@@ -26,14 +26,26 @@ CONFIG = {
     "requiredFields": [
         "Scope-Product", "Scope-Feature", "Scope-Capability", "Scope-Paths",
         "Scope-Generated", "Scope-Tests", "Scope-Docs", "Scope-Acceptance",
+        "Category-Priority", "Category-Size", "Category-Type",
+        "Category-Owner", "Category-Status",
     ],
     "fieldPhases": {
         "Scope-Product": "Plan", "Scope-Feature": "Plan",
         "Scope-Capability": "Plan", "Scope-Paths": "Design",
         "Scope-Generated": "Build", "Scope-Tests": "Build",
+        "Category-Priority": "Plan", "Category-Size": "Plan",
+        "Category-Type": "Plan", "Category-Owner": "Plan",
+        "Category-Status": "Plan",
         "Scope-Docs": "Build", "Scope-Acceptance": "Verify",
     },
     "placeholderValues": ["tbd", "todo", "none"],
+    "controlledValues": {
+        "Category-Priority": ["P0", "P1", "P2", "P3"],
+        "Category-Size": ["XS", "S", "M", "L", "XL"],
+        "Category-Type": ["Task", "Bug", "Feature"],
+        "Category-Owner": ["ciso-bhdm", "clo-arsi", "cfo-qunso"],
+        "Category-Status": ["triage", "ready", "in-progress", "in-review", "blocked", "done"],
+    },
 }
 
 BODY = (
@@ -45,6 +57,11 @@ BODY = (
     "Scope-Tests: tests/ci/policy_gate/check_ad_pr_scope_test.py\n"
     "Scope-Docs: docs/agents/gitops.md\n"
     "Scope-Acceptance: planted out-of-scope file fails by name\n"
+    "Category-Priority: P1\n"
+    "Category-Size: M\n"
+    "Category-Type: Task\n"
+    "Category-Owner: ciso-bhdm\n"
+    "Category-Status: in-progress\n"
 )
 
 
@@ -92,6 +109,18 @@ class CheckAdPrScopeTest(unittest.TestCase):
         failures = ad.check(ctx(["src/supra/supraops/x.ts"], body=body), config=CONFIG)
         self.assertEqual(len(failures), 1)
         self.assertIn("not a known capability", failures[0])
+
+    def test_invalid_category_value_fails(self):
+        body = BODY.replace("Category-Priority: P1", "Category-Priority: urgent")
+        failures = ad.check(ctx(["src/supra/supraops/x.ts"], body=body), config=CONFIG)
+        self.assertEqual(len(failures), 1)
+        self.assertIn("Category-Priority", failures[0])
+
+    def test_missing_category_fails(self):
+        body = BODY.replace("Category-Owner: ciso-bhdm\n", "")
+        failures = ad.check(ctx(["src/supra/supraops/x.ts"], body=body), config=CONFIG)
+        self.assertEqual(len(failures), 1)
+        self.assertIn("Category-Owner", failures[0])
 
     def test_disabled_config_passes_everything(self):
         config = dict(CONFIG, enabled=False)

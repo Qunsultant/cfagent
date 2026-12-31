@@ -1,5 +1,7 @@
 {
-  "alwaysAllowedPaths": ["changelog.d/**"],
+  "alwaysAllowedPaths": [
+    "changelog.d/**"
+  ],
   "capabilities": [
     "supraaud",
     "suprabox",
@@ -42,8 +44,59 @@
     "tests/supra/{capability}/**",
     "docs/supra/{capability}.md"
   ],
+  "categorization": {
+    "backfill": "one-time through this mechanism after it lands, then CLO takes over categorization/dashboard consumption",
+    "capabilityField": "Scope-Capability",
+    "consumer": "Dashboard Backlog & Flow"
+  },
+  "controlledValues": {
+    "Category-Owner": [
+      "ceo-aimp",
+      "cto-mbshr",
+      "cfo-qunso",
+      "cbo-mlops",
+      "cpo-dhmp",
+      "caio-quns",
+      "clo-arsi",
+      "cio-prot",
+      "cdo-mha7",
+      "coo-spr9",
+      "ciso-bhdm"
+    ],
+    "Category-Priority": [
+      "P0",
+      "P1",
+      "P2",
+      "P3"
+    ],
+    "Category-Size": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "Category-Status": [
+      "triage",
+      "ready",
+      "in-progress",
+      "in-review",
+      "blocked",
+      "done"
+    ],
+    "Category-Type": [
+      "Task",
+      "Bug",
+      "Feature"
+    ]
+  },
   "enabled": true,
   "fieldPhases": {
+    "Category-Owner": "Plan",
+    "Category-Priority": "Plan",
+    "Category-Size": "Plan",
+    "Category-Status": "Plan",
+    "Category-Type": "Plan",
     "Scope-Acceptance": "Verify",
     "Scope-Capability": "Plan",
     "Scope-Docs": "Build",
@@ -53,7 +106,14 @@
     "Scope-Product": "Plan",
     "Scope-Tests": "Build"
   },
-  "placeholderValues": ["<product>", "<feature>", "<capability>", "tbd", "todo", "none"],
+  "placeholderValues": [
+    "<product>",
+    "<feature>",
+    "<capability>",
+    "tbd",
+    "todo",
+    "none"
+  ],
   "requireDeclaration": true,
   "requiredFields": [
     "Scope-Product",
@@ -63,7 +123,12 @@
     "Scope-Generated",
     "Scope-Tests",
     "Scope-Docs",
-    "Scope-Acceptance"
+    "Scope-Acceptance",
+    "Category-Priority",
+    "Category-Size",
+    "Category-Type",
+    "Category-Owner",
+    "Category-Status"
   ],
   "version": 1
 }

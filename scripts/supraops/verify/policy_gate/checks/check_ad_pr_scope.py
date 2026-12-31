@@ -10,6 +10,14 @@ Every PR declares its scope definition in the PR body:
     Scope-Tests: tests/ci/policy_gate/check_ad_pr_scope_test.py
     Scope-Docs: docs/agents/gitops.md, docs/supra/supraops.md
     Scope-Acceptance: planted out-of-scope file fails by name; census 100% in scope
+    Category-Priority: P1  Category-Size: M  Category-Type: Task
+    Category-Owner: ciso-bhdm  Category-Status: in-progress
+
+Categorization (settled 2026-12-30): capability (Scope-Capability,
+exactly one, from the register) + priority/size/type/owner/status
+controlled values in config/ci/pr-scope.json on every issue/PR;
+Dashboard Backlog & Flow only consumes them. One-time backfill
+through this mechanism after it lands, then CLO takes over.
 
 The same definition is declared in the issue at creation (Plan:
 product/feature/capability; Design: paths; Build:
@@ -59,6 +67,12 @@ def load_config(path: Optional[str] = None) -> Dict[str, Any]:
             raise ValueError(f"config/ci/pr-scope.json: {field} must be a list of strings")
     if not isinstance(config.get("fieldPhases"), dict):
         raise ValueError("config/ci/pr-scope.json: fieldPhases must be an object")
+    controlled = config.get("controlledValues", {})
+    if not isinstance(controlled, dict) or not all(
+        isinstance(v, list) and all(isinstance(x, str) for x in v)
+        for v in controlled.values()
+    ):
+        raise ValueError("config/ci/pr-scope.json: controlledValues must map fields to string lists")
     return config
 
 
@@ -109,6 +123,13 @@ def validate_definition(definition: Dict[str, str], config: Dict[str, Any]) -> L
         if not value or value.lower() in placeholders or value.startswith("<"):
             phase = config["fieldPhases"].get(field, "?")
             problems.append(f"{field} ({phase})")
+    for field, allowed in config.get("controlledValues", {}).items():
+        value = (definition.get(field) or "").strip()
+        if value and value not in allowed:
+            phase = config["fieldPhases"].get(field, "?")
+            problems.append(
+                f"{field} ({phase}): '{value}' not in controlled values {allowed}"
+            )
     return problems
 
 

@@ -70,7 +70,7 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 - [ ] This PR completes its linked issue in full — no follow-up PR carries the rest of this issue's work (gitops §5, issue #4072)
 - [ ] Related issues recorded above (parent epic, blocks/blocked-by, related, supersedes — or none)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
-- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
+- [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason)
 - [ ] Systemic check complete (existing machinery reused/enhanced and derived invariant / generated census named)
 - [ ] Loose-ends register complete (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none)
 - [ ] Full-stack proof recorded for every touched surface
@@ -86,7 +86,7 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
 
 ## Surface checklist
-Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
+Surface checklist: <UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason>
 
 ## Systemic check
 Systemic check: <existing machinery reused/enhanced; derived invariant / generated census named>
@@ -127,6 +127,13 @@ Dependencies: <blocking #NNN (state) — what it unblocks; or none>
 SupraOne: <create | consolidate | deprecate | archive | none — reason>
 Existing implementation searched: <what was searched, where, result>
 Survivor: <the one implementation that survives, or n/a with reason>
-Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Successor: <exact successor path/gateway for deprecate/archive, or n/a with reason>
 Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
 Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
+
+## Categorization
+Category-Priority: <P0|P1|P2|P3>
+Category-Size: <XS|S|M|L|XL>
+Category-Type: <Task|Bug|Feature>
+Category-Owner: <exactly one lane>
+Category-Status: <triage|ready|in-progress|in-review|blocked|done>

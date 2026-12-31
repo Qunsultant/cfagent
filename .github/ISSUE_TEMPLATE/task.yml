@@ -86,9 +86,11 @@ body:
       label: Size
       description: "Estimate the work, not the importance. Pick one."
       options:
-        - "Small — one focused change, one PR, no migration, no cross-surface coordination"
-        - "Medium — several files or one migration, one PR, coordination with one other surface or lane"
-        - "Large — multi-slice work, migrations, or cross-lane coordination; split into smaller issues (each one-PR-sized) — a sub-issue's work never spans multiple PRs (gitops §5, issue #4072)"
+        - "XS"
+        - "S"
+        - "M"
+        - "L"
+        - "XL"
     validations:
       required: true
 
@@ -98,16 +100,17 @@ body:
       label: Priority
       description: "How urgent this is, not how big it is. Pick one."
       options:
-        - "Low — nice to have; no deadline, deferrable without user impact"
-        - "Medium — needed for a planned milestone; short deferral acceptable"
-        - "High — blocks users, a release, or another lane's work; needs prompt attention"
+        - "P0"
+        - "P1"
+        - "P2"
+        - "P3"
     validations:
       required: true
 
   - type: textarea
     id: scope_definition
     attributes:
-      label: Scope definition (Plan/Design/Build/Verify)
+      label: Scope + categorization definition (Plan/Design/Build/Verify)
       description: "Declare once at creation; carried unchanged into the PR body where Policy Gate check (ad) measures the changed-file census against it. Validated by scripts/supraops/verify/validate_issue_definition.py against config/ci/pr-scope.json."
       placeholder: |
         Scope-Product: SupraHub
@@ -118,6 +121,11 @@ body:
         Scope-Tests: <test paths>
         Scope-Docs: <doc paths>
         Scope-Acceptance: <measurable proof Verify will check>
+        Category-Priority: <P0|P1|P2|P3>
+        Category-Size: <XS|S|M|L|XL>
+        Category-Type: <Task|Bug|Feature>
+        Category-Owner: <exactly one lane, e.g. ciso-bhdm>
+        Category-Status: <triage|ready|in-progress|in-review|blocked|done>
     validations:
       required: true
 
@@ -371,7 +379,7 @@ body:
         SupraOne: <create | consolidate | deprecate | archive | none — reason>
         Existing implementation searched: <what was searched, where, result>
         Survivor: <the one implementation that survives, or n/a with reason>
-        Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+        Successor: <exact successor path/gateway for deprecate/archive, or n/a with reason>
         Evidence record: <deprecation-process section 10 record, required for deprecate/archive; otherwise n/a>
     validations:
       required: true
@@ -433,7 +441,7 @@ body:
     id: surface_checklist
     attributes:
       label: Surface checklist
-      description: "Surface checklist: mark UX, API, MCP, chat, schedule, residencies, and doors Touched with evidence or Not-applicable with a reason."
+      description: "Surface checklist: mark UX, API, MCP, chat, schedule, residencies, and gateway Touched with evidence or Not-applicable with a reason."
       placeholder: |
         | Surface | Touched / not-applicable | Evidence or reason |
         |---|---|---|
@@ -443,7 +451,7 @@ body:
         | Chat |  |  |
         | Schedule |  |  |
         | Residencies |  |  |
-        | Doors |  |  |
+        | Gateways |  |  |
     validations:
       required: true
 
@@ -946,7 +954,7 @@ body:
         Agentic design (actual: allocation as built, delegation path, evaluator, task records, policies/budgets, never-list compliance):
         Full-stack coverage (actual, keyed by L/FS/D/M IDs):
         Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
-        Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
+        Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, gateway — touched with evidence or not-applicable with reason):
         Systemic check actuals (existing machinery reused/enhanced and derived-invariant / generated-census evidence):
         Loose-ends register actuals (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none):
         Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
