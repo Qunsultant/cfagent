@@ -25,7 +25,7 @@
 import {
   isMessageEnvelope,
   type MessageEnvelope,
-} from "../../../messaging/messagingPorts";
+} from "@supra/que";
 import {
   assertWorkflowJobCommand,
   type WorkflowJobCommand,

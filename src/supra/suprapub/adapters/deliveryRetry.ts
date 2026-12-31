@@ -26,7 +26,7 @@ import type {
   ConsumeOutcome,
   MessageEnvelope,
   MessageProducer,
-} from "../../../messaging/messagingPorts";
+} from "@supra/que";
 import { supraPubSend, type SupraPubSendDeps } from "../doors/sendDoors";
 
 export { DELIVERY_RETRY_DLQ };

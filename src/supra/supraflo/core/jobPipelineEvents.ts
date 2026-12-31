@@ -15,7 +15,7 @@ import {
   assertMessageEnvelope,
   type MessageEnvelope,
   type MessagePublisher,
-} from "../../../messaging/messagingPorts";
+} from "@supra/que";
 import { stageIdempotencyKey } from "./stageMessage";
 import { stageActionEventId } from "../../../services/executionTreeIds";
 import type { JobRunState } from "../../../data/jobPipelinePorts";
