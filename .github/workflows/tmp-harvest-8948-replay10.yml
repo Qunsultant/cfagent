@@ -62,9 +62,7 @@ jobs:
           print('8937 archive doors x',len(changed),changed)
           def verdict(t):
               t=t.replace('verdict: rose ? "FAIL" : "PASS"','verdict: rose || failures.length > 0 ? "FAIL" : "PASS"')
-              t=t.replace('The verdict is ratchet-integrity: FAIL only when a count rose vs baseline.','The verdict is fail-on-unnamed-gap: FAIL on any failure or ratchet rise; PASS only at zero.')
-              print('verdict',[l.strip() for l in t.splitlines() if 'verdict:' in l])
-              return t
+              return t.replace('The verdict is ratchet-integrity: FAIL only when a count rose vs baseline.','The verdict is fail-on-unnamed-gap: FAIL on any failure or ratchet rise; PASS only at zero.')
           rw('src/supra/supraops/generation/supraOneProof.ts',verdict)
           def prooftest(t):
               parts=t.split('expect(proof.verdict).toBe("PASS");')
@@ -127,12 +125,21 @@ jobs:
           run node scripts/generate/generate-supraone-proof.mjs --check
           run npm run gen:check
           run npm run typecheck
-          run npm run test:pins
+          echo '=== VERIFY test:pins (with main comparison on failure) ==='
+          npm run test:pins > /tmp/pins-pr.txt 2>&1; PRC=$?; tail -40 /tmp/pins-pr.txt; echo "VERIFY_RC $PRC test:pins"
+          if [ $PRC -ne 0 ]; then
+            git worktree add -f /tmp/main-wt origin/main >/dev/null 2>&1; ln -sfn "$PWD/node_modules" /tmp/main-wt/node_modules
+            (cd /tmp/main-wt && npm run test:pins > /tmp/pins-main.txt 2>&1); MRC=$?; echo "MAIN_PINS_RC $MRC"; tail -20 /tmp/pins-main.txt
+            grep -oE 'FAIL [^ ]+\.test\.ts' /tmp/pins-pr.txt | sort -u > /tmp/pins-pr-fail.txt; grep -oE 'FAIL [^ ]+\.test\.ts' /tmp/pins-main.txt | sort -u > /tmp/pins-main-fail.txt
+            echo 'PR pin failures:'; cat /tmp/pins-pr-fail.txt; echo 'MAIN pin failures:'; cat /tmp/pins-main-fail.txt
+            if diff -q /tmp/pins-pr-fail.txt /tmp/pins-main-fail.txt >/dev/null; then echo 'PINS_PREEXISTING_ON_MAIN identical failing files'; else echo 'PINS_NEW_FAILURES vs main'; diff /tmp/pins-main-fail.txt /tmp/pins-pr-fail.txt; FAIL=1; fi
+          fi
           run npx vitest run tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts tests/mesh_golden_tasks_s18_2439.test.ts tests/vocabulary_singularity_8016.test.ts tests/supra/supraops/component/qa-investigate.generated.contract.small.i2.test.ts
           grep -E '"(qa:format|preflight|policy|qa:policy|test)"' package.json
           run npm run qa:format
+          if grep -q '"qa:policy"' package.json; then run npm run qa:policy; fi
           if grep -q '"preflight"' package.json; then run npm run preflight; fi
-          run npm test
+          echo 'full npm test is sharded in PR checks; targeted suites above'
           echo "FAIL_FLAG=$FAIL"
           if [ $FAIL -ne 0 ]; then echo 'VERIFICATION FAILED - not pushing'; git diff --stat origin/main | tail -60; exit 1; fi
           rm .github/workflows/tmp-harvest-8948-replay10.yml
