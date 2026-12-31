@@ -14,8 +14,7 @@ import { isNoneDeclaration } from "../definition/capabilityDefinition";
 import type { GeneratedArtifact, Generator } from "../generators/generatorContract";
 import { GenerationError } from "../generators/operationContractGenerator";
 
-export const CAPABILITY_CATALOGUE_PATH =
-  "src/generated/capability-catalogue.generated.json";
+export const CAPABILITY_CATALOGUE_PATH = "src/generated/capability-catalogue.generated.json";
 
 function fail(message: string): never {
   throw new GenerationError(`capability-catalogue: fail closed — ${message}`);
@@ -24,8 +23,7 @@ function fail(message: string): never {
 function catalogueEntry(definition: CapabilityDefinition) {
   const { identity, ownership, operations } = definition;
   if (!identity?.slug?.trim()) fail("definition identity.slug is missing");
-  if (!identity.capability?.trim())
-    fail(`${identity.slug}: identity.capability is missing`);
+  if (!identity.capability?.trim()) fail(`${identity.slug}: identity.capability is missing`);
   if (!Array.isArray(operations) || operations.length === 0)
     fail(`${identity.slug}: operations subsection is empty`);
   const seen = new Set<string>();
@@ -40,8 +38,7 @@ function catalogueEntry(definition: CapabilityDefinition) {
     seen.add(operation.operationId);
     if (!operation.permission?.scope)
       fail(`${operation.operationId}: permission scope is missing (no default)`);
-    if (!operation.service?.name)
-      fail(`${operation.operationId}: service name is missing`);
+    if (!operation.service?.name) fail(`${operation.operationId}: service name is missing`);
     return {
       operationId: operation.operationId,
       mcpName: operation.operationId.replace(/^api_/, "mcp_"),
@@ -79,9 +76,7 @@ export function projectCapabilityCatalogue(
   definitions: readonly CapabilityDefinition[],
 ): GeneratedArtifact {
   if (definitions.length === 0) fail("no capability definitions injected");
-  const entries = definitions
-    .map(catalogueEntry)
-    .sort((a, b) => a.slug.localeCompare(b.slug));
+  const entries = definitions.map(catalogueEntry).sort((a, b) => a.slug.localeCompare(b.slug));
   const slugs = new Set(entries.map((entry) => entry.slug));
   if (slugs.size !== entries.length) fail("duplicate capability slug in catalogue");
   const record = {

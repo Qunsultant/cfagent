@@ -28,10 +28,7 @@
  * asserts the checked-in output equals this generator's output.
  */
 import { getPlatformOpenApiDocument } from "../../api/v2/platformApp";
-import {
-  API_ENDPOINT_CATALOG,
-  type ApiEndpointEntry,
-} from "../../client/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG, type ApiEndpointEntry } from "../../client/iaaaEndpointCatalog";
 import {
   REST_ENDPOINT_OVERLAY,
   type RestEndpointOverlayEntry,

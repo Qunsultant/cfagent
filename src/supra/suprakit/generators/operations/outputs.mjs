@@ -23,7 +23,9 @@ export function emitOutputs(outputs, check) {
     if (check) {
       const current = existsSync(target) ? readFileSync(target, "utf8") : "";
       if (!generatedOutputMatches(current, source)) {
-        process.stderr.write(`${label} is stale — run \`npm run gen:operations\` to regenerate it.\n`);
+        process.stderr.write(
+          `${label} is stale — run \`npm run gen:operations\` to regenerate it.\n`,
+        );
         stale = true;
       } else {
         process.stdout.write(`${label} is up to date.\n`);
