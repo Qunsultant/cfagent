@@ -21,10 +21,7 @@ import type {
   CircuitBreaker,
 } from "./breakerPorts";
 import type { BreakerPersistedState } from "./breakerStateStorePorts";
-import {
-  BreakerBudgetExhaustedError,
-  BreakerOpenError,
-} from "./breakerPorts";
+import { BreakerBudgetExhaustedError, BreakerOpenError } from "./breakerPorts";
 import { withRetry } from "../services/resilience";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 
@@ -52,7 +49,7 @@ export class InMemoryCircuitBreaker implements CircuitBreaker {
   constructor(
     readonly providerId: string,
     private readonly policy: BreakerPolicy,
-    deps: InMemoryBreakerDeps = {}
+    deps: InMemoryBreakerDeps = {},
   ) {
     this.nowMs = deps.nowMs ?? Date.now;
     this.onStateChange = deps.onStateChange;
@@ -114,7 +111,7 @@ export class InMemoryCircuitBreaker implements CircuitBreaker {
 
   async execute<T>(
     fn: () => Promise<T>,
-    opts: BreakerExecuteOptions<T> = {}
+    opts: BreakerExecuteOptions<T> = {},
   ): Promise<BreakerOutcome<T>> {
     const now = this.nowMs();
     const budget = opts.budget;
@@ -146,12 +143,16 @@ export class InMemoryCircuitBreaker implements CircuitBreaker {
 
     this.totalCalls += 1;
     try {
-      const value = await withRetry(fn, opts.retryPolicy ?? DEFAULT_PIPELINE_POLICY.retry.acquisition, {
-        shouldRetry: opts.shouldRetry,
-        sleep: opts.sleep,
-        rng: opts.rng,
-        onRetry: opts.onRetry,
-      });
+      const value = await withRetry(
+        fn,
+        opts.retryPolicy ?? DEFAULT_PIPELINE_POLICY.retry.acquisition,
+        {
+          shouldRetry: opts.shouldRetry,
+          sleep: opts.sleep,
+          rng: opts.rng,
+          onRetry: opts.onRetry,
+        },
+      );
       this.totalSuccesses += 1;
       if (isProbe) {
         this.probeCount = 0;
@@ -223,7 +224,7 @@ export class InMemoryCircuitBreaker implements CircuitBreaker {
 
   private async rejectOrFallback<T>(
     reason: "open" | "half-open-probe" | "budget-exhausted",
-    opts: BreakerExecuteOptions<T>
+    opts: BreakerExecuteOptions<T>,
   ): Promise<BreakerOutcome<T>> {
     if (opts.fallback) {
       const value = await opts.fallback();

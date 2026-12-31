@@ -128,7 +128,9 @@ function collectLogRecords(payload: unknown): Array<Record<string, unknown>> | n
   return records;
 }
 
-export async function handleOtelLogsIngestion(input: OtelIngestionInput): Promise<OtelIngestionResult> {
+export async function handleOtelLogsIngestion(
+  input: OtelIngestionInput,
+): Promise<OtelIngestionResult> {
   const { blobStore } = input;
   const now = input.now ?? (() => new Date());
   const newId = input.newId ?? defaultId;
@@ -152,7 +154,9 @@ export async function handleOtelLogsIngestion(input: OtelIngestionInput): Promis
 
   const records = collectLogRecords(payload);
   if (records === null) {
-    const error = formatCatalogMessage(OBS_INGEST_REJECTED, { reason: "payload has no resourceLogs array" });
+    const error = formatCatalogMessage(OBS_INGEST_REJECTED, {
+      reason: "payload has no resourceLogs array",
+    });
     log.error(error);
     return { status: 400, received: 0, stored: false, error, code: OBS_INGEST_REJECTED };
   }
@@ -165,13 +169,17 @@ export async function handleOtelLogsIngestion(input: OtelIngestionInput): Promis
   }
 
   const key = `${OTEL_ARCHIVE_PREFIX}${datePrefix(now())}/${newId()}.jsonl`;
-  const jsonl = records.map((record) => JSON.stringify(record)).join("\n") + (records.length ? "\n" : "");
+  const jsonl =
+    records.map((record) => JSON.stringify(record)).join("\n") + (records.length ? "\n" : "");
   try {
     await blobStore.put(key, new TextEncoder().encode(jsonl), {
       contentType: "application/json",
     });
   } catch (error) {
-    const message = formatCatalogMessage(OBS_INGEST_FAILED, { key, error: error instanceof Error ? error.message : String(error) });
+    const message = formatCatalogMessage(OBS_INGEST_FAILED, {
+      key,
+      error: error instanceof Error ? error.message : String(error),
+    });
     log.error(message);
     return {
       status: 500,
@@ -246,7 +254,9 @@ export async function handleOtelMetricsIngestion(
 
   const records = collectMetricRecords(payload);
   if (records === null) {
-    const error = formatCatalogMessage(OBS_INGEST_REJECTED, { reason: "payload has no resourceMetrics array" });
+    const error = formatCatalogMessage(OBS_INGEST_REJECTED, {
+      reason: "payload has no resourceMetrics array",
+    });
     log.error(error);
     return { status: 400, received: 0, stored: false, error, code: OBS_INGEST_REJECTED };
   }
@@ -259,13 +269,17 @@ export async function handleOtelMetricsIngestion(
   }
 
   const key = `${OTEL_ARCHIVE_PREFIX}${datePrefix(now())}/${newId()}.jsonl`;
-  const jsonl = records.map((record) => JSON.stringify(record)).join("\n") + (records.length ? "\n" : "");
+  const jsonl =
+    records.map((record) => JSON.stringify(record)).join("\n") + (records.length ? "\n" : "");
   try {
     await blobStore.put(key, new TextEncoder().encode(jsonl), {
       contentType: "application/json",
     });
   } catch (error) {
-    const message = formatCatalogMessage(OBS_INGEST_FAILED, { key, error: error instanceof Error ? error.message : String(error) });
+    const message = formatCatalogMessage(OBS_INGEST_FAILED, {
+      key,
+      error: error instanceof Error ? error.message : String(error),
+    });
     log.error(message);
     return {
       status: 500,
@@ -341,7 +355,9 @@ export async function handleOtelTracesIngestion(
 
   const records = collectSpanRecords(payload);
   if (records === null) {
-    const error = formatCatalogMessage(OBS_INGEST_REJECTED, { reason: "payload has no resourceSpans array" });
+    const error = formatCatalogMessage(OBS_INGEST_REJECTED, {
+      reason: "payload has no resourceSpans array",
+    });
     log.error(error);
     return { status: 400, received: 0, stored: false, error, code: OBS_INGEST_REJECTED };
   }
@@ -354,13 +370,17 @@ export async function handleOtelTracesIngestion(
   }
 
   const key = `${OTEL_ARCHIVE_PREFIX}${datePrefix(now())}/${newId()}.jsonl`;
-  const jsonl = records.map((record) => JSON.stringify(record)).join("\n") + (records.length ? "\n" : "");
+  const jsonl =
+    records.map((record) => JSON.stringify(record)).join("\n") + (records.length ? "\n" : "");
   try {
     await blobStore.put(key, new TextEncoder().encode(jsonl), {
       contentType: "application/json",
     });
   } catch (error) {
-    const message = formatCatalogMessage(OBS_INGEST_FAILED, { key, error: error instanceof Error ? error.message : String(error) });
+    const message = formatCatalogMessage(OBS_INGEST_FAILED, {
+      key,
+      error: error instanceof Error ? error.message : String(error),
+    });
     log.error(message);
     return {
       status: 500,

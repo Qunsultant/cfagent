@@ -101,10 +101,7 @@ export interface OtelMetricsConfig {
  * S1 defines for logs — re-exported here so the metrics stack
  * does not depend on the logs module.)
  */
-export type OtelTransport = (
-  body: Uint8Array,
-  contentType: string,
-) => Promise<{ status: number }>;
+export type OtelTransport = (body: Uint8Array, contentType: string) => Promise<{ status: number }>;
 
 /**
  * The per-domain gate (the AOP aspect) for metrics. Returns
@@ -346,9 +343,7 @@ export function createOtlpHttpMetricExporter(
     if (guardWrites >= limit) {
       if (!guardFired) {
         guardFired = true;
-        onError?.(
-          formatCatalogMessage(OBS_METRICS_FREE_TIER_GUARD, { limit, day }),
-        );
+        onError?.(formatCatalogMessage(OBS_METRICS_FREE_TIER_GUARD, { limit, day }));
       }
       return;
     }
@@ -379,7 +374,9 @@ export function createOtlpHttpMetricExporter(
         }
       } catch (error) {
         onError?.(
-          formatCatalogMessage(OBS_METRICS_EXPORT_FAILED, { detail: `Metric series extraction failed: ${error instanceof Error ? error.message : String(error)}` }),
+          formatCatalogMessage(OBS_METRICS_EXPORT_FAILED, {
+            detail: `Metric series extraction failed: ${error instanceof Error ? error.message : String(error)}`,
+          }),
         );
       }
       // The OTLP/HTTP archive path.
@@ -387,7 +384,9 @@ export function createOtlpHttpMetricExporter(
       try {
         body = JsonMetricsSerializer.serializeRequest(metrics);
       } catch (error) {
-        const message = formatCatalogMessage(OBS_METRICS_EXPORT_FAILED, { detail: `OTLP metrics serialization failed: ${error instanceof Error ? error.message : String(error)}` });
+        const message = formatCatalogMessage(OBS_METRICS_EXPORT_FAILED, {
+          detail: `OTLP metrics serialization failed: ${error instanceof Error ? error.message : String(error)}`,
+        });
         onError?.(message);
         resultCallback({ code: ExportResultCode.FAILED });
         return;
@@ -401,13 +400,17 @@ export function createOtlpHttpMetricExporter(
           if (status >= 200 && status < 300) {
             resultCallback({ code: ExportResultCode.SUCCESS });
           } else {
-            const message = formatCatalogMessage(OBS_METRICS_EXPORT_FAILED, { detail: `OTLP metrics export rejected with HTTP status ${status}` });
+            const message = formatCatalogMessage(OBS_METRICS_EXPORT_FAILED, {
+              detail: `OTLP metrics export rejected with HTTP status ${status}`,
+            });
             onError?.(message);
             resultCallback({ code: ExportResultCode.FAILED });
           }
         })
         .catch((error: unknown) => {
-          const message = formatCatalogMessage(OBS_METRICS_EXPORT_FAILED, { detail: `OTLP metrics export failed: ${error instanceof Error ? error.message : String(error)}` });
+          const message = formatCatalogMessage(OBS_METRICS_EXPORT_FAILED, {
+            detail: `OTLP metrics export failed: ${error instanceof Error ? error.message : String(error)}`,
+          });
           onError?.(message);
           resultCallback({ code: ExportResultCode.FAILED });
         });

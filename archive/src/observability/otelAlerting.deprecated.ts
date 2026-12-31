@@ -84,12 +84,7 @@ import { createObservabilitySink } from "./createObservabilityPorts";
 import { createEmailSender } from "@supra/pub";
 import type { EmailSender } from "@supra/pub";
 import type { Env } from "../types";
-import {
-  fetchSlackPost,
-  postSlackText,
-  type SlackDeliveryEnv,
-  type SlackPostFn,
-} from "@supra/pub";
+import { fetchSlackPost, postSlackText, type SlackDeliveryEnv, type SlackPostFn } from "@supra/pub";
 
 /**
  * The alert source — the consumer that raised the report.
@@ -242,7 +237,12 @@ export function createAlertingPort(deps: AlertingPortDeps): AlertingPort {
       ...(explicit ?? { env: envValue, file: fileValue }),
     });
     const { settings, invalid } = resolveOtelAlertingSettings({
-      enabled: levelsFor("alerting.enabled", deps.scopeLevels?.enabled, env.OTEL_ALERTING_ENABLED, file.enabled),
+      enabled: levelsFor(
+        "alerting.enabled",
+        deps.scopeLevels?.enabled,
+        env.OTEL_ALERTING_ENABLED,
+        file.enabled,
+      ),
       slackEnabled: levelsFor(
         "alerting.slackEnabled",
         deps.scopeLevels?.slackEnabled,
@@ -429,9 +429,7 @@ export function createAlertingPort(deps: AlertingPortDeps): AlertingPort {
               sentTo.push(to);
             }
           }
-          email = emailOk
-            ? { ok: true, sentTo }
-            : { ok: false, error: "email send failed" };
+          email = emailOk ? { ok: true, sentTo } : { ok: false, error: "email send failed" };
         }
       } catch (error) {
         email = { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -508,8 +506,5 @@ function overrideSeverityMap(
 
 /** Escapes HTML in the email body (plain-text alert, never markup). */
 function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

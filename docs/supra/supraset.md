@@ -391,3 +391,12 @@ definition (Zod + JSON Schema, fail-closed at load) carrying
 hub/product/feature/capability on every route, complete for menus,
 sub-menus, tabs, sub-tabs, and deep links. Generated catalogs derive
 from it; no second navigation configuration copy exists.
+
+## SupraObs configuration port (#7665)
+
+SupraObs resolves configuration through SupraSet discipline:
+the host resolves Worker bindings/settings once and passes them
+through `src/supra/supraobs/ports/configPort.ts`; observability
+code reads no env directly. Alerting/destination switches keep
+the run > session > user > env > file cascade owned by
+`src/config/otelModes.ts`.

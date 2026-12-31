@@ -91,7 +91,7 @@
  */
 
 import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
+import { ConsoleObservabilitySink } from "../supra/supraobs/ports/observabilityPorts";
 import { OBS_CONFIG_INVALID, formatCatalogMessage } from "../supra/supraobs/core/otelMessages";
 import rawOtelConfig from "../../config/otel.json";
 import {
@@ -117,7 +117,7 @@ import {
 let structuredLogCache: ReturnType<typeof createStructuredLogger> | null = null;
 function getStructuredLog(): ReturnType<typeof createStructuredLogger> {
   if (!structuredLogCache) {
-    structuredLogCache = createStructuredLogger(createObservabilitySink({}), {
+    structuredLogCache = createStructuredLogger(new ConsoleObservabilitySink(), {
       component: "config/otelModes",
     });
   }

@@ -175,7 +175,12 @@ export function createOtelJobStepJournal(deps: OtelJobStepJournalDeps): JobStepJ
         const durationMs = nowMs() - startMs;
         const message = error instanceof Error ? error.message : String(error);
         try {
-          deps.logger.error("job.stage.step.failed", { step: name, durationMs, error: message, ...runFields });
+          deps.logger.error("job.stage.step.failed", {
+            step: name,
+            durationMs,
+            error: message,
+            ...runFields,
+          });
         } catch {
           // Best-effort logging.
         }

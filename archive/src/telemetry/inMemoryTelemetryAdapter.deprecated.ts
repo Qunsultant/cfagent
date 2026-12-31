@@ -78,9 +78,7 @@ export class InMemoryTelemetryAdapter implements TelemetryStore {
   }
 
   async updateDecision(row: CalibrationDecisionRow): Promise<void> {
-    const idx = this.decisions.findIndex(
-      (d) => d.tenantId === row.tenantId && d.id === row.id,
-    );
+    const idx = this.decisions.findIndex((d) => d.tenantId === row.tenantId && d.id === row.id);
     if (idx >= 0) this.decisions[idx] = { ...row };
   }
 

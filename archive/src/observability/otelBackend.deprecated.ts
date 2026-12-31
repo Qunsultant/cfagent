@@ -73,7 +73,11 @@ import {
   formatCatalogMessage,
 } from "./otelMessages";
 import type { OtelTransport } from "./otelLogs";
-import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
+import {
+  IAAA_AUDIT_POLICY_VERSION,
+  recordAuditEvent,
+  type CreateIaaaAuditEventInput,
+} from "@supra/sec/audit/iaaaAudit";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import type { Env } from "../types";
 
@@ -242,9 +246,7 @@ export interface OtelBackendFanOutDeps {
  * archive error is rethrown so the exporter still reports
  * the export FAILED, as before.
  */
-export function createOtelBackendFanOutTransport(
-  deps: OtelBackendFanOutDeps,
-): OtelTransport {
+export function createOtelBackendFanOutTransport(deps: OtelBackendFanOutDeps): OtelTransport {
   const { signal, settings } = deps;
   const fetchFn = deps.fetchFn ?? fetch;
   const nowMs = deps.nowMs ?? Date.now;

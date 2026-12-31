@@ -27,8 +27,7 @@ export interface TripSubscriberDeps {
 }
 
 export type TripSubscriberResult =
-  | { posted: true }
-  | { posted: false; skipped: string; error?: string };
+  { posted: true } | { posted: false; skipped: string; error?: string };
 
 export interface TripSubscriber {
   handleEnvelope(envelope: MessageEnvelope): Promise<TripSubscriberResult>;
@@ -48,7 +47,13 @@ export function createBreakerTripSubscriber(deps: TripSubscriberDeps): TripSubsc
         return { posted: false, skipped: "not-breaker" };
       }
       const data = envelope.data as
-        | { providerId?: unknown; from?: unknown; to?: unknown; trips?: unknown; fallbacks?: unknown }
+        | {
+            providerId?: unknown;
+            from?: unknown;
+            to?: unknown;
+            trips?: unknown;
+            fallbacks?: unknown;
+          }
         | null
         | undefined;
       if (!data || typeof data !== "object") {

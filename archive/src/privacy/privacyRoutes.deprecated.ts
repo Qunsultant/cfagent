@@ -141,7 +141,9 @@ export async function handlePrivacyPreferencesRoute(
   const body = (input.body ?? {}) as Record<string, unknown>;
   const next: PrivacyPreferences = {
     saleSharingOptOut:
-      typeof body.saleSharingOptOut === "boolean" ? body.saleSharingOptOut : current.saleSharingOptOut,
+      typeof body.saleSharingOptOut === "boolean"
+        ? body.saleSharingOptOut
+        : current.saleSharingOptOut,
     admtOptOut: typeof body.admtOptOut === "boolean" ? body.admtOptOut : current.admtOptOut,
   };
   const effective = applyGpcToPreferences(next, parseSecGpc(input.secGpcHeader));

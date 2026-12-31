@@ -52,12 +52,22 @@ import {
 } from "@opentelemetry/sdk-logs";
 import { JsonLogsSerializer } from "@opentelemetry/otlp-transformer";
 import { ExportResultCode } from "@opentelemetry/core";
-import type { OtelBackendSettings, OtelDestination, OtelDomain, OtelExporterKind, OtelLevel } from "../config/otelModes";
+import type {
+  OtelBackendSettings,
+  OtelDestination,
+  OtelDomain,
+  OtelExporterKind,
+  OtelLevel,
+} from "../config/otelModes";
 import { effectiveOtelDomainSwitches } from "../config/otelModes";
 import type { OtelRuntimeOverrideRecord } from "../config/otelConfigPort";
 import { OBS_EXPORT_FAILED, OBS_SINK_DEGRADED, formatCatalogMessage } from "./otelMessages";
 import { otelServiceResource } from "./otelResource";
-import type { ObservabilityEvent, ObservabilityLevel, ObservabilitySink } from "./observabilityPorts";
+import type {
+  ObservabilityEvent,
+  ObservabilityLevel,
+  ObservabilitySink,
+} from "./observabilityPorts";
 
 /** One domain's resolved switch values (enabled + level + sampling). */
 export interface OtelDomainSwitches {
@@ -84,10 +94,7 @@ export interface OtelLoggingConfig {
  * handler; tests inject a recording transport; an external
  * sender would inject a fetch POST.
  */
-export type OtelTransport = (
-  body: Uint8Array,
-  contentType: string,
-) => Promise<{ status: number }>;
+export type OtelTransport = (body: Uint8Array, contentType: string) => Promise<{ status: number }>;
 
 /** The component that owns the J1–J7 domain's logs. */
 export const OTEL_J1J7_COMPONENT = "job-pipeline" as const;
@@ -186,12 +193,17 @@ export function createOtlpHttpLogExporter(
   onError?: (message: string) => void,
 ): LogRecordExporter {
   return {
-    export(logs: ReadableLogRecord[], resultCallback: (result: { code: ExportResultCode }) => void): void {
+    export(
+      logs: ReadableLogRecord[],
+      resultCallback: (result: { code: ExportResultCode }) => void,
+    ): void {
       let body: Uint8Array | undefined;
       try {
         body = JsonLogsSerializer.serializeRequest(logs);
       } catch (error) {
-        const message = formatCatalogMessage(OBS_EXPORT_FAILED, { detail: `OTLP serialization failed: ${error instanceof Error ? error.message : String(error)}` });
+        const message = formatCatalogMessage(OBS_EXPORT_FAILED, {
+          detail: `OTLP serialization failed: ${error instanceof Error ? error.message : String(error)}`,
+        });
         onError?.(message);
         resultCallback({ code: ExportResultCode.FAILED });
         return;
@@ -205,13 +217,17 @@ export function createOtlpHttpLogExporter(
           if (status >= 200 && status < 300) {
             resultCallback({ code: ExportResultCode.SUCCESS });
           } else {
-            const message = formatCatalogMessage(OBS_EXPORT_FAILED, { detail: `OTLP export rejected with HTTP status ${status}` });
+            const message = formatCatalogMessage(OBS_EXPORT_FAILED, {
+              detail: `OTLP export rejected with HTTP status ${status}`,
+            });
             onError?.(message);
             resultCallback({ code: ExportResultCode.FAILED });
           }
         })
         .catch((error: unknown) => {
-          const message = formatCatalogMessage(OBS_EXPORT_FAILED, { detail: `OTLP export failed: ${error instanceof Error ? error.message : String(error)}` });
+          const message = formatCatalogMessage(OBS_EXPORT_FAILED, {
+            detail: `OTLP export failed: ${error instanceof Error ? error.message : String(error)}`,
+          });
           onError?.(message);
           resultCallback({ code: ExportResultCode.FAILED });
         });
@@ -358,7 +374,10 @@ export function createOtelObservabilitySink(deps: {
         timestamp: record.timestamp,
       });
     } catch (error) {
-      const message = formatCatalogMessage(OBS_SINK_DEGRADED, { eventType: event.type, error: error instanceof Error ? error.message : String(error) });
+      const message = formatCatalogMessage(OBS_SINK_DEGRADED, {
+        eventType: event.type,
+        error: error instanceof Error ? error.message : String(error),
+      });
       onError?.(message);
     }
   };

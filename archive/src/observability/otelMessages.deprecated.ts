@@ -315,8 +315,7 @@ export const OBS_CATALOG: Readonly<Record<string, ObsCatalogEntry>> = {
   [OBS_AUDIT_CHAIN_APPEND_FAILED]: {
     code: OBS_AUDIT_CHAIN_APPEND_FAILED,
     name: "otel.audit_chain.append_failed",
-    template:
-      "Audit-chain append failed for tenant {tenantId} ({action}): {error}",
+    template: "Audit-chain append failed for tenant {tenantId} ({action}): {error}",
     severity: "error",
   },
   [OBS_SLO_FORBIDDEN]: {
@@ -364,7 +363,11 @@ export function resolveCatalogMessage(
   if (!entry) {
     return { ok: false, code, reason: `${code} is not in the message catalog` };
   }
-  return { ok: true, entry, message: `[${entry.code}] ${renderCatalogTemplate(entry.template, fields)}` };
+  return {
+    ok: true,
+    entry,
+    message: `[${entry.code}] ${renderCatalogTemplate(entry.template, fields)}`,
+  };
 }
 
 /**
@@ -435,8 +438,7 @@ export const OBS_ALERT_RULES: Readonly<Record<string, ObsAlertRule>> = {
 
 /** The result of resolving a rule id: ok with the rule, or a fail-closed rejection for an unknown rule. */
 export type AlertRuleResolution =
-  | { ok: true; rule: ObsAlertRule }
-  | { ok: false; ruleId: string; reason: string };
+  { ok: true; rule: ObsAlertRule } | { ok: false; ruleId: string; reason: string };
 
 /**
  * Resolves an alert rule id through the catalog. An unknown

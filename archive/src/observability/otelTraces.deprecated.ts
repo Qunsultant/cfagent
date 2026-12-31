@@ -108,10 +108,7 @@ export interface OtelTracesConfig {
  * S1 defines for logs — re-exported here so the traces stack
  * does not depend on the logs module.)
  */
-export type OtelTransport = (
-  body: Uint8Array,
-  contentType: string,
-) => Promise<{ status: number }>;
+export type OtelTransport = (body: Uint8Array, contentType: string) => Promise<{ status: number }>;
 
 /**
  * The per-domain gate (the AOP aspect) for traces. Returns
@@ -229,8 +226,7 @@ export function spanEventForReadableSpan(span: ReadableSpan): ObservabilityEvent
           ? span.attributes.agentId
           : null,
     component,
-    runId:
-      typeof span.attributes?.runId === "string" ? span.attributes.runId : null,
+    runId: typeof span.attributes?.runId === "string" ? span.attributes.runId : null,
     sessionRef: null,
     traceId: ctx.traceId,
     spanId: ctx.spanId,
@@ -272,9 +268,7 @@ export interface OtlpHttpSpanExporterOptions {
  * AE writes with ONE coded OBS-1013 message per day (not one
  * per drop).
  */
-export function createOtlpHttpSpanExporter(
-  options: OtlpHttpSpanExporterOptions,
-): SpanExporter {
+export function createOtlpHttpSpanExporter(options: OtlpHttpSpanExporterOptions): SpanExporter {
   const { transport, sink, onError } = options;
   const nowMs = options.nowMs ?? (() => Date.now());
   const limit =
@@ -296,9 +290,7 @@ export function createOtlpHttpSpanExporter(
     if (guardWrites >= limit) {
       if (!guardFired) {
         guardFired = true;
-        onError?.(
-          formatCatalogMessage(OBS_TRACES_FREE_TIER_GUARD, { limit, day }),
-        );
+        onError?.(formatCatalogMessage(OBS_TRACES_FREE_TIER_GUARD, { limit, day }));
       }
       return;
     }
@@ -329,7 +321,9 @@ export function createOtlpHttpSpanExporter(
         }
       } catch (error) {
         onError?.(
-          formatCatalogMessage(OBS_TRACES_EXPORT_FAILED, { detail: `Span event conversion failed: ${error instanceof Error ? error.message : String(error)}` }),
+          formatCatalogMessage(OBS_TRACES_EXPORT_FAILED, {
+            detail: `Span event conversion failed: ${error instanceof Error ? error.message : String(error)}`,
+          }),
         );
       }
       // The OTLP/HTTP archive path. An empty batch exports
@@ -342,7 +336,9 @@ export function createOtlpHttpSpanExporter(
       try {
         body = JsonTraceSerializer.serializeRequest(spans);
       } catch (error) {
-        const message = formatCatalogMessage(OBS_TRACES_EXPORT_FAILED, { detail: `OTLP traces serialization failed: ${error instanceof Error ? error.message : String(error)}` });
+        const message = formatCatalogMessage(OBS_TRACES_EXPORT_FAILED, {
+          detail: `OTLP traces serialization failed: ${error instanceof Error ? error.message : String(error)}`,
+        });
         onError?.(message);
         resultCallback({ code: ExportResultCode.FAILED });
         return;
@@ -356,13 +352,17 @@ export function createOtlpHttpSpanExporter(
           if (status >= 200 && status < 300) {
             resultCallback({ code: ExportResultCode.SUCCESS });
           } else {
-            const message = formatCatalogMessage(OBS_TRACES_EXPORT_FAILED, { detail: `OTLP traces export rejected with HTTP status ${status}` });
+            const message = formatCatalogMessage(OBS_TRACES_EXPORT_FAILED, {
+              detail: `OTLP traces export rejected with HTTP status ${status}`,
+            });
             onError?.(message);
             resultCallback({ code: ExportResultCode.FAILED });
           }
         })
         .catch((error: unknown) => {
-          const message = formatCatalogMessage(OBS_TRACES_EXPORT_FAILED, { detail: `OTLP traces export failed: ${error instanceof Error ? error.message : String(error)}` });
+          const message = formatCatalogMessage(OBS_TRACES_EXPORT_FAILED, {
+            detail: `OTLP traces export failed: ${error instanceof Error ? error.message : String(error)}`,
+          });
           onError?.(message);
           resultCallback({ code: ExportResultCode.FAILED });
         });

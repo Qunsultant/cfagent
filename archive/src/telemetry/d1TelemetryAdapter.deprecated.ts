@@ -59,9 +59,19 @@ export type TelemetryDb = DrizzleD1Database<{
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
 export function createD1TelemetryDb(d1: D1Database, env?: ForeignKeysEnv): TelemetryDb {
-  return createDrizzleD1Db(d1, {
-    schema: { agentThesisRealizations, agentCalibrationDecisions, agentCalibrationFalsifyingOutcomes, agentChainIdentities, agentReportIdentities },
-  }, { env });
+  return createDrizzleD1Db(
+    d1,
+    {
+      schema: {
+        agentThesisRealizations,
+        agentCalibrationDecisions,
+        agentCalibrationFalsifyingOutcomes,
+        agentChainIdentities,
+        agentReportIdentities,
+      },
+    },
+    { env },
+  );
 }
 
 /** Idempotent schema-ensure: applies pending migrations, if any.
@@ -164,7 +174,10 @@ async function getFalsifyingOutcomeIdsForDecisions(
   for (const id of decisionIds) byDecision.set(id, []);
   if (decisionIds.length === 0) return byDecision;
   const rows = await db
-    .select({ decisionId: agentCalibrationFalsifyingOutcomes.decisionId, outcomeId: agentCalibrationFalsifyingOutcomes.outcomeId })
+    .select({
+      decisionId: agentCalibrationFalsifyingOutcomes.decisionId,
+      outcomeId: agentCalibrationFalsifyingOutcomes.outcomeId,
+    })
     .from(agentCalibrationFalsifyingOutcomes)
     .where(inArray(agentCalibrationFalsifyingOutcomes.decisionId, decisionIds));
   for (const row of rows) byDecision.get(row.decisionId)?.push(row.outcomeId);
@@ -231,8 +244,11 @@ export class D1TelemetryAdapter implements TelemetryStore {
       // buildRealizationIdentityUpserts above for why the upserts live
       // outside this method). The batch is built by explicit branches
       // (not a spread) so its non-empty-tuple type holds.
-      const { chainIdentity, reportIdentity } =
-        buildRealizationIdentityUpserts(this.db, row, nowMs);
+      const { chainIdentity, reportIdentity } = buildRealizationIdentityUpserts(
+        this.db,
+        row,
+        nowMs,
+      );
       const realizationInsert = this.db.insert(agentThesisRealizations).values({
         tenantId: row.tenantId,
         outcomeId: row.outcomeId,
@@ -345,10 +361,7 @@ export class D1TelemetryAdapter implements TelemetryStore {
       .select()
       .from(agentCalibrationDecisions)
       .where(
-        and(
-          eq(agentCalibrationDecisions.tenantId, tenantId),
-          eq(agentCalibrationDecisions.id, id),
-        ),
+        and(eq(agentCalibrationDecisions.tenantId, tenantId), eq(agentCalibrationDecisions.id, id)),
       );
     return dbRows.length > 0
       ? toDecisionRow(dbRows[0], await getFalsifyingOutcomeIds(this.db, id))

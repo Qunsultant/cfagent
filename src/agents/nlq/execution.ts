@@ -80,8 +80,8 @@ import {
 } from "./types";
 import { SOCIAL_BRIEF_MAX_CHARS, resolveBriefDate } from "@supra/pub/brief";
 import { getUserDid } from "../did";
-import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -3,10 +3,12 @@
 Ways owned by SupraBrk. Capability doc: [`../suprabrk.md`](../suprabrk.md).
 Catalogue index: [`../supraway.md`](../supraway.md).
 
-Governing ways: the cross-cutting ways in the catalogue index
-(singular responsibility, isolate, consume, unify, one-way building,
-split-on-touch, move-on-touch, capability-maintenance) and the
-substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, SupraWho.
+SupraBrk follows the catalogue ways through the resilience lens:
+singular responsibility means breaker policy/state/decision live
+here while SupraVia executes transport and SupraObs alerts;
+one-way building means consumers depend on the breaker port, the
+breaker depends on no consumer; split-on-touch keeps trip,
+half-open and fallback decisions separately testable.
 
 SupraBrk owns no capability-specific way yet; a new way joins this file
 as `suprabrk-SW-1` with pattern and enforcement defined.

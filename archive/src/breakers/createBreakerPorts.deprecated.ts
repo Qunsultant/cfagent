@@ -65,7 +65,7 @@ export interface DurableBreakerRegistryOptions extends BreakerRegistryOptions {
  */
 export function createDurableBreakerRegistry(
   store: BreakerStateStore,
-  opts: Omit<DurableBreakerRegistryOptions, "store">
+  opts: Omit<DurableBreakerRegistryOptions, "store">,
 ): BreakerRegistry {
   const breakers = new Map<string, CircuitBreaker>();
   const emitStateChange = (event: BreakerStateChangeEvent) => {
@@ -125,7 +125,7 @@ export function createDurableBreakerRegistry(
       providerId,
       resolveBreakerPolicyFor(providerId, opts.env, opts.settings),
       store,
-      { nowMs: opts.nowMs, onStateChange: emitStateChange }
+      { nowMs: opts.nowMs, onStateChange: emitStateChange },
     );
   /** Issue #6926 — breakers are constructed on demand, never
    *  eagerly at registry creation: the registry is module-level
@@ -192,9 +192,7 @@ export function __resetDefaultBreakerDurability(): void {
 }
 
 /** Lazily-created shared per-isolate registry (see header). */
-export function defaultBreakerRegistry(
-  opts: BreakerRegistryOptions = {}
-): BreakerRegistry {
+export function defaultBreakerRegistry(opts: BreakerRegistryOptions = {}): BreakerRegistry {
   if (!shared) {
     shared = configured
       ? createDurableBreakerRegistry(configured.store, { ...opts, tripAlert: configured.tripAlert })

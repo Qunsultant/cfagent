@@ -54,14 +54,8 @@
  * iaaaAudit) never imports this module.
  */
 import { AnalyticsEngineObservabilityAdapter } from "./cfAnalyticsEngineAdapter";
-import {
-  OTEL_FILE_CONFIG,
-  resolveOtelDestinationEnabled,
-} from "../config/otelModes";
-import {
-  cachedOtelRuntimeOverrides,
-  otelRuntimeLevel,
-} from "../config/otelConfigPort";
+import { OTEL_FILE_CONFIG, resolveOtelDestinationEnabled } from "../config/otelModes";
+import { cachedOtelRuntimeOverrides, otelRuntimeLevel } from "../config/otelConfigPort";
 import {
   ConsoleObservabilitySink,
   NoopObservabilitySink,
@@ -118,9 +112,7 @@ export function createObservabilitySink(
   if (destinations !== undefined) {
     const dataset = asDataset(env.OBSERVABILITY);
     if (destinations.analyticsEngine && dataset) {
-      return new SafeObservabilitySink(
-        new AnalyticsEngineObservabilityAdapter(dataset),
-      );
+      return new SafeObservabilitySink(new AnalyticsEngineObservabilityAdapter(dataset));
     }
     if (destinations.console) return new ConsoleObservabilitySink();
     return new NoopObservabilitySink();

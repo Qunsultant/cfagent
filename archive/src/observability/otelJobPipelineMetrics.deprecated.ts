@@ -77,8 +77,7 @@ export function createOtelJobPipelineMetricsRunSettledObserver(
   };
 }
 
-export interface OtelJobPipelineMetricsStepJournalDeps
-  extends OtelJobPipelineMetricsObserverDeps {
+export interface OtelJobPipelineMetricsStepJournalDeps extends OtelJobPipelineMetricsObserverDeps {
   /** The inner journal to delegate to (defaults to the identity journal). */
   inner?: JobStepJournal;
   /** The clock (defaults to Date.now); injectable for tests. */

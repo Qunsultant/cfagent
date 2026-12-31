@@ -147,9 +147,8 @@ export function createStructuredLogger(
       component: overrides.component ?? context.component ?? null,
       runId: overrides.runId ?? context.runId ?? null,
       sessionRef: overrides.sessionRef ?? context.sessionRef ?? null,
-      traceId:
-        overrides.traceId ?? context.traceId ?? newTraceContext().traceId,
-      ...(overrides.spanId ?? context.spanId
+      traceId: overrides.traceId ?? context.traceId ?? newTraceContext().traceId,
+      ...((overrides.spanId ?? context.spanId)
         ? { spanId: overrides.spanId ?? context.spanId }
         : {}),
       timestampMs,
@@ -170,11 +169,8 @@ export function createStructuredLogger(
   }
 
   return {
-    info: (operation, fields = {}, overrides = {}) =>
-      emit("info", operation, fields, overrides),
-    warn: (operation, fields = {}, overrides = {}) =>
-      emit("warn", operation, fields, overrides),
-    error: (operation, fields = {}, overrides = {}) =>
-      emit("error", operation, fields, overrides),
+    info: (operation, fields = {}, overrides = {}) => emit("info", operation, fields, overrides),
+    warn: (operation, fields = {}, overrides = {}) => emit("warn", operation, fields, overrides),
+    error: (operation, fields = {}, overrides = {}) => emit("error", operation, fields, overrides),
   };
 }

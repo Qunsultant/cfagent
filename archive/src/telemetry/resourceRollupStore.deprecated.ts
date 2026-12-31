@@ -26,7 +26,7 @@ export async function ensureResourceRollupTables(db: ResourceD1Db): Promise<void
 export async function writeDailyRollup(
   db: ResourceD1Db,
   day: string,
-  rows: readonly DailyRollupRow[]
+  rows: readonly DailyRollupRow[],
 ): Promise<void> {
   await createResourceRollupStore(db).writeDailyRollup(day, rows);
 }
@@ -43,7 +43,7 @@ export async function latestCompletedRollupDay(db: ResourceD1Db): Promise<string
 export async function getAlertState(
   db: ResourceD1Db,
   budget: string,
-  day: string
+  day: string,
 ): Promise<AlertState | null> {
   return createResourceRollupStore(db).getAlertState(budget, day);
 }
@@ -53,7 +53,7 @@ export async function markAlerted(
   budget: string,
   day: string,
   delivered: boolean,
-  note: string | null
+  note: string | null,
 ): Promise<void> {
   await createResourceRollupStore(db).markAlerted(budget, day, delivered, note);
 }
@@ -61,7 +61,7 @@ export async function markAlerted(
 export async function writeComparisonReport(
   db: ResourceD1Db,
   day: string,
-  report: unknown
+  report: unknown,
 ): Promise<void> {
   await createResourceRollupStore(db).writeComparisonReport(day, report);
 }

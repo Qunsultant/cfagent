@@ -13,7 +13,8 @@ markers, zero callers. Meaningful module names only; no numbered files.
 
 ## Definition and generation
 
-One definition authored in the home (`core/definition.ts`): identity,
-owner, hub, operations, schema, permission, service, data, UI, tests.
-Generation (API/MCP/catalogue/tests/docs through the one SupraVia
-gateway) follows homes; no hand-built doors.
+The SupraPri definition (`core/definition.ts`) declares identity
+(GRCHub/CLO), privacy data (requests, consent records), the
+privacy-settings and DSAR surfaces, and invariants that erasure
+and export touch only the requesting subject. Operations generate
+through the SupraVia gateway; no hand-built doors.

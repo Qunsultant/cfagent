@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 126. Documents listed in folder indexes: 863.
+Folders: 126. Documents listed in folder indexes: 865.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -310,7 +310,7 @@ Folders: 126. Documents listed in folder indexes: 863.
 | docs/architecture/planning/transition/ | 2 | [architecture/planning/transition/index.md](architecture/planning/transition/index.md) |
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
-| docs/architecture/solution/ | 46 | [architecture/solution/index.md](architecture/solution/index.md) |
+| docs/architecture/solution/ | 47 | [architecture/solution/index.md](architecture/solution/index.md) |
 | docs/architecture/standards/ | 26 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
@@ -342,7 +342,7 @@ Folders: 126. Documents listed in folder indexes: 863.
 | docs/operations/playbook/ | 1 | [operations/playbook/index.md](operations/playbook/index.md) |
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |
 | docs/patches/ | 1 | [patches/index.md](patches/index.md) |
-| docs/plans/ | 48 | [plans/index.md](plans/index.md) |
+| docs/plans/ | 49 | [plans/index.md](plans/index.md) |
 | docs/plans/CAIO/ | 4 | [plans/CAIO/index.md](plans/CAIO/index.md) |
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |

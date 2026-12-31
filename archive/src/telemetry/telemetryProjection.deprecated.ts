@@ -26,11 +26,7 @@
  * caller knows them (canonical-report or chain-job sources);
  * track-record sources leave them null and link by runId.
  */
-import type {
-  TelemetryStore,
-  ThesisDirection,
-  ThesisRealizationInput,
-} from "./telemetryPorts";
+import type { TelemetryStore, ThesisDirection, ThesisRealizationInput } from "./telemetryPorts";
 import { toRealizationRecordedEnvelope } from "./telemetryPorts";
 import type { MessageEnvelope } from "../messaging/messagingPorts";
 

@@ -252,12 +252,7 @@ export interface ThesisRealizationStore {
 }
 
 export type CalibrationDecisionStatus =
-  | "proposed"
-  | "approved"
-  | "rejected"
-  | "applied"
-  | "superseded"
-  | "expired";
+  "proposed" | "approved" | "rejected" | "applied" | "superseded" | "expired";
 
 /** One governed calibration decision (frozen snapshot + audit trail in-row). */
 export interface CalibrationDecisionRow {
@@ -305,9 +300,7 @@ export interface CalibrationDecisionStore {
 }
 
 /** The telemetry store: realizations + decisions, one port. */
-export interface TelemetryStore
-  extends ThesisRealizationStore,
-    CalibrationDecisionStore {}
+export interface TelemetryStore extends ThesisRealizationStore, CalibrationDecisionStore {}
 
 export interface CalibrationEngineOptions {
   nowMs?: () => number;
@@ -620,9 +613,7 @@ export function toRealizationRecordedEnvelope(input: {
   };
 }
 
-export function toCalibrationProposedEnvelope(
-  decision: CalibrationDecisionRow,
-): MessageEnvelope {
+export function toCalibrationProposedEnvelope(decision: CalibrationDecisionRow): MessageEnvelope {
   return {
     specversion: "1.0",
     id: `telemetry-calibration-proposed:${decision.id}`,
@@ -646,9 +637,7 @@ export function toCalibrationProposedEnvelope(
   };
 }
 
-export function toCalibrationAppliedEnvelope(
-  decision: CalibrationDecisionRow,
-): MessageEnvelope {
+export function toCalibrationAppliedEnvelope(decision: CalibrationDecisionRow): MessageEnvelope {
   return {
     specversion: "1.0",
     id: `telemetry-calibration-applied:${decision.id}`,

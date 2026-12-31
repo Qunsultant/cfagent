@@ -46,38 +46,47 @@ export interface AlertingItem {
 export const ALERTING_ITEMS: AlertingItem[] = [
   {
     id: "dlq-depth",
-    signal: "Un-replayed dead-letter rows at or above DLQ_DEPTH_ALERT_THRESHOLD (Slice 1, maybeAlertDlqDepth).",
+    signal:
+      "Un-replayed dead-letter rows at or above DLQ_DEPTH_ALERT_THRESHOLD (Slice 1, maybeAlertDlqDepth).",
     runbook: "docs/operations/runbook/dlq-replay.md",
     delivery: "postSlackText",
-    claim: "Depth-incident claim in the dead-letter store (claim-first; clears when depth drops below threshold).",
+    claim:
+      "Depth-incident claim in the dead-letter store (claim-first; clears when depth drops below threshold).",
   },
   {
     id: "breaker-trip",
     signal: "breaker.state_changed envelope with to=open (Slice 2, createBreakerTripSubscriber).",
     runbook: "docs/operations/runbook/alerting.md#breaker-trips",
     delivery: "postSlackText",
-    claim: "Envelope-id claim (provider:to:seq, the idempotency key); a re-delivery claims nothing.",
+    claim:
+      "Envelope-id claim (provider:to:seq, the idempotency key); a re-delivery claims nothing.",
   },
   {
     id: "stuck-row",
-    signal: "mas_async_jobs row in running older than STUCK_RUN_ALERT_THRESHOLD_MINUTES (Slice 6 / #2567, maybeAlertStuckRunning).",
+    signal:
+      "mas_async_jobs row in running older than STUCK_RUN_ALERT_THRESHOLD_MINUTES (Slice 6 / #2567, maybeAlertStuckRunning).",
     runbook: "docs/operations/runbook/stuck-runs.md",
     delivery: "postSlackText",
-    claim: "Guarded markStuckAlerted stamp on the job row (claim-first; the 2h reap is the backstop).",
+    claim:
+      "Guarded markStuckAlerted stamp on the job row (claim-first; the 2h reap is the backstop).",
   },
   {
     id: "serve-stage-failure",
-    signal: "followup.report job (the serve stage) terminal-failed with no chain identity (this slice, maybeAlertServeFailure).",
+    signal:
+      "followup.report job (the serve stage) terminal-failed with no chain identity (this slice, maybeAlertServeFailure).",
     runbook: "docs/operations/runbook/alerting.md#serve-stage-failures",
     delivery: "postSlackText",
-    claim: "Structural: a job fails through the executor catch at most once, and a retry's failure (retryOf set) never re-alerts.",
+    claim:
+      "Structural: a job fails through the executor catch at most once, and a retry's failure (retryOf set) never re-alerts.",
   },
   {
     id: "gather-miss",
-    signal: "Goal gather with stored === 0 and requested > 0 (this slice; partial misses emit the event only).",
+    signal:
+      "Goal gather with stored === 0 and requested > 0 (this slice; partial misses emit the event only).",
     runbook: "docs/operations/runbook/alerting.md#gather-misses",
     delivery: "postSlackText",
-    claim: "One enrich call per runId per run (runId is the gather's idempotency key); a manual re-enrich with the same runId would re-alert (documented limitation).",
+    claim:
+      "One enrich call per runId per run (runId is the gather's idempotency key); a manual re-enrich with the same runId would re-alert (documented limitation).",
   },
 ];
 
@@ -162,14 +171,10 @@ export async function maybeAlertServeFailure(
     });
     return { recorded: true, alerted: false };
   }
-  deps.audit(
-    result.ok ? "async_job.serve_alert" : "async_job.serve_alert_failed",
-    "orchestrator",
-    {
-      jobId: job.jobId,
-      ...(result.ok ? {} : { error: result.error ?? "post failed" }),
-    },
-  );
+  deps.audit(result.ok ? "async_job.serve_alert" : "async_job.serve_alert_failed", "orchestrator", {
+    jobId: job.jobId,
+    ...(result.ok ? {} : { error: result.error ?? "post failed" }),
+  });
   return { recorded: true, alerted: result.ok };
 }
 

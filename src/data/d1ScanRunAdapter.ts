@@ -36,7 +36,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { opportunityScans } from "./drizzleSchema";
-import type { OpportunityScanResult } from "../trading";
+import type { OpportunityScanResult } from "./scanRunPorts";
 import {
   SCAN_RUN_MAX_ROWS,
   SCAN_RUN_RETENTION_DAYS,

@@ -71,10 +71,7 @@ function errorCodeOf(err: unknown): string {
 }
 
 /** A sink failure never fails the wrapped call (defense in depth under Safe). */
-async function safeWrite(
-  sink: ObservabilitySink,
-  event: ObservabilityEvent,
-): Promise<void> {
+async function safeWrite(sink: ObservabilitySink, event: ObservabilityEvent): Promise<void> {
   try {
     await sink.write(event);
   } catch {
@@ -171,9 +168,7 @@ export interface RequestObservabilityOptions {
    * an undefined return) means the request carried no context
    * and the event keeps today's nulls.
    */
-  contextForRequest?: (
-    request: Request,
-  ) => ApiRequestContextOutcome | undefined;
+  contextForRequest?: (request: Request) => ApiRequestContextOutcome | undefined;
 }
 
 /**
@@ -216,8 +211,7 @@ export function withRequestObservability(
   opts: RequestObservabilityOptions = {},
 ): (request: Request, env: any, ctx?: any) => Promise<Response> {
   const sinkFor =
-    opts.sinkFor ??
-    ((env: unknown) => createObservabilitySink(env as { OBSERVABILITY?: unknown }));
+    opts.sinkFor ?? ((env: unknown) => createObservabilitySink(env as { OBSERVABILITY?: unknown }));
   const nowMs = opts.nowMs ?? Date.now;
   return async (request: Request, env: any, ctx?: any): Promise<Response> => {
     const sink = sinkFor(env);
@@ -230,13 +224,9 @@ export function withRequestObservability(
         return undefined;
       }
     };
-    const observe = async (
-      status: number,
-      errorCode?: string,
-    ): Promise<ApiRequestObservation> => {
+    const observe = async (status: number, errorCode?: string): Promise<ApiRequestObservation> => {
       const outcome = readOutcome();
-      const context =
-        outcome?.outcome === "resolved" ? outcome.context : undefined;
+      const context = outcome?.outcome === "resolved" ? outcome.context : undefined;
       const end = nowMs();
       const observation: ApiRequestObservation = {
         status,
@@ -246,17 +236,14 @@ export function withRequestObservability(
       if (sink) {
         const event: ObservabilityEvent = {
           type: "http.request",
-          level:
-            errorCode !== undefined || status >= 500 ? "error" : "info",
+          level: errorCode !== undefined || status >= 500 ? "error" : "info",
           operation: "http.request",
           tenantId: context?.tenantId ?? null,
           actorId: context?.principalId ?? null,
           agentId: context?.agentRunId ?? null,
           component: "http",
           runId: context?.runId ?? null,
-          sessionRef: context?.sessionId
-            ? sessionRefFor(context.sessionId)
-            : null,
+          sessionRef: context?.sessionId ? sessionRefFor(context.sessionId) : null,
           traceId: context?.traceId ?? trace.traceId,
           spanId: trace.spanId,
           timestampMs: end,

@@ -12,11 +12,11 @@
  * env-constructed sink (the #5587 follow-up), this is the one place
  * to wire it.
  */
-import { ConsoleObservabilitySink } from "../supra/supraobs/ports/observabilityPorts";
 import {
+  ConsoleObservabilitySink,
   createStructuredLogger,
   type StructuredLogger,
-} from "../supra/supraobs/core/structuredLogger";
+} from "../supra/supraobs/client";
 
 /** Build a module logger for one client component. */
 export function createClientLogger(component: string): StructuredLogger {

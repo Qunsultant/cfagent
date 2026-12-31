@@ -155,10 +155,7 @@ export function resolveOtelLoggingConfig(
   const backendFile = OTEL_FILE_CONFIG.backend;
   const backend = resolveOtelBackendSettings({
     enabled: levelsFor("OTEL_BACKEND_ENABLED", backendFile?.enabled),
-    requestTimeoutMs: levelsFor(
-      "OTEL_BACKEND_REQUEST_TIMEOUT_MS",
-      backendFile?.requestTimeoutMs,
-    ),
+    requestTimeoutMs: levelsFor("OTEL_BACKEND_REQUEST_TIMEOUT_MS", backendFile?.requestTimeoutMs),
     serviceName: levelsFor("OTEL_SERVICE_NAME", backendFile?.serviceName),
     protocol: levelsFor("OTEL_EXPORTER_OTLP_PROTOCOL", backendFile?.protocol),
     endpoint: levelsFor("OTEL_BACKEND_ENDPOINT", backendFile?.endpoint),
@@ -268,7 +265,10 @@ export function createOtelLogging(env: Env): OtelLoggingHandle {
     processor: "batch",
     batch: {
       maxBatchSize: batchNumber("batch.maxBatchSize", OTEL_FILE_CONFIG.batch.maxBatchSize),
-      scheduledDelayMs: batchNumber("batch.scheduledDelayMs", OTEL_FILE_CONFIG.batch.scheduledDelayMs),
+      scheduledDelayMs: batchNumber(
+        "batch.scheduledDelayMs",
+        OTEL_FILE_CONFIG.batch.scheduledDelayMs,
+      ),
       maxQueueSize: batchNumber("batch.maxQueueSize", OTEL_FILE_CONFIG.batch.maxQueueSize),
     },
   });

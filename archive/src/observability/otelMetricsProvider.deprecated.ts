@@ -66,10 +66,7 @@ import {
   type OtelMetricsConfig,
   type OtelTransport,
 } from "./otelMetrics";
-import {
-  createOtelMetricsRecorder,
-  type OtelMetricsRecorder,
-} from "./otelMetricsRecorder";
+import { createOtelMetricsRecorder, type OtelMetricsRecorder } from "./otelMetricsRecorder";
 import { createOtelIngestionLog, handleOtelMetricsIngestion } from "./otelIngestion";
 import { createBlobStore } from "../services/blobStoreR2Adapter";
 import { createStructuredLogger } from "./structuredLogger";
@@ -147,10 +144,7 @@ export function resolveOtelMetricsConfig(
   // the same five-level mechanism.
   const metricsFile = OTEL_FILE_CONFIG.metrics;
   const settings = resolveOtelMetricsSettings({
-    exportIntervalMs: levelsFor(
-      "OTEL_METRICS_EXPORT_INTERVAL_MS",
-      metricsFile?.exportIntervalMs,
-    ),
+    exportIntervalMs: levelsFor("OTEL_METRICS_EXPORT_INTERVAL_MS", metricsFile?.exportIntervalMs),
     freeTierDailyWriteLimit: levelsFor(
       "OTEL_METRICS_FREE_TIER_DAILY_WRITE_LIMIT",
       metricsFile?.freeTier?.dailyWriteLimit,
@@ -179,10 +173,7 @@ export function resolveOtelMetricsConfig(
   const backendFile = OTEL_FILE_CONFIG.backend;
   const backend = resolveOtelBackendSettings({
     enabled: levelsFor("OTEL_BACKEND_ENABLED", backendFile?.enabled),
-    requestTimeoutMs: levelsFor(
-      "OTEL_BACKEND_REQUEST_TIMEOUT_MS",
-      backendFile?.requestTimeoutMs,
-    ),
+    requestTimeoutMs: levelsFor("OTEL_BACKEND_REQUEST_TIMEOUT_MS", backendFile?.requestTimeoutMs),
     serviceName: levelsFor("OTEL_SERVICE_NAME", backendFile?.serviceName),
     protocol: levelsFor("OTEL_EXPORTER_OTLP_PROTOCOL", backendFile?.protocol),
     endpoint: levelsFor("OTEL_BACKEND_ENDPOINT", backendFile?.endpoint),

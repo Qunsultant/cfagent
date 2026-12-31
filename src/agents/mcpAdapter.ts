@@ -35,7 +35,7 @@ import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 // left command classes uninitialized at load by entry point.
 import { executeManageSessionMemory } from "../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../supra/supraobs/core/meshTrace";
+import { childContextOfTraceparent } from "@supra/obs";
 import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,

@@ -29,10 +29,7 @@
  *   Cloudflare dashboard reports, so instrumented totals line up against
  *   dashboard hourly curves.
  */
-import {
-  timestampIsoFor,
-  type ObservabilityEvent,
-} from "../observability/observabilityPorts";
+import { timestampIsoFor, type ObservabilityEvent } from "../observability/observabilityPorts";
 
 /** Where the op was triggered from. Absent = unknown (never inferred). */
 export type ResourceTrigger = "user" | "scheduled" | "tick" | "manual";
@@ -128,7 +125,7 @@ export interface ResourceBucketTotal {
  */
 export function bucketTotals(
   events: readonly ResourceUsageEvent[],
-  bucketMs: number
+  bucketMs: number,
 ): ResourceBucketTotal[] {
   const grouped = new Map<string, ResourceBucketTotal>();
   for (const event of events) {
@@ -160,6 +157,6 @@ export function bucketTotals(
       a.ns.localeCompare(b.ns) ||
       a.op.localeCompare(b.op) ||
       a.caller.localeCompare(b.caller) ||
-      a.trigger.localeCompare(b.trigger)
+      a.trigger.localeCompare(b.trigger),
   );
 }

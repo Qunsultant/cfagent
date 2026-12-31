@@ -17,3 +17,10 @@ One definition authored in the home (`core/definition.ts`): identity,
 owner, hub, operations, schema, permission, service, data, UI, tests.
 Generation (API/MCP/catalogue/tests/docs through the one SupraVia
 gateway) follows homes; no hand-built doors.
+
+Configuration resolves through the SupraSet/config port
+(`ports/configPort.ts`): hosts pass resolved bindings in,
+capability code reads no env directly. Browser code consumes
+only the client entry (`src/supra/supraobs/client.ts` — console
+sink + structured logger); the server barrel stays out of the
+client bundle.

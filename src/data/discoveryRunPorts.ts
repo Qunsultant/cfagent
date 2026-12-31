@@ -49,7 +49,7 @@ export const DISCOVERY_RUN_MAX_ROWS = 1000;
  *  against a live chain fetch, so an unbounded list would let one
  *  schedule arm an unbounded amount of broker work per fire. 25 names
  *  matches the curated-universe scale the scanner works at. */
-export const MAX_SAVED_REQUESTS_PER_RUN = 25;
+export { MAX_SAVED_REQUESTS_PER_RUN } from "../trading/screeningSchemas";
 
 /** How a stored run was triggered. Scheduled fires come through the
  *  OrchestratorAgent callback; the trigger route is a manual fire of
