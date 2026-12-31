@@ -67,7 +67,7 @@ jobs:
           PY
           npm ci --no-audit --no-fund
           npx prettier --config config/prettierrc.json --write config/pin-registry.json scripts/generate/generate-supraone-proof.mjs src/supra/supraops/generation/suiteTemplates.ts src/supra/supraops/generation/supraOneProof.ts scripts/ci/archive-census.mjs || true
-          sed -i "s|src/supra/supraops/generation'|src/supra/supraops/generation/supraOneProof'|g" tests/supra/supraops/component/suite-templates/supraone-proof.template; echo '=== census regen shrink vs main ==='
+          sed -i "s|src/supra/supraops/generation"|src/supra/supraops/generation/supraOneProof"|g" tests/supra/supraops/component/suite-templates/supraone-proof.template; echo '=== census regen shrink vs main ==='
           echo 'main baseline:'; git show origin/main:config/archive-census-baseline.json
           node scripts/ci/archive-census.mjs --write-baseline; node scripts/ci/archive-census.mjs
           echo 'new baseline:'; cat config/archive-census-baseline.json
