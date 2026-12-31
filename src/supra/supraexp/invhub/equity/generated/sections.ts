@@ -17,7 +17,10 @@ import {
 import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
 import type { GeneratedSectionDescriptor } from "../../surface";
 
-type SectionWiring = Omit<GeneratedSectionDescriptor, "id" | "area" | "title" | "kind">;
+type SectionWiring = Omit<
+  GeneratedSectionDescriptor,
+  "id" | "area" | "title" | "kind"
+>;
 
 const RUN_FORM: SectionWiring["form"] = {
   submitLabel: "Run screen",
@@ -27,7 +30,13 @@ const RUN_FORM: SectionWiring["form"] = {
   // strict schema's additionalProperties: false made AJV refuse
   // submit ("must NOT have additional properties") before any
   // request. Picked from the operation schema, never re-declared.
-  pickProperties: ["universe", "providerId", "dataMode", "pushToSlack", "generatePdf"],
+  pickProperties: [
+    "universe",
+    "providerId",
+    "dataMode",
+    "pushToSlack",
+    "generatePdf",
+  ],
   pickers: [
     { property: "universe", kind: "universe", valueCase: "upper" },
     {
@@ -51,20 +60,16 @@ const WIRING: Record<EquityHubTabId, SectionWiring> = {
   "new-screen": {
     operation: { path: "/api/v2/screener/screens", method: "post" },
     form: RUN_FORM,
-    table: {
-      rowProperty: "stocks",
-      ariaLabel: "Screen results",
-      emptyText: "No matches yet.",
-    },
+    // No table here: full evaluated results render once in the
+    // one ScreenerResultsView below the form (live defect: this
+    // duplicate table showed "No matches yet." over real results).
   },
   "run-screen": {
     operation: { path: "/api/v2/screener/screens", method: "post" },
     form: RUN_FORM,
-    table: {
-      rowProperty: "stocks",
-      ariaLabel: "Screen results",
-      emptyText: "No matches yet.",
-    },
+    // No table here: full evaluated results render once in the
+    // one ScreenerResultsView below the form (live defect: this
+    // duplicate table showed "No matches yet." over real results).
   },
   research: {
     operation: { path: "/api/v2/screener/screens", method: "get" },

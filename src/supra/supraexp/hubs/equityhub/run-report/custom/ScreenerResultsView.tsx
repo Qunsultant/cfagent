@@ -141,8 +141,13 @@ export interface ScreenerResultData {
   error?: string;
 }
 
-export function ScreenerResultsView({ result }: { result: ScreenerResultData }) {
-  const triggerLabel = result.trigger === "manual" ? "Manual Screen" : "Autonomous Screen";
+export function ScreenerResultsView({
+  result,
+}: {
+  result: ScreenerResultData;
+}) {
+  const triggerLabel =
+    result.trigger === "manual" ? "Manual Screen" : "Autonomous Screen";
   // Issue #126 (PR-D): only THIS run's PDF — its own reportUrl, else
   // its per-run pdfKey (#297). When neither exists (this run's PDF
   // generation failed, or a failed run), there is NO PDF link: the
@@ -259,7 +264,8 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
                 gap: "var(--space-1-5)",
               }}
             >
-              ⚠️ PDF failed: {result.pdfError ? result.pdfError.slice(0, 50) : "unknown error"}
+              ⚠️ PDF failed:{" "}
+              {result.pdfError ? result.pdfError.slice(0, 50) : "unknown error"}
               <RegeneratePdfButton />
             </span>
           )}
@@ -282,7 +288,9 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
             </span>
           )}
         </div>
-        <div style={{ fontSize: "var(--font-size-body)", marginBottom: "0.5rem" }}>
+        <div
+          style={{ fontSize: "var(--font-size-body)", marginBottom: "0.5rem" }}
+        >
           {/* Issue #421: no sector claim when none was selected ("ALL"). */}
           <strong>{triggerLabel}</strong>
           {result.sector && result.sector !== "ALL" && (
@@ -291,12 +299,15 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
               • <strong>{result.sector}</strong> sector
             </>
           )}{" "}
-          • {result.totalScanned.toLocaleString()} scanned • {result.matchedCount} matched •{" "}
+          • {result.totalScanned.toLocaleString()} scanned •{" "}
+          {result.matchedCount} matched •{" "}
           <span style={{ color: "var(--color-text-muted)" }}>
             {new Date(result.timestamp).toLocaleString()}
           </span>
           {!result.success && (
-            <span style={{ color: "var(--color-danger)", marginLeft: "0.5rem" }}>
+            <span
+              style={{ color: "var(--color-danger)", marginLeft: "0.5rem" }}
+            >
               ⚠️ Failed: {result.error || "Broker unavailable"}
             </span>
           )}
@@ -313,11 +324,12 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
               marginBottom: "0.5rem",
             }}
           >
-            ⚠️ Partial screen — qualified results: {result.partial.quotedCount} of{" "}
-            {result.partial.requestedCount} symbols quoted; {result.partial.failedSymbols.length}{" "}
-            unavailable ({result.partial.failedSymbols.slice(0, 5).join(", ")}
-            {result.partial.failedSymbols.length > 5 ? "…" : ""}). Results cover the quoted subset
-            only; no fallback data substituted.
+            ⚠️ Partial screen — qualified results: {result.partial.quotedCount}{" "}
+            of {result.partial.requestedCount} symbols quoted;{" "}
+            {result.partial.failedSymbols.length} unavailable (
+            {result.partial.failedSymbols.slice(0, 5).join(", ")}
+            {result.partial.failedSymbols.length > 5 ? "…" : ""}). Results cover
+            the quoted subset only; no fallback data substituted.
           </div>
         )}
 
@@ -334,18 +346,31 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
             }}
           >
             <summary
-              style={{ cursor: "pointer", fontWeight: 700, color: "var(--color-text-primary)" }}
+              style={{
+                cursor: "pointer",
+                fontWeight: 700,
+                color: "var(--color-text-primary)",
+              }}
             >
               🔍 Quote Pipeline: {result.quoteTrace.quotesReceived} of{" "}
               {result.quoteTrace.symbolCount} quoted
               {result.quoteTrace.quotesFailed > 0 && (
-                <span style={{ color: "var(--color-warning)", marginLeft: "0.5rem" }}>
+                <span
+                  style={{
+                    color: "var(--color-warning)",
+                    marginLeft: "0.5rem",
+                  }}
+                >
                   ({result.quoteTrace.quotesFailed} failed)
                 </span>
               )}
               {result.quoteTrace.quotesReceived === 0 && (
                 <span
-                  style={{ color: "var(--color-warning)", marginLeft: "0.5rem", fontWeight: 500 }}
+                  style={{
+                    color: "var(--color-warning)",
+                    marginLeft: "0.5rem",
+                    fontWeight: 500,
+                  }}
                 >
                   • Off-market hours (live feed closed)
                 </span>
@@ -359,9 +384,14 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
               }}
             >
               {result.quoteTrace.quotesReceived === 0 && (
-                <div style={{ marginBottom: "0.4rem", color: "var(--color-warning)" }}>
-                  ℹ️ 0 quotes received — Live quotes are unavailable outside market hours or when
-                  the exchange feed is closed.
+                <div
+                  style={{
+                    marginBottom: "0.4rem",
+                    color: "var(--color-warning)",
+                  }}
+                >
+                  ℹ️ 0 quotes received — Live quotes are unavailable outside
+                  market hours or when the exchange feed is closed.
                 </div>
               )}
               <div>
@@ -369,10 +399,12 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
               </div>
               <div>
                 Batches: {result.quoteTrace.batchCount} · Received:{" "}
-                {result.quoteTrace.quotesReceived} · Failed: {result.quoteTrace.quotesFailed}
+                {result.quoteTrace.quotesReceived} · Failed:{" "}
+                {result.quoteTrace.quotesFailed}
               </div>
-              {Object.entries(result.quoteTrace.failuresByCategory).filter(([_, v]) => v > 0)
-                .length > 0 && (
+              {Object.entries(result.quoteTrace.failuresByCategory).filter(
+                ([_, v]) => v > 0,
+              ).length > 0 && (
                 <div style={{ marginTop: "0.25rem" }}>
                   Failures by category:{" "}
                   {Object.entries(result.quoteTrace.failuresByCategory)
@@ -395,7 +427,8 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
               borderRadius: "4px",
             }}
           >
-            {result.error || "Broker unavailable — no market data. No fallback data substituted."}
+            {result.error ||
+              "Broker unavailable — no market data. No fallback data substituted."}
           </div>
         ) : (
           <>
@@ -404,13 +437,24 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
                 sectionId="equityhub.opportunities-table"
                 ariaLabel="Standout opportunities"
                 rowSchema={null}
-                rows={result.opportunities as unknown as Array<Record<string, unknown>>}
+                rows={
+                  result.opportunities as unknown as Array<
+                    Record<string, unknown>
+                  >
+                }
                 presentation={EQUITY_REPORT_PRESENTATION}
                 emptyText="No standout opportunities in this run."
               />
             ) : (
-              <div style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)" }}>
-                No standout opportunities in this run.
+              <div
+                style={{
+                  fontSize: "var(--font-size-body)",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                {result.matchedCount > 0
+                  ? `[FAILURE_SCREEN_RESULT_INCOMPLETE] ${result.matchedCount} matched of ${result.totalScanned} scanned, but no evaluated symbol rows were returned.`
+                  : "No standout opportunities in this run."}
               </div>
             )}
 
@@ -423,7 +467,8 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
                     color: "var(--color-accent)",
                   }}
                 >
-                  All {result.allStocks!.length} screened symbols (click column headers to sort)
+                  All {result.allStocks!.length} screened symbols (click column
+                  headers to sort)
                 </summary>
                 <div
                   style={{
@@ -440,7 +485,11 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
                     sectionId="equityhub.all-symbols-table"
                     ariaLabel="All screened symbols"
                     rowSchema={null}
-                    rows={(result.allStocks ?? []) as unknown as Array<Record<string, unknown>>}
+                    rows={
+                      (result.allStocks ?? []) as unknown as Array<
+                        Record<string, unknown>
+                      >
+                    }
                     presentation={EQUITY_REPORT_PRESENTATION}
                     emptyText="No screened symbols in this run."
                   />

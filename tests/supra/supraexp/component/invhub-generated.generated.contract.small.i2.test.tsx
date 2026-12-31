@@ -177,7 +177,10 @@ describe("InvHub generated registry (#7838)", () => {
     const providerLabels = properties.providerId.oneOf.map((o: any) => o.title);
     expect(universeLabels).toContain("Nasdaq-100");
     expect(providerLabels).toContain("Yahoo Finance");
-    expect(Object.keys(derived.rowSchema?.properties as object)).toEqual(["symbol", "price"]);
+    // No duplicate results table on the run form: full evaluated
+    // results render once in ScreenerResultsView (live defect).
+    expect(derived.rowSchema).toBeNull();
+    expect(derived.formSchema?.description).toBeUndefined();
     // Unpublished operation derives nulls, never invented fields.
     const unpublished = deriveGeneratedSection(
       FIXTURE_DOC,

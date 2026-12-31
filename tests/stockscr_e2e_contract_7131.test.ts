@@ -38,7 +38,11 @@ import type { CanonicalReportRow } from "../src/data/auditReportPorts";
 const PARENT_AT = Date.parse("2026-12-20T14:00:00.000Z");
 const CHILD_AT = PARENT_AT - 60_000;
 
-function row(reportId: string, createdAtMs: number, body: string): CanonicalReportRow {
+function row(
+  reportId: string,
+  createdAtMs: number,
+  body: string,
+): CanonicalReportRow {
   return {
     tenantId: "tenant-contract",
     workspaceId: "workspace-contract",
@@ -74,6 +78,46 @@ const childBody = (symbol: string) =>
         momentumScore: 0.9,
         lastPrice: 100,
         changePercent: 2.5,
+        rank: 1,
+        score: 91,
+        criteria: { rsi: "pass" },
+        patterns: ["breakout"],
+        indicators: { rsi14: 61 },
+        strategies: ["bull-put-spread"],
+      },
+    ],
+    allStocks: [
+      {
+        symbol,
+        companyName: `${symbol} Inc`,
+        signal: "momentum",
+        momentumScore: 0.9,
+        lastPrice: 100,
+        changePercent: 2.5,
+        rsi14: 61,
+        source: "yahoo",
+        rank: 1,
+        score: 91,
+        criteria: { rsi: "pass" },
+        patterns: ["breakout"],
+        indicators: { rsi14: 61 },
+        strategies: ["bull-put-spread"],
+      },
+      {
+        symbol: `${symbol}X`,
+        companyName: `${symbol}X Inc`,
+        signal: "neutral",
+        momentumScore: 0.1,
+        lastPrice: 10,
+        changePercent: -1,
+        rsi14: 44,
+        source: "yahoo",
+        rank: 2,
+        score: 40,
+        criteria: { rsi: "fail" },
+        patterns: [],
+        indicators: { rsi14: 44 },
+        strategies: [],
       },
     ],
   });
@@ -97,12 +141,19 @@ async function childOpportunities(body: string) {
     "child-a": childBody("AAA"),
     "child-b": childBody("BBB"),
   };
-  return childReportIds.flatMap((id) => {
+  const opportunities = childReportIds.flatMap((id) => {
     const parsed = JSON.parse(bodies[id] ?? "{}") as {
       opportunities?: Array<Record<string, unknown>>;
     };
     return (parsed.opportunities ?? []) as never[];
   });
+  const allStocks = childReportIds.flatMap((id) => {
+    const parsed = JSON.parse(bodies[id] ?? "{}") as {
+      allStocks?: Array<Record<string, unknown>>;
+    };
+    return (parsed.allStocks ?? []) as never[];
+  });
+  return { opportunities, allStocks };
 }
 
 describe("screener end-to-end contract (#7131/#7146)", () => {
@@ -125,9 +176,15 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
   it("leg 2 — latest/history: parent run surfaces once, child opportunities merged, shards are not runs", async () => {
     const runs = await collateScreenerRuns(
       [
-        { row: row("child-a", CHILD_AT, childBody("AAA")), body: childBody("AAA") },
+        {
+          row: row("child-a", CHILD_AT, childBody("AAA")),
+          body: childBody("AAA"),
+        },
         { row: row("parent-1", PARENT_AT, parentBody()), body: parentBody() },
-        { row: row("child-b", CHILD_AT, childBody("BBB")), body: childBody("BBB") },
+        {
+          row: row("child-b", CHILD_AT, childBody("BBB")),
+          body: childBody("BBB"),
+        },
       ],
       childOpportunities,
       20,
@@ -137,8 +194,34 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
     expect(run.universe).toBe("NASDAQ100");
     expect(run.totalScanned).toBe(100);
     expect(run.success).toBe(true);
-    expect(run.opportunities.map((o) => o.symbol).sort()).toEqual(["AAA", "BBB"]);
+    expect(run.opportunities.map((o) => o.symbol).sort()).toEqual([
+      "AAA",
+      "BBB",
+    ]);
     expect(run.matchedCount).toBe(2);
+    // Live defect 2026-12-31: every evaluated symbol, lossless,
+    // matched flagged — not counts with empty tables.
+    expect(run.allStocks?.map((o) => o.symbol).sort()).toEqual([
+      "AAA",
+      "AAAX",
+      "BBB",
+      "BBBX",
+    ]);
+    expect(run.allStocks?.find((o) => o.symbol === "AAA")).toMatchObject({
+      matched: true,
+      candidate: true,
+      rank: 1,
+      score: 91,
+      patterns: ["breakout"],
+      strategies: ["bull-put-spread"],
+    });
+    expect(run.allStocks?.find((o) => o.symbol === "AAAX")).toMatchObject({
+      matched: false,
+    });
+    expect(run.opportunities[0]).toMatchObject({
+      criteria: { rsi: "pass" },
+      score: 91,
+    });
     expect(run.timestamp).toBe(new Date(PARENT_AT).toISOString());
   });
 
@@ -155,13 +238,19 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
     );
     expect(run.pdfStatus).toBe("generated");
     expect(run.pdfKey).toBe("screener/2026-12-20/run.pdf");
-    expect(run.reportUrl).toContain(encodeURIComponent("screener/2026-12-20/run.pdf"));
+    expect(run.reportUrl).toContain(
+      encodeURIComponent("screener/2026-12-20/run.pdf"),
+    );
     expect(run.xlsxStatus).toBe("generated");
     expect(run.xlsxKey).toBe("screener/2026-12-20/run.xlsx");
     expect(run.csvKey).toBe("screener/2026-12-20/run.csv");
     for (const key of [run.pdfKey, run.xlsxKey, run.csvKey]) {
       expect(
-        resolveStockReportFormatStatus({ key, status: "generated", requested: true }),
+        resolveStockReportFormatStatus({
+          key,
+          status: "generated",
+          requested: true,
+        }),
       ).toBe("generated");
     }
   });
@@ -182,10 +271,11 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
 
   // #7146 artifact honesty (landed with #7991): a recorded
   // "generated" with no stored key must not surface as generated.
-  it(
-    "leg 5 — recorded generated without a stored key is not generated at the read surface",
-    async () => {
-      const body = parentBody({ pdfStatus: "generated", xlsxStatus: "generated" });
+  it("leg 5 — recorded generated without a stored key is not generated at the read surface", async () => {
+    const body = parentBody({
+      pdfStatus: "generated",
+      xlsxStatus: "generated",
+    });
       const [run] = await collateScreenerRuns(
         [{ row: row("parent-1", PARENT_AT, body), body }],
         childOpportunities,
@@ -195,12 +285,9 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
       expect(run.pdfStatus).not.toBe("generated");
       expect(run.xlsxKey).toBeUndefined();
       expect(run.xlsxStatus).not.toBe("generated");
-    },
-  );
+  });
 
-  it(
-    "leg 6 — status vocabulary: generated requires a stored key",
-    () => {
+  it("leg 6 — status vocabulary: generated requires a stored key", () => {
       expect(
         resolveStockReportFormatStatus({ status: "generated", requested: true }),
       ).not.toBe("generated");
@@ -211,14 +298,16 @@ describe("screener end-to-end contract (#7131/#7146)", () => {
           requested: true,
         }),
       ).not.toBe("generated");
-    },
-  );
+  });
 
   it("leg 7 — unreadable rows are skipped, never fabricated into runs", async () => {
     const runs = await collateScreenerRuns(
       [
         { row: row("junk", PARENT_AT, "not json"), body: "not json" },
-        { row: row("parent-1", PARENT_AT - 1000, parentBody()), body: parentBody() },
+        {
+          row: row("parent-1", PARENT_AT - 1000, parentBody()),
+          body: parentBody(),
+        },
       ],
       childOpportunities,
       20,

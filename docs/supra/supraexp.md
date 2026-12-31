@@ -960,7 +960,7 @@ Unique URLs generated platform-wide from nav-config one definition; census scrip
 
 - EquityHub screener consumption: the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.
 
-Screener v2 renders full evaluated result through one ScreenerResultsView: every symbol ranked/scored with signal/indicators/factor grades/technicals, matched flagged candidates, counts from same result, recent-run opens full result.
+Screener v2 renders full evaluated result through one ScreenerResultsView: every symbol ranked/scored with signal/indicators/factor grades/technicals, matched flagged candidates, counts from same result, recent-run opens full result. Parent collation merges child-shard opportunities and allStocks losslessly; a paid async run auto-opens its completed full result; counts without evaluated rows are a coded incomplete result, never an empty screen. Page title, section heading, and results each render once.
 
 Surface definition: menus, sub-menus, tabs, sub-tabs, actions, URLs and
 Ctrl+K are owned by the one surface definition documented in
