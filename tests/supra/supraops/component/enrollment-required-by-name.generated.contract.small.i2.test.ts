@@ -1,3 +1,4 @@
+// Generation: generated enrollment-required-by-name contract retired equivalent manual test tests/enrollment_required_by_name_8168.test.ts deleted same PR, no new manual pin/census
 /**
  * Enrollment verdict: required checks by name (#8168).
  *
@@ -15,10 +16,10 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 // @ts-expect-error plain .mjs mechanism, no types
-import { evaluateEnrollmentVerdict } from "../scripts/ci/enrollment/verdict.mjs";
+import { evaluateEnrollmentVerdict } from "../../../../scripts/ci/enrollment/verdict.mjs";
 
 const config = JSON.parse(
-  readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
 ) as { requiredChecks?: string[] };
 const REQUIRED = config.requiredChecks ?? [];
 
@@ -33,9 +34,9 @@ describe("enrollment verdict required-by-name (#8168)", () => {
   });
 
   it("every required name is a job name a workflow emits (derived, not restated)", () => {
-    const workflows = readdirSync(new URL("../.github/workflows", import.meta.url))
+    const workflows = readdirSync(new URL("../../../../.github/workflows", import.meta.url))
       .filter((f) => f.endsWith(".yml"))
-      .map((f) => readFileSync(new URL(`../.github/workflows/${f}`, import.meta.url), "utf-8"))
+      .map((f) => readFileSync(new URL(`../../../../.github/workflows/${f}`, import.meta.url), "utf-8"))
       .join("\n");
     for (const name of REQUIRED) {
       expect(workflows, `required check "${name}" emitted by no workflow`).toContain(

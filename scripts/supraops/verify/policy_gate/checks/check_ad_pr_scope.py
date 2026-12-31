@@ -1,0 +1,186 @@
+"""Policy Gate check (ad) — PR scope boundary (#9080).
+
+Every PR declares its scope definition in the PR body:
+
+    Scope-Product: SupraHub
+    Scope-Feature: pr-scope-boundary
+    Scope-Capability: supraops
+    Scope-Paths: scripts/supraops/verify/policy_gate/**, config/ci/pr-scope.json
+    Scope-Generated: config/ci/pr-scope.json (or none — reason)
+    Scope-Tests: tests/ci/policy_gate/check_ad_pr_scope_test.py
+    Scope-Docs: docs/agents/gitops.md, docs/supra/supraops.md
+    Scope-Acceptance: planted out-of-scope file fails by name; census 100% in scope
+
+The same definition is declared in the issue at creation (Plan:
+product/feature/capability; Design: paths; Build:
+generated/tests/docs; Verify: acceptance — fieldPhases in config),
+validated by scripts/supraops/verify/validate_issue_definition.py,
+carried unchanged into the PR body, and measured here in Verify.
+
+The changed-file census (ctx.touched_files, generated from the diff)
+is measured against that definition: the owning capability's home
+paths (config capabilityPathTemplates), the declared Scope-Paths, and
+config alwaysAllowedPaths are in scope; every other changed file is
+out of scope and fails the gate by name, with the census
+(total / in / out / conformance %) in the failure.
+
+All parameters live in config/ci/pr-scope.json (externalized, no
+literals here): enabled, requireDeclaration, alwaysAllowedPaths,
+capabilityPathTemplates, capabilities. PR_SCOPE_CONFIG overrides the
+path (tests/replay). A missing/invalid config fails closed.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from ..context import PolicyContext
+
+_REPO_ROOT = Path(__file__).resolve().parents[5]
+_CONFIG_PATH = _REPO_ROOT / "config" / "ci" / "pr-scope.json"
+
+_DEFAULT_FIELDS = ("Scope-Product", "Scope-Feature", "Scope-Capability", "Scope-Paths")
+
+
+def load_config(path: Optional[str] = None) -> Dict[str, Any]:
+    config_path = Path(path or os.environ.get("PR_SCOPE_CONFIG") or _CONFIG_PATH)
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    if not isinstance(config, dict) or config.get("version") != 1:
+        raise ValueError("config/ci/pr-scope.json: version must be 1")
+    for field in ("enabled", "requireDeclaration"):
+        if not isinstance(config.get(field), bool):
+            raise ValueError(f"config/ci/pr-scope.json: {field} must be a boolean")
+    for field in ("alwaysAllowedPaths", "capabilityPathTemplates", "capabilities", "requiredFields", "placeholderValues"):
+        value = config.get(field)
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise ValueError(f"config/ci/pr-scope.json: {field} must be a list of strings")
+    if not isinstance(config.get("fieldPhases"), dict):
+        raise ValueError("config/ci/pr-scope.json: fieldPhases must be an object")
+    return config
+
+
+def parse_definition(body: str, fields=None) -> Dict[str, str]:
+    definition: Dict[str, str] = {}
+    for field in fields or _DEFAULT_FIELDS:
+        match = re.search(rf"(?im)^{re.escape(field)}\s*:\s*(.+?)\s*$", body or "")
+        if match:
+            definition[field] = match.group(1).strip()
+    return definition
+
+
+def _glob_regex(pattern: str) -> "re.Pattern[str]":
+    pattern = pattern.strip().strip("`")
+    if pattern.endswith("/"):
+        pattern += "**"
+    out = []
+    i = 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif pattern.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif pattern[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif pattern[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(pattern[i]))
+            i += 1
+    return re.compile("^" + "".join(out) + "$")
+
+
+def validate_definition(definition: Dict[str, str], config: Dict[str, Any]) -> List[str]:
+    """Missing/placeholder required fields, named with their phase.
+
+    Shared by issue-creation validation and this Verify check: one
+    definition, declared once in the issue, measured in the PR.
+    """
+    placeholders = {v.lower() for v in config["placeholderValues"]}
+    problems = []
+    for field in config["requiredFields"]:
+        value = (definition.get(field) or "").strip()
+        if not value or value.lower() in placeholders or value.startswith("<"):
+            phase = config["fieldPhases"].get(field, "?")
+            problems.append(f"{field} ({phase})")
+    return problems
+
+
+def allowed_patterns(definition: Dict[str, str], config: Dict[str, Any]) -> List[str]:
+    patterns = list(config["alwaysAllowedPaths"])
+    capability = definition.get("Scope-Capability", "")
+    patterns.extend(
+        template.format(capability=capability)
+        for template in config["capabilityPathTemplates"]
+    )
+    patterns.extend(
+        p.strip()
+        for p in definition.get("Scope-Paths", "").split(",")
+        if p.strip()
+    )
+    return patterns
+
+
+def scope_census(
+    touched_files: List[str], definition: Dict[str, str], config: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Generated changed-file census: in/out of declared scope, with %."""
+    matchers = [_glob_regex(p) for p in allowed_patterns(definition, config)]
+    in_scope = [f for f in touched_files if any(m.match(f) for m in matchers)]
+    out_of_scope = [f for f in touched_files if f not in in_scope]
+    total = len(touched_files)
+    return {
+        "total": total,
+        "inScope": len(in_scope),
+        "outOfScope": out_of_scope,
+        "conformancePercent": round(100.0 * len(in_scope) / total, 1) if total else 100.0,
+    }
+
+
+def check(
+    ctx: PolicyContext, config: Optional[Dict[str, Any]] = None
+) -> List[str]:
+    if ctx.diff_only:
+        return []
+    try:
+        config = config if config is not None else load_config()
+    except Exception as exc:  # fail closed: a broken config blocks, never passes
+        return [f"(ad) pr scope: config unreadable ({exc}); fix config/ci/pr-scope.json"]
+    if not config["enabled"]:
+        return []
+    definition = parse_definition(ctx.body, config["requiredFields"])
+    missing = validate_definition(definition, config)
+    if missing:
+        if not config["requireDeclaration"]:
+            return []
+        return [
+            "(ad) pr scope: PR body has no scope definition (missing "
+            + ", ".join(missing)
+            + "); declare the full issue definition "
+            + "/".join(config["requiredFields"])
+            + " (Plan/Design/Build/Verify; see docs/agents/gitops.md, issue #9080)"
+        ]
+    capability = definition["Scope-Capability"]
+    if capability not in config["capabilities"]:
+        return [
+            f"(ad) pr scope: Scope-Capability '{capability}' is not a known "
+            "capability in config/ci/pr-scope.json"
+        ]
+    census = scope_census(ctx.touched_files, definition, config)
+    if census["outOfScope"]:
+        return [
+            "(ad) pr scope: "
+            f"{len(census['outOfScope'])} of {census['total']} changed files are "
+            f"outside the declared scope ({census['conformancePercent']}% in scope; "
+            f"product={definition['Scope-Product']}, "
+            f"feature={definition['Scope-Feature']}, capability={capability}): "
+            + ", ".join(census["outOfScope"])
+            + ". Remove them or declare them in Scope-Paths before building."
+        ]
+    return []

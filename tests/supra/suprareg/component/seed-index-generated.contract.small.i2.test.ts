@@ -82,16 +82,16 @@ describe("seed index #7827", () => {
     }
   });
   it("migrations are structure-only: zero seed/legacy DML (#7827 item 2)", () => {
-    // ENEO table-rebuild migrations (#6122/#6128, landed on main
-    // after #7827) copy rows into the rebuilt shape inside the
-    // migration — enumerated exactly below, identity copies only.
-    // Every other migration: no INSERT/UPDATE/DELETE/REPLACE
-    // anywhere — seed rows and legacy transforms (0006/0011
-    // copies, 0012 backfill) run in the seeding job against the
-    // retained *_legacy tables.
+    // The one baseline migration (#8399 squash of the ENEO
+    // table-rebuild migrations #6122/#6128, then idempotent-baseline
+    // #8920 and legacy retirement #9035) carries exactly one DML
+    // statement: the agent_billing_policy default-row
+    // INSERT OR IGNORE ... VALUES. No INSERT..SELECT identity
+    // copies and no *_legacy tables remain. Every other migration:
+    // no INSERT/UPDATE/DELETE/REPLACE anywhere — seed rows run in
+    // the seeding job.
     const REBUILD_COPY_DML: Record<string, number> = {
-      "20261226214246_baseline_8399.sql": 44,
-      "20261226214246_baseline_8399.sql": 6,
+      "20261226214246_baseline_8399.sql": 1,
     };
     for (const f of readdirSync("src/data/migrations").filter((x) => x.endsWith(".sql"))) {
       const sql = readFileSync(`src/data/migrations/${f}`, "utf8").replace(/--.*$/gm, "");
@@ -106,12 +106,11 @@ describe("seed index #7827", () => {
         ).toBe(false);
       }
     }
-    // Legacy tables are retained by the migrations, never dropped
-    // before seeding has copied and count-verified their rows.
-    for (const f of ["20261226214246_baseline_8399.sql", "20261226214246_baseline_8399.sql"]) {
+    // Legacy tables/transforms are retired (#9035): no *_legacy
+    // table is created, renamed to, or dropped by any migration.
+    for (const f of readdirSync("src/data/migrations").filter((x) => x.endsWith(".sql"))) {
       const sql = readFileSync(`src/data/migrations/${f}`, "utf8");
-      expect(sql, f).not.toMatch(/DROP TABLE[^;]*_legacy/);
-      expect(sql, f).toMatch(/RENAME TO `\w+_legacy`/);
+      expect(sql, f).not.toContain("_legacy");
     }
   });
 });

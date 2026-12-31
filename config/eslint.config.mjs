@@ -332,7 +332,15 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/kno/*",
       "@supra/lin/*",
       "@supra/rev/*",
-      "@supra/sub/*",
+      // @supra/sub/tier-plans is a named light entry (#9125,
+      // @supra/exe/scheduled precedent): tier-plan seed definitions
+      // without the commercial-route graph (barrel export TDZ-fails
+      // through the SupraReg catalogue cycle). Deep paths stay banned.
+      "@supra/sub/core/*",
+      "@supra/sub/ports/*",
+      "@supra/sub/adapters/*",
+      "@supra/sub/doors/*",
+      "@supra/sub/seeds/*",
       "@supra/soc/*",
       "@supra/mkt/*",
       // @supra/exe/scheduled is a named light entry (#7614,

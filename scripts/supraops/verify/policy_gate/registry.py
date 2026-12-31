@@ -3,7 +3,7 @@
 Order is the original evaluate_policy order, preserved exactly so
 failure lists are byte-identical: body checks (a, b, c, x, h, k, l, o, q)
 gated on not-diff-only and not-pure-docs, then (d), (e), (f), (i),
-(j), (m), (n), (p)/(y), (r), (s), (t), (u), (v), (w), (z), (aa), (ab), (ac)
+(j), (m), (n), (p)/(y), (r), (s), (t), (u), (v), (w), (z), (aa), (ab), (ac), (ad)
 — (y)/(z)/(aa) ported from current main at reconform. (g) is superseded by
 (i) and registered as a no-op so the letter census stays complete.
 """
@@ -40,6 +40,7 @@ from .checks import (
     check_aa_duplicate_home,
     check_ab_owner_reviews,
     check_ac_standards,
+    check_ad_pr_scope,
 )
 from .context import build_context
 
@@ -79,6 +80,7 @@ DIFF_CHECKS = [
     check_aa_duplicate_home.check,
     check_ab_owner_reviews.check,
     check_ac_standards.check,
+    check_ad_pr_scope.check,
 ]
 
 

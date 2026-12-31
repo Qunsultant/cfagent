@@ -51,7 +51,15 @@ const catalogPathFiles = supraFiles.filter(
     // table census (#8436) and challenger promotion batch (#7530).
     // The ORM-only pin scopes to the catalog path, not these.
     f !== "src/supra/suprareg/core/cleanReseed.ts" &&
-    f !== "src/supra/suprares/core/challengerPromotionD1.ts",
+    f !== "src/supra/suprares/core/challengerPromotionD1.ts" &&
+    // Non-catalog scheduled/copilot legs extracted into
+    // suprares/core by the #7614 one-home exit: they consume the
+    // stored execution context through injected deps, which is
+    // not DO execution in the catalog path. Enumerated exactly;
+    // every other suprares/suprareg file stays pinned.
+    !/^src\/supra\/suprares\/core\/(scheduled[A-Z]|stockCopilotCycle|strategyScanObserve|screenerBaselineBinding)/.test(
+      f,
+    ),
 );
 
 describe("catalog Supra home conformance (#7558)", () => {
