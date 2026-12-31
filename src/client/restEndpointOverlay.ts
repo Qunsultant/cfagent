@@ -6,8 +6,8 @@
  * presentation (category, title, description, sample invocation).
  * Everything else about an entry — method, path, authRequired — is
  * generated from the served OpenAPI spec by
- * src/client/restCatalogGenerator.ts, and
- * tests/rest_catalog_generated_7056.test.ts fails the build if an
+ * src/supra/supraexp/restCatalogGenerator.ts, and
+ * tests/supra/supraexp/component/rest-catalog-generated.generated.contract.small.i2.test.ts fails the build if an
  * overlay entry does not resolve to a live spec operation.
  *
  * The `route` key is the join key (method + base path, no query

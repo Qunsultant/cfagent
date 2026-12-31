@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.9.0 |
+| Version | 1.10.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -151,7 +151,12 @@ capability moves (solution §16).
 
 **Intent:** how capabilities are developed going forward, one way.
 **Determinism:** equivalence + planted-drift/invalid proof in CI.
-**Evidence:** Stock Screener v2 reference definition landed with the definition/validator slice (#9162) and validates in CI; generator extraction and end-to-end reference proof owed in sequence.
+**Evidence:** Stock Screener v2 reference definition validates
+in CI (#9162); generator registry/contract/runner and operations
+generator now live in SupraKit `generators/` with equivalence and
+planted-drift proof, and its catalogue entry generates from the
+definition (#9170). Entrypoint residue (11 files) and end-to-end
+reference proof remain owed in sequence.
 
 ## Decisions owed by Venus
 
@@ -161,6 +166,7 @@ Open items: see register `docs/plans/suprakit/open-items.md` (SupraWay document)
 
 | Version | Date | Change |
 |---|---|---|
+| 1.10.0 | 2026-12-31 | Evidence updated (#9170): generators extracted subset, catalogue projection drift-checked, residue named. |
 | 1.9.0 | 2026-12-30 | Evidence updated (#9162): reference definition + validator landed, CI planted-invalid proof; generator/reference residue named. |
 | 1.8.0 | 2026-12-30 | SW-9 spec-first fail-closed mechanism extraction (Venus 2026-12-30 22:51 EST, solution §16). |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): SupraWay document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
