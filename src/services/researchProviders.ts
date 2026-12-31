@@ -50,8 +50,8 @@ import type {
   ProviderChainLeg,
   ProviderChainExpiry,
 } from "./researchTypes";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { getSymbolEventCalendar } from "./eventCalendar";
 import {
   createDatasetOptionChainSource,

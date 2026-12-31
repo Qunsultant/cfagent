@@ -21,8 +21,8 @@
  * projection OR an already-current row both count. Only unbound
  * AGENT_DB and store errors report posted:false.
  */
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import {
   createUsageEventMirrorAdapter,
   ensureUsageEventMirrorTables,

@@ -34,8 +34,8 @@ import { classifyChainFreshness, type ChainFreshness } from "./optionsAuthFreshn
 import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { ResolvedRunContext, ScheduledReportInput } from "./scheduledReports";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
 import type { IndexEnv } from "@supra/doc/storage";
 

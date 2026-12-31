@@ -117,7 +117,7 @@ import {
 import type { JobRunOutcome } from "../core/jobPipelineEngine";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
 import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
-import { recordWorkflowTraceHop } from "../../../observability/meshTrace";
+import { recordWorkflowTraceHop } from "../../supraobs/core/meshTrace";
 import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import type { ScreenerCollationTailDeps } from "../../../workflows/screenerCollation";
 import { screenCommandFromArtifact } from "../../../workflows/screenerCollation";

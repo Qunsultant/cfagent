@@ -19,8 +19,8 @@ import { DetailedBusinessError } from "../outcomes/outcomeAspects";
 import type { DatabaseORM } from "../data/ormFacade";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 import { zodSchemaToJsonSchema } from "../api/commercialSchemas";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import type { ObservabilitySink } from "../observability/observabilityPorts";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
+import type { ObservabilitySink } from "../supra/supraobs/ports/observabilityPorts";
 import {
   createProductionMcpPermissionPort,
   executeWithPermissionGate,

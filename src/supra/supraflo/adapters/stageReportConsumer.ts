@@ -52,8 +52,8 @@ import {
 } from "../core/stageMessage";
 import { DEFAULT_STAGE_CONFIG, formatStageMessage, maxAttemptsForStage, resolveStageConfig, type StageConfigEnv } from "../core/stageConfig";
 import { describeStageAdvice, withStageAdvice } from "../core/stageAdvice";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/adapters/stageReportConsumer",

@@ -78,8 +78,8 @@ import {
   bindYahooScreenerDeps,
   bindYahooHistoryDeps,
 } from "../../../trading";
-import { defaultBreakerRegistry } from "../../../breakers/createBreakerPorts";
-import type { CircuitBreaker } from "../../../breakers/breakerPorts";
+import { defaultBreakerRegistry } from "../../suprabrk/ports/createBreakerPorts";
+import type { CircuitBreaker } from "../../suprabrk/ports/breakerPorts";
 import type { FeedJobDefinition } from "@supra/tap";
 import type { FeedStepDeps } from "@supra/tap";
 import type { NasdaqStockListing } from "@supra/tap";

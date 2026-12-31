@@ -78,7 +78,7 @@ import {
   formatCatalogMessage,
   resolveCatalogSeverity,
   type ObsSeverity,
-} from "../../observability/otelMessages";
+} from "../../supra/supraobs/core/otelMessages";
 
 /** The OTel config route (one path, three methods). */
 export const OTEL_CONFIG_ROUTE = "/api/otel/v1/config" as const;

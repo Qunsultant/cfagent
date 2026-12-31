@@ -28,22 +28,22 @@ import { handlePremiumRoutes } from "./handlers/premium";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
 import { createWorkerAuditFn } from "./workerApiDispatch";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import { writeEnvelopeToSink } from "../../supra/supraobs/ports/observabilityPorts";
 import {
   handleTelemetryDecisionActionRoute,
   handleTelemetryDecisionsRoute,
   handleTelemetryReconcileRoute,
   handleTelemetrySummaryRoute,
-} from "../../telemetry/telemetryRoute";
-import type { TrackRecordIdeaInput } from "../../telemetry/telemetryProjection";
+} from "../../supra/supraobs/adapters/telemetryRoute";
+import type { TrackRecordIdeaInput } from "../../supra/supraobs/core/telemetryProjection";
 import {
   createTelemetryAdapter,
   ensureTelemetryTables,
-} from "../../telemetry/createTelemetryPorts";
-import { defaultBreakerRegistry } from "../../breakers/createBreakerPorts";
+} from "../../supra/supraobs/ports/createTelemetryPorts";
+import { defaultBreakerRegistry } from "../../supra/suprabrk/ports/createBreakerPorts";
 import { gatewayStatsSnapshot } from "../../gateway/createGatewayPorts";
-import { retrievalStatsSnapshot } from "../../telemetry/retrievalStats";
+import { retrievalStatsSnapshot } from "../../supra/supraobs/core/retrievalStats";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";

@@ -75,7 +75,7 @@ import type {
   OptionsStageStorage,
 } from "../workflows/optionsScreenPortTypes";
 import { runOptionsScreenViaEngine } from "../workflows/optionsScreenEngine";
-import { getOtelJobPipelineObservers } from "../observability/otelJobPipelineObservers";
+import { getOtelJobPipelineObservers } from "../supra/supraobs/core/otelJobPipelineObservers";
 import {
   resolveGoalLegHostDispatch,
   runGoalLegViaHost,

@@ -30,9 +30,9 @@ import { createD1QuotaPort } from "@supra/sec";
 import { createD1McpStore } from "../data/d1McpStore";
 import { deriveInternalUserId } from "@supra/sec/identity/identityBinding";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
-import { createOtelMetrics } from "../observability/otelMetricsProvider";
-import type { OtelMetricsHandle } from "../observability/otelMetricsProvider";
-import type { OtelMetricsRecorder } from "../observability/otelMetricsRecorder";
+import { createOtelMetrics } from "../supra/supraobs/core/otelMetricsProvider";
+import type { OtelMetricsHandle } from "../supra/supraobs/core/otelMetricsProvider";
+import type { OtelMetricsRecorder } from "../supra/supraobs/core/otelMetricsRecorder";
 import type { UserRequestQuotaPort } from "@supra/sec";
 import type { Env } from "../types";
 

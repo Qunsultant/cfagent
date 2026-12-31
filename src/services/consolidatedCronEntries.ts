@@ -89,7 +89,7 @@ import {
   type JobRunRecord,
 } from "../supra/supraflo/core/jobRunRecords";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
-import type { ObservabilitySink } from "../observability/observabilityPorts";
+import type { ObservabilitySink } from "../supra/supraobs/ports/observabilityPorts";
 
 /** The four named cron entry points: the three S5 duty crons plus the #4234 watchdog. */
 export type CronEntryPointName = "tick" | "renewTokens" | "retention" | "watchdog";

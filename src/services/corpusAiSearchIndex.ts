@@ -79,8 +79,8 @@ import {
 } from "../agents/aiSearchPaths";
 import { publishDocument, type PublishTargetOutcome } from "@supra/doc/publish";
 import { AgentErrorCode } from "../aspects/errorCodes";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

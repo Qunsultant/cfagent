@@ -49,8 +49,8 @@
 
 import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { createBlobStore } from "./blobStoreR2Adapter";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { resolveEnvironmentConfig } from "../config/environment";
 import type { Env } from "../types";
 
