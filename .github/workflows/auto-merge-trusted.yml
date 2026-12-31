@@ -16,7 +16,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
   pull_request_review:
-  types: [submitted]
+    types: [submitted]
   workflow_dispatch:
 
 permissions:
