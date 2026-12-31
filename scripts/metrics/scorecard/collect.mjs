@@ -45,13 +45,9 @@ export async function api(urlOrPath, token, options = {}) {
   const text = await res.text();
   if (!res.ok) {
     if (res.status === 403 && /rate limit/i.test(text)) {
-      throw new Error(
-        `GitHub API rate limit exceeded for ${urlOrPath}; scorecard not posted.`,
-      );
+      throw new Error(`GitHub API rate limit exceeded for ${urlOrPath}; scorecard not posted.`);
     }
-    throw new Error(
-      `GitHub API ${res.status} for ${urlOrPath}: ${text.slice(0, 300)}`,
-    );
+    throw new Error(`GitHub API ${res.status} for ${urlOrPath}: ${text.slice(0, 300)}`);
   }
   const data = text ? JSON.parse(text) : {};
   return { data, link: res.headers.get("link") || "" };
@@ -71,15 +67,11 @@ export async function listAll(pathname, token) {
     if (Array.isArray(data)) items.push(...data);
     else if (Array.isArray(data.items)) {
       items.push(...data.items);
-      totalCount ??= Number.isFinite(data.total_count)
-        ? data.total_count
-        : null;
+      totalCount ??= Number.isFinite(data.total_count) ? data.total_count : null;
       incomplete ||= data.incomplete_results === true;
     } else if (Array.isArray(data.workflow_runs)) {
       items.push(...data.workflow_runs);
-      totalCount ??= Number.isFinite(data.total_count)
-        ? data.total_count
-        : null;
+      totalCount ??= Number.isFinite(data.total_count) ? data.total_count : null;
     }
     const next = nextPageUrl(link);
     if (!next) return { items, truncated: false, totalCount, incomplete };
@@ -119,8 +111,7 @@ function walkFiles(root, relative) {
       if (entry.name === ".git" || entry.name === "node_modules") continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) stack.push(full);
-      else if (entry.isFile())
-        out.push(path.relative(root, full).split(path.sep).join("/"));
+      else if (entry.isFile()) out.push(path.relative(root, full).split(path.sep).join("/"));
     }
   }
   return out.sort();
@@ -167,10 +158,8 @@ function parseCapabilities(root) {
       if (seen.has(name)) continue;
       seen.add(name);
       let label = owner;
-      if (name === "SupraDoc" || name === "SupraPub")
-        label = "COO — TekHub stewards runtime";
-      if (name === "SupraSet" || name === "SupraReg")
-        label = "CTO (substrate steward)";
+      if (name === "SupraDoc" || name === "SupraPub") label = "COO — TekHub stewards runtime";
+      if (name === "SupraSet" || name === "SupraReg") label = "CTO (substrate steward)";
       capabilities.push([name, hub, label || owners[hub]]);
     }
   }
@@ -192,17 +181,13 @@ export function collectDashboard({
     docs: fs.existsSync(path.join(root, "docs")),
     src: fs.existsSync(path.join(root, "src")),
     tests: fs.existsSync(path.join(root, "tests")),
-    capabilityCatalogue: fs.existsSync(
-      path.join(root, "docs/supra/suprahub.md"),
-    ),
+    capabilityCatalogue: fs.existsSync(path.join(root, "docs/supra/suprahub.md")),
     capabilitySources: fs.existsSync(path.join(root, "src/supra")),
   };
   const docsAll = walkFiles(root, "docs");
   const docsMd = docsAll.filter((f) => f.endsWith(".md"));
   const liveDocs = docsMd.filter(
-    (f) =>
-      !f.startsWith("docs/architecture/survey/") &&
-      !f.startsWith("docs/architecture/adr/"),
+    (f) => !f.startsWith("docs/architecture/survey/") && !f.startsWith("docs/architecture/adr/"),
   );
   const srcFiles = walkFiles(root, "src");
   const testFiles = walkFiles(root, "tests");
@@ -239,20 +224,12 @@ export function collectDashboard({
       testsFiles: tests.files,
     };
   });
-  const doorFileList = srcFiles.filter((f) =>
-    /^src\/supra\/[^/]+\/doors\//.test(f),
-  );
-  const doorDirs = new Set(
-    doorFileList.map((f) => f.split("/").slice(0, 4).join("/")),
-  );
+  const doorFileList = srcFiles.filter((f) => /^src\/supra\/[^/]+\/doors\//.test(f));
+  const doorDirs = new Set(doorFileList.map((f) => f.split("/").slice(0, 4).join("/")));
   const doorFiles = doorFileList.length;
   deprecated[0].note = `${doorDirs.size} directories · ${doorFiles} files in tree`;
-  const nlqNamedSrc = srcFiles.filter((f) =>
-    /nlq/i.test(path.posix.basename(f)),
-  );
-  const nlqNamedTests = testFiles.filter((f) =>
-    /nlq/i.test(path.posix.basename(f)),
-  );
+  const nlqNamedSrc = srcFiles.filter((f) => /nlq/i.test(path.posix.basename(f)));
+  const nlqNamedTests = testFiles.filter((f) => /nlq/i.test(path.posix.basename(f)));
   const nlqDirList = [
     ...new Set(
       srcFiles
@@ -274,35 +251,18 @@ export function collectDashboard({
   const vendorMentionFiles = Object.fromEntries(
     vendorCounts.map(([term, count]) => [term, count.files]),
   );
-  const terminologyFile = path.join(
-    root,
-    "docs/architecture/foundations/terminology/README.md",
-  );
+  const terminologyFile = path.join(root, "docs/architecture/foundations/terminology/README.md");
   let canonicalTerms = null;
   if (fs.existsSync(terminologyFile)) {
-    const match = fs
-      .readFileSync(terminologyFile, "utf8")
-      .match(/\*\*(\d+) canonical terms\*\*/);
+    const match = fs.readFileSync(terminologyFile, "utf8").match(/\*\*(\d+) canonical terms\*\*/);
     if (match) canonicalTerms = Number(match[1]);
   }
   const { capabilities, onRecord } = parseCapabilities(root);
   const clo = (openPrs || []).filter((pr) =>
-    (pr.labels || []).some(
-      (l) => (typeof l === "string" ? l : l.name) === "lane:clo-arsi",
-    ),
+    (pr.labels || []).some((l) => (typeof l === "string" ? l : l.name) === "lane:clo-arsi"),
   );
-  const residency = collectResidency(
-    root,
-    capabilities,
-    srcFiles,
-    sourceAvailability,
-  );
-  const deprecation = collectDeprecation(
-    root,
-    srcFiles,
-    testFiles,
-    sourceAvailability,
-  );
+  const residency = collectResidency(root, capabilities, srcFiles, sourceAvailability);
+  const deprecation = collectDeprecation(root, srcFiles, testFiles, sourceAvailability);
   const generation = collectGeneration(root, srcFiles, sourceAvailability);
   const gateway = collectGateway(root, srcFiles, sourceAvailability);
   const capabilityScorecard = collectCapabilityScorecard({
@@ -313,13 +273,7 @@ export function collectDashboard({
     mergedPrs,
     evidenceComplete: deliveryComplete && openWorkComplete,
   });
-  const backlog = collectBacklog(
-    openIssues,
-    openPrs,
-    asOf,
-    null,
-    openWorkComplete,
-  );
+  const backlog = collectBacklog(openIssues, openPrs, asOf, null, openWorkComplete);
   const gapInventory = collectGapInventory({
     residency,
     deprecation,
@@ -349,8 +303,7 @@ export function collectDashboard({
       namedFilesSrc: nlqNamedSrc.length,
       namedFilesTests: nlqNamedTests.length,
     },
-    openPrsFleet:
-      openWorkComplete && Array.isArray(openPrs) ? openPrs.length : null,
+    openPrsFleet: openWorkComplete && Array.isArray(openPrs) ? openPrs.length : null,
     openPrsClo: openWorkComplete && Array.isArray(openPrs) ? clo.length : null,
     openPrsCloNumbers:
       openWorkComplete && Array.isArray(openPrs)
@@ -361,10 +314,7 @@ export function collectDashboard({
     capabilitiesOnRecord: onRecord,
     capabilityScorecard,
     capabilityDeliveryEvidenceComplete:
-      deliveryComplete &&
-      openWorkComplete &&
-      Array.isArray(openPrs) &&
-      Array.isArray(mergedPrs),
+      deliveryComplete && openWorkComplete && Array.isArray(openPrs) && Array.isArray(mergedPrs),
     residency,
     deprecation,
     generation,
@@ -418,24 +368,18 @@ function collectResidency(root, capabilities, srcFiles, sourceAvailability) {
       };
     }),
     conformance: null,
-    reason:
-      "The repository has no complete machine-readable capability file-ownership inventory.",
+    reason: "The repository has no complete machine-readable capability file-ownership inventory.",
   };
 }
 
 function collectDeprecation(root, srcFiles, testFiles, sourceAvailability) {
   const complete = sourceAvailability.src && sourceAvailability.tests;
   const codeReferences = complete
-    ? deprecatedTotalsForCollector(root, DEPRECATED_TERMS, srcFiles, testFiles)
-        .code
+    ? deprecatedTotalsForCollector(root, DEPRECATED_TERMS, srcFiles, testFiles).code
     : null;
   const byTerm = DEPRECATED_TERMS.map(([term, pattern]) => {
-    const src = sourceAvailability.src
-      ? countMatchesFromFiles(root, srcFiles, pattern)
-      : null;
-    const tests = sourceAvailability.tests
-      ? countMatchesFromFiles(root, testFiles, pattern)
-      : null;
+    const src = sourceAvailability.src ? countMatchesFromFiles(root, srcFiles, pattern) : null;
+    const tests = sourceAvailability.tests ? countMatchesFromFiles(root, testFiles, pattern) : null;
     return { term, src, tests };
   });
   return {
@@ -460,10 +404,7 @@ function countMatchesFromFiles(root, files, pattern) {
 
 function deprecatedTotalsForCollector(root, terms, srcFiles, testFiles) {
   const count = (files) =>
-    terms.reduce(
-      (sum, [, pattern]) => sum + countMatchesFromFiles(root, files, pattern),
-      0,
-    );
+    terms.reduce((sum, [, pattern]) => sum + countMatchesFromFiles(root, files, pattern), 0);
   return {
     code: count([...srcFiles, ...testFiles]),
   };
@@ -476,18 +417,14 @@ function collectGeneration(root, srcFiles, sourceAvailability) {
     ? srcFiles.filter(
         (file) =>
           file.endsWith(".generated.ts") ||
-          fs
-            .readFileSync(path.join(root, file), "utf8")
-            .startsWith("// @generated"),
+          fs.readFileSync(path.join(root, file), "utf8").startsWith("// @generated"),
       )
     : null;
   const definitionFiles = sourceAvailability.capabilitySources
     ? srcFiles.filter((file) => /\/definitions?\//i.test(file))
     : null;
   const generatorPresent = fs.existsSync(path.join(root, generatorPath));
-  const cataloguePresent = fs.existsSync(
-    path.join(root, generatedCataloguePath),
-  );
+  const cataloguePresent = fs.existsSync(path.join(root, generatedCataloguePath));
   return {
     source: `${generatorPath} and ${generatedCataloguePath}`,
     generatorPresent,
@@ -506,9 +443,7 @@ function collectGateway(root, srcFiles, sourceAvailability) {
   const gatewayPath = "src/supra/supravia/gateway/defineOperation.ts";
   const generatedCataloguePath = "src/supra/suprareg/operations.generated.ts";
   const gatewayPresent = fs.existsSync(path.join(root, gatewayPath));
-  const cataloguePresent = fs.existsSync(
-    path.join(root, generatedCataloguePath),
-  );
+  const cataloguePresent = fs.existsSync(path.join(root, generatedCataloguePath));
   const handBuiltSurfaceFiles = sourceAvailability.capabilitySources
     ? srcFiles.filter((file) => /^src\/supra\/[^/]+\/doors\//.test(file)).length
     : null;
@@ -551,9 +486,7 @@ function collectCapabilityScorecard({
       ? allPulls.filter(
           (pull) =>
             capabilityMention.test(pull.title || "") ||
-            new RegExp(`(?:capability\\s*:\\s*)${escapedName}\\b`, "i").test(
-              pull.body || "",
-            ),
+            new RegExp(`(?:capability\\s*:\\s*)${escapedName}\\b`, "i").test(pull.body || ""),
         )
       : null;
     const mergedCount = apiEvidenceAvailable
@@ -566,17 +499,13 @@ function collectCapabilityScorecard({
       name,
       hub,
       owner,
-      capabilityDocument: fs.existsSync(path.join(root, docPath))
-        ? docPath
-        : UNKNOWN,
+      capabilityDocument: fs.existsSync(path.join(root, docPath)) ? docPath : UNKNOWN,
       sourceHome: sourceHomeExists ? home : UNKNOWN,
       residentSourceFiles,
       maturity: UNKNOWN,
-      maturityReason:
-        "No per-capability maturity assessment is recorded in the repository.",
+      maturityReason: "No per-capability maturity assessment is recorded in the repository.",
       goals: UNKNOWN,
-      goalsReason:
-        "No per-capability target record is available in the measures registry.",
+      goalsReason: "No per-capability target record is available in the measures registry.",
       delivery: apiEvidenceAvailable
         ? `${mergedCount} merged / ${openCount} open PR(s) with an exact capability name in the title or Capability field; this is explicit attribution, not a complete delivery outcome.`
         : UNKNOWN,
@@ -603,11 +532,7 @@ export function collectBacklog(
   flow = null,
   sourceComplete = true,
 ) {
-  if (
-    !Array.isArray(openIssues) ||
-    !Array.isArray(openPrs) ||
-    !sourceComplete
-  ) {
+  if (!Array.isArray(openIssues) || !Array.isArray(openPrs) || !sourceComplete) {
     return {
       openIssues: null,
       openPullRequests: null,
@@ -628,37 +553,24 @@ export function collectBacklog(
     ...openPrs.map((item) => ({ ...item, kind: "pull request" })),
   ];
   const asOfMs = Date.parse(asOf || new Date().toISOString());
-  const completeDates = items.every((item) =>
-    Number.isFinite(Date.parse(item.created_at || "")),
-  );
-  const ageBands = completeDates
-    ? { "0-6 days": 0, "7-30 days": 0, "31+ days": 0 }
-    : null;
+  const completeDates = items.every((item) => Number.isFinite(Date.parse(item.created_at || "")));
+  const ageBands = completeDates ? { "0-6 days": 0, "7-30 days": 0, "31+ days": 0 } : null;
   if (ageBands) {
     for (const item of items) {
-      const days = Math.max(
-        0,
-        Math.floor((asOfMs - Date.parse(item.created_at)) / 86400000),
-      );
+      const days = Math.max(0, Math.floor((asOfMs - Date.parse(item.created_at)) / 86400000));
       if (days < 7) ageBands["0-6 days"] += 1;
       else if (days < 31) ageBands["7-30 days"] += 1;
       else ageBands["31+ days"] += 1;
     }
   }
   const labels = items.flatMap((item) =>
-    (item.labels || []).map((label) =>
-      typeof label === "string" ? label : label.name,
-    ),
+    (item.labels || []).map((label) => (typeof label === "string" ? label : label.name)),
   );
-  const hasBlockedLabel = labels.some(
-    (label) => label?.toLowerCase() === "blocked",
-  );
+  const hasBlockedLabel = labels.some((label) => label?.toLowerCase() === "blocked");
   const blocked = hasBlockedLabel
     ? items.filter((item) =>
         (item.labels || []).some(
-          (label) =>
-            (typeof label === "string" ? label : label.name)?.toLowerCase() ===
-            "blocked",
+          (label) => (typeof label === "string" ? label : label.name)?.toLowerCase() === "blocked",
         ),
       ).length
     : null;
@@ -670,26 +582,18 @@ export function collectBacklog(
     blocked,
     inflow: flow?.complete ? flow.inflow : null,
     outflow: flow?.complete ? flow.outflow : null,
-    reason: ageBands
-      ? null
-      : "At least one open item has no usable created_at timestamp.",
+    reason: ageBands ? null : "At least one open item has no usable created_at timestamp.",
     blockedReason: hasBlockedLabel
       ? null
       : "No canonical blocked label appears in the fetched open work.",
     flowReason: flow?.complete
       ? null
-      : flow?.reason ||
-        "Complete created/closed-window evidence is not recorded.",
+      : flow?.reason || "Complete created/closed-window evidence is not recorded.",
     source: "GitHub open issues and pull requests APIs",
   };
 }
 
-export function collectGapInventory({
-  residency,
-  deprecation,
-  generation,
-  gateway,
-}) {
+export function collectGapInventory({ residency, deprecation, generation, gateway }) {
   return [
     {
       category: "Residency",
@@ -706,9 +610,7 @@ export function collectGapInventory({
         ? `${deprecation.codeReferences} deprecated code references found by the registered scan.`
         : UNKNOWN,
       value: deprecation.codeReferences,
-      reason:
-        deprecation.reason ||
-        "The reported figure is the measured current scan.",
+      reason: deprecation.reason || "The reported figure is the measured current scan.",
       source: deprecation.source,
     },
     {
@@ -735,8 +637,7 @@ export function collectGapInventory({
       measureId: "conformance.framework-process-gaps",
       evidence: UNKNOWN,
       value: null,
-      reason:
-        "No complete machine-readable framework/process conformance inventory is recorded.",
+      reason: "No complete machine-readable framework/process conformance inventory is recorded.",
       source: "Framework and process evidence inventory",
     },
     {
@@ -753,8 +654,7 @@ export function collectGapInventory({
       measureId: "optimization.before-after-evidence",
       evidence: UNKNOWN,
       value: null,
-      reason:
-        "No machine-readable optimization before/after evidence register is recorded.",
+      reason: "No machine-readable optimization before/after evidence register is recorded.",
       source: "Optimization evidence register",
     },
   ];
@@ -769,9 +669,7 @@ export function collectRegisteredMeasures({
 }) {
   validateMeasureRegistry(SCORECARD_MEASURES);
   const readings = [];
-  const decisive = (prs || []).filter((pull) =>
-    ["pass", "fail"].includes(pull.firstPass),
-  );
+  const decisive = (prs || []).filter((pull) => ["pass", "fail"].includes(pull.firstPass));
   const passes = decisive.filter((pull) => pull.firstPass === "pass").length;
   const failures = decisive.length - passes;
   const mergeHours =
@@ -779,29 +677,20 @@ export function collectRegisteredMeasures({
     medianHours(
       (prs || [])
         .filter((pull) => pull.created_at && pull.merged_at)
-        .map(
-          (pull) =>
-            (Date.parse(pull.merged_at) - Date.parse(pull.created_at)) /
-            3600000,
-        ),
+        .map((pull) => (Date.parse(pull.merged_at) - Date.parse(pull.created_at)) / 3600000),
     );
   const values = new Map([
     [
       "delivery.merged-prs",
       {
         value: Array.isArray(prs) && deliveryComplete ? prs.length : null,
-        reason: deliveryComplete
-          ? null
-          : "GitHub pull request pagination or cap was incomplete.",
+        reason: deliveryComplete ? null : "GitHub pull request pagination or cap was incomplete.",
       },
     ],
     [
       "delivery.first-pass-rate",
       {
-        value:
-          deliveryComplete && decisive.length
-            ? (passes * 100) / decisive.length
-            : null,
+        value: deliveryComplete && decisive.length ? (passes * 100) / decisive.length : null,
         numerator: passes,
         denominator: deliveryComplete ? decisive.length || null : null,
         reason: !deliveryComplete
@@ -822,19 +711,14 @@ export function collectRegisteredMeasures({
     [
       "delivery.first-pass-unknown-count",
       {
-        value:
-          Array.isArray(prs) && deliveryComplete
-            ? prs.length - decisive.length
-            : null,
+        value: Array.isArray(prs) && deliveryComplete ? prs.length - decisive.length : null,
       },
     ],
     [
       "delivery.median-time-to-merge",
       {
         value: deliveryComplete ? mergeHours : null,
-        reason: deliveryComplete
-          ? null
-          : "GitHub pull request evidence was incomplete.",
+        reason: deliveryComplete ? null : "GitHub pull request evidence was incomplete.",
       },
     ],
     [
@@ -930,16 +814,14 @@ export function collectRegisteredMeasures({
       "agentic.capability-proof",
       {
         value: null,
-        reason:
-          "No joined per-capability agentic identity and live-proof inventory is recorded.",
+        reason: "No joined per-capability agentic identity and live-proof inventory is recorded.",
       },
     ],
     [
       "conformance.framework-process-gaps",
       {
         value: null,
-        reason:
-          "No complete machine-readable framework/process conformance inventory is recorded.",
+        reason: "No complete machine-readable framework/process conformance inventory is recorded.",
       },
     ],
     [
@@ -953,8 +835,7 @@ export function collectRegisteredMeasures({
       "optimization.before-after-evidence",
       {
         value: null,
-        reason:
-          "No machine-readable optimization before/after evidence register is recorded.",
+        reason: "No machine-readable optimization before/after evidence register is recorded.",
       },
     ],
     [
@@ -976,12 +857,8 @@ export function collectRegisteredMeasures({
     [
       "framework.registered-measures",
       {
-        value: SCORECARD_MEASURES.filter(
-          (measure) => measure.frameworkRefs.length > 0,
-        ).length,
-        numerator: SCORECARD_MEASURES.filter(
-          (measure) => measure.frameworkRefs.length > 0,
-        ).length,
+        value: SCORECARD_MEASURES.filter((measure) => measure.frameworkRefs.length > 0).length,
+        numerator: SCORECARD_MEASURES.filter((measure) => measure.frameworkRefs.length > 0).length,
         denominator: SCORECARD_MEASURES.length,
       },
     ],
@@ -994,9 +871,7 @@ export function collectRegisteredMeasures({
       value,
       numerator: collected.numerator ?? (value === null ? null : value),
       denominator: collected.denominator ?? (value === null ? null : 1),
-      reason:
-        collected.reason ||
-        (value === null ? "Source evidence is not recorded." : null),
+      reason: collected.reason || (value === null ? "Source evidence is not recorded." : null),
       collectedAt: asOf || new Date().toISOString(),
       evidence: collected.evidence || measure.source,
     });
@@ -1061,19 +936,13 @@ export async function collect({
   if (prList.truncated) truncated.push("merged PR list");
   const closedPrs = prList.items.filter(
     (pr) =>
-      pr.closed_at &&
-      inWindow(pr.closed_at, startIso, endIso) &&
-      pr.base &&
-      pr.base.ref === "main",
+      pr.closed_at && inWindow(pr.closed_at, startIso, endIso) && pr.base && pr.base.ref === "main",
   );
-  const closedPullsInWindow = prList.items.filter((pr) =>
-    inWindow(pr.closed_at, startIso, endIso),
-  );
+  const closedPullsInWindow = prList.items.filter((pr) => inWindow(pr.closed_at, startIso, endIso));
   const mergedPrs = closedPrs.filter(
     (pr) => pr.merged_at && inWindow(pr.merged_at, startIso, endIso),
   );
-  if (mergedPrs.length > MAX_PRS)
-    truncated.push(`merged PRs (capped at ${MAX_PRS})`);
+  if (mergedPrs.length > MAX_PRS) truncated.push(`merged PRs (capped at ${MAX_PRS})`);
   const prs = [];
   for (const pr of mergedPrs.slice(0, MAX_PRS)) {
     const commitList = await listAll(
@@ -1087,10 +956,7 @@ export async function collect({
         token,
       );
       commitRuns.push({ sha: commit.sha, runs: data.check_runs || [] });
-      const verdict = classifyCheckRuns(
-        commitRuns[commitRuns.length - 1].runs,
-        required,
-      );
+      const verdict = classifyCheckRuns(commitRuns[commitRuns.length - 1].runs, required);
       if (verdict === "pass" || verdict === "fail") break;
     }
     prs.push({
@@ -1105,10 +971,7 @@ export async function collect({
     });
   }
 
-  const closedList = await listAll(
-    `/repos/${repo}/issues?state=closed&per_page=100`,
-    token,
-  );
+  const closedList = await listAll(`/repos/${repo}/issues?state=closed&per_page=100`, token);
   if (closedList.truncated) truncated.push("closed issue list");
   const issues = closedList.items
     .filter((i) => !i.pull_request && inWindow(i.closed_at, startIso, endIso))
@@ -1123,10 +986,7 @@ export async function collect({
       closed_at: i.closed_at,
     }));
 
-  const openList = await listAll(
-    `/repos/${repo}/issues?state=open&per_page=100`,
-    token,
-  );
+  const openList = await listAll(`/repos/${repo}/issues?state=open&per_page=100`, token);
   if (openList.truncated) truncated.push("open issue list");
   const openIssues = openList.items
     .filter((i) => !i.pull_request)
@@ -1138,10 +998,7 @@ export async function collect({
       created_at: i.created_at,
     }));
 
-  const openPrList = await listAll(
-    `/repos/${repo}/pulls?state=open&per_page=100`,
-    token,
-  );
+  const openPrList = await listAll(`/repos/${repo}/pulls?state=open&per_page=100`, token);
   if (openPrList.truncated) truncated.push("open PR list");
   const createdInWindow = await listAll(
     `/search/issues?q=${encodeURIComponent(`repo:${repo} created:${windowStart}..${windowEnd}`)}&per_page=100`,
@@ -1162,19 +1019,14 @@ export async function collect({
     if (run.status === "completed") {
       const startedAt = Date.parse(run.run_started_at || "");
       const endedAt = Date.parse(run.updated_at || "");
-      if (
-        !Number.isFinite(startedAt) ||
-        !Number.isFinite(endedAt) ||
-        endedAt < startedAt
-      ) {
+      if (!Number.isFinite(startedAt) || !Number.isFinite(endedAt) || endedAt < startedAt) {
         completeRunTimings = false;
       } else {
         minutes += (endedAt - startedAt) / 60000;
       }
     }
   }
-  const ciMinutes =
-    runList.truncated || !completeRunTimings ? null : Math.round(minutes);
+  const ciMinutes = runList.truncated || !completeRunTimings ? null : Math.round(minutes);
 
   const mainList = await listAll(
     `/repos/${repo}/commits?sha=main&since=${encodeURIComponent(startIso)}&until=${encodeURIComponent(endIso)}&per_page=100`,
@@ -1237,10 +1089,7 @@ export async function collect({
   const timeToMergeMedianHours = medianHours(
     prs
       .filter((pr) => pr.created_at && pr.merged_at)
-      .map(
-        (pr) =>
-          (Date.parse(pr.merged_at) - Date.parse(pr.created_at)) / 3600000,
-      ),
+      .map((pr) => (Date.parse(pr.merged_at) - Date.parse(pr.created_at)) / 3600000),
   );
   dashboard.measures = collectRegisteredMeasures({
     asOf: endIso,
@@ -1251,9 +1100,7 @@ export async function collect({
   });
   dashboard.trend = history.flatMap((entry) =>
     (entry.measures || [])
-      .filter(
-        (measure) => measure.id === "convergence.deprecated-code-references",
-      )
+      .filter((measure) => measure.id === "convergence.deprecated-code-references")
       .map((measure) => ({
         asOf: entry.date,
         label: measure.label,
@@ -1265,9 +1112,8 @@ export async function collect({
     asOf: windowEnd,
     label: "Deprecated code references",
     value:
-      dashboard.measures.find(
-        (measure) => measure.id === "convergence.deprecated-code-references",
-      )?.value ?? null,
+      dashboard.measures.find((measure) => measure.id === "convergence.deprecated-code-references")
+        ?.value ?? null,
     source: "Current repository scan",
   });
   let dated = `org-dashboard-${windowEnd}.html`;
@@ -1275,10 +1121,7 @@ export async function collect({
     dated = `org-dashboard-${windowEnd}-${endIso.replace(/[:.]/g, "-")}.html`;
   }
   const datedJson = dated.replace(/\.html$/, ".json");
-  dashboard.history = [
-    ...history,
-    { file: dated, json: datedJson, date: windowEnd },
-  ];
+  dashboard.history = [...history, { file: dated, json: datedJson, date: windowEnd }];
   const input = {
     windowStart,
     windowEnd,
@@ -1349,8 +1192,7 @@ export function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    const value = () =>
-      arg.includes("=") ? arg.split("=").slice(1).join("=") : argv[++i];
+    const value = () => (arg.includes("=") ? arg.split("=").slice(1).join("=") : argv[++i]);
     if (arg === "--post") out.post = true;
     else if (arg.startsWith("--window-days")) out.windowDays = Number(value());
     else if (arg.startsWith("--repo-root")) out.repoRoot = value();
@@ -1365,17 +1207,13 @@ export async function main() {
   const args = parseArgs(process.argv.slice(2));
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   if (!token) {
-    console.error(
-      "GH_TOKEN (or GITHUB_TOKEN) is required; scorecard not posted.",
-    );
+    console.error("GH_TOKEN (or GITHUB_TOKEN) is required; scorecard not posted.");
     process.exit(1);
   }
   const repo = args.repo || process.env.REPO || "Qunsultant/cfagent";
   const epic = args.epic || process.env.EPIC || "1872";
   const post = args.post || process.env.POST === "true";
-  const repoRoot = path.resolve(
-    args.repoRoot || process.env.REPO_ROOT || process.cwd(),
-  );
+  const repoRoot = path.resolve(args.repoRoot || process.env.REPO_ROOT || process.cwd());
   const archiveDir = args.htmlDir ? path.resolve(args.htmlDir) : null;
   const result = await collect({
     repo,

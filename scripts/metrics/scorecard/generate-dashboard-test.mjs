@@ -20,9 +20,7 @@ const contractHtml = buildExecutiveDashboardHtml({
   windowEnd: "2026-12-31",
 });
 const ids = [...contractHtml.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
-const hrefs = [
-  ...new Set([...contractHtml.matchAll(/href="(#[^"]+)"/g)].map((m) => m[1])),
-];
+const hrefs = [...new Set([...contractHtml.matchAll(/href="(#[^"]+)"/g)].map((m) => m[1]))];
 const headings = [...contractHtml.matchAll(/<h2[^>]*>(.*?)<\/h2>/gs)].map((m) =>
   m[1]
     .replace(/<[^>]+>/g, " ")

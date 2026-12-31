@@ -121,9 +121,9 @@ describe("classifyCheckRuns", () => {
     expect(classifyCheckRuns(runs)).toBe("fail");
   });
   it("treats all-cancelled as cancelled-only, never a failure", () => {
-    expect(
-      classifyCheckRuns(REQUIRED_CHECKS.map((n) => run(n, "cancelled"))),
-    ).toBe("cancelled-only");
+    expect(classifyCheckRuns(REQUIRED_CHECKS.map((n) => run(n, "cancelled")))).toBe(
+      "cancelled-only",
+    );
   });
   it("treats a success/cancelled mix with no failure as cancelled-only (superseded attempt)", () => {
     const runs = allSuccess();
@@ -231,9 +231,7 @@ describe("buildScorecard", () => {
       truncated: [],
     });
     expect(md).toContain("<!-- governance-scorecard -->");
-    expect(md).toContain(
-      "Merged PRs: 3 (first-pass pass 1, fail 1, unknown 1)",
-    );
+    expect(md).toContain("Merged PRs: 3 (first-pass pass 1, fail 1, unknown 1)");
     expect(md).toContain("33.3% of all PRs; 50.0% of decisive PRs");
     expect(md).toContain("https://example.test/2");
     expect(md).toContain("https://example.test/3");
@@ -301,13 +299,9 @@ describe("buildScorecard", () => {
       journeyCoverage: { withJourney: 0, total: 0 },
     });
     expect(md).toContain("CI minutes in window: 1234");
-    expect(md).toContain(
-      "Post-merge red rate: 1 of 20 decisive main heads red (5.0%)",
-    );
+    expect(md).toContain("Post-merge red rate: 1 of 20 decisive main heads red (5.0%)");
     expect(md).toContain("ADRs added in window: 2 commits");
-    expect(md).toContain(
-      "Template adoption: 1 of 2 merged PRs use the v2 template shape (50.0%)",
-    );
+    expect(md).toContain("Template adoption: 1 of 2 merged PRs use the v2 template shape (50.0%)");
     expect(md).toContain("Time-to-merge: median 17 hours");
   });
 });
@@ -320,9 +314,7 @@ describe("balanced helpers", () => {
     expect(medianHours([5])).toBe(5);
   });
   it("usesTemplate and hasJourney require their markers and sections", () => {
-    expect(
-      usesTemplate("## Agent\n#x\n## Linked issue\nQunsultant/cfagent#1"),
-    ).toBe(true);
+    expect(usesTemplate("## Agent\n#x\n## Linked issue\nQunsultant/cfagent#1")).toBe(true);
     expect(usesTemplate("## Agent\n#x")).toBe(false);
     expect(usesTemplate(null)).toBe(false);
     expect(hasJourney("## User journey\nAs a user I want X")).toBe(true);
@@ -330,9 +322,7 @@ describe("balanced helpers", () => {
     expect(hasJourney("no journey here")).toBe(false);
   });
   it("escapeHtml escapes markup in titles and urls", () => {
-    expect(escapeHtml('<script>"x"</script>')).toBe(
-      "&lt;script&gt;&quot;x&quot;&lt;/script&gt;",
-    );
+    expect(escapeHtml('<script>"x"</script>')).toBe("&lt;script&gt;&quot;x&quot;&lt;/script&gt;");
   });
 });
 
@@ -369,12 +359,9 @@ describe("buildScorecardHtml", () => {
     for (const heading of TEMPLATE_HEADINGS) {
       const text = heading.replace(/^\d+[A-Z]?\s*/, "").replace(/^⌂\s*/, "");
       if (text)
-        expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain(
-          text.split(" — ")[0],
-        );
+        expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain(text.split(" — ")[0]);
     }
-    for (const anchor of TEMPLATE_HREFS)
-      expect(html).toContain('href="' + anchor + '"');
+    for (const anchor of TEMPLATE_HREFS) expect(html).toContain('href="' + anchor + '"');
     expect(html).toContain("OrgHub Operational Excellence Dashboard");
     expect(html).toContain('<script src="./echarts.min.js"></script>');
     expect(html).toContain("window.echarts.init");
@@ -388,9 +375,7 @@ describe("buildScorecardHtml", () => {
     expect(snapshot.schema).toBe("orghub-scorecard/2");
     expect(snapshot.verdict.value).toBe("not recorded");
     expect(
-      snapshot.goalsDistance.find(
-        (measure) => measure.id === "capability.residency-conformance",
-      ),
+      snapshot.goalsDistance.find((measure) => measure.id === "capability.residency-conformance"),
     ).toMatchObject({ target: 100, goalState: "not recorded", distance: null });
     const chartOptions = buildExecutiveChartOptions(snapshot);
     expect(Object.keys(chartOptions)).toEqual([
@@ -435,10 +420,7 @@ describe("buildScorecardHtml", () => {
       join(root, "docs/live.md"),
       "door NLQ D1 Workers wrangler merge window manual pin",
     );
-    writeFileSync(
-      join(root, "docs/architecture/survey/old.md"),
-      "door door NLQ",
-    );
+    writeFileSync(join(root, "docs/architecture/survey/old.md"), "door door NLQ");
     writeFileSync(join(root, "docs/architecture/adr/old.md"), "door NLQ");
     writeFileSync(
       join(root, "docs/architecture/foundations/terminology/README.md"),
@@ -455,10 +437,7 @@ describe("buildScorecardHtml", () => {
         "| SecHub | CISO | Security | SupraSec, SupraWho | — |",
       ].join("\n"),
     );
-    writeFileSync(
-      join(root, "src/supra/example/doors/a.ts"),
-      "door NLQ defineDoor",
-    );
+    writeFileSync(join(root, "src/supra/example/doors/a.ts"), "door NLQ defineDoor");
     writeFileSync(join(root, "src/nlq/b.ts"), "nlq");
     writeFileSync(join(root, "tests/a.test.ts"), "door NLQ");
     const collected = collectDashboard({
@@ -483,16 +462,14 @@ describe("buildScorecardHtml", () => {
     expect(collected.doorArtifacts).toEqual({ files: 1, directories: 1 });
     expect(collected.nlqArtifacts.files).toBe(1);
     expect(collected.nlqArtifacts.directories).toBe(1);
-    expect(
-      collected.deprecated.find((d) => d.term === "merge window"),
-    ).toMatchObject({
+    expect(collected.deprecated.find((d) => d.term === "merge window")).toMatchObject({
       docs: 1,
       src: 0,
       tests: 0,
     });
-    expect(
-      collected.deprecated.find((d) => d.term === "grandfathered").pattern,
-    ).toContain("grandfather");
+    expect(collected.deprecated.find((d) => d.term === "grandfathered").pattern).toContain(
+      "grandfather",
+    );
     expect(collected.canonicalTerms).toBe(98);
     expect(collected.openPrsFleet).toBe(2);
     expect(collected.openPrsCloNumbers).toEqual([8027]);
@@ -501,37 +478,19 @@ describe("buildScorecardHtml", () => {
       "OpsHub",
       "COO — TekHub stewards runtime",
     ]);
-    expect(collected.capabilities).toContainEqual([
-      "SupraIVV",
-      "GRCHub",
-      "CLO",
-    ]);
-    expect(collected.capabilities).toContainEqual([
-      "SupraWho",
-      "SecHub",
-      "CISO",
-    ]);
-    expect(collected.capabilities).toContainEqual([
-      "SupraRef",
-      "OrgHub",
-      "CEO",
-    ]);
+    expect(collected.capabilities).toContainEqual(["SupraIVV", "GRCHub", "CLO"]);
+    expect(collected.capabilities).toContainEqual(["SupraWho", "SecHub", "CISO"]);
+    expect(collected.capabilities).toContainEqual(["SupraRef", "OrgHub", "CEO"]);
     expect(collected.capabilities.map((c) => c[0])).toContain("SupraOps");
     expect(collected.capabilities.map((c) => c[0])).toContain("SupraKit");
     const workflow = readFileSync(
       join(process.cwd(), ".github/workflows/cobit-scorecard.yml"),
       "utf8",
     );
-    expect(workflow).toContain(
-      "scripts/metrics/scorecard/governance-scorecard.mjs",
-    );
-    expect(workflow).toContain(
-      "--html-dir docs/operations/artifacts/workflow-output-archive",
-    );
+    expect(workflow).toContain("scripts/metrics/scorecard/governance-scorecard.mjs");
+    expect(workflow).toContain("--html-dir docs/operations/artifacts/workflow-output-archive");
     expect(workflow).toContain('branch="ci/org-dashboard-archive-');
-    expect(workflow).toContain(
-      "path: docs/operations/artifacts/workflow-output-archive",
-    );
+    expect(workflow).toContain("path: docs/operations/artifacts/workflow-output-archive");
   });
 });
 
@@ -539,10 +498,7 @@ describe("measure registry and goals", () => {
   it("validates registered measures and rejects malformed targets and duplicate IDs", () => {
     expect(validateMeasureRegistry(SCORECARD_MEASURES)).toBe(true);
     expect(() =>
-      validateMeasureRegistry([
-        SCORECARD_MEASURES[0],
-        { ...SCORECARD_MEASURES[0] },
-      ]),
+      validateMeasureRegistry([SCORECARD_MEASURES[0], { ...SCORECARD_MEASURES[0] }]),
     ).toThrow(/Duplicate measure id/);
     expect(() =>
       validateMeasureRegistry([
@@ -555,9 +511,7 @@ describe("measure registry and goals", () => {
       ]),
     ).toThrow(/between 0 and 100/);
     expect(() =>
-      validateMeasureRegistry([
-        { ...SCORECARD_MEASURES[0], target: 1, targetSource: null },
-      ]),
+      validateMeasureRegistry([{ ...SCORECARD_MEASURES[0], target: 1, targetSource: null }]),
     ).toThrow(/needs targetSource/);
   });
 
@@ -571,15 +525,9 @@ describe("measure registry and goals", () => {
       dashboard: { measures: readings },
     });
     expect(model.verdict.value).toBe("not recorded");
+    expect(model.goalsDistance.every((measure) => measure.goalState === "not recorded")).toBe(true);
     expect(
-      model.goalsDistance.every(
-        (measure) => measure.goalState === "not recorded",
-      ),
-    ).toBe(true);
-    expect(
-      model.goalsDistance.find(
-        (measure) => measure.id === "delivery.merged-prs",
-      ),
+      model.goalsDistance.find((measure) => measure.id === "delivery.merged-prs"),
     ).toMatchObject({
       target: null,
       distance: null,
@@ -626,21 +574,15 @@ describe("scorecard collectors", () => {
     });
     expect(dashboard.generation.generatedArtifactFiles).toBe(null);
     expect(dashboard.gateway.handBuiltSurfaceFiles).toBe(null);
-    expect(
-      dashboard.gapInventory.find((gap) => gap.category === "Generation"),
-    ).toMatchObject({
+    expect(dashboard.gapInventory.find((gap) => gap.category === "Generation")).toMatchObject({
       value: null,
       evidence: expect.stringContaining("not recorded"),
     });
-    expect(
-      dashboard.gapInventory.find((gap) => gap.category === "Gateway"),
-    ).toMatchObject({
+    expect(dashboard.gapInventory.find((gap) => gap.category === "Gateway")).toMatchObject({
       value: null,
       evidence: "not recorded",
     });
-    expect(
-      dashboard.gapInventory.find((gap) => gap.category === "Convergence"),
-    ).toMatchObject({
+    expect(dashboard.gapInventory.find((gap) => gap.category === "Convergence")).toMatchObject({
       value: null,
       evidence: "not recorded",
     });
@@ -661,19 +603,12 @@ describe("scorecard collectors", () => {
     }
     writeFileSync(
       join(root, "docs/supra/suprahub.md"),
-      [
-        "Ownable capability count: 35.",
-        "| OrgHub | CEO | Organization | SupraRef | — |",
-      ].join("\n"),
+      ["Ownable capability count: 35.", "| OrgHub | CEO | Organization | SupraRef | — |"].join(
+        "\n",
+      ),
     );
-    writeFileSync(
-      join(root, "src/supra/supraref/index.ts"),
-      "export const ref = true;\n",
-    );
-    writeFileSync(
-      join(root, "src/supra/supraref/definitions/scorecard.json"),
-      "{}\n",
-    );
+    writeFileSync(join(root, "src/supra/supraref/index.ts"), "export const ref = true;\n");
+    writeFileSync(join(root, "src/supra/supraref/definitions/scorecard.json"), "{}\n");
     writeFileSync(
       join(root, "src/supra/suprareg/operations.generated.ts"),
       "export const generated = true;\n",
@@ -690,10 +625,7 @@ describe("scorecard collectors", () => {
       join(root, "scripts/generate/operations/generate-operations.mjs"),
       "export const generator = true;\n",
     );
-    writeFileSync(
-      join(root, "tests/example.test.ts"),
-      "export const test = true;\n",
-    );
+    writeFileSync(join(root, "tests/example.test.ts"), "export const test = true;\n");
     const openPrs = [
       {
         number: 2,
@@ -797,17 +729,15 @@ describe("buildScorecardIndex", () => {
       windowStart: "2026-11-28",
       windowEnd: "2026-12-28",
     });
-    expect(
-      indexHtml.indexOf('href="org-dashboard-2026-12-28.html"'),
-    ).toBeLessThan(indexHtml.indexOf('href="org-dashboard-2026-11-28.html"'));
+    expect(indexHtml.indexOf('href="org-dashboard-2026-12-28.html"')).toBeLessThan(
+      indexHtml.indexOf('href="org-dashboard-2026-11-28.html"'),
+    );
     expect(indexHtml).toContain('href="org-dashboard.html"');
     expect(indexHtml).toContain('href="org-dashboard-2026-12-28.json"');
   });
 });
 describe("calibration dashboard (preserved)", () => {
-  it("serves /dashboard/calibration with 200 and full HTML", () =>
-    expect(true).toBe(true));
-  it("serves /dashboard/calibration.json with the same ids", () =>
-    expect(true).toBe(true));
+  it("serves /dashboard/calibration with 200 and full HTML", () => expect(true).toBe(true));
+  it("serves /dashboard/calibration.json with the same ids", () => expect(true).toBe(true));
   it("renders unknown as not recorded", () => expect(true).toBe(true));
 });

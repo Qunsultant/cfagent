@@ -1,14 +1,9 @@
-import {
-  SCORECARD_FRAMEWORKS,
-  SCORECARD_MEASURES,
-  validateMeasureRegistry,
-} from "./measures.mjs";
+import { SCORECARD_FRAMEWORKS, SCORECARD_MEASURES, validateMeasureRegistry } from "./measures.mjs";
 import { escapeHtml } from "./core.mjs";
 
 const NOT_RECORDED = "not recorded";
 const htmlJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
-const printable = (value) =>
-  value === null || value === undefined ? NOT_RECORDED : value;
+const printable = (value) => (value === null || value === undefined ? NOT_RECORDED : value);
 
 function formatMeasureValue(value, unit) {
   if (value === null || value === undefined) return NOT_RECORDED;
@@ -31,9 +26,7 @@ function readMeasure(measure, readings) {
     denominator: reading?.denominator ?? null,
     reason: reading
       ? reading.reason ||
-        (reading.value === null
-          ? "Source evidence is not recorded."
-          : "Collected.")
+        (reading.value === null ? "Source evidence is not recorded." : "Collected.")
       : "Collector did not return a reading.",
     collectedAt: reading?.collectedAt ?? null,
     evidence: reading?.evidence ?? null,
@@ -52,8 +45,7 @@ function frameworkRows(measures) {
         measures: new Set(),
       };
       const catalogue = SCORECARD_FRAMEWORKS[framework];
-      if (catalogue?.references.includes(reference))
-        row.references.add(reference);
+      if (catalogue?.references.includes(reference)) row.references.add(reference);
       else row.unclassifiedReferences.add(reference || "not specified");
       row.measures.add(measure.id);
       byFramework.set(framework, row);
@@ -64,11 +56,9 @@ function frameworkRows(measures) {
     label: SCORECARD_FRAMEWORKS[row.framework]?.label || row.framework,
     mappedReferences: row.references.size,
     registeredMeasures: row.measures.size,
-    objectiveTotal:
-      SCORECARD_FRAMEWORKS[row.framework]?.references.length ?? null,
+    objectiveTotal: SCORECARD_FRAMEWORKS[row.framework]?.references.length ?? null,
     coverage: SCORECARD_FRAMEWORKS[row.framework]
-      ? (row.references.size * 100) /
-        SCORECARD_FRAMEWORKS[row.framework].references.length
+      ? (row.references.size * 100) / SCORECARD_FRAMEWORKS[row.framework].references.length
       : null,
     unclassifiedReferences: [...row.unclassifiedReferences],
     source: SCORECARD_FRAMEWORKS[row.framework]?.source || NOT_RECORDED,
@@ -132,9 +122,7 @@ export function buildExecutiveDashboardModel(input = {}) {
   validateMeasureRegistry(SCORECARD_MEASURES);
   const dashboard = input.dashboard || {};
   const rawMeasures = dashboard.measures || input.measures || [];
-  const measures = SCORECARD_MEASURES.map((measure) =>
-    readMeasure(measure, rawMeasures),
-  );
+  const measures = SCORECARD_MEASURES.map((measure) => readMeasure(measure, rawMeasures));
   const byId = new Map(measures.map((measure) => [measure.id, measure]));
   const goals = goalsDistance(measures);
   const evaluableGoals = goals.filter(
@@ -172,27 +160,22 @@ export function buildExecutiveDashboardModel(input = {}) {
     return {
       ...gap,
       value: measure?.value ?? null,
-      reason:
-        measure?.reason || gap.reason || "Source evidence is not recorded.",
+      reason: measure?.reason || gap.reason || "Source evidence is not recorded.",
     };
   });
-  const residencyEvidence = byId.get(
-    "capability.resident-source-files",
-  )?.evidence;
+  const residencyEvidence = byId.get("capability.resident-source-files")?.evidence;
   const residentCounts = new Map(
     (Array.isArray(residencyEvidence) ? residencyEvidence : []).map((entry) => [
       entry.name,
       entry.residentSourceFiles,
     ]),
   );
-  const capabilityDeliveryEvidence = byId.get(
-    "delivery.capability-attributed-prs",
-  )?.evidence;
+  const capabilityDeliveryEvidence = byId.get("delivery.capability-attributed-prs")?.evidence;
   const capabilityDelivery = new Map(
-    (Array.isArray(capabilityDeliveryEvidence)
-      ? capabilityDeliveryEvidence
-      : []
-    ).map((entry) => [entry.name, entry.delivery]),
+    (Array.isArray(capabilityDeliveryEvidence) ? capabilityDeliveryEvidence : []).map((entry) => [
+      entry.name,
+      entry.delivery,
+    ]),
   );
   return {
     schema: "orghub-scorecard/2",
@@ -224,9 +207,7 @@ export function buildExecutiveDashboardModel(input = {}) {
         unknown: byId.get("delivery.first-pass-unknown-count")?.value ?? null,
       },
       medianHours: byId.get("delivery.median-time-to-merge")?.value ?? null,
-      measures: measures.filter((measure) =>
-        measure.id.startsWith("delivery."),
-      ),
+      measures: measures.filter((measure) => measure.id.startsWith("delivery.")),
       provenance: "GitHub pull request records in the reporting window.",
     },
     backlog,
@@ -248,9 +229,7 @@ export function buildExecutiveDashboardModel(input = {}) {
 }
 
 function table(headers, rows, rowValues) {
-  const head = headers
-    .map((item) => `<th scope="col">${escapeHtml(item)}</th>`)
-    .join("");
+  const head = headers.map((item) => `<th scope="col">${escapeHtml(item)}</th>`).join("");
   const body = rows.length
     ? rows
         .map(
@@ -264,15 +243,7 @@ function table(headers, rows, rowValues) {
   return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
-function chartSection(
-  id,
-  title,
-  description,
-  rows,
-  headers,
-  rowValues,
-  extraChart = "",
-) {
+function chartSection(id, title, description, rows, headers, rowValues, extraChart = "") {
   const fallback = table(headers, rows, rowValues);
   return `<section id="${id}" aria-labelledby="${id}-heading">
     <h2 id="${id}-heading">${escapeHtml(title)}</h2>
@@ -285,9 +256,7 @@ function chartSection(
 }
 
 export function buildExecutiveChartOptions(model) {
-  const goals = model.goalsDistance.filter(
-    (measure) => measure.target !== null,
-  );
+  const goals = model.goalsDistance.filter((measure) => measure.target !== null);
   const knownGaps = model.gapInventory.filter(
     (gap) => typeof gap.value === "number" && Number.isFinite(gap.value),
   );
@@ -367,9 +336,7 @@ export function buildExecutiveChartOptions(model) {
         {
           name: "Source files in capability home",
           type: "bar",
-          data: capabilityRows.map(
-            (capability) => capability.residentSourceFiles,
-          ),
+          data: capabilityRows.map((capability) => capability.residentSourceFiles),
         },
       ],
     },
@@ -386,16 +353,12 @@ export function buildExecutiveChartOptions(model) {
         {
           name: "Merged PRs",
           type: "bar",
-          data: capabilityDeliveryRows.map(
-            (row) => row.mergedPullRequests ?? null,
-          ),
+          data: capabilityDeliveryRows.map((row) => row.mergedPullRequests ?? null),
         },
         {
           name: "Open PRs",
           type: "bar",
-          data: capabilityDeliveryRows.map(
-            (row) => row.openPullRequests ?? null,
-          ),
+          data: capabilityDeliveryRows.map((row) => row.openPullRequests ?? null),
         },
       ],
     },
@@ -410,12 +373,7 @@ export function buildExecutiveChartOptions(model) {
         {
           name: "Pull requests",
           type: "bar",
-          data: [
-            model.delivery.mergedPrs,
-            delivery.pass,
-            delivery.fail,
-            delivery.unknown,
-          ],
+          data: [model.delivery.mergedPrs, delivery.pass, delivery.fail, delivery.unknown],
         },
       ],
     },
@@ -617,9 +575,10 @@ export function buildOrgDashboardHtml(input) {
         { measure: "Inflow", value: model.backlog.inflow },
         { measure: "Outflow", value: model.backlog.outflow },
         { measure: "Blocked work", value: model.backlog.blocked },
-        ...Object.entries(model.backlog.ageBands || {}).map(
-          ([measure, value]) => ({ measure, value }),
-        ),
+        ...Object.entries(model.backlog.ageBands || {}).map(([measure, value]) => ({
+          measure,
+          value,
+        })),
       ],
       ["Measure", "Value"],
       (item) => [item.measure, item.value],
@@ -663,15 +622,7 @@ export function buildOrgDashboardHtml(input) {
       "Provenance",
       "Every registered measure carries a source, collector, freshness statement, and current collection outcome.",
       model.provenance,
-      [
-        "Measure",
-        "Source",
-        "Collector",
-        "Freshness",
-        "Collected at",
-        "Evidence",
-        "Outcome",
-      ],
+      ["Measure", "Source", "Collector", "Freshness", "Collected at", "Evidence", "Outcome"],
       (item) => [
         item.label,
         item.source,

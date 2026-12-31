@@ -56,9 +56,7 @@ describe("Issue #654 — buildCalibrationFromTrackRecord", () => {
       { key: "bear", evaluated: 1, hits: 1, hitRate: 1 },
       { key: "bull", evaluated: 2, hits: 1, hitRate: 0.5 },
     ]);
-    expect(report.byMonth).toEqual([
-      { key: "2026-10", evaluated: 3, hits: 2, hitRate: 2 / 3 },
-    ]);
+    expect(report.byMonth).toEqual([{ key: "2026-10", evaluated: 3, hits: 2, hitRate: 2 / 3 }]);
   });
 
   it("unscored ideas are pending, never misses, and months sort chronologically", () => {
@@ -87,9 +85,7 @@ describe("Issue #654 — buildCalibrationFromTrackRecord", () => {
     expect(report.pending).toBe(2);
     expect(report.overallHitRate).toBe(0.5);
     expect(report.byMonth.map((m) => m.key)).toEqual(["2026-09", "2026-10"]);
-    expect(report.byThesis).toEqual([
-      { thesis: "bullish", evaluated: 2, hits: 1, hitRate: 0.5 },
-    ]);
+    expect(report.byThesis).toEqual([{ thesis: "bullish", evaluated: 2, hits: 1, hitRate: 0.5 }]);
   });
 
   it("low-sample flags use the shared threshold and empty input stays honest", () => {

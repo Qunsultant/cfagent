@@ -35,17 +35,10 @@ export {
   parseArgs,
 } from "./collect.mjs";
 export { buildExecutiveChartOptions } from "./executive-render.mjs";
-export {
-  validateMeasureRegistry,
-  SCORECARD_FRAMEWORKS,
-  SCORECARD_MEASURES,
-} from "./measures.mjs";
+export { validateMeasureRegistry, SCORECARD_FRAMEWORKS, SCORECARD_MEASURES } from "./measures.mjs";
 export { buildExecutiveDashboardModel };
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(`governance-scorecard failed: ${err.message}`);
     process.exit(1);
