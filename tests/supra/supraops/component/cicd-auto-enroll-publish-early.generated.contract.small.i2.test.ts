@@ -1,3 +1,8 @@
+/**
+ * Generated mirrored contract (#8843 QA leg (r)):
+ * retired from flat manual tests/auto_enroll_4444.test.ts into this
+ * generated family with every title and assertion preserved; manual census -1.
+ */
 // #8618: shell-text pins superseded by generated-workflow drift + behavior tests
 // (tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts); suites commented via skip, not archived.
 // @vitest-environment node
@@ -108,29 +113,39 @@ describe.skip("4444-P01 / 4490-P01 the enrollment triggers", () => {
     // Watching its own completion would recurse: this workflow is one of the
     // five gates in the ready verdict, not one of its own triggers.
     expect(watch).not.toContain("Auto-merge trusted PRs");
-    expect(enrollWorkflow).toContain("github.event.workflow_run.event == 'pull_request'");
+    expect(enrollWorkflow).toContain(
+      "github.event.workflow_run.event == 'pull_request'",
+    );
   });
 
   it("states the corrected cause, with the evidence that corrected it twice", () => {
     expect(enrollWorkflow).toContain("#4444");
-    expect(enrollWorkflow).toContain("WHY THE TRIGGERS CHANGED TWICE (#4444 then #4490)");
+    expect(enrollWorkflow).toContain(
+      "WHY THE TRIGGERS CHANGED TWICE (#4444 then #4490)",
+    );
     // The event fired; the order of required checks was the problem.
     expect(enrollWorkflow).toContain('"Policy Gate" is in progress');
     // And the retry's clock: schedules on this repo run hours apart.
     // #7096: the header wraps this phrase across two lines with the `# `
     // comment prefix on the second line, so match the wrapped text exactly.
-    expect(enrollWorkflow).toContain("throttles schedules\n# on this repository");
+    expect(enrollWorkflow).toContain(
+      "throttles schedules\n# on this repository",
+    );
   });
 });
 
 describe.skip("4444-P02 the sweep enrolls green, ready, labeled PRs", () => {
   it("lists by the configured label, skips drafts, and keeps the read-back", () => {
-    expect(enrollWorkflow).toContain('--label "$LABEL" --state open --limit "$SWEEP_LIMIT"');
+    expect(enrollWorkflow).toContain(
+      '--label "$LABEL" --state open --limit "$SWEEP_LIMIT"',
+    );
     expect(enrollWorkflow).toContain("isDraft");
     expect(enrollWorkflow).toContain("isInMergeQueue");
     expect(enrollWorkflow).toContain("statusCheckRollup");
     expect(enrollWorkflow).toContain('if [ "$verdict" != "SUCCESS" ]');
-    expect(enrollWorkflow).toContain("::error::PR #$pr_number is not in the merge queue");
+    expect(enrollWorkflow).toContain(
+      "::error::PR #$pr_number is not in the merge queue",
+    );
     // A pipe would run the loop in a subshell and swallow FAILED.
     expect(enrollWorkflow).toContain("done < <(jq -c '.[]' prs.json)");
   });
@@ -144,7 +159,9 @@ describe.skip("4444-P03 / 4490-P02 one decision path for every event", () => {
     );
     // One try_pr(): the guards and the enrollment are not duplicated per trigger.
     expect(enrollWorkflow).toContain("try_pr() {");
-    expect(enrollWorkflow).toContain('enroll "$(echo "$pr_json" | jq -r \'.id\')" "$number"');
+    expect(enrollWorkflow).toContain(
+      'enroll "$(echo "$pr_json" | jq -r \'.id\')" "$number"',
+    );
     expect(enrollWorkflow).toContain("index($l) != null");
   });
 });
@@ -191,7 +208,9 @@ describe.skip("4325-P01 the ready half is a sweep on the same cadence", () => {
     expect(readyWorkflow).toContain('cron: "*/5 * * * *"');
     // Gate completions are the trigger (#4490); the schedule is the backstop.
     expect(readyWorkflow).toContain("workflow_run:");
-    expect(readyWorkflow).toContain("github.event.workflow_run.event == 'pull_request'");
+    expect(readyWorkflow).toContain(
+      "github.event.workflow_run.event == 'pull_request'",
+    );
     expect(readyWorkflow).toContain('--label "$LABEL" --state open');
     expect(readyWorkflow).toContain("select(.isDraft == true)");
     // The run window is the head's own runs — a repo-wide window is pushed
@@ -214,7 +233,9 @@ describe.skip("4346-P01 the chain is described as implemented", () => {
       "GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}",
     );
     expect(enrollWorkflow).not.toContain("pull_request_target");
-    expect(enrollWorkflow).toContain("head.repo.full_name == github.repository");
+    expect(enrollWorkflow).toContain(
+      "head.repo.full_name == github.repository",
+    );
   });
 });
 
@@ -225,13 +246,17 @@ describe.skip("EXCL-P01 excluded authors (Dependabot) are never automated", () =
     expect(config.excludedAuthors).toContain("app/dependabot");
     for (const workflow of [enrollWorkflow, readyWorkflow]) {
       expect(workflow).toContain("excludedAuthors");
-      expect(workflow).toContain("EXCLUDED: ${{ steps.config.outputs.excluded }}");
+      expect(workflow).toContain(
+        "EXCLUDED: ${{ steps.config.outputs.excluded }}",
+      );
       expect(workflow).toContain('--argjson ex "$EXCLUDED"');
     }
     expect(enrollWorkflow).toContain("AUTHOR_LOGIN");
     expect(enrollWorkflow).toContain("(excluded by config) — never enrolled.");
     expect(enrollWorkflow).toContain("--json number,id,isDraft,author,labels");
-    expect(readyWorkflow).toContain("--json number,id,isDraft,headRefOid,author");
+    expect(readyWorkflow).toContain(
+      "--json number,id,isDraft,headRefOid,author",
+    );
   });
 });
 describe.skip("CFG-P01 one source for the label, the gating set and the limit", () => {
@@ -246,7 +271,9 @@ describe.skip("CFG-P01 one source for the label, the gating set and the limit", 
       // Default branch first, with one loud bootstrap path for the run that
       // introduces the file (#4444 landed before the file existed on main).
       expect(workflow).toContain("FALLBACK_REF");
-      expect(workflow).toContain("::warning::$CONFIG_PATH is not on the default branch yet");
+      expect(workflow).toContain(
+        "::warning::$CONFIG_PATH is not on the default branch yet",
+      );
     }
   });
 
@@ -257,13 +284,17 @@ describe.skip("CFG-P01 one source for the label, the gating set and the limit", 
     const triggerList = (source: string) => {
       const start = source.indexOf("  workflow_run:");
       const end = source.indexOf("    types: [completed]", start);
-      return [...source.slice(start, end).matchAll(/- "([^"]+)"/g)].map((m) => m[1]);
+      return [...source.slice(start, end).matchAll(/- "([^"]+)"/g)].map(
+        (m) => m[1],
+      );
     };
     // The ready half watches the whole set; the enrollment half watches the set
     // minus itself, because watching its own completion would recurse.
     expect(triggerList(readyWorkflow)).toEqual(config.gatingWorkflows);
     expect(triggerList(enrollWorkflow)).toEqual(
-      config.gatingWorkflows.filter((name) => name !== "Auto-merge trusted PRs"),
+      config.gatingWorkflows.filter(
+        (name) => name !== "Auto-merge trusted PRs",
+      ),
     );
     for (const workflow of [enrollWorkflow, readyWorkflow]) {
       expect(workflow).not.toContain("--label auto-merge");
