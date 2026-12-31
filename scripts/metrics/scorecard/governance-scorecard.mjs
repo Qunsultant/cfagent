@@ -4,8 +4,17 @@
 // Definition: docs/operations/cobit-balanced-scorecard.md and
 // docs/supra/hubs/orghub.md §6. No second dashboard/script/workflow.
 import { pathToFileURL } from "node:url";
+import { buildExecutiveDashboardModel } from "./executive-render.mjs";
 import { main } from "./collect.mjs";
 
+export {
+  buildScorecardData,
+  buildScorecard,
+  buildScorecardHtml,
+  buildOrgDashboardHtml,
+  buildOrgDashboardSnapshot,
+  buildScorecardIndex,
+} from "./render.mjs";
 export {
   REQUIRED_CHECKS,
   TYPE_LABELS,
@@ -18,16 +27,20 @@ export {
   escapeHtml,
 } from "./core.mjs";
 export {
-  ORG_DASHBOARD_BASELINE,
-  ORG_DASHBOARD_TEMPLATE,
-  buildScorecardData,
-  buildScorecard,
-  buildScorecardHtml,
-  buildOrgDashboardHtml,
-  buildOrgDashboardSnapshot,
-  buildScorecardIndex,
-} from "./render.mjs";
-export { collect, collectDashboard, parseArgs } from "./collect.mjs";
+  collect,
+  collectBacklog,
+  collectDashboard,
+  collectGapInventory,
+  collectRegisteredMeasures,
+  parseArgs,
+} from "./collect.mjs";
+export { buildExecutiveChartOptions } from "./executive-render.mjs";
+export {
+  validateMeasureRegistry,
+  SCORECARD_FRAMEWORKS,
+  SCORECARD_MEASURES,
+} from "./measures.mjs";
+export { buildExecutiveDashboardModel };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {

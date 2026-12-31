@@ -112,6 +112,7 @@
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "drizzle-zod": "^0.8.3",
+    "echarts": "6.1.0",
     "graphql": "^17.1.0",
     "hono": "4.13.27",
     "jose": "6.3.1",
