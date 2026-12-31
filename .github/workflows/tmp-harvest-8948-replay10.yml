@@ -72,10 +72,7 @@ jobs:
               if len(parts)>2: t=parts[0]+'expect(proof.verdict).toBe("PASS");'+'expect(proof.verdict).toBe("FAIL");'.join(parts[1:])
               return t.replace('PASS with absolute gaps named','FAIL while absolute gaps remain')
           rw('tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts',prooftest)
-          def gen(t):
-              t=t.replace('const target = join(ROOT, suite.path);',"const target = join(ROOT, suite.path);\n    const suiteContent = readFileSync(join(ROOT, suite.templatePath), 'utf8');")
-              return t.replace('suite.content','suiteContent')
-          rw('scripts/generate/generate-supraone-proof.mjs',gen)
+          rw('scripts/generate/generate-supraone-proof.mjs',lambda t:t.replace('suite.content',"readFileSync(join(ROOT, suite.templatePath), 'utf8')"))
           st=(root/'src/supra/supraops/generation/suiteTemplates.ts').read_text()
           paths=[]
           for p in re.findall(r"['\"](tests/[^'\"]+\.test\.ts)['\"]",st):
@@ -119,7 +116,7 @@ jobs:
           (root/'config/pin-registry.json').write_text(json.dumps(prune(reg),indent=2)+'\n')
           PY
           npm ci --no-audit --no-fund
-          npx prettier --write config/pin-registry.json scripts/generate/generate-supraone-proof.mjs src/supra/supraops/generation/suiteTemplates.ts src/supra/supraops/generation/supraOneProof.ts src/supra/supraops/qa/investigate.ts scripts/data/apply-baseline.mjs archive/src/qa/self-healing.ts docs/supra/supraops.md docs/plans/supraops-plan.md changelog.d/8719-supraone-proof.md changelog.d/8719-supraone-proof-ratchet.md || true
+          npx prettier --write config/pin-registry.json scripts/generate/generate-supraone-proof.mjs src/supra/supraops/generation/suiteTemplates.ts src/supra/supraops/generation/supraOneProof.ts src/supra/supraops/qa/investigate.ts scripts/data/apply-baseline.mjs docs/supra/supraops.md docs/plans/supraops-plan.md changelog.d/8719-supraone-proof.md changelog.d/8719-supraone-proof-ratchet.md || true
           echo '=== census regen ==='; node scripts/ci/archive-census.mjs --write-baseline; node scripts/ci/archive-census.mjs
           echo '=== proof regen ==='; node scripts/generate/generate-supraone-proof.mjs; head -5 tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts; cat src/generated/supraone-proof.generated.json
           echo '=== docs index ==='; npm run docs:index || true
