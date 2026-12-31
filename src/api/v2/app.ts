@@ -27,7 +27,6 @@ import { registerV2JobRoutes } from "./routes/jobsRoutes";
 import { registerV2OAuthRoutes } from "@supra/sec/doors/oauthRoutes";
 import { registerV2SystemRoutes } from "./routes/systemRoutes";
 import { registerV2SupraViaRoutes } from "./routes/supraviaRoutes";
-import { registerV2SupraFloRoutes } from "./routes/suprafloRoutes";
 import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
 import { registerV2SupraTikRoutes } from "./routes/supratikRoutes";
 import { registerV2SupraTapRoutes } from "./routes/supratapRoutes";
@@ -81,7 +80,8 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   // Register domain route modules onto the ONE OpenAPIHono app.
   registerV2SystemRoutes(app);
   registerV2SupraViaRoutes(app);
-  registerV2SupraFloRoutes(app);
+  // GET /api/v2/flo/async-jobs is generated from the SupraFlo
+  // async_jobs_catalogue operation (#8141), registered below.
   registerV2SupraPubRoutes(app);
   registerV2SupraTikRoutes(app);
   registerV2SupraTapRoutes(app);

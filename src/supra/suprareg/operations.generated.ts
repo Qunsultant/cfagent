@@ -111,6 +111,29 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
   },
   {
+    "id": "flo:async_jobs_catalogue",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "async_jobs_catalogue",
+    "operationId": "api_flo_async_jobs_catalogue",
+    "servedOperationId": "api_flo_async_jobs_catalogue",
+    "api": {
+      "name": "api_flo_async_jobs_catalogue",
+      "method": "GET",
+      "path": "/api/v2/flo/async-jobs"
+    },
+    "mcp": {
+      "name": "mcp_flo_async_jobs_catalogue",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_flo_async_jobs_catalogue",
+    "canonicalMcpName": "mcp_flo_async_jobs_catalogue",
+    "clientFunction": "apiFloAsyncJobsCatalogue",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
+  },
+  {
     "id": "flo:get_analyze_job_status",
     "capability": "supraflo",
     "slug": "flo",
@@ -3095,6 +3118,19 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "path": "/api/v2/supradoc/assets",
     "scope": "read",
     "source": "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:flo:async_jobs_catalogue",
+    "capability": "supraflo",
+    "slug": "flo",
+    "operation": "async_jobs_catalogue",
+    "apiName": "api_flo_async_jobs_catalogue",
+    "mcpName": "mcp_flo_async_jobs_catalogue",
+    "method": "GET",
+    "path": "/api/v2/flo/async-jobs",
+    "scope": "read",
+    "source": "supraflo/operations.ts:SUPRAFLO_OPERATIONS"
   },
   {
     "kind": "operation",
