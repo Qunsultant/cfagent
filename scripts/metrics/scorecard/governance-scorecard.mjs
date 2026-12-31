@@ -42,7 +42,10 @@ export {
 } from "./measures.mjs";
 export { buildExecutiveDashboardModel };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   main().catch((err) => {
     console.error(`governance-scorecard failed: ${err.message}`);
     process.exit(1);
