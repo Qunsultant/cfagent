@@ -62,6 +62,8 @@ This doc is the one home for the ways of working: the catalogue (§§1–5), the
 
 Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719).
 
+Docker proof contract generation (#9152): `scripts/ci/generate-docker-proof-test.mjs` generates `tests/supra/supraops/component/docker-proof.generated.contract.small.i2.test.ts` from `config/ci/quality-gates.json` (`ci.docker.proof` + `ci.ivv`); drift fails `gen:check`, output never hand-edited.
+
 Operation contract generation way: generated invalid cases must be cases the schema actually refuses — nullable type arrays generate a valid member, an undeclared-property case is emitted only for schemas that refuse undeclared properties, and a defaulted field is never a missing-required case; a generated suite that cannot parse or that asserts refusal the schema does not perform is a generator defect, fixed in the generator and regenerated, never hand-edited in the output (#8921).
 
 Generated outputs are gitignored and generated in CI; closure proof judges source/generator, never the generated delta, and a generated-only delta never reopens a closed PR (owner 2026-12-27). The generated-only watchdog leg reads each change record's path; passing dict records to the path predicate raised AttributeError and the sweep reopened proven closures (#9061). Closure-proof determinism (#8843): the generated-source proof reads generator blobs at the old head/base SHAs and the generated-only watchdog leg never crashes on change records; duplicate conflicting proof records fail closed named (no last-wins shadowing), and bundle ordering/hash are canonical so successor order cannot change the verdict.

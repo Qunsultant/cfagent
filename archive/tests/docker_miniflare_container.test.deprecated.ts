@@ -1,4 +1,4 @@
-// superseded-by: tests/supra/supraops/component/docker-proof.contract.small.i2.test.ts (#9152 equivalence, assertions ported verbatim)
+// superseded-by: tests/supra/supraops/component/docker-proof.generated.contract.small.i2.test.ts (#9152 generated equivalence, assertions ported verbatim)
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -15,10 +15,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 describe("single-container Miniflare Docker packaging (#7443)", () => {
   it("externalizes all containerDev defaults cleanly in environment.config.json", () => {
-    const cfg = loadContainerDevConfig(
-      path.join(ROOT, "src/config/environment.config.json"),
-      {},
-    );
+    const cfg = loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {});
     expect(cfg.workerEntry).toBe("src/containerWorkerEntry.ts");
     expect(cfg.compatibilityDate).toBe("2026-10-30");
     expect(cfg.host).toBe("0.0.0.0");
@@ -41,17 +38,14 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
   });
 
   it("applies env overrides cleanly for container runtime configuration", () => {
-    const cfg = loadContainerDevConfig(
-      path.join(ROOT, "src/config/environment.config.json"),
-      {
-        HOST: "127.0.0.1",
-        PORT: "9900",
-        WRANGLER_PERSIST_PATH: "/data/state",
-        SKIP_DB_MIGRATE: "true",
-        CONTAINER_CRON_ENABLED: "0",
-        CONTAINER_CRON_INTERVAL_SECONDS: "60",
-      },
-    );
+    const cfg = loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {
+      HOST: "127.0.0.1",
+      PORT: "9900",
+      WRANGLER_PERSIST_PATH: "/data/state",
+      SKIP_DB_MIGRATE: "true",
+      CONTAINER_CRON_ENABLED: "0",
+      CONTAINER_CRON_INTERVAL_SECONDS: "60",
+    });
 
     expect(cfg.host).toBe("127.0.0.1");
     expect(cfg.port).toBe(9900);
@@ -59,10 +53,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(cfg.migrateOnStart).toBe(false);
     expect(cfg.cronEnabled).toBe(false);
     expect(cfg.cronIntervalSeconds).toBe(60);
-    expect(buildMigrateArgs(cfg)).toEqual([
-      "node_modules/drizzle-kit/bin.cjs",
-      "migrate",
-    ]);
+    expect(buildMigrateArgs(cfg)).toEqual(["node_modules/drizzle-kit/bin.cjs", "migrate"]);
     expect(buildWranglerDevArgs(cfg, "/tmp/.dev.vars", {})).toEqual([
       getWranglerBin(),
       "dev",
@@ -83,9 +74,9 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       "--env-file",
       "/tmp/.dev.vars",
     ]);
-    expect(
-      buildWranglerDevArgs(cfg, null, { CLOUDFLARE_API_TOKEN: "cf-tok" }),
-    ).not.toContain("--local");
+    expect(buildWranglerDevArgs(cfg, null, { CLOUDFLARE_API_TOKEN: "cf-tok" })).not.toContain(
+      "--local",
+    );
   });
 
   it("extracts allowlisted keys from .env.master.example and writes temp env file safely", () => {
@@ -93,10 +84,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(keys).toContain("SESSION_SECRET");
     expect(keys).toContain("APP_BASE_URL");
 
-    const cfg = loadContainerDevConfig(
-      path.join(ROOT, "src/config/environment.config.json"),
-      {},
-    );
+    const cfg = loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {});
     const written = writeRuntimeEnvFile(
       { ...cfg, devVarsTemplatePath: path.join(ROOT, ".env.master.example") },
       {
@@ -131,14 +119,10 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     // the build context (#8550/#8964); drift is a required CI gate.
     expect(dockerfile).toContain("npm run build:app");
     expect(dockerfile).not.toMatch(/RUN npm run build$/m);
-    const pkgScripts = JSON.parse(
-      readFileSync(path.join(ROOT, "package.json"), "utf8"),
-    );
+    const pkgScripts = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(pkgScripts.scripts["build:app"]).toBe("vite build");
     expect(pkgScripts.scripts.build).toContain("gen:check");
-    expect(dockerfile).toContain(
-      'CMD ["node", "scripts/docker/docker-entrypoint.mjs"]',
-    );
+    expect(dockerfile).toContain('CMD ["node", "scripts/docker/docker-entrypoint.mjs"]');
     // Runtime stage must carry the env template: the entrypoint derives its
     // Compose/.dev.vars allowlist from it, so dropping it silently empties
     // secret bindings (SESSION_SECRET HMAC length-0 regression, 2026-12-15).
@@ -159,9 +143,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
 
     expect(compose).toContain("suprahub_wrangler_state:/app/.wrangler/state");
     expect(compose).toContain("required: false");
-    expect(
-      existsSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs")),
-    ).toBe(true);
+    expect(existsSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"))).toBe(true);
   });
 
   it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
@@ -179,16 +161,11 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
           found.push(...collectExternal(rel));
         } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name)) {
           const text = readFileSync(path.join(ROOT, rel), "utf8");
-          for (const match of text.matchAll(
-            /(?:from\s+|import\()["']((?:\.\.\/)+[^"']+)["']/g,
-          )) {
+          for (const match of text.matchAll(/(?:from\s+|import\()["']((?:\.\.\/)+[^"']+)["']/g)) {
             const resolved = path.posix.normalize(
               path.posix.join(path.posix.dirname(rel), match[1]),
             );
-            if (
-              !resolved.startsWith("src/") &&
-              !resolved.startsWith("scripts/")
-            ) {
+            if (!resolved.startsWith("src/") && !resolved.startsWith("scripts/")) {
               found.push(resolved);
             }
           }
@@ -197,16 +174,11 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       return found;
     };
 
-    const externalRefs = [
-      ...new Set([...collectExternal("src"), ...collectExternal("scripts")]),
-    ];
+    const externalRefs = [...new Set([...collectExternal("src"), ...collectExternal("scripts")])];
     for (const ref of externalRefs) {
       const covered =
-        allowedExactFiles.has(ref) ||
-        allowedPrefixes.some((prefix) => ref.startsWith(prefix));
-      expect(covered, `Missing .dockerignore allowlist entry for ${ref}`).toBe(
-        true,
-      );
+        allowedExactFiles.has(ref) || allowedPrefixes.some((prefix) => ref.startsWith(prefix));
+      expect(covered, `Missing .dockerignore allowlist entry for ${ref}`).toBe(true);
       if (allowedExactFiles.has(ref)) {
         expect(dockerignore).toContain(`!${ref}`);
       } else {
@@ -266,9 +238,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
 
     // --omit=dev is safe only while the runtime entry paths import nothing
     // beyond Node builtins and production dependencies (wrangler).
-    const pkg = JSON.parse(
-      readFileSync(path.join(ROOT, "package.json"), "utf8"),
-    );
+    const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(pkg.dependencies).toHaveProperty("wrangler");
     // Follow relative imports transitively (entrypoint -> ../ci/db-evolution.mjs,
     // #8399): every reachable file may import only Node builtins, relative
@@ -280,9 +250,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       if (visited.has(entryPath)) continue;
       visited.add(entryPath);
       const text = readFileSync(path.join(ROOT, entryPath), "utf8");
-      for (const match of text.matchAll(
-        /(?:from\s+|import\()["']([^"']+)["']/g,
-      )) {
+      for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {
         const spec = match[1];
         if (spec.startsWith("./") || spec.startsWith("../")) {
           const resolved = path.posix.normalize(
@@ -310,9 +278,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     // `npm ci --omit=dev` failed ERESOLVE. Owner direction: remove the
     // bridge, never copy it into Docker. Native Fluent v9 widgets in
     // the seam replace the theme.
-    const pkg = JSON.parse(
-      readFileSync(path.join(ROOT, "package.json"), "utf8"),
-    );
+    const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
     expect(deps).not.toHaveProperty("@rjsf/fluentui-rc");
     expect(deps).not.toHaveProperty("@fluentui/react-migration-v0-v9");
@@ -334,22 +300,12 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
     const compose = readFileSync(path.join(ROOT, "docker-compose.yml"), "utf8");
-    const configs = [
-      ...new Set(
-        [...compose.matchAll(/wrangler[\w.-]*\.jsonc/g)].map((m) => m[0]),
-      ),
-    ];
+    const configs = [...new Set([...compose.matchAll(/wrangler[\w.-]*\.jsonc/g)].map((m) => m[0]))];
     expect(configs).toContain("wrangler.tekhub.jsonc");
     const runtimeStage = dockerfile.slice(dockerfile.lastIndexOf("\nFROM "));
     for (const cfg of configs) {
-      expect(
-        dockerignore,
-        `${cfg} missing from .dockerignore whitelist`,
-      ).toContain(`!${cfg}`);
-      expect(
-        runtimeStage,
-        `${cfg} missing from Dockerfile runtime COPY`,
-      ).toContain(`/app/${cfg}`);
+      expect(dockerignore, `${cfg} missing from .dockerignore whitelist`).toContain(`!${cfg}`);
+      expect(runtimeStage, `${cfg} missing from Dockerfile runtime COPY`).toContain(`/app/${cfg}`);
       expect(existsSync(path.join(ROOT, cfg))).toBe(true);
     }
   });
