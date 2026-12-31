@@ -35,7 +35,7 @@ import type { ScreenedOptionContractItem } from "../../types";
 import {
   RiskProfileComposite,
   type KernelCandidate,
-} from "../../supra/suprarec/core/kernelRanking";
+} from "../@supra/rec";
 
 const baseOppConfig = getOpportunityScannerConfig();
 export const MAX_SCAN_SYMBOLS = baseOppConfig.maxScanSymbols;

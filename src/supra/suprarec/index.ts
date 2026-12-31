@@ -25,4 +25,23 @@ export { D1RunRegistryStore } from "./adapters/d1RunRegistryAdapter";
 export { D1ScreenRunLock } from "./adapters/d1ScreenRunLockAdapter";
 export { D1ScreeningActivityStore } from "./adapters/d1ScreeningActivityAdapter";
 export type { FitDiscoveryRunOutcome, FitDiscoveryRunner } from "./core/fitDiscoveryRunnerTypes";
-export type { KernelStrategyRequest, KernelStrategyScreenFilter } from "./core/kernelRanking";
+export {
+  RiskProfileComposite,
+  STATUS_TIERS,
+  isWrappedEngineCandidate,
+  tierOf,
+  type KernelBestTradePick,
+  type KernelCandidate,
+  type KernelProvenance,
+  type KernelRankedStrategy,
+  type KernelRawOptionsIdeasResponse,
+  type KernelRiskProfile,
+  type KernelStrategyCandidate,
+  type KernelStrategyRequest,
+  type KernelStrategyScreenFilter,
+  type LlmContractDetail,
+  type LlmGeneratorResponse,
+  type PanelFetchBand,
+  type RankingContext,
+  type RankingPolicy,
+} from "./core/kernelRanking";

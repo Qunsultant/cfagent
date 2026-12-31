@@ -173,11 +173,11 @@ export function applyWeightsV2Ranking(
 export type {
   FitDiscoveryRunOutcome,
   FitDiscoveryRunner,
-} from "../supra/suprarec/core/fitDiscoveryRunnerTypes";
+} from "@supra/rec";
 import type {
   FitDiscoveryRunOutcome,
   FitDiscoveryRunner,
-} from "../supra/suprarec/core/fitDiscoveryRunnerTypes";
+} from "@supra/rec";
 
 export function createFitDiscoveryRunner(deps: {
   env?: Env;

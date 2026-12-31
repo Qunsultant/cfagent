@@ -83,7 +83,7 @@ import {
   type PanelFetchBand,
   type RankingContext,
   type RankingPolicy,
-} from "../supra/suprarec/core/kernelRanking";
+} from "@supra/rec";
 export {
   RiskProfileComposite,
   STATUS_TIERS,
@@ -102,7 +102,7 @@ export {
   type PanelFetchBand,
   type RankingContext,
   type RankingPolicy,
-} from "../supra/suprarec/core/kernelRanking";
+} from "@supra/rec";
 
 /* ------------------------------------------------------------------ */
 /* Candidate contract                                                  */
