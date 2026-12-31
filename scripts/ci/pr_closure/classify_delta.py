@@ -28,6 +28,7 @@ from pr_closure.classify_import import (
     import_clause,
     statement_hunks,
 )
+from pr_closure.parsers import is_sensitive_path
 
 
 def classify_delta(path, patch, merge_texts, base_text="",
@@ -123,6 +124,11 @@ def classify_delta(path, patch, merge_texts, base_text="",
     if outcome is not None:
         return outcome
 
+    # Sensitive (security/money) paths: import-only rewire and
+    # exact/token-contained body lines absorb; evolved-away body
+    # (census value change, same-site, bare-count site) never does.
+    sensitive = is_sensitive_path(path)
+
     # Clause 4: census/count-only delta, same key, value may differ.
     # A long JSON string added entry (#8964 A2) is never census-only:
     # evolved judging must prove its command superset, so a gen-only
@@ -137,7 +143,7 @@ def classify_delta(path, patch, merge_texts, base_text="",
             census_only = False
             break
         census_keys.append(key)
-    if census_only and census_keys:
+    if census_only and census_keys and not sensitive:
         if all(key in merge_census_keys for key in set(census_keys)):
             return result(
                 "census-evolved",
@@ -171,6 +177,7 @@ def classify_delta(path, patch, merge_texts, base_text="",
         merge_imports=merge_imports,
         base_text=base_text,
         rename_candidates=rename_candidates,
+        sensitive=sensitive,
     ):
         return None
     return result(

@@ -61,7 +61,8 @@ def evolved_covered(hunks, merge_text, merge_lines, base_lines,
                     imported, merge_census_keys, absent_symbols,
                     added_only=False, old_head_lines=None,
                     merge_texts=None, merge_imports=None, base_text="",
-                    rename_candidates=None, added_statement_keys=None):
+                    rename_candidates=None, added_statement_keys=None,
+                    sensitive=False):
     texts = list(merge_texts) if merge_texts else [merge_text]
     if merge_imports is None:
         merge_imports = MergeImports("", texts)
@@ -111,7 +112,7 @@ def evolved_covered(hunks, merge_text, merge_lines, base_lines,
 
     for hunk in hunks:
         for line in hunk["added"]:
-            bare = bare_count_covered(hunk, line)
+            bare = None if sensitive else bare_count_covered(hunk, line)
             if bare is not None:
                 # Exact-generic bypass closed: a bare closing present
                 # in merge may belong to a different assertion.
@@ -182,7 +183,7 @@ def evolved_covered(hunks, merge_text, merge_lines, base_lines,
                     continue
                 return False
             key = census_key(line)
-            if key and key in merge_census_keys:
+            if key and key in merge_census_keys and not sensitive:
                 continue
             # Clause 5 same-site: unique anchor + evolved site in
             # ONE text (J5) + removed absent + shared identifier
@@ -246,7 +247,7 @@ def evolved_covered(hunks, merge_text, merge_lines, base_lines,
                     if site_present:
                         same_site = True
                         break
-            if same_site:
+            if same_site and not sensitive:
                 continue
             return False
         # Added-only (#8878): removed lines are successor/main
@@ -271,7 +272,7 @@ def evolved_covered(hunks, merge_text, merge_lines, base_lines,
             if re.match(r"^(?:import|export)\s*(?:type\s*)?\{?$", line):
                 continue  # import block restructured; added side judged
             key = census_key(line)
-            if key and key in merge_census_keys:
+            if key and key in merge_census_keys and not sensitive:
                 continue
             # A removed long line still present rewrapped (exact
             # token sequence) in a successor text is not removed,

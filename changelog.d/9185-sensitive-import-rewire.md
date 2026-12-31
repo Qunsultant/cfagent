@@ -1,0 +1,3 @@
+### Fixed
+
+- **PR-closure sensitive-path import-rewire mechanism (Qunsultant/cfagent#9185, under Qunsultant/cfagent#8843):** the security/money discard gate in proof judging is now structured (kind + `absent_symbols`), not evidence wording — an import-only rewire with identical exported symbols resolving in the successor/main tree absorbs on sensitive paths (the #8307 residue class), while symbol removal, missing target, and evolved-away assertion/body delta on sensitive paths fail closed; legacy entries without `absent_symbols` keep the wording guard. Planted tests in `tests/ci/pr_closure/pr_closure_8843_acceptance_test.py` (`SensitiveImportRewireTest`, red before, green after).
