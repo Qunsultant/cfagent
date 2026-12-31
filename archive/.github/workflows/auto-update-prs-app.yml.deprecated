@@ -1,3 +1,4 @@
+# @deprecated superseded-by: .github/workflows/auto-merge-trusted.yml (enrollment) + merge queue (sole PR rebuilder); unnecessary, owner direction 2026-12-30; archived path-mirrored.
 # RETIRED (#7712) — renamed to .deprecated; GitHub Actions ignores this
 # file, so it never runs. Enrollment is covered by auto-merge-trusted.yml
 # (label + merge-queue entry, method per config/auto-merge.json

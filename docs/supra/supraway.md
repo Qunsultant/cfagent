@@ -68,6 +68,8 @@ Generated outputs are gitignored and generated in CI; closure proof judges sourc
 
 - **Duplicate originals removal (#8758/#8887):** the enrollment generate substitute (`scripts/ci/enrollment/generate.mjs`) is the sole auto-merge workflow generator; the deleted `scripts/ci/generate-auto-merge-workflow.mjs` original and the other duplicate originals beside archive copies are removed, and client token contrast is checked with `scripts/qa/tokens/token-contrast.mjs` — one live implementation per mechanism, archive markers name successors.
 
+Workflow generation way (#9109): workflow files under generation are stamped by `scripts/ci/workflows/generate.mjs` from `config/workflows/` templates with the runner pin from `config/ci/quality-gates.json` `ci.runner`; hand-created pins are a defect, drift fails gen:check, and the generated header names the regenerate command. Remaining hand workflows are generation debt, counted in the daily dashboard.
+
 A SupraWay entry names:
 
 | Field       | Meaning                                                                                                                                          |

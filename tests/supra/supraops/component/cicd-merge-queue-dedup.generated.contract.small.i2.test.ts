@@ -28,7 +28,10 @@ const policyGateYml = readFileSync(
   new URL("../../../../.github/workflows/policy-gate.yml", import.meta.url),
   "utf-8",
 );
-const ciYml = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url), "utf-8");
+const ciYml = readFileSync(
+  new URL("../../../../.github/workflows/ci.yml", import.meta.url),
+  "utf-8",
+);
 const gitleaksYml =
   readFileSync(new URL("../../../../.github/workflows/gitleaks.yml", import.meta.url), "utf-8") +
   readFileSync(new URL("../../../../scripts/ci/security/gitleaks.mjs", import.meta.url), "utf-8") +
@@ -36,14 +39,20 @@ const gitleaksYml =
 // #7712: auto-update-prs-app.yml is retired (.deprecated); its enrollment
 // scoping guards live in auto-merge-trusted.yml and are pinned below.
 const autoMergeTrustedYml =
-  readFileSync(new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
+  readFileSync(
+    new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url),
+    "utf-8",
+  ) +
   readFileSync(new URL("../../../../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
 const conflictLabelYml =
   readFileSync(
     new URL("../../../../.github/workflows/conflict-label-workflow.yml", import.meta.url),
     "utf-8",
   ) +
-  readFileSync(new URL("../../../../scripts/ci/enrollment/conflict-label.mjs", import.meta.url), "utf-8");
+  readFileSync(
+    new URL("../../../../scripts/ci/enrollment/conflict-label.mjs", import.meta.url),
+    "utf-8",
+  );
 const autoMergeConfig = JSON.parse(
   readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
 );
@@ -120,7 +129,7 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     // default, so a request whose method differs from config mergeMethod
     // can never merge; the queue entry is the enrollment, and the queue
     // owns the configured strategy.
-    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input:{pullRequestId:$id})");
+    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
     expect(autoMergeTrustedYml).not.toContain("enablePullRequestAutoMerge");
     expect(autoMergeTrustedYml).toContain("mergeQueueEntry");
     // #7712: the method and dead-request handling come from config, and a

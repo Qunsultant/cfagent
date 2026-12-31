@@ -52,7 +52,7 @@ describe("CodeQL Tree Deduplication & Dual Workflow_Run Auto-Enqueue (#2632)", (
       existsSync(new URL("../../../../.github/workflows/auto-update-prs-app.yml", import.meta.url))
     ).toBe(false);
     expect(
-      existsSync(new URL("../../../../.github/workflows/auto-update-prs-app.yml.deprecated", import.meta.url))
+      existsSync(new URL("../../../../archive/.github/workflows/auto-update-prs-app.yml.deprecated", import.meta.url))
     ).toBe(true);
   });
 });

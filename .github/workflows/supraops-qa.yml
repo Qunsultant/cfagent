@@ -1,3 +1,6 @@
+# GENERATED from config/workflows/supraops-qa.yml by scripts/ci/workflows/generate.mjs;
+# runner pin from config/ci/quality-gates.json ci.runner. Do not hand-edit:
+# change config/template, regenerate (gen:check drift-fails).
 name: SupraOps QA
 
 on:
@@ -21,7 +24,7 @@ permissions: {}
 jobs:
   supraops-qa:
     name: SupraOps QA
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || 'origin/main' }}

@@ -1,4 +1,4 @@
-# DEPRECATED (#7712): superseded by .github/workflows/ops-dispatch.yml (probe-public-mcp-schema operation). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
+# LIVE workflow, owner direction 2026-12-30: discover Public.com MCP endpoints/tools for progressive capability testing and future consumption. Manual workflow_dispatch only; live tool info also in src/mcps/public/publicMcp.ts allowlist + listTools() tools/list RPC.
 name: Probe Public MCP Schema
 
 on:
