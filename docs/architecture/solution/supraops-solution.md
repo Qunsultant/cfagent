@@ -207,3 +207,7 @@ Capability-specific generated output by kind
 suprahub-solution.md section 8.2 and executed per
 `docs/supra/supraops.md`; Playwright proof artifact lands in
 `tests/supra/supraivv/proof/playwright/`, generated every run.
+
+## DB backup completion (#9153)
+
+One mechanism (`scripts/data/apply-baseline.mjs`, entrypoint `scripts/ci/db-evolution.mjs`): pre-migrate backup/rollback plus scheduled `--backup`, external copy via `DB_BACKUP_EXTERNAL_DIR`, retention rotation from `config/db-evolution.json` `backupRetention` (env-overridable, newest kept), `backup-status.json` + `--status`, and standalone `--verify-restore`. Existing schedulers invoke it; no second scheduler, snapshot, or status mechanism is created. Proof is planted in the existing `--proof` run.
