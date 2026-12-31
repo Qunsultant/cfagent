@@ -1800,3 +1800,5 @@ writes the automated proof artifact to
 `tests/supra/supraivv/playwright/proof/` (gitignored, regenerated
 every run, never committed as closure evidence).
 Check (r) classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.
+
+Residency note 2026-12-31: SupraPri, SupraObs and SupraBrk capability homes land under the residency programme; SupraOps owns the census and gate evidence for the move.
