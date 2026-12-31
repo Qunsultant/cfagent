@@ -4,9 +4,6 @@ on:
     branches: [cbo/8719-supraone-proof-v15]
 permissions:
   contents: write
-concurrency:
-  group: tmp-harvest-8948-replay10
-  cancel-in-progress: false
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -15,35 +12,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Diagnose union and predecessors
+      - name: Focused residue and defect diagnostic
         run: |
           set -u
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           ORIG=e3e970572308c6e273448c70aa5858dcb91dc579
-          echo "HEAD=$(git rev-parse HEAD) ORIG=$ORIG"
-          git fetch origin main '+refs/pull/*/head:refs/tmp/pr/*' 2>/dev/null || git fetch origin main
-          for n in 8937 8932 8909 8907 8905 8898 8884 8877 8873 8852; do git fetch origin "refs/pull/$n/head:refs/tmp/pr$n" || echo "fetch fail $n"; done
-          echo "MAIN=$(git rev-parse origin/main) $(git log -1 --oneline origin/main)"
-          MB=$(git merge-base origin/main $ORIG); echo "MERGE_BASE=$MB $(git log -1 --oneline $MB)"
-          echo '=== 8948 delta vs merge-base name-status ==='; git diff --name-status $MB $ORIG
-          echo '=== 8948 delta stat ==='; git diff --stat $MB $ORIG
-          echo '=== main..8948 name-status (two-dot tree diff) ==='; git diff --name-status origin/main $ORIG | head -200
-          for n in 8937 8932 8909 8907 8905 8898 8884 8877 8873 8852; do
-            H=$(git rev-parse refs/tmp/pr$n 2>/dev/null || echo missing); B=$(git merge-base origin/main $H 2>/dev/null || echo none)
-            echo "=== PR $n head=$H base_vs_main=$B ==="
-            git diff --name-status $B $H 2>/dev/null | head -80
-            echo "-- tree diff main..pr$n (residue candidates) --"; git diff --name-status origin/main $H 2>/dev/null | head -40
-          done
-          echo '=== package scripts main ==='; git show origin/main:package.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps(d.get('scripts',{}),indent=1))"
-          echo '=== package scripts 8948 ==='; git show $ORIG:package.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps(d.get('scripts',{}),indent=1))" || true
-          for f in scripts/ci/archive-census.mjs scripts/ci/gen-check.mjs src/supra/supraops/component/supraOneProof.ts config/archive-census-baseline.json src/generated/supraone-proof.generated.json; do echo "=== MAIN $f ==="; git show origin/main:$f 2>/dev/null | head -220; echo "=== 8948 $f ==="; git show $ORIG:$f 2>/dev/null | head -220; done
-          echo '=== grep doors main ==='; git grep -n -E 'suiteTemplates|fail-on-unnamed|unnamed|evidenceRecordGaps|archive.*door|handDoor' origin/main -- ':!*.json' | head -200 || true
-          echo '=== grep doors 8948 ==='; git grep -n -E 'suiteTemplates|fail-on-unnamed|unnamed|evidenceRecordGaps|archive.*door|handDoor' $ORIG -- ':!*.json' | head -200 || true
-          git checkout -B work origin/main
-          echo '=== attempt merge 8948 ==='
-          git merge --no-commit --no-ff $ORIG || true
-          echo '--- status ---'; git status --porcelain
-          echo '--- unmerged ---'; git diff --name-only --diff-filter=U
-          for f in $(git diff --name-only --diff-filter=U); do echo "=== CONFLICT $f ==="; grep -n -C 4 -E '^(<<<<<<<|=======|>>>>>>>)' "$f" | head -160; done
-          echo '--- staged/unstaged diff stat vs main ---'; git diff --stat origin/main | tail -60
+          git fetch origin main
+          for n in 8937 8932 8909 8907 8905 8898 8884 8877 8873 8852; do git fetch -q origin "refs/pull/$n/head:refs/tmp/pr$n"; done
+          MB=$(git merge-base origin/main $ORIG); echo "MAIN=$(git rev-parse origin/main) MB=$MB"
+          echo '=== blob hashes named residue: main orig each-pr ==='
+          for f in package.json scripts/generate/generate-supraone-proof.mjs scripts/ci/archive-census.mjs src/supra/supraops/generation/supraOneProof.ts src/qa/investigate.ts tests/mesh_golden_tasks_s18_2439.test.ts; do echo "-- $f"; for r in origin/main $ORIG refs/tmp/pr8937 refs/tmp/pr8932 refs/tmp/pr8909 refs/tmp/pr8907 refs/tmp/pr8905 refs/tmp/pr8898 refs/tmp/pr8884 refs/tmp/pr8877 refs/tmp/pr8873 refs/tmp/pr8852; do echo "$r $(git rev-parse $r:$f 2>/dev/null || echo MISSING)"; done; done
+          echo '=== package patch each predecessor (base..head) ==='
+          for n in 8937 8932 8909 8907 8905 8898 8884 8877 8873 8852; do B=$(git merge-base origin/main refs/tmp/pr$n); echo "--- PR $n package"; git diff $B refs/tmp/pr$n -- package.json | head -60; done
+          echo '=== 8884 investigate+mesh patch ==='; B=$(git merge-base origin/main refs/tmp/pr8884); git diff $B refs/tmp/pr8884 -- src/qa/investigate.ts tests/mesh_golden_tasks_s18_2439.test.ts
+          echo '=== main vs 8884 those files stat ==='; git diff --stat origin/main refs/tmp/pr8884 -- src/qa/investigate.ts tests/mesh_golden_tasks_s18_2439.test.ts; git diff origin/main refs/tmp/pr8884 -- src/qa/investigate.ts tests/mesh_golden_tasks_s18_2439.test.ts | head -200
+          echo '=== 8937 archive door files patch stat+patch ==='; B=$(git merge-base origin/main refs/tmp/pr8937); git diff --stat $B refs/tmp/pr8937 -- 'archive/*door*' 'archive/**/*door*' 'archive/tests/*door*'; git diff $B refs/tmp/pr8937 -- 'archive/*door*' 'archive/**/*door*' 'archive/tests/*door*' | head -300
+          echo '=== 8948 delta patches key files ==='
+          git diff $MB $ORIG -- .github/workflows/ci.yml config/pin-registry.json archive/src/trading/sectorIds.deprecated.ts src/trading/sectorIds.ts changelog.d/8719-supraone-proof.md changelog.d/8719-supraone-proof-ratchet.md
+          echo '=== sector callers main ==='; git grep -n 'sectorIds' origin/main -- ':!archive/**' | head -80
+          echo '=== pin registry main vs orig grep supraone/archive ==='; git show origin/main:config/pin-registry.json | grep -n -i -C2 'supraone\|archive-census\|sector\|db-evolution\|classify' | head -120; git show $ORIG:config/pin-registry.json | grep -n -i -C2 'supraone\|archive-census\|sector\|db-evolution\|classify' | head -120
+          echo '=== generator patch MB..8948 ==='; git diff $MB $ORIG -- scripts/generate/generate-supraone-proof.mjs
+          echo '=== generator main full ==='; git show origin/main:scripts/generate/generate-supraone-proof.mjs
+          echo '=== supraOneProof patch + suiteTemplates ==='; git diff $MB $ORIG -- src/supra/supraops/generation/supraOneProof.ts; git show $ORIG:src/supra/supraops/generation/suiteTemplates.ts; echo '--- main supraOneProof'; git show origin/main:src/supra/supraops/generation/supraOneProof.ts
+          echo '=== db-evolution patch stat + main shim + apply-baseline exports ==='; git diff --stat $MB $ORIG -- scripts/ci/db-evolution.mjs; git show origin/main:scripts/ci/db-evolution.mjs; git show origin/main:scripts/data/apply-baseline.mjs | grep -n '^export' ; git diff $MB $ORIG -- scripts/ci/db-evolution.mjs | head -160
+          echo '=== recover grep main/8948 delta ==='; git grep -n -i 'recover' origin/main -- scripts/ci/db-evolution.mjs scripts/data/apply-baseline.mjs src/supra/supraops/generation/ scripts/generate/generate-supraone-proof.mjs tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts || true; git diff $MB $ORIG | grep -n -i -C2 recover | head -80
+          echo '=== docs delta patches ==='; git diff $MB $ORIG -- docs/plans/suprapod-plan.md docs/supra/supraone.md docs/plans/supraops-plan.md docs/supra/supraops.md | head -220
+          echo '=== proof test patch ==='; git diff $MB $ORIG -- tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts | head -260
+          echo '=== gen scripts main full relevant ==='; git show origin/main:package.json | grep -E '"gen|supraone|archive-census|docs:index'
+          echo '=== ci.yml main supraone ==='; git show origin/main:.github/workflows/ci.yml | grep -n -C4 -i 'supraone\|archive-census'
