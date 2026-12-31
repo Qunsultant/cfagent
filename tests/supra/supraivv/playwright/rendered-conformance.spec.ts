@@ -40,7 +40,7 @@ import {
   loadPlaywrightConfig,
   routeUniverse,
   partition,
-} from "../scripts/ci/selection/playwright-route-universe.mjs";
+} from "../../../../scripts/ci/selection/playwright-route-universe.mjs";
 
 const cfg = loadPlaywrightConfig();
 const universe = routeUniverse(undefined, cfg);
@@ -69,7 +69,7 @@ interface RouteRecord {
 const records: RouteRecord[] = [];
 
 test.afterAll(({}, testInfo) => {
-  mkdirSync("test-results", { recursive: true });
+  mkdirSync(cfg.screenshot.proofDir, { recursive: true });
   const summary = {
     recordedAt: new Date().toISOString(),
     shard: `${shardIndex}/${shardCount}`,
@@ -79,7 +79,7 @@ test.afterAll(({}, testInfo) => {
   };
   writeFileSync(
     join(
-      "test-results",
+      cfg.screenshot.proofDir,
       `tracking-summary-shard-${shardIndex}-worker-${testInfo.workerIndex}.json`,
     ),
     JSON.stringify(summary, null, 2),

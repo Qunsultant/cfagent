@@ -3,7 +3,7 @@
  *
  * ONE table, used by both conformance gates: the jsdom composed gate
  * (tests/template_composed_gate_4825.test.tsx) and the Playwright
- * rendered-page gate (e2e/rendered-conformance.spec.ts). A route's
+ * rendered-page gate (tests/supra/supraivv/playwright/rendered-conformance.spec.ts). A route's
  * canonical URL is the URL its template surface mounts at — the URL a
  * user lands on, and the URL both gates measure. A registry change
  * fails here instead of silently drifting either gate.

@@ -24,9 +24,9 @@ def _mirrored_capability(path: str) -> Optional[str]:
 
 
 def _is_classified_playwright_test(path: str) -> bool:
-    """CLO classification (#7772): tests/e2e/**/*.spec.ts is the
+    """CLO classification (#7772): tests/supra/supraivv/playwright/**/*.spec.ts is the
     Playwright acceptance/journey family, not flat manual."""
-    return (path.startswith("tests/e2e/") or path.startswith("tests/supra/supraivv/playwright/")) and path.endswith(".spec.ts")
+    return path.startswith("tests/supra/supraivv/playwright/") and path.endswith(".spec.ts")
 
 
 def _is_flat_manual_test(path: str) -> bool:
