@@ -147,3 +147,12 @@ describe("catalog screener spec is the single execution-mode home (#4773)", () =
     expect(after.definition.config.executionMode).toEqual(OTHER_MODE);
   });
 });
+
+// #9162 residency move: provider seam lives in the SupraReg catalogue home.
+import { STOCK_SCREEN_PROVIDERS as KIT_PROVIDERS } from "../../../../src/supra/suprareg/client/stockScreenProviders";
+describe("stock screen provider seam home (#9162)", () => {
+  it("derives providers from the SupraReg catalogue definition", () => {
+    expect(KIT_PROVIDERS.length).toBeGreaterThan(0);
+    expect(KIT_PROVIDERS).not.toContain("listings-only");
+  });
+});

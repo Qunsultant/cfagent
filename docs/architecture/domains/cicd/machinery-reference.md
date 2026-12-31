@@ -80,6 +80,18 @@ Consolidated away by #7712 (functions preserved, files removed):
 CI machinery layout (#8758 slice 3): see the sole home,
 [docs/supra/supraops.md](../../../supra/supraops.md).
 
+## Definition validator step (#9162)
+
+The SupraOps QA workflow "definition validator" step runs
+`node scripts/ci/validate-definitions.mjs`: legacy blueprint
+definitions keep their shape checks, SupraKit
+`suprakit-capability` definitions dispatch to the coded fail-closed
+validator in `src/supra/suprakit/validator/` (vocabulary externalized
+in `config/definition-validator.json`), and the committed canonical
+JSON Schema is drift-checked against the Zod-generated schema in
+the same step. Planted-invalid definitions fail the step with exact
+codes; no parallel validator workflow exists.
+
 ## Parameters
 
 Two config files drive the machinery. Both are read from the default branch

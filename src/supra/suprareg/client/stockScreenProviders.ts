@@ -1,4 +1,6 @@
 /**
+ * Issue #9162 residency move: formerly src/shared/stockScreenProviders.ts,
+ * now in the SupraReg client entry beside the catalogue it derives from (Policy Gate check (w)).
  * Issue #8016 — the stock-screen provider list, DERIVED from the one
  * SupraReg catalogue definition: a provider that may serve a stock
  * screen declares the `stockScreen` capability in
@@ -14,13 +16,9 @@
  * and a run naming a non-screen provider refuses by name instead of
  * screening another provider's data.
  */
-import {
-  STOCK_SCREEN_PROVIDER_IDS,
-  type StockScreenProviderId,
-} from "../supra/suprareg/catalogue/providers";
+import { STOCK_SCREEN_PROVIDER_IDS, type StockScreenProviderId } from "../catalogue/providers";
 
-export const STOCK_SCREEN_PROVIDERS: readonly StockScreenProviderId[] =
-  STOCK_SCREEN_PROVIDER_IDS;
+export const STOCK_SCREEN_PROVIDERS: readonly StockScreenProviderId[] = STOCK_SCREEN_PROVIDER_IDS;
 export type StockScreenProvider = StockScreenProviderId;
 
 export function isStockScreenProvider(value: unknown): value is StockScreenProvider {
