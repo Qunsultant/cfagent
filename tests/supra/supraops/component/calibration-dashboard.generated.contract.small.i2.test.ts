@@ -18,7 +18,10 @@ const IDEA = (over: Record<string, unknown>) => ({
   thesis: "bullish",
   structure: "bull_put_spread",
   regime: "bull",
-  evaluation: { directionCorrect: true, evaluatedAt: "2026-10-05T12:00:00.000Z" },
+  evaluation: {
+    directionCorrect: true,
+    evaluatedAt: "2026-10-05T12:00:00.000Z",
+  },
   ...over,
 });
 
@@ -26,8 +29,17 @@ describe("Issue #654 — buildCalibrationFromTrackRecord", () => {
   it("buckets one evaluated set four ways, with hits and hit rates", () => {
     const report = buildCalibrationFromTrackRecord([
       IDEA({}),
-      IDEA({ evaluation: { directionCorrect: false, evaluatedAt: "2026-10-06T12:00:00.000Z" } }),
-      IDEA({ thesis: "bearish", structure: "bear_call_spread", regime: "bear" }),
+      IDEA({
+        evaluation: {
+          directionCorrect: false,
+          evaluatedAt: "2026-10-06T12:00:00.000Z",
+        },
+      }),
+      IDEA({
+        thesis: "bearish",
+        structure: "bear_call_spread",
+        regime: "bear",
+      }),
     ]);
     expect(report.totalEvaluated).toBe(3);
     expect(report.pending).toBe(0);
@@ -52,9 +64,24 @@ describe("Issue #654 — buildCalibrationFromTrackRecord", () => {
   it("unscored ideas are pending, never misses, and months sort chronologically", () => {
     const report = buildCalibrationFromTrackRecord([
       IDEA({ evaluation: null }),
-      IDEA({ evaluation: { directionCorrect: null, evaluatedAt: "2026-09-01T12:00:00.000Z" } }),
-      IDEA({ evaluation: { directionCorrect: true, evaluatedAt: "2026-10-01T12:00:00.000Z" } }),
-      IDEA({ evaluation: { directionCorrect: false, evaluatedAt: "2026-09-15T12:00:00.000Z" } }),
+      IDEA({
+        evaluation: {
+          directionCorrect: null,
+          evaluatedAt: "2026-09-01T12:00:00.000Z",
+        },
+      }),
+      IDEA({
+        evaluation: {
+          directionCorrect: true,
+          evaluatedAt: "2026-10-01T12:00:00.000Z",
+        },
+      }),
+      IDEA({
+        evaluation: {
+          directionCorrect: false,
+          evaluatedAt: "2026-09-15T12:00:00.000Z",
+        },
+      }),
     ]);
     expect(report.totalEvaluated).toBe(2);
     expect(report.pending).toBe(2);
@@ -67,7 +94,13 @@ describe("Issue #654 — buildCalibrationFromTrackRecord", () => {
 
   it("low-sample flags use the shared threshold and empty input stays honest", () => {
     const report = buildCalibrationFromTrackRecord([
-      IDEA({ thesis: "rare", evaluation: { directionCorrect: true, evaluatedAt: "2026-10-01T12:00:00.000Z" } }),
+      IDEA({
+        thesis: "rare",
+        evaluation: {
+          directionCorrect: true,
+          evaluatedAt: "2026-10-01T12:00:00.000Z",
+        },
+      }),
     ]);
     expect(report.lowSampleThreshold).toBe(20);
     expect(report.lowSampleTheses).toEqual(["rare"]);
