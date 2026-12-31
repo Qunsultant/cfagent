@@ -130,3 +130,5 @@ declared per operation: run/trigger operations execute through SupraFlo,
 reads and controls synchronously; registration passes no queue port, so
 declared mode never double-queues. Gateway limits stay config-owned
 defaults rather than per-operation literals.
+
+Solution delta (#8141): catalogue surface is one defineOperation definition generating API, MCP, OpenAPI, client and SupraReg projections; no hand registrar remains for it.

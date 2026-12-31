@@ -219,6 +219,8 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   broker_orders_list: "mcp:read",
   mcp_flo_set_job_execution_mode: "mcp:write",
   mcp_flo_list_async_jobs: "mcp:read",
+  // #8141: generated async-jobs catalogue operation — pure read.
+  mcp_flo_async_jobs_catalogue: "mcp:read",
   etrade_get_quote: "mcp:read",
   etrade_get_positions: "mcp:read",
   etrade_auth_status: "mcp:read",
