@@ -57,9 +57,9 @@
  *     the workflow itself already started it via the port.
  */
 
-import type { CommercialAccount } from "../../../services/cfpayMonetization";
+import type { CommercialAccount } from "@supra/rev";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import type { NativeCommercialAccount } from "../../../services/nativeMonetization";
+import type { NativeCommercialAccount } from "@supra/rev";
 import type { PaymentWorkflowParams } from "../../../workflows/paymentWorkflowFlow";
 import { startManagedWorkflowInstance } from "../adapters/workflowInstanceSeam";
 import { workflowInstanceIdForJob, type WorkflowJobCommand } from "./workflowPorts";

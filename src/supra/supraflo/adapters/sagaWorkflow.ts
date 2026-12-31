@@ -70,7 +70,7 @@ import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../../../types";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordSupraLinAudit } from "@supra/lin";
-import { recordCfpayLedgerRow } from "../../../services/cfpayLedger";
+import { recordCfpayLedgerRow } from "@supra/pay";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,

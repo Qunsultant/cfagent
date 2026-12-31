@@ -32,7 +32,7 @@ import { ETradeWebhookService } from "./tradingWebhooks";
 import type { DatabaseORM } from "../../../orm";
 import { ETradeEmailTradingService } from "../../../trading";
 import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
-import { cfpaySendEmail, getCfpayConfig } from "../../../services/cfpayA2A";
+import { cfpaySendEmail, getCfpayConfig } from "@supra/pay";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import {
   isEmailAllowed,

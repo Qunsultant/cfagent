@@ -15,7 +15,7 @@ import type {
   ThinkTurnContext,
 } from "../../../actors/thinkAdapter";
 import { createD1AgentScheduleLoopSettingsAdapter } from "../adapters/d1AgentScheduleLoopSettingsAdapter";
-import { AGENTIC_SPEND_AGENT_ID } from "../../../payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 import type { ScheduledGoal } from "../../../schedule";
 import { resolveAgentConfigAsync } from "../../../services/agentConfigResolver";
 import {

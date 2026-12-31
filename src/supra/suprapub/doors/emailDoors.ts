@@ -67,7 +67,7 @@ export function supraPubEmailChannel(
     transports: {
       cloudflareEmailBinding: typeof env?.EMAIL?.send === "function",
       // Same outbound-token precedence as getCfpayConfig
-      // (src/services/cfpayA2A.ts) — presence only.
+      // (src/supra/suprapay/core/cfpayA2A.ts) — presence only.
       cfpayEmail:
         configured(env?.CFPAY_OUTBOUND_TOKEN) ||
         configured(env?.DASHBOARD_API_KEY_IS_A2A_TOKEN) ||

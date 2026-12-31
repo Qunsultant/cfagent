@@ -15,12 +15,12 @@ import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import { McpSystemFacade } from "../../../patterns/facade";
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "../../../agents/did";
-import { registerDraftOwner } from "../../../payments/draftOwners";
+import { registerDraftOwner } from "./draftOwners";
 import {
   isSupportedGateway,
   SUPPORTED_GATEWAYS,
   type SupportedGateway,
-} from "../../../services/payments";
+} from "./payments";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   paymentsConfigErrorEvent,
@@ -32,14 +32,14 @@ import {
   resolvePaymentsSwitchByKey,
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
-} from "../../../config/agenticPaymentsModes";
+} from "../config/agenticPaymentsModes";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { parseOptionScreenerFilter } from "../../../trading";
 import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
-} from "../../../services/agenticPayments";
+} from "./agenticPayments";
 import { getApprovedPremiumPrice } from "../../../data/createPriceCataloguePorts";
 import { UnifiedOptionsService } from "../../../trading";
 import { MarketDataResearchService } from "../../../services/marketDataResearch";

@@ -36,7 +36,7 @@ import {
   cfpayPostToSlack,
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
-} from "../../../services/cfpayA2A";
+} from "@supra/pay";
 import { checkScreenerDeliveryConfig } from "../core/screenerDeliveryConfig";
 import { getStoredEmailDestination, resolveEmailDestination } from "./userEmailDestination";
 import {

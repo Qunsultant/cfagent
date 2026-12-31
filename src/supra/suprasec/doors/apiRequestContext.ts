@@ -47,7 +47,7 @@
  * unset — no run or connection exists on a generic request.
  */
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { traceContextFromHeaders } from "../../../observability/observabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";

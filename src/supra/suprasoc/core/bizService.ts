@@ -45,7 +45,7 @@ import {
   type AdsRevenueDomain,
   type AdsRevenueMode,
   type AdsRevenueScopedModes,
-} from "../../../config/adsRevenueModes";
+} from "@supra/rev";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import {

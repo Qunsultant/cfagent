@@ -14,7 +14,7 @@ import {
   cfpayPostFileToSlack,
   cfpayPostToSlack,
   getCfpayConfig,
-} from "../../../services/cfpayA2A";
+} from "@supra/pay";
 import { postFilesToSlack, type SlackFile, type SlackFilesEnv } from "./slackFiles";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

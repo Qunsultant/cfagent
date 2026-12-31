@@ -1,6 +1,6 @@
 /** Payments gateway adapter: typed stub, lazy Worker executor access, budget and overview operations. */
 import type { Env } from "../../../types";
-import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../../../payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "@supra/pay";
 import { requireActingLogin } from "@supra/via/door-identity";
 
 export interface PaymentsAgentGatewayStub {

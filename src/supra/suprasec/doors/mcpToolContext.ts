@@ -76,7 +76,7 @@
  * system) govern before the resolver is ever called.
  */
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { newTraceContext } from "../../../observability/observabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";

@@ -19,8 +19,8 @@ import type { Env } from "../../../types";
 import type { BudgetCheckPort } from "../ports/budget";
 import type { TickDispatchPort } from "../ports/tick";
 import { createOrmFamilyPorts } from "../../../data/createOrmFamilyPorts";
-import { deriveBudgetGuardState } from "../../../payments/ledger";
-import { BudgetGuard } from "../../../payments/budget-guard";
+import { deriveBudgetGuardState } from "@supra/pay";
+import { BudgetGuard } from "@supra/pay";
 
 export function createD1BudgetCheckPort(
   env: Env,

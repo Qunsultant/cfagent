@@ -48,7 +48,7 @@
  *     redemption on success, so a replayed proof is refused
  *     across instances and restarts. The cfpay gate is
  *     deprecated in place, superseded by the native gate (see
- *     src/services/cfpayMonetization.ts); no production route
+ *     src/supra/suprarev/core/cfpayMonetization.ts); no production route
  *     constructs it.
  *   - Flag: Flagship feature flag "monetization" (#2043), default OFF,
  *     fail-closed. When the FLAGS binding is present, Flagship is
@@ -94,7 +94,7 @@
  *   - Params carry ids only — never credentials, never secrets, never
  *     a card, never a Stripe key or x402 recipient. Checkout
  *     configuration is read from env in the composition root
- *     (src/services/createCheckoutPorts.ts), never from params, never
+ *     (src/supra/suprapay/adapters/createCheckoutPorts.ts), never from params, never
  *     logged.
  */
 
@@ -106,8 +106,8 @@ import {
   NativeMonetizationGate,
   type NativeCommercialAccount,
   type NativeScreenerFamily,
-} from "../../../services/nativeMonetization";
-import { createCheckoutPorts } from "../../../services/createCheckoutPorts";
+} from "@supra/rev";
+import { createCheckoutPorts } from "@supra/pay";
 import {
   PAYMENT_VERIFICATION_TIMEOUT,
   runPaymentWorkflowFlow,
@@ -128,7 +128,7 @@ import {
   recordCfpayLedgerRow,
   recordMeterUsageEvent,
   reconcileCfpayRun,
-} from "../../../services/cfpayLedger";
+} from "@supra/pay";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
@@ -277,7 +277,7 @@ export class PaymentWorkflow extends PortThinkWorkflow<
 
     // Issue #2193 (slice 1, #2146): the cfpay gate construction
     // that lived here is deprecated in place, superseded by
-    // src/services/nativeMonetization.ts (NativeMonetizationGate +
+    // src/supra/suprarev/core/nativeMonetization.ts (NativeMonetizationGate +
     // CheckoutPort). The cfpay gate class itself is kept, deprecated
     // in place, for in-flight cfpay runs to drain: the gate is built
     // at workflow-instance start, so a running instance keeps its

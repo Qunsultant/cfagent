@@ -21,7 +21,7 @@ import {
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
   getCfpayConfig,
-} from "../../../services/cfpayA2A";
+} from "@supra/pay";
 import {
   formatFollowupDeliveryText,
   followupDeliveryEmailSubject,

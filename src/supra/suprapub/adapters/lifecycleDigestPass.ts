@@ -47,9 +47,9 @@ import {
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
-import { cfpaySendEmail, getCfpayConfig } from "../../../services/cfpayA2A";
+} from "@supra/sub";
+import { resolveEffectiveTier } from "@supra/sub";
+import { cfpaySendEmail, getCfpayConfig } from "@supra/pay";
 import {
   sendDailyDigest,
   type LifecycleEmailSender,

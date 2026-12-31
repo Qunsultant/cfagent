@@ -198,7 +198,7 @@ export async function deliverResearchReport(
       if (!check.ok) {
         result.reasons = { ...result.reasons, email: check.reason ?? "recipient rejected" };
       } else {
-        const { getCfpayConfig, cfpaySendEmail, cfpaySendEmailWithAttachments } = await import("../../../services/cfpayA2A");
+        const { getCfpayConfig, cfpaySendEmail, cfpaySendEmailWithAttachments } = await import("@supra/pay");
         const cfpay = getCfpayConfig(deps.env);
         const subject = `🔬 Options research — ${report.ideas.length} qualified idea(s)${flagLines.length > 0 ? " (⚠ refresh flags)" : ""}`;
         let sent = false;

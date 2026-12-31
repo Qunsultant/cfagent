@@ -31,3 +31,38 @@ export {
   isSupraPayToolName,
   type SupraPayExecutionInput,
 } from "./core/paymentOperations";
+
+// FinHub residency (#7665 slice 2): owned finance logic resident
+// here; consumers import the barrel only.
+export * from "./adapters/createBillingCheckoutPorts";
+export * from "./adapters/createCfpayChannelPorts";
+export * from "./adapters/createCheckoutPorts";
+export * from "./adapters/d1CfpayChannelAdapter";
+export * from "./adapters/inMemoryCfpayChannelAdapter";
+export * from "./adapters/inMemoryCheckoutAdapter";
+export * from "./adapters/stripeBillingCheckoutAdapter";
+export * from "./adapters/stripeCheckoutAdapter";
+export * from "./adapters/x402CheckoutAdapter";
+export * from "./adapters/x402Networks";
+export * from "./adapters/x402PaymentPath";
+export * from "./adapters/x402Verifier";
+export * from "./config/agenticPaymentsModes";
+export * from "./config/paymentsFlowModes";
+export * from "./core/agenticPayments";
+export * from "./core/budget-guard";
+export * from "./core/cfpayA2A";
+export * from "./core/cfpayChannel";
+export * from "./core/cfpayLedger";
+export * from "./core/checkoutDisplay";
+export * from "./core/checkoutPortErrors";
+export * from "./core/checkoutPortGuard";
+export * from "./core/draftOwners";
+export * from "./core/ledger";
+export * from "./core/meteredPaymentGate";
+export * from "./core/paymentStrategies";
+export * from "./core/payments";
+export * from "./core/referralCredits";
+export * from "./core/refundPaymentIntent";
+export * from "./ports/billingCheckoutPorts";
+export * from "./ports/cfpayChannelPorts";
+export * from "./ports/checkoutPorts";

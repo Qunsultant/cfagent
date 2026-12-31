@@ -38,7 +38,7 @@ import type {
   CompiledChain,
   CompiledChainStep,
 } from "../../../orchestrate";
-import { AGENTIC_SPEND_AGENT_ID } from "../../../payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 import type { ScheduledGoal } from "../../../schedule";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {

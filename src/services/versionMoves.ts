@@ -58,8 +58,8 @@ import {
   type BulkMoveRecord,
   type ProductStore,
 } from "../data/productPorts";
-import type { SubscriptionRecord, SubscriptionStore } from "../data/subscriptionPorts";
-import { assertPlanEffectiveAndApprovedForSegment } from "./subscriptionActivation";
+import type { SubscriptionRecord, SubscriptionStore } from "@supra/sub";
+import { assertPlanEffectiveAndApprovedForSegment } from "@supra/sub";
 import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
 
 export interface MoveSubscriptionInput {

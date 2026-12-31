@@ -28,7 +28,7 @@
  * recording the address alone never causes mail.
  */
 
-import { cfpaySendEmail, getCfpayConfig } from "../../../services/cfpayA2A";
+import { cfpaySendEmail, getCfpayConfig } from "@supra/pay";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
@@ -36,8 +36,8 @@ import {
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
+} from "@supra/sub";
+import { resolveEffectiveTier } from "@supra/sub";
 import type { StoreTier } from "../../../data/commercialPorts";
 import {
   createLifecycleAdapter,
