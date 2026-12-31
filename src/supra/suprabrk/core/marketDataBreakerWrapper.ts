@@ -18,14 +18,11 @@
  * (yfinance → alpaca for bars) keep working.
  */
 
-import type {
-  BreakerExecuteOptions,
-  CircuitBreaker,
-} from "../ports/breakerPorts";
+import type { BreakerExecuteOptions, CircuitBreaker } from "../ports/breakerPorts";
 import { BreakerFallbackError } from "../ports/breakerPorts";
 import { withBreaker } from "./breakerDecorator";
 import { getCachedQuoteWithAge } from "../../../services/quoteCache";
-import type { IMarketDataProvider } from "../../../patterns/interfaces";
+import type { IMarketDataProvider } from "../../../patterns/marketDataProviderPort";
 import type {
   AlpacaMarketSnapshot,
   Env,
@@ -41,7 +38,7 @@ export interface MarketDataBreakerFallbacks {
   getHistoricalBars?: (
     symbol: string,
     timeframe?: string,
-    limit?: number
+    limit?: number,
   ) => Promise<MarketDataResearchHistoricalBar[]>;
   getMarketSnapshot?: (symbol: string) => Promise<AlpacaMarketSnapshot>;
 }
@@ -56,13 +53,10 @@ export interface MarketDataBreakerFallbacks {
  */
 export function yahooQuoteCacheFallback(symbol: string): MarketDataResearchQuote {
   const cached = getCachedQuoteWithAge<MarketDataResearchQuote>(
-    `yahoo:${symbol.toUpperCase().trim()}`
+    `yahoo:${symbol.toUpperCase().trim()}`,
   );
   if (!cached) {
-    throw new BreakerFallbackError(
-      "yahoo",
-      `no cached Yahoo quote for ${symbol}`
-    );
+    throw new BreakerFallbackError("yahoo", `no cached Yahoo quote for ${symbol}`);
   }
   return {
     ...cached.value,
@@ -87,7 +81,7 @@ type InnerWithOptionals = IMarketDataProvider & {
   getHistoricalBarsSync?: (
     symbol: string,
     timeframe?: string,
-    limit?: number
+    limit?: number,
   ) => MarketDataResearchHistoricalBar[];
 };
 
@@ -107,37 +101,39 @@ export class BreakerWrappedMarketDataProvider implements IMarketDataProvider {
   readonly getHistoricalBarsSync: (
     symbol: string,
     timeframe?: string,
-    limit?: number
+    limit?: number,
   ) => MarketDataResearchHistoricalBar[];
 
   constructor(
     private readonly inner: IMarketDataProvider,
     private readonly breaker: CircuitBreaker,
     private readonly fallbacks: MarketDataBreakerFallbacks = {},
-    private readonly opts: MarketDataBreakerWrapperOptions = {}
+    private readonly opts: MarketDataBreakerWrapperOptions = {},
   ) {
     this.providerId = inner.providerId;
     this.name = inner.name;
     const withOptionals = inner as InnerWithOptionals;
     if (typeof withOptionals.getQuotes === "function") {
       this.getQuotes = (symbols: string[]) =>
-        this.run(() => withOptionals.getQuotes!(symbols), this.fallbacks.getQuotes
-          ? () => this.fallbacks.getQuotes!(symbols)
-          : undefined);
+        this.run(
+          () => withOptionals.getQuotes!(symbols),
+          this.fallbacks.getQuotes ? () => this.fallbacks.getQuotes!(symbols) : undefined,
+        );
     }
     if (typeof withOptionals.getMarketSnapshot === "function") {
       this.getMarketSnapshot = (symbol: string) =>
-        this.run(() => withOptionals.getMarketSnapshot!(symbol), this.fallbacks.getMarketSnapshot
-          ? () => this.fallbacks.getMarketSnapshot!(symbol)
-          : undefined);
+        this.run(
+          () => withOptionals.getMarketSnapshot!(symbol),
+          this.fallbacks.getMarketSnapshot
+            ? () => this.fallbacks.getMarketSnapshot!(symbol)
+            : undefined,
+        );
     }
     if (typeof withOptionals.getMarketSnapshotSync === "function") {
-      this.getMarketSnapshotSync = (symbol: string) =>
-        withOptionals.getMarketSnapshotSync!(symbol);
+      this.getMarketSnapshotSync = (symbol: string) => withOptionals.getMarketSnapshotSync!(symbol);
     }
     this.getQuoteSync = (symbol: string) => withOptionals.getQuoteSync!(symbol);
-    this.getFundamentalsSync = (symbol: string) =>
-      withOptionals.getFundamentalsSync!(symbol);
+    this.getFundamentalsSync = (symbol: string) => withOptionals.getFundamentalsSync!(symbol);
     this.getHistoricalBarsSync = (symbol: string, timeframe?: string, limit?: number) =>
       withOptionals.getHistoricalBarsSync!(symbol, timeframe, limit);
   }
@@ -148,37 +144,37 @@ export class BreakerWrappedMarketDataProvider implements IMarketDataProvider {
 
   async getQuote(symbol: string, opts?: unknown): Promise<MarketDataResearchQuote> {
     return this.run(
-      () => (this.inner as InnerWithOptionals & { getQuote: (s: string, o?: unknown) => Promise<MarketDataResearchQuote> }).getQuote(symbol, opts),
-      this.fallbacks.getQuote ? () => this.fallbacks.getQuote!(symbol) : undefined
+      () =>
+        (
+          this.inner as InnerWithOptionals & {
+            getQuote: (s: string, o?: unknown) => Promise<MarketDataResearchQuote>;
+          }
+        ).getQuote(symbol, opts),
+      this.fallbacks.getQuote ? () => this.fallbacks.getQuote!(symbol) : undefined,
     );
   }
 
   async getFundamentals(symbol: string): Promise<MarketDataResearchCompanyFundamentals> {
     return this.run(
       () => this.inner.getFundamentals(symbol),
-      this.fallbacks.getFundamentals
-        ? () => this.fallbacks.getFundamentals!(symbol)
-        : undefined
+      this.fallbacks.getFundamentals ? () => this.fallbacks.getFundamentals!(symbol) : undefined,
     );
   }
 
   async getHistoricalBars(
     symbol: string,
     timeframe?: string,
-    limit?: number
+    limit?: number,
   ): Promise<MarketDataResearchHistoricalBar[]> {
     return this.run(
       () => this.inner.getHistoricalBars(symbol, timeframe, limit),
       this.fallbacks.getHistoricalBars
         ? () => this.fallbacks.getHistoricalBars!(symbol, timeframe, limit)
-        : undefined
+        : undefined,
     );
   }
 
-  private async run<T>(
-    fn: () => Promise<T>,
-    fallback?: () => Promise<T>
-  ): Promise<T> {
+  private async run<T>(fn: () => Promise<T>, fallback?: () => Promise<T>): Promise<T> {
     const outcome = await withBreaker(this.breaker, fn, {
       fallback,
       sleep: this.opts.sleep,

@@ -36,8 +36,8 @@ import { scrubFailureMessage } from "../../../trading";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScreenerPdfOptions } from "./renderers/screenerReportPdf";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

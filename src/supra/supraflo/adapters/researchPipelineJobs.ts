@@ -13,8 +13,8 @@ import type { JobStepContext, JobStepRegistry } from "../core/jobPipelineSteps";
 import type { StepExecutionConfig } from "../core/stepExecutionPolicy";
 import type { ResearchEvaluation, ResearchReport } from "../../../services/researchTypes";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import {
   DEFAULT_RESEARCH_JOB_CONFIG,
   DEFAULT_RESEARCH_STAGE_RETRY_BUCKETS,

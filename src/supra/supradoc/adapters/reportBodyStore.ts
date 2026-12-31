@@ -34,8 +34,8 @@ import {
   type ReportBodyStorePolicy,
 } from "../config/reportBodyStore";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/reportBodyStore",

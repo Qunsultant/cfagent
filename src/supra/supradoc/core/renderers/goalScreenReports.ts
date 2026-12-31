@@ -27,8 +27,8 @@ import type { GoalDrivenScreenResult } from "../../../../services/goalDrivenScre
 import type { Env } from "../../../../types";
 import type { JobRunTrigger } from "../../../../data/jobRunRecordPorts";
 import { yahooDataModeLabel } from "../../../../workflows/stockScreenPlanner";
-import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -27,11 +27,7 @@
  * the budget the batching exists to respect.
  */
 
-import type {
-  BreakerExecuteOptions,
-  BreakerOutcome,
-  CircuitBreaker,
-} from "../ports/breakerPorts";
+import type { BreakerExecuteOptions, BreakerOutcome, CircuitBreaker } from "../ports/breakerPorts";
 export {
   BreakerBudgetExhaustedError,
   BreakerFallbackError,
@@ -42,7 +38,7 @@ export {
 export async function withBreaker<T>(
   breaker: CircuitBreaker,
   fn: () => Promise<T>,
-  opts: BreakerExecuteOptions<T> = {}
+  opts: BreakerExecuteOptions<T> = {},
 ): Promise<BreakerOutcome<T>> {
   return breaker.execute(fn, opts);
 }
@@ -55,7 +51,7 @@ export async function withBreaker<T>(
 export async function fetchBatched<T, R>(
   items: T[],
   chunkSize: number,
-  fetchChunk: (chunk: T[]) => Promise<R[]>
+  fetchChunk: (chunk: T[]) => Promise<R[]>,
 ): Promise<R[]> {
   const size = Math.max(1, Math.floor(chunkSize) || 1);
   const out: R[] = [];

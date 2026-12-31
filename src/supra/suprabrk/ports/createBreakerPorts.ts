@@ -25,7 +25,6 @@
 
 import {
   BREAKER_PROVIDER_IDS,
-  createBreakerRegistry,
   resolveBreakerPolicyFor,
   toBreakerStateChangeEnvelope,
   type BreakerRegistry,
@@ -37,8 +36,9 @@ import {
 import type { MessageEnvelope } from "../../../messaging/messagingPorts";
 import type { BreakerStateStore } from "./breakerStateStorePorts";
 import { DurableCircuitBreaker } from "../adapters/durableBreakerAdapter";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { InMemoryCircuitBreaker } from "../adapters/inMemoryBreakerAdapter";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -64,7 +64,7 @@ export interface DurableBreakerRegistryOptions extends BreakerRegistryOptions {
  */
 export function createDurableBreakerRegistry(
   store: BreakerStateStore,
-  opts: Omit<DurableBreakerRegistryOptions, "store">
+  opts: Omit<DurableBreakerRegistryOptions, "store">,
 ): BreakerRegistry {
   const breakers = new Map<string, CircuitBreaker>();
   const emitStateChange = (event: BreakerStateChangeEvent) => {
@@ -124,7 +124,7 @@ export function createDurableBreakerRegistry(
       providerId,
       resolveBreakerPolicyFor(providerId, opts.env, opts.settings),
       store,
-      { nowMs: opts.nowMs, onStateChange: emitStateChange }
+      { nowMs: opts.nowMs, onStateChange: emitStateChange },
     );
   /** Issue #6926 — breakers are constructed on demand, never
    *  eagerly at registry creation: the registry is module-level
@@ -191,9 +191,7 @@ export function __resetDefaultBreakerDurability(): void {
 }
 
 /** Lazily-created shared per-isolate registry (see header). */
-export function defaultBreakerRegistry(
-  opts: BreakerRegistryOptions = {}
-): BreakerRegistry {
+export function defaultBreakerRegistry(opts: BreakerRegistryOptions = {}): BreakerRegistry {
   if (!shared) {
     shared = configured
       ? createDurableBreakerRegistry(configured.store, { ...opts, tripAlert: configured.tripAlert })
@@ -205,4 +203,69 @@ export function defaultBreakerRegistry(
 /** Test seam: drop the shared registry (mirrors __resetSessionCache). */
 export function __resetDefaultBreakerRegistry(): void {
   shared = undefined;
+}
+
+/**
+ * Build a per-provider breaker registry. The five registry ids are
+ * pre-created; any other id is created on demand with defaults.
+ * onStateChange fires per transition; when emit is supplied, each
+ * transition is also translated to a CloudEvents envelope and
+ * emitted best-effort (failures swallowed + logged).
+ */
+export function createBreakerRegistry(opts: BreakerRegistryOptions = {}): BreakerRegistry {
+  const breakers = new Map<string, CircuitBreaker>();
+  const emitStateChange = (event: BreakerStateChangeEvent) => {
+    try {
+      opts.onStateChange?.(event);
+    } catch (err) {
+      structuredLog.warn("breaker.on_state_change_failed", {
+        message: `[breaker] onStateChange failed for ${event.providerId}: ${err instanceof Error ? err.message : String(err)}`,
+        providerId: event.providerId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+    if (opts.emit) {
+      try {
+        const result = opts.emit(toBreakerStateChangeEnvelope(event));
+        if (result && typeof (result as Promise<void>).catch === "function") {
+          (result as Promise<void>).catch((err) => {
+            structuredLog.warn("breaker.state_change_emission_failed", {
+              message: `[breaker] state-change emission failed for ${event.providerId}: ${err instanceof Error ? err.message : String(err)}`,
+              providerId: event.providerId,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          });
+        }
+      } catch (err) {
+        structuredLog.warn("breaker.state_change_emission_failed", {
+          message: `[breaker] state-change emission failed for ${event.providerId}: ${err instanceof Error ? err.message : String(err)}`,
+          providerId: event.providerId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  };
+  const create = (providerId: string): CircuitBreaker =>
+    new InMemoryCircuitBreaker(
+      providerId,
+      resolveBreakerPolicyFor(providerId, opts.env, opts.settings),
+      { nowMs: opts.nowMs, onStateChange: emitStateChange },
+    );
+  for (const id of BREAKER_PROVIDER_IDS) breakers.set(id, create(id));
+  return {
+    breakerFor(providerId: string): CircuitBreaker {
+      let b = breakers.get(providerId);
+      if (!b) {
+        b = create(providerId);
+        breakers.set(providerId, b);
+      }
+      return b;
+    },
+    snapshots(): BreakerSnapshot[] {
+      return [...breakers.values()].map((b) => b.snapshot());
+    },
+    resetAll(): void {
+      for (const b of breakers.values()) b.reset();
+    },
+  };
 }

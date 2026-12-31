@@ -19,8 +19,8 @@ import {
 import { stageIdempotencyKey } from "./stageMessage";
 import { stageActionEventId } from "../../../services/executionTreeIds";
 import type { JobRunState } from "../../../data/jobPipelinePorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

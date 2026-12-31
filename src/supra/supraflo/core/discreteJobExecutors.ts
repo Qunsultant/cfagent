@@ -31,9 +31,9 @@
  * decisions on #7218, not exceptions recorded here.
  */
 import type { Env } from "../../../types";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
-import { createOtelMetrics } from "../../supraobs/core/otelMetricsProvider";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
+import { createOtelMetrics } from "@supra/obs";
 import { createD1ResourceDb } from "../../../data/d1ResourceUsageAdapter";
 import {
   resourceSlackPost,
@@ -49,7 +49,7 @@ import {
   createJobRunRecordAdapter,
   jobRunRecorderFromEnv,
 } from "../../../data/createJobRunRecordPorts";
-import { sanitizeScheduledJobErrorCode } from "../../supraobs/core/scheduledJobOutcomes";
+import { sanitizeScheduledJobErrorCode } from "@supra/obs";
 import {
   buildHuntRunRecordInput,
   executeOpportunityHunt,

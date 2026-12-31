@@ -430,7 +430,7 @@ export function scanExportRunFromStored(run: StoredScanRun): ScanExportRun {
     gate: run.gate,
     coverage: run.coverage,
     profileRef: run.profileRef ?? null,
-    result: run.result,
+    result: run.result as unknown as OpportunityScanResult,
   };
 }
 
@@ -595,7 +595,7 @@ export function scanRunJson(run: ScanExportRun): string {
     gate: run.gate,
     coverage: run.coverage,
     profileRef: run.profileRef,
-    result: run.result,
+    result: run.result as unknown as OpportunityScanResult,
   });
 }
 

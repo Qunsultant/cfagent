@@ -18,8 +18,8 @@ import { generateDiscoveryReportCsv } from "../core/renderers/discoveryReportCsv
 import { generateDiscoveryReportPdf } from "../core/renderers/discoveryReportPdf";
 import { generateDiscoveryReportXlsx } from "../core/renderers/discoveryReportXlsx";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

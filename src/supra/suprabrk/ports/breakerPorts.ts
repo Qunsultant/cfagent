@@ -35,9 +35,8 @@
 
 import type { MessageEnvelope } from "../../../messaging/messagingPorts";
 import type { RetryPolicy } from "@supra/set";
-import { InMemoryCircuitBreaker } from "../adapters/inMemoryBreakerAdapter";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -45,13 +44,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /** Provider ids in the dataProviders registry. */
-export const BREAKER_PROVIDER_IDS = [
-  "etrade",
-  "public",
-  "yahoo",
-  "alpaca",
-  "nasdaq",
-] as const;
+export const BREAKER_PROVIDER_IDS = ["etrade", "public", "yahoo", "alpaca", "nasdaq"] as const;
 
 export type BreakerProviderId = (typeof BREAKER_PROVIDER_IDS)[number];
 
@@ -123,10 +116,7 @@ export interface BreakerSnapshot {
 
 export interface CircuitBreaker {
   readonly providerId: string;
-  execute<T>(
-    fn: () => Promise<T>,
-    opts?: BreakerExecuteOptions<T>
-  ): Promise<BreakerOutcome<T>>;
+  execute<T>(fn: () => Promise<T>, opts?: BreakerExecuteOptions<T>): Promise<BreakerOutcome<T>>;
   getState(): BreakerState;
   snapshot(): BreakerSnapshot;
   /** Back to closed; lifetime totals are kept (history, not state). */
@@ -166,10 +156,10 @@ export interface BreakerRegistryOptions {
 export class BreakerOpenError extends Error {
   constructor(
     readonly providerId: string,
-    readonly breakerState: BreakerState
+    readonly breakerState: BreakerState,
   ) {
     super(
-      `${providerId} market data temporarily unavailable (circuit ${breakerState}); try again shortly`
+      `${providerId} market data temporarily unavailable (circuit ${breakerState}); try again shortly`,
     );
     this.name = "BreakerOpenError";
   }
@@ -178,9 +168,7 @@ export class BreakerOpenError extends Error {
 /** Business error: run budget exhausted and no fallback exists. */
 export class BreakerBudgetExhaustedError extends Error {
   constructor(readonly providerId: string) {
-    super(
-      `${providerId} run budget exhausted; only partial results are available`
-    );
+    super(`${providerId} run budget exhausted; only partial results are available`);
     this.name = "BreakerBudgetExhaustedError";
   }
 }
@@ -189,7 +177,7 @@ export class BreakerBudgetExhaustedError extends Error {
 export class BreakerFallbackError extends Error {
   constructor(
     readonly providerId: string,
-    detail: string
+    detail: string,
   ) {
     super(`${providerId} fallback unavailable: ${detail}`);
     this.name = "BreakerFallbackError";
@@ -200,7 +188,7 @@ function parseIntClamped(
   raw: string | undefined,
   min: number,
   max: number,
-  label: string
+  label: string,
 ): number | undefined {
   if (raw === undefined || raw === null || String(raw).trim() === "") return undefined;
   const n = Number(String(raw).trim());
@@ -224,7 +212,7 @@ function parseIntClamped(
 export function resolveBreakerPolicyFor(
   providerId: string,
   env?: Record<string, unknown>,
-  settings?: Record<string, string | undefined>
+  settings?: Record<string, string | undefined>,
 ): BreakerPolicy {
   const id = providerId.toLowerCase();
   const e = (key: string): string | undefined => {
@@ -237,17 +225,23 @@ export function resolveBreakerPolicyFor(
     failureThreshold:
       parseIntClamped(
         s(`breaker.${id}.failureThreshold`) ?? e(`BREAKER_${id.toUpperCase()}_FAILURE_THRESHOLD`),
-        1, 100, `BREAKER_${id.toUpperCase()}_FAILURE_THRESHOLD`
+        1,
+        100,
+        `BREAKER_${id.toUpperCase()}_FAILURE_THRESHOLD`,
       ) ?? d.failureThreshold,
     resetTimeoutMs:
       parseIntClamped(
         s(`breaker.${id}.resetTimeoutMs`) ?? e(`BREAKER_${id.toUpperCase()}_RESET_TIMEOUT_MS`),
-        0, 3_600_000, `BREAKER_${id.toUpperCase()}_RESET_TIMEOUT_MS`
+        0,
+        3_600_000,
+        `BREAKER_${id.toUpperCase()}_RESET_TIMEOUT_MS`,
       ) ?? d.resetTimeoutMs,
     halfOpenMaxProbes:
       parseIntClamped(
         s(`breaker.${id}.halfOpenMaxProbes`) ?? e(`BREAKER_${id.toUpperCase()}_HALF_OPEN_PROBES`),
-        1, 10, `BREAKER_${id.toUpperCase()}_HALF_OPEN_PROBES`
+        1,
+        10,
+        `BREAKER_${id.toUpperCase()}_HALF_OPEN_PROBES`,
       ) ?? d.halfOpenMaxProbes,
   };
 }
@@ -260,7 +254,7 @@ export function resolveBreakerPolicyFor(
  */
 export function toBreakerStateChangeEnvelope(
   event: BreakerStateChangeEvent,
-  source = "breaker-registry"
+  source = "breaker-registry",
 ): MessageEnvelope {
   return {
     specversion: "1.0",
@@ -276,73 +270,6 @@ export function toBreakerStateChangeEnvelope(
       to: event.to,
       trips: event.trips,
       fallbacks: event.fallbacks,
-    },
-  };
-}
-
-/**
- * Build a per-provider breaker registry. The five registry ids are
- * pre-created; any other id is created on demand with defaults.
- * onStateChange fires per transition; when emit is supplied, each
- * transition is also translated to a CloudEvents envelope and
- * emitted best-effort (failures swallowed + logged).
- */
-export function createBreakerRegistry(
-  opts: BreakerRegistryOptions = {}
-): BreakerRegistry {
-  const breakers = new Map<string, CircuitBreaker>();
-  const emitStateChange = (event: BreakerStateChangeEvent) => {
-    try {
-      opts.onStateChange?.(event);
-    } catch (err) {
-      structuredLog.warn("breaker.on_state_change_failed", {
-        message: `[breaker] onStateChange failed for ${event.providerId}: ${err instanceof Error ? err.message : String(err)}`,
-        providerId: event.providerId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-    if (opts.emit) {
-      try {
-        const result = opts.emit(toBreakerStateChangeEnvelope(event));
-        if (result && typeof (result as Promise<void>).catch === "function") {
-          (result as Promise<void>).catch((err) => {
-            structuredLog.warn("breaker.state_change_emission_failed", {
-              message: `[breaker] state-change emission failed for ${event.providerId}: ${err instanceof Error ? err.message : String(err)}`,
-              providerId: event.providerId,
-              error: err instanceof Error ? err.message : String(err),
-            });
-          });
-        }
-      } catch (err) {
-        structuredLog.warn("breaker.state_change_emission_failed", {
-          message: `[breaker] state-change emission failed for ${event.providerId}: ${err instanceof Error ? err.message : String(err)}`,
-          providerId: event.providerId,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }
-  };
-  const create = (providerId: string): CircuitBreaker =>
-    new InMemoryCircuitBreaker(
-      providerId,
-      resolveBreakerPolicyFor(providerId, opts.env, opts.settings),
-      { nowMs: opts.nowMs, onStateChange: emitStateChange }
-    );
-  for (const id of BREAKER_PROVIDER_IDS) breakers.set(id, create(id));
-  return {
-    breakerFor(providerId: string): CircuitBreaker {
-      let b = breakers.get(providerId);
-      if (!b) {
-        b = create(providerId);
-        breakers.set(providerId, b);
-      }
-      return b;
-    },
-    snapshots(): BreakerSnapshot[] {
-      return [...breakers.values()].map((b) => b.snapshot());
-    },
-    resetAll(): void {
-      for (const b of breakers.values()) b.reset();
     },
   };
 }

@@ -122,8 +122,8 @@ import {
   type AsyncCapability,
 } from "../../../services/asyncCapabilityVocabulary";
 import type { JobStageEventRecord, JobStageEventStore } from "../../../data/jobStageEventPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { publishJobStatus, publishStageAction } from "./jobPipelineEvents";
 import {

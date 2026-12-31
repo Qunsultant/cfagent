@@ -32,9 +32,9 @@ import {
 } from "../asyncJobModes";
 import { listScheduledGoalsViaGateway, triggerScheduledGoalViaGateway } from "@supra/tik";
 import { recordTraceHopBestEffort } from "../../../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../../supraobs/core/meshTrace";
-import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { childContextOfTraceparent } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/core/jobOperations/asyncJobs",
