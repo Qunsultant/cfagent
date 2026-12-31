@@ -172,9 +172,41 @@ for (const state of states) {
         // No backend in baseline: a JSON 404 lets API clients fail closed to
         // their null projection instead of parsing the SPA index as {}.
         await route.fulfill({
-          status: 404,
+          status: url.pathname.startsWith("/api/payments") ? 200 : 404,
           contentType: "application/json",
-          body: JSON.stringify({ error: "baseline: no backend" }),
+          body: JSON.stringify(
+            url.pathname.startsWith("/api/payments")
+              ? {
+                  plans: [],
+                  subscriptions: [],
+                  purchases: [],
+                  entitlements: [],
+                  codes: [],
+                  bundles: [],
+                  products: [],
+                  schedules: [],
+                  pricing: { currency: "USD", tiers: [] },
+                  network: { nodes: [], edges: [] },
+                  referral: { codes: [], balance: 0 },
+                  balance: 0,
+                  tenantId: "baseline",
+                  email: "baseline@example.com",
+                  displayName: "Baseline",
+                  tier: "free",
+                  digestEnabled: false,
+                  welcomeEnabled: false,
+                  updatedAtMs: 0,
+                  userId: "baseline",
+                  tenantId: "baseline",
+                  email: "baseline@example.com",
+                  displayName: "Baseline",
+                  tier: "free",
+                  digestEnabled: false,
+                  welcomeEnabled: false,
+                  updatedAtMs: 0,
+                }
+              : { error: "baseline: no backend" },
+          ),
         });
         return;
       }
