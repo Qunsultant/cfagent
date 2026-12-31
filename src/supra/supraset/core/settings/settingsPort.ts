@@ -30,8 +30,8 @@ import {
   LoginIdSchema,
   scopedSettingsKey,
 } from "../../config/settingsSchemas";
-import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 export type { AsyncSettingsPort };
 

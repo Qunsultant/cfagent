@@ -1,7 +1,7 @@
 /** Moved as-is (#8046, #7553) from src/services/nasdaqListings.ts into its SupraTap provider home; behavior unchanged, imports repointed only. */
-import { withBreaker } from "../../../../suprabrk/core/breakerDecorator";
-import { defaultBreakerRegistry } from "../../../../suprabrk/ports/createBreakerPorts";
-import type { CircuitBreaker } from "../../../../suprabrk/ports/breakerPorts";
+import { withBreaker } from "@supra/brk";
+import { defaultBreakerRegistry } from "@supra/brk";
+import type { CircuitBreaker } from "@supra/brk";
 
 export type NasdaqExchange = "nasdaq" | "nyse" | "amex";
 

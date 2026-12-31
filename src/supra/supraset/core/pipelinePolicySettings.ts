@@ -16,7 +16,7 @@ import {
   WAIT_TIMEOUT_MAX_MS,
   type NotificationEvent,
   type PipelinePolicy,
-} from "./pipelinePolicy";
+} from "./pipelinePolicyDefaults";
 
 /**
  * Issue #4782 S3 — the resolver's defaults as stored-setting

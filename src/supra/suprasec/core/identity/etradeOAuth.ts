@@ -33,8 +33,8 @@ import { ETradeError, ETradeErrorCode } from "../../../../aspects/errorCodes";
 import { BusinessError, codedMessage } from "../../../../outcomes/outcomeAspects";
 import { withAspects } from "../../../../aspects/loggingAspect";
 import { createDidAttestationSync, AGENT_DIDS } from "../../../../agents/did";
-import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 export interface ETradeTokenSet {
   accessToken: string;

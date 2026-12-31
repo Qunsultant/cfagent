@@ -62,3 +62,4 @@ export {
 } from "./adapters/brokers/etrade/etradeDataProvider";
 export { QuoteTrace } from "./adapters/brokers/etrade/quoteTrace";
 export type { ETradePortfolioResult } from "./adapters/brokers/etrade/types";
+export { PROVIDER_DEFINITIONS } from "./seeds/providers";

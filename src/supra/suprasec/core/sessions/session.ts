@@ -18,10 +18,7 @@ import type { PermissionDenialStore } from "../authz/permissionDenials";
 import { BOOTSTRAP_PROPOSAL_KEY_PREFIX } from "../membership/bootstrapProposals";
 import { POLICY_PROPOSAL_KEY_PREFIX } from "../authz/policyProposals";
 
-import type {
-  ResourceAttribution,
-  ResourceUsagePort,
-} from "../../../supraobs/ports/resourceUsagePorts";
+import type { ResourceAttribution, ResourceUsagePort } from "@supra/obs";
 
 /**
  * All durations come from config/session-limits.json (see

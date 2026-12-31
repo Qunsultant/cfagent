@@ -98,11 +98,8 @@ import type { LoginCallbackOptions, LoginProvider } from "./providers";
 import { completeWiredLogin, type NormalizedLoginProfile } from "./iaaaLogin";
 import { createState, verifyState, createStateWithReturnTarget, extractStateReturnTarget } from "../sessions/session";
 import { exchangeAuthorizationCodeConfidential, OAuth2Error } from "./oauth2Core";
-import {
-  createStructuredLogger,
-  type StructuredLogger,
-} from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger, type StructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Error carrying the HTTP status the callback should answer with. */
 export class OidcAuthError extends Error {

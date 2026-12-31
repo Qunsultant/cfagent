@@ -33,7 +33,7 @@
  * pair is a data-only change.
  */
 import type { Env } from "../../../../types";
-import type { CircuitBreaker } from "../../../suprabrk/ports/breakerPorts";
+import type { CircuitBreaker } from "@supra/brk";
 import type {
   CaptureBlobStorage,
   ProviderCaptureStore,

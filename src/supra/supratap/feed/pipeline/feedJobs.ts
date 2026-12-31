@@ -89,8 +89,8 @@ import { FEED_JOB_CODES, type FeedJobCode } from "../catalog/feedJobCodes";
 export { FEED_JOB_CODES, type FeedJobCode };
 import type { IndexListFetchService } from "../../core/indexListProducer";
 import type { BrokerOptionChain, Env } from "../../../../types";
-import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import { feedPlatformContextFor } from "./feedPlatformContext";
 import type { PlatformContext } from "../../../supraset/core/platformContext";
 

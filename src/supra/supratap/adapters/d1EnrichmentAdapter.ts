@@ -34,14 +34,8 @@ export interface EnrichmentSettingsPort {
 }
 
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import {
-  createStructuredLogger,
-  type StructuredLogger,
-} from "../../supraobs/core/structuredLogger";
-import {
-  ConsoleObservabilitySink,
-  type ObservabilitySink,
-} from "../../supraobs/ports/observabilityPorts";
+import { createStructuredLogger, type StructuredLogger } from "@supra/obs";
+import { ConsoleObservabilitySink, type ObservabilitySink } from "@supra/obs";
 
 export interface EnrichmentSqlExecutor {
   exec(query: string, ...params: unknown[]): Iterable<unknown>;

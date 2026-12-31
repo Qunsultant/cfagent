@@ -31,8 +31,8 @@ import {
   revokeStoredTokens,
   type ETradeTokenIdentity,
 } from "./etradeOAuth";
-import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 export interface BrokerTokenRejectionInput {
   broker: string;

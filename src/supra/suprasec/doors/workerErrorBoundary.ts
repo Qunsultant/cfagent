@@ -1,8 +1,8 @@
 import { isKvLimitError } from "../ports/kvResilience";
 import { isSessionQuotaLimitError } from "../core/throttle/sessionQuotaResilience";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { ConsoleObservabilitySink } from "../../supraobs/ports/observabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { ConsoleObservabilitySink } from "@supra/obs";
 
 /**
  * Issue #3515 S3 batch 8 — the default `log` emits through the

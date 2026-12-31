@@ -13,8 +13,8 @@ import type {
 } from "@supra/pub";
 import type { HaltReader } from "../../../data/governancePorts";
 import type { UnifiedScheduleRecord } from "../ports/unifiedSchedulePorts";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
 import type {
   CompiledChain,
   CompiledChainStep,

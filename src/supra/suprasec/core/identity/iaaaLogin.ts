@@ -140,11 +140,8 @@ import {
   resolveIaaaTenant,
   runWiredPostLogin,
 } from "../../doors/iaaaGithubEndToEnd";
-import {
-  createStructuredLogger,
-  type StructuredLogger,
-} from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger, type StructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import { createProfileAdapter } from "../../adapters/createProfilePorts";
 
 export const GITHUB_ISSUER = "https://github.com";

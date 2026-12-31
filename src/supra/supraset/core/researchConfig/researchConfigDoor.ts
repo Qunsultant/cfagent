@@ -23,8 +23,8 @@ import type { ResearchConfig } from "../../../../services/researchConfig";
 async function researchConfigService() {
   return import("../../../../services/researchConfig");
 }
-import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraset/researchConfigDoor",

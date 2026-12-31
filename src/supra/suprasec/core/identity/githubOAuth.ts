@@ -27,8 +27,8 @@ import {
   type AuthOutcomeCode,
 } from "@supra/exp/doors";
 import { validateReturnTarget } from "@supra/exp/doors";
-import { createStructuredLogger } from "../../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /**
  * Audit seam for the logout hook (Phase 2b-part1). The caller —

@@ -1,10 +1,7 @@
 import type { Env, SessionData } from "../../../../types";
 import { SESSION_LIMITS } from "../../config/sessionLimits";
 import { getSession } from "./session";
-import type {
-  ResourceAttribution,
-  ResourceUsagePort,
-} from "../../../supraobs/ports/resourceUsagePorts";
+import type { ResourceAttribution, ResourceUsagePort } from "@supra/obs";
 
 /**
  * In-isolate cache in front of `getSession` (issue #329).
