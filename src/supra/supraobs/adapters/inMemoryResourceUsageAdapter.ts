@@ -29,7 +29,7 @@ export class InMemoryResourceUsageAdapter implements ResourceUsagePort {
   totals(fromMs: number, toMs: number, bucketMs: number): ResourceBucketTotal[] {
     return bucketTotals(
       this.stored.filter((e) => e.timestampMs >= fromMs && e.timestampMs < toMs),
-      bucketMs
+      bucketMs,
     );
   }
 }

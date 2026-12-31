@@ -68,8 +68,8 @@
  * An unbound AGENT_DB is a named `refused`, never a silent
  * zero-row pass that looks like a clean bill of health.
  */
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import { resolveAccountTenantId } from "../../../services/accountTenant";
 import { postUsageEventBestEffort } from "../../../services/usageEventProjectionPosting";
 import {

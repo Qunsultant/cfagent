@@ -99,3 +99,10 @@ export {
   paymentWorkflowInstanceId,
   type PaymentWorkflowBinding,
 } from "./ports/paymentWorkflowSubmission";
+export {
+  chainRunSettledObservers,
+  identityJobStepJournal,
+  type JobRunSettledInfo,
+  type JobStepJournal,
+  type JobStepJournalMeta,
+} from "./core/jobPipelineEngine";

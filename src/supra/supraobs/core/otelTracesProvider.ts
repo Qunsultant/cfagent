@@ -159,10 +159,7 @@ export function resolveOtelTracesConfig(
   const backendFile = OTEL_FILE_CONFIG.backend;
   const backend = resolveOtelBackendSettings({
     enabled: levelsFor("OTEL_BACKEND_ENABLED", backendFile?.enabled),
-    requestTimeoutMs: levelsFor(
-      "OTEL_BACKEND_REQUEST_TIMEOUT_MS",
-      backendFile?.requestTimeoutMs,
-    ),
+    requestTimeoutMs: levelsFor("OTEL_BACKEND_REQUEST_TIMEOUT_MS", backendFile?.requestTimeoutMs),
     serviceName: levelsFor("OTEL_SERVICE_NAME", backendFile?.serviceName),
     protocol: levelsFor("OTEL_EXPORTER_OTLP_PROTOCOL", backendFile?.protocol),
     endpoint: levelsFor("OTEL_BACKEND_ENDPOINT", backendFile?.endpoint),

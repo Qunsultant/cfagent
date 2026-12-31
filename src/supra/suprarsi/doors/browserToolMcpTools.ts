@@ -20,7 +20,7 @@ import {
   type AnyOperationDeclaration,
 } from "@supra/via/gateway";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../supraobs/core/meshTrace";
+import { childContextOfTraceparent } from "@supra/obs";
 import {
   BrowserCapturePageInputSchema,
   BrowserScrapeTablesInputSchema,

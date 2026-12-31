@@ -27,26 +27,23 @@
  * log volume is high), rather than silently certifying zero usage.
  */
 import { createObservabilitySink } from "./createObservabilityPorts";
-import {
-  createD1ResourceDb,
-  D1ResourceUsageAdapter,
-} from "../adapters/d1ResourceUsageAdapter";
+import { createD1ResourceDb, D1ResourceUsageAdapter } from "../adapters/d1ResourceUsageAdapter";
 import { FanOutResourceUsageAdapter } from "../adapters/fanOutResourceUsageAdapter";
 import { ObservabilityResourceUsageAdapter } from "../adapters/resourceUsageObservabilityAdapter";
 import type { ResourceUsagePort } from "./resourceUsagePorts";
 
 export function createResourceUsagePort(
-  env: {
+  bindings: {
     OBSERVABILITY?: unknown;
     AGENT_DB?: D1Database | null;
   },
-  opts?: { withProjection?: boolean }
+  opts?: { withProjection?: boolean },
 ): ResourceUsagePort | null {
-  const ae = env.OBSERVABILITY
-    ? new ObservabilityResourceUsageAdapter(createObservabilitySink(env))
+  const ae = bindings.OBSERVABILITY
+    ? new ObservabilityResourceUsageAdapter(createObservabilitySink(bindings))
     : null;
-  const d1 = env.AGENT_DB
-    ? new D1ResourceUsageAdapter(createD1ResourceDb(env.AGENT_DB))
+  const d1 = bindings.AGENT_DB
+    ? new D1ResourceUsageAdapter(createD1ResourceDb(bindings.AGENT_DB))
     : null;
   if (opts?.withProjection && ae && d1) {
     return new FanOutResourceUsageAdapter([ae, d1]);

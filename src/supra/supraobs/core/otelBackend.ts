@@ -72,7 +72,11 @@ import {
   formatCatalogMessage,
 } from "./otelMessages";
 import type { OtelTransport } from "./otelLogs";
-import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
+import {
+  IAAA_AUDIT_POLICY_VERSION,
+  recordAuditEvent,
+  type CreateIaaaAuditEventInput,
+} from "@supra/sec/audit/iaaaAudit";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import type { Env } from "../../../types";
 
@@ -241,13 +245,12 @@ export interface OtelBackendFanOutDeps {
  * archive error is rethrown so the exporter still reports
  * the export FAILED, as before.
  */
-export function createOtelBackendFanOutTransport(
-  deps: OtelBackendFanOutDeps,
-): OtelTransport {
+export function createOtelBackendFanOutTransport(deps: OtelBackendFanOutDeps): OtelTransport {
   const { signal, settings } = deps;
   const fetchFn = deps.fetchFn ?? fetch;
   const nowMs = deps.nowMs ?? Date.now;
-  const credentials = resolveOtelBackendCredentials(deps.settings, deps.env);
+  const bindings = deps.env; // resolved config port (#2363 m4)
+  const credentials = resolveOtelBackendCredentials(deps.settings, bindings);
   const failureCode = otelBackendFailureCode(signal);
 
   let guardedDay = "";
@@ -270,8 +273,8 @@ export function createOtelBackendFanOutTransport(
     const audit = deps.audit;
     if (!audit) return;
     const tenantId =
-      typeof deps.env.IAAA_TENANT_ID === "string" && deps.env.IAAA_TENANT_ID.trim() !== ""
-        ? deps.env.IAAA_TENANT_ID.trim()
+      typeof bindings.IAAA_TENANT_ID === "string" && bindings.IAAA_TENANT_ID.trim() !== ""
+        ? bindings.IAAA_TENANT_ID.trim()
         : DEPLOYMENT_DEFAULT_TENANT_ID;
     void audit({
       type: OTEL_BACKEND_EXPORT_FAILED_AUDIT_TYPE,

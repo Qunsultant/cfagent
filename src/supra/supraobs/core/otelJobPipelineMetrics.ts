@@ -31,7 +31,7 @@ import {
   type JobRunSettledInfo,
   type JobStepJournal,
   type JobStepJournalMeta,
-} from "../../supraflo/core/jobPipelineEngine";
+} from "./jobPipelineObserverPorts";
 
 /** The dependencies every J1–J7 metrics observer needs. */
 export interface OtelJobPipelineMetricsObserverDeps {
@@ -76,8 +76,7 @@ export function createOtelJobPipelineMetricsRunSettledObserver(
   };
 }
 
-export interface OtelJobPipelineMetricsStepJournalDeps
-  extends OtelJobPipelineMetricsObserverDeps {
+export interface OtelJobPipelineMetricsStepJournalDeps extends OtelJobPipelineMetricsObserverDeps {
   /** The inner journal to delegate to (defaults to the identity journal). */
   inner?: JobStepJournal;
   /** The clock (defaults to Date.now); injectable for tests. */

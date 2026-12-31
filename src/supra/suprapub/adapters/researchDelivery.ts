@@ -7,8 +7,8 @@ import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import { ETradeEmailTradingService } from "../../../trading";
 import { deliverGatedSlack } from "./gatedSlackDelivery";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { UniversalEnvContext } from "../../../config/environment";
 

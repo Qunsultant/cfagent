@@ -35,10 +35,7 @@
  *   double-count one failure.
  */
 import { withObservability } from "./aspects";
-import type {
-  ObservabilitySink,
-  TraceContext,
-} from "../ports/observabilityPorts";
+import type { ObservabilitySink, TraceContext } from "../ports/observabilityPorts";
 import { traceContextFromHeaders } from "../ports/observabilityPorts";
 import { createObservabilitySink } from "../ports/createObservabilityPorts";
 import {
@@ -46,8 +43,8 @@ import {
   WORKER_TICK_LINKAGE,
   isLedgerTrigger,
   normalizeLedgerLinkage,
-  type LedgerLinkage,
-} from "../../../services/consolidatedScheduling";
+} from "../../../services/ledgerLinkage";
+import type { LedgerLinkage } from "../../../data/jobRunRecordPorts";
 import { createStructuredLogger } from "./structuredLogger";
 import type { AsyncEventLogPort } from "../../../data/asyncEventLogPorts";
 
@@ -60,11 +57,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export const SCHEDULED_JOB_OUTCOME_TYPE = "scheduled_job.outcome";
 
 export type ScheduledJobId =
-  | "reflection"
-  | "research"
-  | "adaptation"
-  | "corpus-sync"
-  | "reports-index-backfill";
+  "reflection" | "research" | "adaptation" | "corpus-sync" | "reports-index-backfill";
 export type ScheduledJobOutcomeValue = "ran" | "skipped" | "failed";
 
 const SCHEDULED_JOB_IDS: readonly ScheduledJobId[] = [
@@ -75,26 +68,14 @@ const SCHEDULED_JOB_IDS: readonly ScheduledJobId[] = [
   "reports-index-backfill",
 ];
 
-const SCHEDULED_JOB_OUTCOMES: readonly ScheduledJobOutcomeValue[] = [
-  "ran",
-  "skipped",
-  "failed",
-];
+const SCHEDULED_JOB_OUTCOMES: readonly ScheduledJobOutcomeValue[] = ["ran", "skipped", "failed"];
 
 export function isScheduledJobId(value: unknown): value is ScheduledJobId {
-  return (
-    typeof value === "string" &&
-    (SCHEDULED_JOB_IDS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (SCHEDULED_JOB_IDS as readonly string[]).includes(value);
 }
 
-function isScheduledJobOutcome(
-  value: unknown,
-): value is ScheduledJobOutcomeValue {
-  return (
-    typeof value === "string" &&
-    (SCHEDULED_JOB_OUTCOMES as readonly string[]).includes(value)
-  );
+function isScheduledJobOutcome(value: unknown): value is ScheduledJobOutcomeValue {
+  return typeof value === "string" && (SCHEDULED_JOB_OUTCOMES as readonly string[]).includes(value);
 }
 
 /**
@@ -107,10 +88,7 @@ function isScheduledJobOutcome(
  * retired route: nightly research is a stored schedule now, not a
  * rider dispatch.
  */
-export function isScheduledJobDispatchPath(
-  path: string,
-  method: string,
-): boolean {
+export function isScheduledJobDispatchPath(path: string, method: string): boolean {
   if (method !== "POST") return false;
   return (
     path.endsWith("/reflection/run") ||
@@ -174,21 +152,13 @@ function normalizeOutcomeLinkage(input?: LedgerLinkage): LedgerLinkage {
   if (!input) return WORKER_TICK_LINKAGE;
   return {
     trigger:
-      isLedgerTrigger(input.trigger) && input.trigger !== "unknown"
-        ? input.trigger
-        : "worker-cron",
+      isLedgerTrigger(input.trigger) && input.trigger !== "unknown" ? input.trigger : "worker-cron",
     scheduleId:
       typeof input.scheduleId === "string" && input.scheduleId
         ? input.scheduleId
         : WORKER_TICK_CRON,
-    asyncJobId:
-      typeof input.asyncJobId === "string" && input.asyncJobId
-        ? input.asyncJobId
-        : null,
-    workflowId:
-      typeof input.workflowId === "string" && input.workflowId
-        ? input.workflowId
-        : null,
+    asyncJobId: typeof input.asyncJobId === "string" && input.asyncJobId ? input.asyncJobId : null,
+    workflowId: typeof input.workflowId === "string" && input.workflowId ? input.workflowId : null,
   };
 }
 
@@ -228,9 +198,9 @@ export interface ScheduledJobOutcomeStore {
    * jobs' interleaved rows. Unbounded reads over a growing
    * mas_events table would turn every tick into a full-table scan.
    */
-  recentOutcomes(maxRows: number): Array<ScheduledJobOutcomeRow> | Promise<
-    Array<ScheduledJobOutcomeRow>
-  >;
+  recentOutcomes(
+    maxRows: number,
+  ): Array<ScheduledJobOutcomeRow> | Promise<Array<ScheduledJobOutcomeRow>>;
 }
 
 /**
@@ -266,11 +236,7 @@ export function parseScheduledJobOutcomeRow(row: {
       return null;
     }
   }
-  if (
-    !parsed ||
-    typeof parsed.job !== "string" ||
-    typeof parsed.outcome !== "string"
-  ) {
+  if (!parsed || typeof parsed.job !== "string" || typeof parsed.outcome !== "string") {
     return null;
   }
   // Issue #3121 S1 — rows written before linkage stamping read back
@@ -294,11 +260,7 @@ export function parseScheduledJobOutcomeRow(row: {
  * its caller.
  */
 export function scheduledJobOutcomeStoreFromAuditEvents(
-  getEvents: () =>
-    | AsyncEventLogPort
-    | Promise<AsyncEventLogPort | null>
-    | null
-    | undefined,
+  getEvents: () => AsyncEventLogPort | Promise<AsyncEventLogPort | null> | null | undefined,
   sessionId = "",
 ): ScheduledJobOutcomeStore {
   return {
@@ -334,9 +296,7 @@ export function scheduledJobOutcomeStoreFromAuditEvents(
       });
       return rows
         .map(parseScheduledJobOutcomeRow)
-        .filter(
-          (row): row is ScheduledJobOutcomeRow => row !== null,
-        );
+        .filter((row): row is ScheduledJobOutcomeRow => row !== null);
     },
   };
 }
@@ -374,8 +334,7 @@ export async function recordScheduledJobOutcome(
     // threshold * SCHEDULED_JOB_IDS.length rows (+4 margin); the
     // store orders newest-first, so the leading failures in that
     // window decide the streak.
-    const maxRows =
-      deps.threshold > 0 ? deps.threshold * SCHEDULED_JOB_IDS.length + 4 : 4;
+    const maxRows = deps.threshold > 0 ? deps.threshold * SCHEDULED_JOB_IDS.length + 4 : 4;
     try {
       const recent = (await deps.store.recentOutcomes(maxRows)) ?? [];
       const mine = recent
@@ -470,10 +429,7 @@ export interface DispatchObservationDeps {
   /** Records the failure through the single sink (DO outcome route). */
   recordFailure: (input: ScheduledJobOutcomeInput) => void | Promise<void>;
   /** Fail-loud fallback when even the outcome record is unreachable. */
-  alertUnreachable: (
-    job: ScheduledJobId,
-    trace: TraceContext,
-  ) => void | Promise<void>;
+  alertUnreachable: (job: ScheduledJobId, trace: TraceContext) => void | Promise<void>;
 }
 
 /**
@@ -500,9 +456,7 @@ export async function observeInternalDispatch(
     );
     return;
   } catch (err) {
-    const errorCode = sanitizeScheduledJobErrorCode(
-      (err as { code?: unknown } | null)?.code,
-    );
+    const errorCode = sanitizeScheduledJobErrorCode((err as { code?: unknown } | null)?.code);
     try {
       await deps.recordFailure({
         job: deps.job,

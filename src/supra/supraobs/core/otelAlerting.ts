@@ -80,15 +80,7 @@ import {
 } from "./otelMessages";
 import { createStructuredLogger, type StructuredLogger } from "./structuredLogger";
 import { createObservabilitySink } from "../ports/createObservabilityPorts";
-import { createEmailSender } from "@supra/pub";
-import type { EmailSender } from "@supra/pub";
 import type { Env } from "../../../types";
-import {
-  fetchSlackPost,
-  postSlackText,
-  type SlackDeliveryEnv,
-  type SlackPostFn,
-} from "@supra/pub";
 
 /**
  * The alert source — the consumer that raised the report.
@@ -169,14 +161,71 @@ export interface AlertingPort {
   reportAlert(report: AlertReport): Promise<AlertResult>;
 }
 
+/** Structural Slack poster (SupraPub owns the implementation). */
+export interface AlertSlackPostFn {
+  (
+    url: string,
+    headers: Record<string, string>,
+    body: string,
+  ): Promise<{
+    status: number;
+    body: string;
+  }>;
+}
+
+/** Structural Slack delivery env (SupraPub owns channel resolution). */
+export interface AlertSlackDeliveryEnv {
+  SOCIAL_SLACK_CHANNEL?: string;
+  SLACK_CHANNEL_ID?: string;
+  SLACK_CHANNEL?: string;
+  SCREENER_SLACK_CHANNEL?: string;
+  SLACK_BOT_TOKEN?: string;
+  SLACK_WEBHOOK_URL?: string;
+  [key: string]: string | undefined;
+}
+
+export type AlertSlackTextResult =
+  { ok: true; method: "webhook" | "bot" } | { ok: false; error: string; noDestination?: boolean };
+
+/** Structural Slack text delivery (injected; SupraPub postSlackText). */
+export interface AlertSlackTextPoster {
+  (deps: {
+    post: AlertSlackPostFn;
+    env: AlertSlackDeliveryEnv;
+    text: string;
+    channel?: string;
+  }): Promise<AlertSlackTextResult>;
+}
+
+/** Structural email sender (SupraPub owns the implementation). */
+export interface AlertEmailSender {
+  send(message: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    from?: string;
+    attachments?: Array<{ fileName: string; contentType: string; contentBase64: string }>;
+  }): Promise<boolean>;
+}
+
+/** Structural email sender factory (injected; SupraPub createEmailSender). */
+export interface AlertEmailSenderFactory {
+  (env: Env): AlertEmailSender | null;
+}
+
 /** Dependencies the alerting port consumes (all injectable for tests). */
 export interface AlertingPortDeps {
   /** The Worker env (secrets + config). */
   env: Env;
   /** Slack poster (defaults to the env-resolved poster). */
-  slackPost?: SlackPostFn;
+  slackPost?: AlertSlackPostFn;
+  /** Slack text delivery (injected by the host; SupraPub postSlackText). */
+  slackTextPoster?: AlertSlackTextPoster;
   /** Email sender (defaults to the env-resolved sender; null = unbound). */
-  emailSender?: EmailSender | null;
+  emailSender?: AlertEmailSender | null;
+  /** Email sender factory (injected by the host; SupraPub createEmailSender). */
+  emailSenderFactory?: AlertEmailSenderFactory;
   /** Structured logger (defaults to the env-resolved logger). */
   logger?: StructuredLogger;
   /** Scope levels for the alerting settings (run/session/user overrides). */
@@ -206,16 +255,18 @@ function alertingGuardKey(day: string, maxAlertsPerDay: number): string {
 }
 
 export function createAlertingPort(deps: AlertingPortDeps): AlertingPort {
-  const { env } = deps;
+  const { env: bindings } = deps; // resolved config port (#2363 m4)
   // The env-resolved defaults (Slack poster + email sender +
   // logger) are created lazily per alert so a missing binding
   // is evaluated at send time, not at port construction.
-  const resolveSlackPost = (): SlackPostFn => deps.slackPost ?? fetchSlackPost;
-  const resolveEmailSender = (): EmailSender | null =>
-    deps.emailSender === undefined ? createEmailSender(env) : deps.emailSender;
+  const resolveSlackPost = (): AlertSlackPostFn | undefined => deps.slackPost;
+  const resolveEmailSender = (): AlertEmailSender | null =>
+    deps.emailSender === undefined
+      ? (deps.emailSenderFactory?.(bindings) ?? null)
+      : deps.emailSender;
   const resolveLogger = (): StructuredLogger =>
     deps.logger ??
-    createStructuredLogger(createObservabilitySink(env), {
+    createStructuredLogger(createObservabilitySink(bindings), {
       component: "otel-alerting",
     });
 
@@ -225,7 +276,7 @@ export function createAlertingPort(deps: AlertingPortDeps): AlertingPort {
     // (TTL-guarded), so a config flip applies without a
     // redeploy. A missing/unbound D1 refreshes to empty
     // overrides — the deploy-time values govern.
-    const d1 = otelConfigD1FromEnv(env);
+    const d1 = otelConfigD1FromEnv(bindings);
     const overrides = await refreshOtelRuntimeOverrideCache(d1);
     const severityOverrides = overrideSeverityMap(overrides);
     const file = OTEL_FILE_CONFIG.alerting;
@@ -241,23 +292,28 @@ export function createAlertingPort(deps: AlertingPortDeps): AlertingPort {
       ...(explicit ?? { env: envValue, file: fileValue }),
     });
     const { settings, invalid } = resolveOtelAlertingSettings({
-      enabled: levelsFor("alerting.enabled", deps.scopeLevels?.enabled, env.OTEL_ALERTING_ENABLED, file.enabled),
+      enabled: levelsFor(
+        "alerting.enabled",
+        deps.scopeLevels?.enabled,
+        bindings.OTEL_ALERTING_ENABLED,
+        file.enabled,
+      ),
       slackEnabled: levelsFor(
         "alerting.slackEnabled",
         deps.scopeLevels?.slackEnabled,
-        env.OTEL_ALERTING_SLACK_ENABLED,
+        bindings.OTEL_ALERTING_SLACK_ENABLED,
         file.slackEnabled,
       ),
       emailEnabled: levelsFor(
         "alerting.emailEnabled",
         deps.scopeLevels?.emailEnabled,
-        env.OTEL_ALERTING_EMAIL_ENABLED,
+        bindings.OTEL_ALERTING_EMAIL_ENABLED,
         file.emailEnabled,
       ),
       maxAlertsPerDay: levelsFor(
         "alerting.maxAlertsPerDay",
         deps.scopeLevels?.maxAlertsPerDay,
-        env.OTEL_ALERTING_MAX_ALERTS_PER_DAY,
+        bindings.OTEL_ALERTING_MAX_ALERTS_PER_DAY,
         file.maxAlertsPerDay,
       ),
     });
@@ -376,16 +432,23 @@ export function createAlertingPort(deps: AlertingPortDeps): AlertingPort {
       slack = { ok: false, skipped: "slack channel disabled" };
     } else {
       try {
-        const posted = await postSlackText({
-          post: resolveSlackPost(),
-          // Env carries non-string bindings, so it is not
-          // assignable to SlackDeliveryEnv's string index
-          // (same cast as server.ts); delivery reads only the
-          // string Slack fields at runtime.
-          env: env as unknown as SlackDeliveryEnv,
-          text: alertText,
-          channel: (env.SCREENER_SLACK_CHANNEL as string | undefined) ?? undefined,
-        });
+        const slackPost = resolveSlackPost();
+        const posted =
+          deps.slackTextPoster && slackPost
+            ? await deps.slackTextPoster({
+                post: slackPost,
+                // Env carries non-string bindings, so it is not
+                // assignable to the delivery env's string index;
+                // delivery reads only the string Slack fields.
+                env: bindings as unknown as AlertSlackDeliveryEnv,
+                text: alertText,
+                channel: (bindings.SCREENER_SLACK_CHANNEL as string | undefined) ?? undefined,
+              })
+            : {
+                ok: false as const,
+                error: "no Slack delivery port configured",
+                noDestination: true,
+              };
         if (posted.ok) {
           slack = { ok: true, method: posted.method };
         } else if (posted.noDestination) {
@@ -406,7 +469,7 @@ export function createAlertingPort(deps: AlertingPortDeps): AlertingPort {
     } else {
       try {
         const sender = resolveEmailSender();
-        const principals = parseEmailPrincipals(env as Env);
+        const principals = parseEmailPrincipals(bindings as Env);
         const recipients = Object.keys(principals);
         if (!sender || recipients.length === 0) {
           email = { ok: false, skipped: "no email destination" };
@@ -428,9 +491,7 @@ export function createAlertingPort(deps: AlertingPortDeps): AlertingPort {
               sentTo.push(to);
             }
           }
-          email = emailOk
-            ? { ok: true, sentTo }
-            : { ok: false, error: "email send failed" };
+          email = emailOk ? { ok: true, sentTo } : { ok: false, error: "email send failed" };
         }
       } catch (error) {
         email = { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -507,8 +568,5 @@ function overrideSeverityMap(
 
 /** Escapes HTML in the email body (plain-text alert, never markup). */
 function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

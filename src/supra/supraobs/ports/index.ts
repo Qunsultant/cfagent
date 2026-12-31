@@ -1,2 +1,2 @@
 /** SupraObs ports surface. */
-export {};
+export type { SupraObsConfigPort } from "./configPort";

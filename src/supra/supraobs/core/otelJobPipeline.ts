@@ -42,7 +42,7 @@ import {
   type JobRunSettledInfo,
   type JobStepJournal,
   type JobStepJournalMeta,
-} from "../../supraflo/core/jobPipelineEngine";
+} from "./jobPipelineObserverPorts";
 import { OTEL_J1J7_COMPONENT } from "./otelLogs";
 
 /** The dependencies every J1–J7 OTel observer needs. */
@@ -113,7 +113,7 @@ export function createOtelJobPipelineRunSettledObserver(
  * the OTel provider chain (issue #6250, CI Fast-gates build failure
  * on PR #6261).
  */
-export { chainRunSettledObservers } from "../../supraflo/core/jobPipelineEngine";
+export { chainRunSettledObservers } from "./jobPipelineObserverPorts";
 
 export interface OtelJobStepJournalDeps extends OtelJobPipelineObserverDeps {
   /** The inner journal to delegate to (defaults to the identity journal). */
@@ -174,7 +174,12 @@ export function createOtelJobStepJournal(deps: OtelJobStepJournalDeps): JobStepJ
         const durationMs = nowMs() - startMs;
         const message = error instanceof Error ? error.message : String(error);
         try {
-          deps.logger.error("job.stage.step.failed", { step: name, durationMs, error: message, ...runFields });
+          deps.logger.error("job.stage.step.failed", {
+            step: name,
+            durationMs,
+            error: message,
+            ...runFields,
+          });
         } catch {
           // Best-effort logging.
         }

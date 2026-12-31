@@ -44,7 +44,7 @@ import {
   type JobRunSettledInfo,
   type JobStepJournal,
   type JobStepJournalMeta,
-} from "../../supraflo/core/jobPipelineEngine";
+} from "./jobPipelineObserverPorts";
 import { OTEL_J1J7_COMPONENT } from "./otelLogs";
 
 /** The dependencies every J1–J7 traces observer needs. */
@@ -83,24 +83,21 @@ export function createOtelJobPipelineTracesRunSettledObserver(
     try {
       if (!deps.isEnabled()) return;
       const settleMs = nowMs();
-      const span = deps.tracer.startSpan(
-        "job.run.settled",
-        {
-          attributes: {
-            component: OTEL_J1J7_COMPONENT,
-            jobId: info.jobId,
-            runId: info.runId,
-            trigger: info.trigger,
-            state: info.state,
-            ...(info.error ? { error: info.error } : {}),
-          },
-          // The settle moment is both the start and the end:
-          // the info carries no start time, so no duration is
-          // invented. OTel startSpan takes an HrTime; the span
-          // ends at the same instant.
-          startTime: [Math.floor(settleMs / 1000), (settleMs % 1000) * 1_000_000],
+      const span = deps.tracer.startSpan("job.run.settled", {
+        attributes: {
+          component: OTEL_J1J7_COMPONENT,
+          jobId: info.jobId,
+          runId: info.runId,
+          trigger: info.trigger,
+          state: info.state,
+          ...(info.error ? { error: info.error } : {}),
         },
-      );
+        // The settle moment is both the start and the end:
+        // the info carries no start time, so no duration is
+        // invented. OTel startSpan takes an HrTime; the span
+        // ends at the same instant.
+        startTime: [Math.floor(settleMs / 1000), (settleMs % 1000) * 1_000_000],
+      });
       if (info.state === "failed") {
         span.setStatus({
           code: SpanStatusCode.ERROR,
@@ -125,8 +122,7 @@ export function createOtelJobPipelineTracesRunSettledObserver(
   };
 }
 
-export interface OtelJobPipelineTracesStepJournalDeps
-  extends OtelJobPipelineTracesObserverDeps {
+export interface OtelJobPipelineTracesStepJournalDeps extends OtelJobPipelineTracesObserverDeps {
   /** The inner journal to delegate to (defaults to the identity journal). */
   inner?: JobStepJournal;
 }

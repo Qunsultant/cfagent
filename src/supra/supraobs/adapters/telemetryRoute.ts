@@ -33,7 +33,7 @@
  *    already-recorded outcomes are skipped, and the report
  *    names the deferred remainder.
  */
-import type { BreakerSnapshot } from "../../suprabrk/ports/breakerPorts";
+import type { BreakerSnapshot } from "@supra/brk";
 import type { MessageEnvelope } from "../../../messaging/messagingPorts";
 import {
   CalibrationError,
@@ -64,10 +64,7 @@ function methodNotAllowed(): Response {
 }
 
 function unbound(): Response {
-  return Response.json(
-    { error: "Telemetry unavailable: AgentDB is not bound." },
-    { status: 503 },
-  );
+  return Response.json({ error: "Telemetry unavailable: AgentDB is not bound." }, { status: 503 });
 }
 
 function forbidden(detail: string): Response {
@@ -76,10 +73,7 @@ function forbidden(detail: string): Response {
 
 function calibrationErrorResponse(err: unknown): Response {
   if (err instanceof CalibrationError) {
-    return Response.json(
-      { error: err.message },
-      { status: err.code === "not-found" ? 404 : 400 },
-    );
+    return Response.json({ error: err.message }, { status: err.code === "not-found" ? 404 : 400 });
   }
   return Response.json({ error: "Telemetry operation unavailable." }, { status: 500 });
 }
@@ -141,16 +135,15 @@ export async function handleTelemetrySummaryRoute(
   if (!deps.store) return unbound();
   try {
     const store = deps.store;
-    const [rows, byThesis, byAgent, byStructure, byRegime, byMonth, applied] =
-      await Promise.all([
-        store.queryRealizations(deps.tenantId, {}),
-        store.metrics(deps.tenantId, "thesis"),
-        store.metrics(deps.tenantId, "agent"),
-        store.metrics(deps.tenantId, "structure"),
-        store.metrics(deps.tenantId, "regime"),
-        store.metrics(deps.tenantId, "month"),
-        store.listDecisions(deps.tenantId, { status: "applied" }),
-      ]);
+    const [rows, byThesis, byAgent, byStructure, byRegime, byMonth, applied] = await Promise.all([
+      store.queryRealizations(deps.tenantId, {}),
+      store.metrics(deps.tenantId, "thesis"),
+      store.metrics(deps.tenantId, "agent"),
+      store.metrics(deps.tenantId, "structure"),
+      store.metrics(deps.tenantId, "regime"),
+      store.metrics(deps.tenantId, "month"),
+      store.listDecisions(deps.tenantId, { status: "applied" }),
+    ]);
     const enrichment = deps.enrichmentStats ? deps.enrichmentStats() : null;
     const body: TelemetrySummaryBody = {
       tenantId: deps.tenantId,
@@ -198,10 +191,7 @@ export async function handleTelemetryDecisionsRoute(
   if (!deps.session) return unauthorized();
   if (deps.method !== "GET") return methodNotAllowed();
   if (!deps.store) return unbound();
-  if (
-    deps.status !== undefined &&
-    !(DECISION_STATUSES as string[]).includes(deps.status)
-  ) {
+  if (deps.status !== undefined && !(DECISION_STATUSES as string[]).includes(deps.status)) {
     return Response.json({ error: "Unknown decision status." }, { status: 400 });
   }
   try {
@@ -238,11 +228,7 @@ export interface TelemetryDecisionActionRouteDeps {
 export async function handleTelemetryDecisionActionRoute(
   deps: TelemetryDecisionActionRouteDeps,
 ): Promise<Response> {
-  const gate = requireWiredAdmin(
-    deps.session,
-    deps.isPlatformAdmin,
-    "telemetry decision actions",
-  );
+  const gate = requireWiredAdmin(deps.session, deps.isPlatformAdmin, "telemetry decision actions");
   if (gate) return gate;
   if (deps.method !== "POST") return methodNotAllowed();
   if (!deps.store) return unbound();
@@ -250,28 +236,16 @@ export async function handleTelemetryDecisionActionRoute(
     return Response.json({ error: "decisionId is required." }, { status: 400 });
   }
   const engine =
-    deps.engine ??
-    new TelemetryCalibrationEngine(
-      deps.store,
-      deps.emit ? { emit: deps.emit } : {},
-    );
+    deps.engine ?? new TelemetryCalibrationEngine(deps.store, deps.emit ? { emit: deps.emit } : {});
   const actor = actorOf(deps.session!);
   try {
     let row: CalibrationDecisionRow;
     switch (deps.action) {
       case "decide":
         if (deps.verdict !== "approved" && deps.verdict !== "rejected") {
-          return Response.json(
-            { error: "verdict must be approved or rejected." },
-            { status: 400 },
-          );
+          return Response.json({ error: "verdict must be approved or rejected." }, { status: 400 });
         }
-        row = await engine.decideCalibration(
-          deps.tenantId,
-          deps.decisionId,
-          deps.verdict,
-          actor,
-        );
+        row = await engine.decideCalibration(deps.tenantId, deps.decisionId, deps.verdict, actor);
         break;
       case "apply":
         row = await engine.applyCalibration(deps.tenantId, deps.decisionId, actor);
@@ -322,11 +296,7 @@ export interface TelemetryReconcileReport {
 export async function handleTelemetryReconcileRoute(
   deps: TelemetryReconcileRouteDeps,
 ): Promise<Response> {
-  const gate = requireWiredAdmin(
-    deps.session,
-    deps.isPlatformAdmin,
-    "telemetry reconciliation",
-  );
+  const gate = requireWiredAdmin(deps.session, deps.isPlatformAdmin, "telemetry reconciliation");
   if (gate) return gate;
   if (deps.method !== "POST") return methodNotAllowed();
   if (!deps.store) return unbound();
@@ -350,8 +320,7 @@ export async function handleTelemetryReconcileRoute(
     let calibrationsCreated = 0;
     let calibrationError: string | null = null;
     try {
-      const engine =
-        deps.engine ?? new TelemetryCalibrationEngine(deps.store);
+      const engine = deps.engine ?? new TelemetryCalibrationEngine(deps.store);
       const proposed = await engine.proposeCalibrations(deps.tenantId);
       calibrationsCreated = proposed.created.length;
     } catch (err) {

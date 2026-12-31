@@ -171,7 +171,9 @@ export async function listOtelArchive(input: OtelArchiveListInput): Promise<Otel
     };
   }
   if (!blobStore) {
-    const error = formatCatalogMessage(OBS_ARCHIVE_UNAVAILABLE, { reason: "REPORTS_BUCKET is not bound" });
+    const error = formatCatalogMessage(OBS_ARCHIVE_UNAVAILABLE, {
+      reason: "REPORTS_BUCKET is not bound",
+    });
     return {
       status: 503,
       archivingEnabled: true,
@@ -239,11 +241,15 @@ export async function serveOtelArchiveObject(
 ): Promise<OtelArchiveServeResult> {
   const { blobStore, key } = input;
   if (!isOtelArchiveKey(key)) {
-    const error = formatCatalogMessage(OBS_ARCHIVE_KEY_REJECTED, { reason: "the key must be under otel-archive/" });
+    const error = formatCatalogMessage(OBS_ARCHIVE_KEY_REJECTED, {
+      reason: "the key must be under otel-archive/",
+    });
     return { status: 400, error, code: OBS_ARCHIVE_KEY_REJECTED };
   }
   if (!blobStore) {
-    const error = formatCatalogMessage(OBS_ARCHIVE_UNAVAILABLE, { reason: "REPORTS_BUCKET is not bound" });
+    const error = formatCatalogMessage(OBS_ARCHIVE_UNAVAILABLE, {
+      reason: "REPORTS_BUCKET is not bound",
+    });
     return { status: 503, error, code: OBS_ARCHIVE_UNAVAILABLE };
   }
   const obj = await blobStore.get(key);

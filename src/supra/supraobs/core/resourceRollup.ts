@@ -118,13 +118,23 @@ export function evaluateCapTiers(cumulative: CapCumulative): {
 } {
   const candidates: Array<{ budget: CapBreach["budget"]; cumulative: number; limit: number }> = [
     { budget: "rowsRead", cumulative: cumulative.rowsRead, limit: FREE_TIER_BUDGETS.rowsRead },
-    { budget: "rowsWritten", cumulative: cumulative.rowsWritten, limit: FREE_TIER_BUDGETS.rowsWritten },
+    {
+      budget: "rowsWritten",
+      cumulative: cumulative.rowsWritten,
+      limit: FREE_TIER_BUDGETS.rowsWritten,
+    },
     { budget: "doRequests", cumulative: cumulative.ops, limit: FREE_TIER_BUDGETS.doRequests },
   ];
   const out = {} as Record<CapBreach["budget"], CapTierAssessment>;
   for (const c of candidates) {
     const pct = c.cumulative / c.limit;
-    out[c.budget] = { budget: c.budget, cumulative: c.cumulative, limit: c.limit, pct, tier: tierForPct(pct) };
+    out[c.budget] = {
+      budget: c.budget,
+      cumulative: c.cumulative,
+      limit: c.limit,
+      pct,
+      tier: tierForPct(pct),
+    };
   }
   return out;
 }
@@ -158,7 +168,8 @@ export function buildTierAlertText(
   breaches: CapBreach[],
 ): string {
   const lines = breaches.map(
-    (b) => `- ${b.budget}: ${b.cumulative.toLocaleString("en-US")} of ${b.limit.toLocaleString("en-US")} (${Math.round(b.pct * 100)}%)`,
+    (b) =>
+      `- ${b.budget}: ${b.cumulative.toLocaleString("en-US")} of ${b.limit.toLocaleString("en-US")} (${Math.round(b.pct * 100)}%)`,
   );
   if (tier === "critical") {
     return [
@@ -182,7 +193,11 @@ export function evaluateCapAlert(cumulative: CapCumulative): {
   const thresholds = alertThresholds();
   const candidates: Array<{ budget: CapBreach["budget"]; cumulative: number; limit: number }> = [
     { budget: "rowsRead", cumulative: cumulative.rowsRead, limit: FREE_TIER_BUDGETS.rowsRead },
-    { budget: "rowsWritten", cumulative: cumulative.rowsWritten, limit: FREE_TIER_BUDGETS.rowsWritten },
+    {
+      budget: "rowsWritten",
+      cumulative: cumulative.rowsWritten,
+      limit: FREE_TIER_BUDGETS.rowsWritten,
+    },
     { budget: "doRequests", cumulative: cumulative.ops, limit: FREE_TIER_BUDGETS.doRequests },
   ];
   const breaches: CapBreach[] = [];
@@ -194,7 +209,12 @@ export function evaluateCapAlert(cumulative: CapCumulative): {
           ? thresholds.rowsWritten
           : thresholds.doRequests;
     if (c.cumulative >= threshold) {
-      breaches.push({ budget: c.budget, cumulative: c.cumulative, limit: c.limit, pct: c.cumulative / c.limit });
+      breaches.push({
+        budget: c.budget,
+        cumulative: c.cumulative,
+        limit: c.limit,
+        pct: c.cumulative / c.limit,
+      });
     }
   }
   return { breached: breaches.length > 0, breaches };
@@ -214,7 +234,7 @@ export interface DailyRollupRow {
 /** Bucketed totals for one day become day-keyed rollup rows. */
 export function rollupRowsFromTotals(
   totals: readonly ResourceBucketTotal[],
-  day: string
+  day: string,
 ): DailyRollupRow[] {
   return totals.map((t) => ({
     day,
@@ -259,25 +279,25 @@ export function buildComparisonReport(input: {
       rowsRead: acc.rowsRead + r.rowsRead,
       rowsWritten: acc.rowsWritten + r.rowsWritten,
     }),
-    { ops: 0, rowsRead: 0, rowsWritten: 0 }
+    { ops: 0, rowsRead: 0, rowsWritten: 0 },
   );
-function aggregateRows(
-  rows: readonly DailyRollupRow[],
-  pick: (r: DailyRollupRow) => string
-): Array<{ key: string; ops: number; rowsRead: number; rowsWritten: number }> {
-  const grouped = new Map<string, { ops: number; rowsRead: number; rowsWritten: number }>();
-  for (const r of rows) {
-    const k = pick(r);
-    const existing = grouped.get(k) ?? { ops: 0, rowsRead: 0, rowsWritten: 0 };
-    existing.ops += r.ops;
-    existing.rowsRead += r.rowsRead;
-    existing.rowsWritten += r.rowsWritten;
-    grouped.set(k, existing);
+  function aggregateRows(
+    rows: readonly DailyRollupRow[],
+    pick: (r: DailyRollupRow) => string,
+  ): Array<{ key: string; ops: number; rowsRead: number; rowsWritten: number }> {
+    const grouped = new Map<string, { ops: number; rowsRead: number; rowsWritten: number }>();
+    for (const r of rows) {
+      const k = pick(r);
+      const existing = grouped.get(k) ?? { ops: 0, rowsRead: 0, rowsWritten: 0 };
+      existing.ops += r.ops;
+      existing.rowsRead += r.rowsRead;
+      existing.rowsWritten += r.rowsWritten;
+      grouped.set(k, existing);
+    }
+    return [...grouped.entries()]
+      .map(([key, v]) => ({ key, ...v }))
+      .sort((a, b) => b.rowsRead - a.rowsRead);
   }
-  return [...grouped.entries()]
-    .map(([key, v]) => ({ key, ...v }))
-    .sort((a, b) => b.rowsRead - a.rowsRead);
-}
   return {
     day: input.day,
     grandTotals,

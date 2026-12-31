@@ -21,11 +21,7 @@
  * branches execution, gates a call, or alters a step input
  * (the programme's determinism boundary).
  */
-import type {
-  MeshTraceHop,
-  MeshTraceHopKind,
-  MeshTraceStore,
-} from "../../../data/meshTracePorts";
+import type { MeshTraceHop, MeshTraceHopKind, MeshTraceStore } from "../../../data/meshTracePorts";
 import type { ShardJobRow } from "../../../data/shardJobPorts";
 import {
   childSpan,

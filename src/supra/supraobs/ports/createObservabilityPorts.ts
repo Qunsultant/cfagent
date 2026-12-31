@@ -53,14 +53,8 @@
  * iaaaAudit) never imports this module.
  */
 import { AnalyticsEngineObservabilityAdapter } from "../adapters/cfAnalyticsEngineAdapter";
-import {
-  OTEL_FILE_CONFIG,
-  resolveOtelDestinationEnabled,
-} from "../../../config/otelModes";
-import {
-  cachedOtelRuntimeOverrides,
-  otelRuntimeLevel,
-} from "../../../config/otelConfigPort";
+import { OTEL_FILE_CONFIG, resolveOtelDestinationEnabled } from "../../../config/otelModes";
+import { cachedOtelRuntimeOverrides, otelRuntimeLevel } from "../../../config/otelConfigPort";
 import {
   ConsoleObservabilitySink,
   NoopObservabilitySink,
@@ -105,7 +99,7 @@ export interface ObservabilityDestinations {
 
 /** Build the observability sink from Worker env (always a sink, never null). */
 export function createObservabilitySink(
-  env: {
+  bindings: {
     OBSERVABILITY?: unknown;
     OTEL_DESTINATION_ANALYTICS_ENGINE_ENABLED?: unknown;
     OTEL_DESTINATION_CONSOLE_ENABLED?: unknown;
@@ -115,11 +109,9 @@ export function createObservabilitySink(
   // Explicit destinations: the host resolved them (full scope);
   // the sink keeps its construction-time behavior.
   if (destinations !== undefined) {
-    const dataset = asDataset(env.OBSERVABILITY);
+    const dataset = asDataset(bindings.OBSERVABILITY);
     if (destinations.analyticsEngine && dataset) {
-      return new SafeObservabilitySink(
-        new AnalyticsEngineObservabilityAdapter(dataset),
-      );
+      return new SafeObservabilitySink(new AnalyticsEngineObservabilityAdapter(dataset));
     }
     if (destinations.console) return new ConsoleObservabilitySink();
     return new NoopObservabilitySink();
@@ -128,15 +120,15 @@ export function createObservabilitySink(
   // now, and the runtime overrides per write (S7).
   const deployTime: ObservabilityDestinations = {
     analyticsEngine: resolveOtelDestinationEnabled("analyticsEngine", {
-      env: env.OTEL_DESTINATION_ANALYTICS_ENGINE_ENABLED,
+      env: bindings.OTEL_DESTINATION_ANALYTICS_ENGINE_ENABLED,
       file: OTEL_FILE_CONFIG.destinations.analyticsEngine,
     }).enabled,
     console: resolveOtelDestinationEnabled("console", {
-      env: env.OTEL_DESTINATION_CONSOLE_ENABLED,
+      env: bindings.OTEL_DESTINATION_CONSOLE_ENABLED,
       file: OTEL_FILE_CONFIG.destinations.console,
     }).enabled,
   };
-  const dataset = asDataset(env.OBSERVABILITY);
+  const dataset = asDataset(bindings.OBSERVABILITY);
   return new RuntimeDestinationsSink(dataset, deployTime);
 }
 

@@ -38,8 +38,8 @@ import {
 } from "../../../services/unifiedScheduleManagement";
 import { isDue } from "../../../schedule";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import type { Env } from "../../../types";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */

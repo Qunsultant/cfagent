@@ -51,7 +51,7 @@ export function buildProvenanceTuple(input: ProvenanceTupleInput): ProvenanceTup
 export function withProvenanceTuple<T extends Record<string, unknown>>(
   detail: T,
   recordKind: ProvenanceRecordKind,
-  input: ProvenanceTupleInput
+  input: ProvenanceTupleInput,
 ): T & { provenanceRecordKind: ProvenanceRecordKind; provenanceTuple: ProvenanceTuple } {
   return {
     ...detail,

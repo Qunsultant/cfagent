@@ -24,3 +24,5 @@ export { D1JobOutcomeStore } from "./adapters/d1JobOutcomeAdapter";
 export { D1RunRegistryStore } from "./adapters/d1RunRegistryAdapter";
 export { D1ScreenRunLock } from "./adapters/d1ScreenRunLockAdapter";
 export { D1ScreeningActivityStore } from "./adapters/d1ScreeningActivityAdapter";
+export type { FitDiscoveryRunOutcome, FitDiscoveryRunner } from "./core/fitDiscoveryRunnerTypes";
+export type { KernelStrategyRequest, KernelStrategyScreenFilter } from "./core/kernelRanking";

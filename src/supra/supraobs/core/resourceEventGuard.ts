@@ -86,11 +86,7 @@ export function fingerprintStatement(sql: string): string {
   return sql.replace(/\s+/g, " ").trim();
 }
 
-function boundedStr(
-  value: unknown,
-  maxLength: number,
-  pattern: RegExp,
-): string | "other" | null {
+function boundedStr(value: unknown, maxLength: number, pattern: RegExp): string | "other" | null {
   if (typeof value !== "string" || value.length === 0) return null;
   if (value.length > maxLength || !pattern.test(value)) return "other";
   return value;
@@ -107,8 +103,7 @@ export function guardResourceEvent(data: unknown): GuardedResourceEvent | null {
   if (!isRecord(data)) return null;
   const nsRaw = data.ns;
   if (typeof nsRaw !== "string" || nsRaw.length === 0) return null;
-  const ns =
-    nsRaw.length > MAX_NS_LENGTH || !NS_PATTERN.test(nsRaw) ? OTHER_BUCKET : nsRaw;
+  const ns = nsRaw.length > MAX_NS_LENGTH || !NS_PATTERN.test(nsRaw) ? OTHER_BUCKET : nsRaw;
   const opRaw = data.op;
   if (typeof opRaw !== "string" || !(RESOURCE_OPS as readonly string[]).includes(opRaw)) {
     return null;

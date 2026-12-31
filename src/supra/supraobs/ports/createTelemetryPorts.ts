@@ -18,19 +18,15 @@ import {
 import type { TelemetryStore } from "./telemetryPorts";
 
 /** Build the telemetry adapter from Worker env, or null if unbound. */
-export function createTelemetryAdapter(env: {
+export function createTelemetryAdapter(bindings: {
   AGENT_DB?: unknown;
 }): D1TelemetryAdapter | null {
-  if (!env.AGENT_DB) return null;
-  return new D1TelemetryAdapter(
-    createD1TelemetryDb(env.AGENT_DB as D1Database, env),
-  );
+  if (!bindings.AGENT_DB) return null;
+  return new D1TelemetryAdapter(createD1TelemetryDb(bindings.AGENT_DB as D1Database, bindings));
 }
 
 /** Idempotent schema-ensure for the telemetry tables. */
-export async function ensureTelemetryTables(
-  adapter: D1TelemetryAdapter,
-): Promise<number[]> {
+export async function ensureTelemetryTables(adapter: D1TelemetryAdapter): Promise<number[]> {
   return ensureTelemetrySchema(adapter.db);
 }
 

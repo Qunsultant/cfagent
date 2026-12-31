@@ -31,8 +31,8 @@ import { checkSlackWebhookRateLimit, isSlackWebhookUrl } from "./slackWebhookRat
 import { resolveAndVerifyWebhookRecipientAtDelivery, type ChannelRecipientAuditFn, type ChannelRecipientBinding, type ChannelVerificationLayer } from "./channelRecipientVerification";
 import { deriveTradingViewNonce, deriveETradeNonce, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
 import { createD1ReplayStore } from "./d1ReplayStore";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

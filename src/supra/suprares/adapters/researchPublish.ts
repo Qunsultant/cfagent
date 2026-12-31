@@ -33,8 +33,8 @@ import { resolveSharedTradingEnvironmentAsync } from "../../../server/routes/han
 import type { SettingsReader } from "../../../data/settingsReadPorts";
 import { tradingTypeFor } from "../../../trading";
 import { emailAllowedDomains } from "../../../config/emailAllowedDomains";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import {
   runWithResearchRunId,
   triggerScheduledResearch,
