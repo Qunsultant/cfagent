@@ -17,7 +17,7 @@ import {
   validateStrategyProfile,
   type StrategyProfileSpec,
 } from "../../../trading";
-import { buildStrategyProfileStore } from "../../../data/createOptionsDiscoveryPorts";
+import { buildStrategyProfileStore   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import type { Env } from "../../../types";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";

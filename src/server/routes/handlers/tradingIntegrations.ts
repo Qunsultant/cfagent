@@ -54,9 +54,9 @@ import {
   type ChannelPrincipal,
 } from "../../../trading";
 import { OrmReplayStore } from "@supra/sec/throttle/webhookReplay";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
 import type { TransactionSnapData } from "../../../types";
 import type { Env } from "../../../types";

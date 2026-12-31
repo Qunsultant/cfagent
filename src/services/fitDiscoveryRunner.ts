@@ -69,7 +69,7 @@ import {
   type ScreeningSettingRead,
 } from "./screeningFlags";
 import { recordScreeningActivity } from "./screeningActivity";
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

@@ -22,10 +22,10 @@
  * normalized by src/supra/supraflo/core/workflowRuns.ts (secret-shaped keys
  * redacted, long values clipped) and the raw rows are never returned.
  */
-import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import type { ScanRunSummary } from "../../../data/scanRunPorts";
-import { createShardJobAdapter } from "../../../data/createShardJobPorts";
-import type { ShardJobReader, ShardJobRow } from "../../../data/shardJobPorts";
+import { createShardJobAdapter   } from "@supra/flo/data/ports/createShardJobPorts";
+import type { ShardJobReader, ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import {
   d1JobRunRecordId,
   listD1JobRunRecords,
@@ -71,7 +71,7 @@ import {
   type JobStagesRead,
 } from "../../../supra/supraflo/core/jobPipelineEngine";
 import { type JobRunRecorder } from "../../../supra/supraflo/ports/jobRunRecorder";
-import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { readResearchStages } from "../../../workflows/researchScreenEngine";
 import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
@@ -165,7 +165,7 @@ export async function readWorkflowRunJobs(
   limit: number,
 ): Promise<WorkflowRunJobRow[]> {
   // #2358 (#1976 step 4a): the SELECT serves through the async-job
-  // read port (workflowRunRows in src/data/asyncJobPorts.ts); the
+  // read port (workflowRunRows in src/supra/supraflo/ports/asyncJobPorts.ts); the
   // row projection below stays this route's domain logic.
   const rows = (await createAsyncJobPorts(env).read.workflowRunRows(
     sessionId,
@@ -1242,7 +1242,7 @@ export async function handleWorkflowRunsRoutes(
         deps.scanRunReader ??
         (async (readLimit: number) => {
           const { buildOptionsDiscoveryPorts } =
-            await import("../../../data/createOptionsDiscoveryPorts");
+            await import("@supra/res/data/ports/createOptionsDiscoveryPorts");
           return (
             await buildOptionsDiscoveryPorts((deps as { env?: { AGENT_DB?: unknown } }).env ?? {})
           ).scanRuns.list({

@@ -25,9 +25,9 @@
  * state, never a 503 — the audit rows answer on their own.
  */
 import type { Env } from "../../../types";
-import type { ShardJobRow } from "../../../data/shardJobPorts";
-import type { ShardJobReader } from "../../../data/shardJobPorts";
-import { createShardJobAdapter } from "../../../data/createShardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
+import type { ShardJobReader   } from "@supra/flo/data/ports/shardJobPorts";
+import { createShardJobAdapter   } from "@supra/flo/data/ports/createShardJobPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   readSagaAuditRowsFromD1,

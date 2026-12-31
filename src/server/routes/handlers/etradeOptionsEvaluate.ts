@@ -25,7 +25,7 @@ import {
   runOptionsPanelViaEngine,
 } from "../../../workflows/optionsScreenEngine";
 import { discoveryBrokerStageInput } from "../../../services/discoveryService";
-import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { JobRunRecorder } from "../../../supra/supraflo/ports/jobRunRecorder";
 import type { BrokerStageInput } from "../../../workflows/optionsStepPorts";
 import {

@@ -62,12 +62,10 @@ import {
 } from "@supra/tap";
 import type {
   JobRunKind,
-  JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+  JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../data/jobRunRecordPorts";
+  normalizeJobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   type EnrichedDatasetArtifact,
   type EnrichedDatasetStore,

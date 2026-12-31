@@ -12,7 +12,7 @@
  * This module is pure domain code: no storage, no DO access, no
  * fetch except through an injected function (the goal-audit poster).
  * The ledger shape it resolves onto lives in
- * `src/data/jobRunRecordPorts.ts`; the builder that enforces it at
+ * `src/supra/supraflo/ports/jobRunRecordPorts.ts`; the builder that enforces it at
  * write time lives in `src/supra/supraflo/core/jobRunRecords.ts`.
  *
  * No behavior change in this slice: every resolver below reproduces
@@ -21,7 +21,7 @@
  * reproduces the create route's if-chain; the lifecycle map
  * reproduces the audit calls the routes already make inline).
  */
-import type { JobRunLedgerTrigger, JobRunTrigger, LedgerLinkage } from "../data/jobRunRecordPorts";
+import type { JobRunLedgerTrigger, JobRunTrigger, LedgerLinkage   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { ScheduleProvenance } from "../schedule";
 import {
   isDue,
@@ -67,7 +67,7 @@ export { isDue, isSubDailyCron, isSubDailyInterval, isValidCron, zonedDateParts 
  * per-job value on schedule inserts. cfagent sets no per-job
  * timeout anywhere under `src/`, so every cfagent schedule rides
  * the 30s default; the mechanism is visible in-repo through
- * `src/data/frameworkQueueIndexSchema.ts`, which indexes
+ * `src/supra/supraque/core/frameworkQueueIndexSchema.ts`, which indexes
  * `cf_agents_jobs.hung_timeout_seconds` for the hung-recheck MIN.
  * A slice that ever sets a per-job timeout must use this constant
  * and pin the change — never a fresh literal.

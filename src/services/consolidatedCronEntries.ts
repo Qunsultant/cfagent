@@ -166,7 +166,7 @@ export interface CronDispatchRecordInput {
  * (Qunsultant/cfagent#3723); the restamp below is RETAINED as-is
  * (the record's system is explicit, not derived — zero behavior
  * change, and the S5-P06 shape pin still holds). The vocabulary
- * itself was widened in S5 in `src/data/jobRunRecordPorts.ts`
+ * itself was widened in S5 in `src/supra/supraflo/ports/jobRunRecordPorts.ts`
  * (`JobRunSystem` gains `"worker-cron"`), so the restamped record
  * is a well-typed `JobRunRecord` and the DO-SQLite store (which
  * inserts the system string verbatim, with no allowlist) round-trips

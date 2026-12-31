@@ -19,7 +19,7 @@ import {
 import { resolveEnumSource } from "../../../supra/supraflo/seeds/jobDefinitionParams";
 import { axisValueIds } from "../../../supra/supraflo/seeds/vocabulary";
 import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
-import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
+import type { JobExecutionMode   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { StageRetryBucket } from "../../../supra/supraflo/ports/stageRunnerPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";

@@ -26,7 +26,7 @@ import type { Env } from "../../../types";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { createShardJobAdapter } from "../../../data/createShardJobPorts";
+import { createShardJobAdapter   } from "@supra/flo/data/ports/createShardJobPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   isTenantMismatchError,

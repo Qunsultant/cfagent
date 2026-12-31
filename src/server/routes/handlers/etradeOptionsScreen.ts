@@ -34,9 +34,9 @@ import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
 } from "../../../workflows/strategyScreenPorts";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import {
   recordOptionsRunOutcome,
   storeOptionsCanonicalReport,

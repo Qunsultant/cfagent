@@ -93,7 +93,7 @@ import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 import type { Env } from "../../../types";
 import type { JobOutcomeTrigger } from "../../../supra/supraflo/core/jobOutcomes";
-import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
