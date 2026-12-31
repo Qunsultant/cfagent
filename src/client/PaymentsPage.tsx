@@ -16,7 +16,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, CardHeader, EmptyState, FieldShell, Grid, Modal, Notice, PageSection, PageShell, Select, Tabs, TabPanel, TextInput } from "./components/ui";
 import type { TabOption } from "./components/ui";
-import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import { UnknownView } from "./components/UnknownView";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { AgenticWalletPanel } from "./AgenticWalletPanel";

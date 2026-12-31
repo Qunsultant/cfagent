@@ -60,7 +60,7 @@ import {
   Tabs,
   TextInput,
 } from "./components/ui";
-import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import { startPolling } from "./polling";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { AmbientOfferCompare, type PlanChoice } from "./PlanCompare";

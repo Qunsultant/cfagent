@@ -1,1 +1,12 @@
-{"generatePdf":true,"pushToSlack":true}
+{
+  "generatePdf": true,
+  "pushToSlack": true,
+  "openApiTimeoutMs": 10000,
+  "messages": {
+    "openApiTimeout": "[FAILURE_OPENAPI_TIMEOUT] Generated form schema request timed out after {seconds}s.",
+    "openApiHttp": "[FAILURE_OPENAPI_HTTP_{status}] Generated form schema request failed with HTTP {status}.",
+    "openApiNetwork": "[FAILURE_OPENAPI_NETWORK] Generated form schema request did not complete — {detail}",
+    "presetsHttp": "[FAILURE_PRESETS_HTTP_{status}] Presets request failed with HTTP {status}.",
+    "presetsNetwork": "[FAILURE_PRESETS_NETWORK] Presets request did not complete — {detail}"
+  }
+}

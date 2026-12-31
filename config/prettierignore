@@ -363,9 +363,3 @@ archive/scripts/qa/token-contrast.deprecated.mjs
 archive/scripts/qa/token-coverage.deprecated.mjs
 archive/scripts/qa/token-tiers-audit.deprecated.mjs
 archive/scripts/qa/wcag-audit.deprecated.mjs
-# Pre-existing unformatted files touched by #9096 only for the
-# paidScreenSubmit import-path move; whole-file reformat re-adds
-# legacy stock-hub/hex-comment lines as added lines for Policy
-# Gate (ac). Remove in the slice that reformats each file.
-src/client/TradeHub.tsx
-src/client/MarketDataResearchHub.tsx

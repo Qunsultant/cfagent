@@ -26,7 +26,7 @@
  */
 import { PageSection, PageShell, Tabs, TabPanel, type TabOption } from "./components/ui";
 import { PageChromeContext } from "./components/ui/PageShell";
-import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import { UnknownView } from "./components/UnknownView";
 import { SocialPostingPanel } from "@supra/pub/client";
 import { AdsTab, type AdsTabProps } from "./chat/tabs/AdsTab";

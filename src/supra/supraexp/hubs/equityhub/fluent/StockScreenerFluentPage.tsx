@@ -25,10 +25,16 @@ import { ScreenerResultsView, type ScreenerResultData } from "../run-report/cust
 import {
   UNIVERSES,
   PROVIDERS,
+  PATTERNS,
   SCREENER_DATA_MODES,
   STOCK_SCREEN_PROVIDER_IDS,
 } from "@supra/reg/client";
-import { EQUITY_SCREENER_DELIVERY_DEFAULTS } from "../../../config/equityScreenerDelivery";
+import {
+  EQUITY_SCREENER_DELIVERY_DEFAULTS,
+  EQUITY_SCREENER_SURFACE_CONTENT,
+  screenerSurfaceMessage,
+} from "../../../config/equityScreenerDelivery";
+import { useUrlSyncedTabs } from "../../../shell/useUrlSyncedTabs";
 import {
   apiScreenerHistoryList,
   apiScreenerPresetsList,
@@ -218,6 +224,72 @@ export async function listStockScreenerRunsGenerated(
   }
 }
 
+/** Presets via the generated client; failure is a coded outcome,
+ * never swallowed into an empty table (#9096 successor). */
+export async function listStockScreenerPresetsGenerated(
+  call: typeof apiScreenerPresetsList = apiScreenerPresetsList,
+): Promise<ClientResult<Array<Record<string, unknown>>>> {
+  const content = EQUITY_SCREENER_SURFACE_CONTENT.messages;
+  try {
+    const out: any = await call();
+    const body: any = out.data ?? out.error ?? {};
+    if (!out.response.ok) {
+      const failure = screenerOutcomeMessage(
+        body,
+        screenerSurfaceMessage(content.presetsHttp, { status: out.response.status }),
+      );
+      return {
+        ok: false,
+        code: failure.code ?? `FAILURE_PRESETS_HTTP_${out.response.status}`,
+        message: failure.message,
+      };
+    }
+    const list = Array.isArray(body?.result)
+      ? body.result
+      : Array.isArray(body?.presets)
+        ? body.presets
+        : Array.isArray(body)
+          ? body
+          : [];
+    return { ok: true, value: list };
+  } catch (cause) {
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    return {
+      ok: false,
+      code: "FAILURE_PRESETS_NETWORK",
+      message: screenerSurfaceMessage(content.presetsNetwork, { detail }),
+    };
+  }
+}
+
+/** Opportunity Hunt rows from the current full result: the matched
+ * opportunities plus every candidate-flagged evaluated symbol, so a
+ * run whose payload carries candidates only in allStocks still
+ * populates the section from that same run — never a prior run. */
+export function opportunityRows(full: ScreenerResultData | null): Array<Record<string, unknown>> {
+  if (!full) return [];
+  const bySymbol = new Map<string, Record<string, unknown>>();
+  for (const row of (full.allStocks ?? []) as Array<Record<string, unknown>>) {
+    if (row.candidate === true || row.matched === true) bySymbol.set(String(row.symbol ?? ""), row);
+  }
+  for (const row of (full.opportunities ?? []) as Array<Record<string, unknown>>) {
+    bySymbol.set(String(row.symbol ?? ""), { ...bySymbol.get(String(row.symbol ?? "")), ...row });
+  }
+  return [...bySymbol.values()];
+}
+
+/** Patterns rows from the canonical SupraReg pattern picker
+ * (derived from SupraRes seed definitions) — the section's real
+ * definition, never a hardcoded empty list. */
+export function patternRows(): Array<Record<string, unknown>> {
+  return PATTERNS.map((entry) => ({
+    pattern: entry.shortName,
+    id: entry.id,
+    description: entry.description,
+    status: entry.lifecycle,
+  }));
+}
+
 /** Full evaluated result, lossless: every symbol with ranking/scoring, signal, indicators, factor grades, technicals preserved for the one ScreenerResultsView. Matched flagged candidate. Counts from same object. */
 export function normalizeFullScreenerResult(d: any): ScreenerResultData {
   const src = d?.result && typeof d.result === "object" ? { ...d.result, ...d } : (d ?? {});
@@ -276,12 +348,14 @@ export function StockScreenerV2FluentSurface() {
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
   const [openApiError, setOpenApiError] = useState<string | null>(null);
   const [presetRows, setPresetRows] = useState<Array<Record<string, unknown>>>([]);
-  const [view, setView] = useState(() =>
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("view") === "runs"
-      ? "runs"
-      : "screener",
-  );
+  const [presetError, setPresetError] = useState<string | null>(null);
+  // Shared URL-synced-tabs hook (#2027): view param read/write and
+  // back/forward sync are the one platform behavior, not hand-rolled.
+  const { activeTab: view, handleTabChange: setView } = useUrlSyncedTabs<"screener" | "runs">({
+    param: "view",
+    isValid: (value): value is "screener" | "runs" => value === "screener" || value === "runs",
+    defaultTab: "screener",
+  });
   const run = async (fd: Record<string, unknown>) => {
     if (running) return;
     const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
@@ -348,8 +422,8 @@ export function StockScreenerV2FluentSurface() {
         }
         setHistory(out.value);
         setRows(recentRunRows(out.value));
-        if (out.value.length)
-          setFullResult((prev) => prev ?? normalizeFullScreenerResult(out.value[0]));
+        // No prior-run seeding: section rows come from the current
+        // run's full result (or a run the user explicitly opens).
       })
       .finally(() => setLoading(false));
   };
@@ -359,12 +433,15 @@ export function StockScreenerV2FluentSurface() {
   // run sections render the fallback form below, never invented fields.
   useEffect(() => {
     let live = true;
+    const content = EQUITY_SCREENER_SURFACE_CONTENT;
     const timer = setTimeout(() => {
       if (live)
         setOpenApiError(
-          "[FAILURE_OPENAPI_TIMEOUT] Generated form schema request timed out after 10s.",
+          screenerSurfaceMessage(content.messages.openApiTimeout, {
+            seconds: Math.round(content.openApiTimeoutMs / 1000),
+          }),
         );
-    }, 10000);
+    }, content.openApiTimeoutMs);
     fetch("/api/v2/openapi.json")
       .then(async (r) => {
         clearTimeout(timer);
@@ -372,31 +449,30 @@ export function StockScreenerV2FluentSurface() {
         if (r.ok) setOpenApiDocument(await r.json().catch(() => null));
         else
           setOpenApiError(
-            `[FAILURE_OPENAPI_HTTP_${r.status}] Generated form schema request failed with HTTP ${r.status}.`,
+            screenerSurfaceMessage(content.messages.openApiHttp, { status: r.status }),
           );
       })
       .catch((cause) => {
         clearTimeout(timer);
         if (live)
           setOpenApiError(
-            `[FAILURE_OPENAPI_NETWORK] Generated form schema request did not complete — ${cause instanceof Error ? cause.message : String(cause)}`,
+            screenerSurfaceMessage(content.messages.openApiNetwork, {
+              detail: cause instanceof Error ? cause.message : String(cause),
+            }),
           );
       });
-    apiScreenerPresetsList()
-      .then((out: any) => {
-        const body = out.data ?? {};
-        const list = Array.isArray(body?.result)
-          ? body.result
-          : Array.isArray(body?.presets)
-            ? body.presets
-            : Array.isArray(body)
-              ? body
-              : [];
-        if (live) setPresetRows(list);
-      })
-      .catch(() => {});
+    listStockScreenerPresetsGenerated().then((out) => {
+      if (!live) return;
+      if (!out.ok) {
+        setPresetError(out.message);
+        return;
+      }
+      setPresetError(null);
+      setPresetRows(out.value);
+    });
     return () => {
       live = false;
+      clearTimeout(timer);
     };
   }, []);
   return (
@@ -419,13 +495,7 @@ export function StockScreenerV2FluentSurface() {
         <TabList
           aria-label="Stock Screener v2"
           selectedValue={view}
-          onTabSelect={(_, d) => {
-            const v = String(d.value);
-            setView(v);
-            const url = new URL(window.location.href);
-            url.searchParams.set("view", v);
-            window.history.pushState(null, "", url);
-          }}
+          onTabSelect={(_, d) => setView(String(d.value))}
           style={{ marginTop: tokens.spacingVerticalM }}
         >
           <Tab value="screener">Screener</Tab>
@@ -447,6 +517,11 @@ export function StockScreenerV2FluentSurface() {
             Refresh runs
           </Button>
         </div>
+        {presetError && (
+          <MessageBar intent="error" style={{ marginTop: tokens.spacingVerticalM }}>
+            <MessageBarBody>{presetError}</MessageBarBody>
+          </MessageBar>
+        )}
         {view === "screener" && (
           <EquityGeneratedSurface
             openApiDocument={openApiDocument}
@@ -460,10 +535,8 @@ export function StockScreenerV2FluentSurface() {
               >,
               research: rows,
               presets: presetRows,
-              "opportunity-hunt": (fullResult?.opportunities ?? []) as unknown as Array<
-                Record<string, unknown>
-              >,
-              patterns: [],
+              "opportunity-hunt": opportunityRows(fullResult),
+              patterns: patternRows(),
             }}
             unpublishedFallback={
               deriveRunSchema(openApiDocument) ? (

@@ -21,7 +21,7 @@ import {
   TextInput,
   type TabOption,
 } from "./components/ui";
-import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import type { ETradeOrderDraft, ETradeQuote } from "../types";
 import type { TradeAssetClass, TradeOrderContext } from "./trading/tradeOrderContext";
 import type {

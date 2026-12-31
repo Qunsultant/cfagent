@@ -1,7 +1,7 @@
 import React from "react";
 import { adAccentPalette } from "../../designTokens";
 import { Badge, Card, CardHeader, Grid, Select, Button, TextInput, PageSection, PageShell, FieldShell, Tabs, TabPanel, Notice } from "../../components/ui";
-import { useUrlSyncedTabs } from "../../useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import { AssociatesAdCard } from "../../AssociatesAdCard";
 import { isAmazonUrl, isValidAssociatesTrackingId } from "../../associates";
 import type { AdItem } from "../types";

@@ -17,7 +17,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { platformApiClient } from "./v2/apiClient";
 import { Badge, Button, Card, CardHeader, Checkbox, EmptyState, Flex, Notice, PageSection, PageShell, PillGroup, SegmentedControl, Spinner, Stack, TextInput } from "./components/ui";
-import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import { PendingReviewQueue } from "./PendingReviewQueue";
 import { RegeneratePdfButton } from "./RegeneratePdfButton";
 import { ResearchRunDetail } from "./chat/tabs/ResearchRunDetail";

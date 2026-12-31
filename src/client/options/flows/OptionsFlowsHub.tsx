@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { useUrlSyncedTabs } from "../../useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import { useBrokerEnvironment } from "../../brokerEnvironment";
 import { usePolling } from "../../usePolling";
 import { useAutoRefresh } from "../../autoRefresh";

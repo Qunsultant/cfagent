@@ -181,3 +181,11 @@ describe("suprapub seeding conformance (#7827)", () => {
     expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });
+
+describe("suprapub social panel URL tabs (#9096)", () => {
+  it("consumes the shared hook from the SupraExp barrel", () => {
+    const panel = readFileSync("src/supra/suprapub/client/SocialPostingPanel.tsx", "utf8");
+    expect(panel).toContain('import { useUrlSyncedTabs } from "@supra/exp";');
+    expect(panel).not.toContain("client/useUrlSyncedTabs");
+  });
+});

@@ -17,7 +17,7 @@ import { Table } from "../../components/ui/Table";
 import { TextInput } from "../../components/ui/TextInput";
 import { FieldShell } from "../../components/ui/Field";
 import { Tabs, TabPanel } from "../../components/ui/Tabs";
-import { useUrlSyncedTabs } from "../../useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import { UnknownView } from "../../components/UnknownView";
 import { CardHeader, Grid, SmallHeader } from "../../components/ui";
 

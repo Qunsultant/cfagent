@@ -11,7 +11,7 @@
  */
 import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useEffect, useState } from "react";
-import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "@supra/exp";
 import { UnknownView } from "./components/UnknownView";
 import {
   CapabilityNavBar,
