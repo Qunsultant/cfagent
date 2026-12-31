@@ -279,7 +279,7 @@ const MATRIX: MatrixRow[] = [
         "Callers must name themselves: budgetCheck requires an explicit agentId and fails closed without one (payments-agent.ts, post-S3 — 'budget check requires an explicit agentId'); processPaidRequest likewise requires agentId. Recorded spend carries two-part attribution in the ledger (payments-agent:<agentId>). S16 (#2426) authenticated the second part: A2A callers are verified by the payments surface's per-agent mesh credential at the edge, and the edge-authenticated caller is recorded beside the agentId in the payments_agent.recorded audit payload — asserted + authenticated, not asserted alone. Behavioral pins: tests/mesh_identity_sweep_s3_2327.test.ts and tests/mesh_identity_s16_2426.test.ts.",
       ),
       state: IMPL(
-        "Derived-state posture: live state is computed per call from the orchestrator-owned payments ledger (mas_transactions via src/payments/ledger.ts). Its own ctx.storage holds only the retired legacy blob (payments/budgetGuard keys), read solely by migrateLegacyLedger.",
+        "Derived-state posture: live state is computed per call from the orchestrator-owned payments ledger (mas_transactions via src/supra/suprapay/core/ledger.ts). Its own ctx.storage holds only the retired legacy blob (payments/budgetGuard keys), read solely by migrateLegacyLedger.",
       ),
       connections: NA(
         "RPC-only actor: portHooks deliberately unset, no turn, no WebSocket surface in practice.",

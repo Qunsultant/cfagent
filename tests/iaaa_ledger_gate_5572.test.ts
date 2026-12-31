@@ -6,8 +6,8 @@ import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
-import { recordLedgerPayment } from "../src/payments/ledger";
-import { recordCfpayLedgerRow } from "../src/services/cfpayLedger";
+import { recordLedgerPayment } from "@supra/pay";
+import { recordCfpayLedgerRow } from "@supra/pay";
 import type { Env, TransactionRecord } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";

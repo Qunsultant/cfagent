@@ -10,7 +10,7 @@ import {
 } from "../src/services/platformIdentity";
 import { handlePlatformUsersRoutes, type PlatformUsersRouteDeps } from "@supra/sec/doors/platformUsers";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import type { Env } from "../src/types";

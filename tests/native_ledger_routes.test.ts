@@ -17,7 +17,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-vi.mock("../src/services/agenticPayments", () => ({
+vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
   ETradeAgenticPaymentService: class {
     constructor(..._args: unknown[]) {}
   },

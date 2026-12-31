@@ -46,11 +46,11 @@ import { describe, it, expect, vi } from "vitest";
 import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
-} from "../src/services/agenticPayments";
-import type { MeteredGateOptions } from "../src/services/meteredPaymentGate";
-import { buildCoveredCallEvent } from "../src/services/meteredPaymentGate";
+} from "@supra/pay";
+import type { MeteredGateOptions } from "@supra/pay";
+import { buildCoveredCallEvent } from "@supra/pay";
 import { premiumMeteredGateOptions, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
-import type { X402ClaimVerifier } from "../src/services/x402Verifier";
+import type { X402ClaimVerifier } from "@supra/pay";
 import type { UsageEventPort, InsertUsageEventRow } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
@@ -74,7 +74,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 
 const PAYER = "0x1111111111111111111111111111111111111111";
 const RECIPIENT = "0x71C8363837918a211797E3c76A8B3C4258759550";

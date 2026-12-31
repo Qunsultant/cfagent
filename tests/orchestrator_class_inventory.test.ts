@@ -141,7 +141,7 @@ const ORCH = "agents/orchestrator.ts";
  *  Payments re-scope (#1735, parent #1717 slice (o)) adds the
  *  scopedPaymentsFlowModes carrier field + its import + the
  *  payments-routes call-site passthrough (the switch itself lives
- *  in src/config/paymentsFlowModes.ts, the class gains no logic) —
+ *  in src/supra/suprapay/config/paymentsFlowModes.ts, the class gains no logic) —
  *  measured 2,447 lines / 112,495 B after the addition, so
  *  budget lines rise to 2450 and bytes rise to 113_000.
  *  Think fleet (#1952, tracker #1951) migrates the class from

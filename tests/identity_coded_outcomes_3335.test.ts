@@ -31,7 +31,7 @@ import {
 import {
   createD1SubscriptionDb,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import { codedMessage } from "../src/outcomes/outcomeAspects";
 import type { DatabaseORM } from "../src/orm";
 

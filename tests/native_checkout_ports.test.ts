@@ -18,11 +18,11 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { CheckoutPort } from "../src/services/checkoutPorts";
-import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
-import { X402CheckoutAdapter } from "../src/services/x402CheckoutAdapter";
-import { InMemoryCheckoutAdapter } from "../src/services/inMemoryCheckoutAdapter";
-import { createCheckoutPorts } from "../src/services/createCheckoutPorts";
+import type { CheckoutPort } from "@supra/pay";
+import { StripeCheckoutAdapter, type StripeCheckoutClient } from "@supra/pay";
+import { X402CheckoutAdapter } from "@supra/pay";
+import { InMemoryCheckoutAdapter } from "@supra/pay";
+import { createCheckoutPorts } from "@supra/pay";
 
 const RECIPIENT = "0x1111111111111111111111111111111111111111";
 const PAYER = "0x2222222222222222222222222222222222222222";
@@ -197,7 +197,7 @@ describe("structural pins (ADR 0002 R1)", () => {
   }
 
   it("port module imports no Stripe/x402 client and no store client", () => {
-    const lines = importLines("src/services/checkoutPorts.ts");
+    const lines = importLines("src/supra/suprapay/ports/checkoutPorts.ts");
     for (const line of lines) {
       expect(line).not.toMatch(/stripe|paymentStrategies|agenticPayments|x402Verifier|services\/payments/);
     }
@@ -205,7 +205,7 @@ describe("structural pins (ADR 0002 R1)", () => {
   });
 
   it("domain modules import no gateway SDK and read no env", () => {
-    for (const rel of ["src/services/nativeMonetization.ts", "src/workflows/paymentWorkflowFlow.ts"]) {
+    for (const rel of ["src/supra/suprarev/core/nativeMonetization.ts", "src/workflows/paymentWorkflowFlow.ts"]) {
       const lines = importLines(rel);
       for (const line of lines) {
         expect(line).not.toMatch(/paymentStrategies|agenticPayments|x402Verifier|services\/payments|stripeCheckoutAdapter|x402CheckoutAdapter|createCheckoutPorts/);

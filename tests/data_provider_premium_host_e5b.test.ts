@@ -78,7 +78,7 @@ import {
   type PremiumRouteDeps,
 } from "../src/server/routes/handlers/premium";
 import * as premiumModule from "../src/server/routes/handlers/premium";
-import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
+import { ETradeAgenticPaymentService } from "@supra/pay";
 import {
   bootstrapDataProviders,
   getCapabilityRoute,

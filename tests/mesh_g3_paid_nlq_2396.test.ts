@@ -29,7 +29,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Stand-in for on-chain claim verification (same mock shape as the
 // agentic-payments suites; the refusal path never reaches verification).
-vi.mock("../src/services/x402Verifier", () => ({
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,
@@ -40,7 +40,7 @@ vi.mock("../src/services/x402Verifier", () => ({
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
-import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
+import { ETradeAgenticPaymentService } from "@supra/pay";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { NLQPlan } from "../src/agents/nlq/schema";
 import type { Env } from "../src/types";

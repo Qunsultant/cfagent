@@ -1265,7 +1265,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/privacy.ts", "wiredMembershipStore", 5],
   ["src/server/routes/queue.ts", "wiredMembershipStore", 3],
   ["src/services/agentScheduleCapability.ts", "wiredMembershipStore", 1],
-  ["src/services/cfpayLedger.ts", "wiredMembershipStore", 1],
+  ["src/supra/suprapay/core/cfpayLedger.ts", "wiredMembershipStore", 1],
   ["src/services/providerConnections.ts", "wiredMembershipStore", 1],
   ["src/services/scheduledReports.ts", "wiredAliasKv", 1],
   ["src/supra/supraflo/core/asyncJobs.ts", "wiredAliasKv", 1],
@@ -1510,8 +1510,8 @@ describe("global D-D census: step 5e — residual bucket family port composition
     // funnel sites are gone with the D1 move, so they leave
     // this set and the bucket filter with them.
     const factories = new Set([
-      "src/payments/draftOwners.ts",
-      "src/services/agenticPayments.ts",
+      "src/supra/suprapay/core/draftOwners.ts",
+      "src/supra/suprapay/core/agenticPayments.ts",
       "src/trading/channels/intake.ts",
       "src/data/createBucketPorts.ts",
     ]);

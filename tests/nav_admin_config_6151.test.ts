@@ -43,7 +43,7 @@ import { expandPresetKey } from "../src/client/navPresets";
 import { enumerateNavAvailabilityIds } from "../src/client/navConfig";
 import { NAV_TAB_PRESETS } from "../src/client/navPresets";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { InMemoryNavPresetAdapter } from "../src/data/inMemoryNavPresetAdapter";
 import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { wiredMembershipStore, createSession } from "@supra/sec";

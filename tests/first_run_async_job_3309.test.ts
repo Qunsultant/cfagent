@@ -33,7 +33,7 @@ import {
   type PlatformAccountRouteDeps,
 } from "../src/server/routes/handlers/platformAccounts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";

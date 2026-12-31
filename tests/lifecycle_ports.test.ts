@@ -45,7 +45,7 @@ import {
   ensureLifecycleSchema,
 } from "../src/data/d1LifecycleAdapter";
 import { InMemoryLifecycleAdapter } from "../src/data/inMemoryLifecycleAdapter";
-import { createD1SubscriptionDb, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentDigestSends,
@@ -75,7 +75,7 @@ import {
   convertReferralCreditsForRun,
   convertReferralCreditsForRunPartial,
   recordFirstPaidRunEarning,
-} from "../src/services/referralCredits";
+} from "@supra/pay";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,

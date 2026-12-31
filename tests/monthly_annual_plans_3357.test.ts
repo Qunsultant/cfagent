@@ -39,15 +39,15 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1BillingPolicyDb,
   D1BillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+} from "@supra/sub";
 import * as drizzleSchema from "../src/data/drizzleSchema";
-import { InMemoryBillingPolicyAdapter } from "../src/data/inMemoryBillingPolicyAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemoryBillingPolicyAdapter } from "@supra/sub";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { externalTableSql } from "../src/data/externalDdl";
 import { applyMigrations, DRIZZLE_MIGRATIONS, type MigrationDb } from "../src/data/migrationRunner";
 import {
@@ -59,14 +59,14 @@ import {
   PROPOSED_SEED_BILLING_POLICY,
   PROPOSED_SEED_OFFER_RULES,
   type BillingPolicy,
-} from "../src/data/billingPolicyPorts";
+} from "@supra/sub";
 import {
   isPlanPriceApproved,
   resolveEffectiveTier,
   type SubscriptionStore,
-} from "../src/data/subscriptionPorts";
-import { changeBillingPlanPrice } from "../src/services/billingService";
-import { recordBillingSubscription } from "../src/services/billingService";
+} from "@supra/sub";
+import { changeBillingPlanPrice } from "@supra/sub";
+import { recordBillingSubscription } from "@supra/sub";
 import type { DatabaseORM } from "../src/orm";
 import { BusinessError, getOutcome, resolveOutcome } from "../src/outcomes/outcomeAspects";
 

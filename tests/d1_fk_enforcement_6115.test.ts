@@ -64,7 +64,7 @@ import {
 import {
   D1SubscriptionAdapter,
   createD1SubscriptionDb,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   D1ReferralCodeAdapter,
   createD1ReferralCodeDb,

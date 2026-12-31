@@ -403,7 +403,7 @@ describe("live status evidence — non-command families (#2417)", () => {
   });
 
   it("payments-tools and screening-research-services: their defining modules exist", () => {
-    expect(existsSync(resolve(root, "src/services/payments.ts"))).toBe(true);
+    expect(existsSync(resolve(root, "src/supra/suprapay/core/payments.ts"))).toBe(true);
     expect(existsSync(resolve(root, "src/agents/payments/workerExecutor.ts"))).toBe(true); // #8143 successor
     expect(existsSync(resolve(root, "archive/src/agents/screener-agent.deprecated.ts"))).toBe(true);
     expect(existsSync(resolve(root, "src/supra/suprares/core/researchExecutor.ts"))).toBe(true);

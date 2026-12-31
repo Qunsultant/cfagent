@@ -44,10 +44,10 @@ import {
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
 import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
-import { NativeMonetizationGate } from "../src/services/nativeMonetization";
-import type { CheckoutPort, CheckoutPorts } from "../src/services/checkoutPorts";
+import { NativeMonetizationGate } from "@supra/rev";
+import type { CheckoutPort, CheckoutPorts } from "@supra/pay";
 import type { CommercialStore } from "../src/data/commercialPorts";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { PaidScreenStorePorts } from "../src/services/paidScreenSubmission";
 import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
 import type { Env } from "../src/types";

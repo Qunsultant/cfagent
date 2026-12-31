@@ -21,7 +21,7 @@ import {
   type PlatformUsersRouteDeps,
 } from "@supra/sec/doors/platformUsers";
 import type { CommercialStore } from "../src/data/commercialPorts";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../src/types";
 import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec";

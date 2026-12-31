@@ -14,7 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { hasUnexpiredSubscription, type SubscriptionRecord } from "../src/data/subscriptionPorts";
+import { hasUnexpiredSubscription, type SubscriptionRecord } from "@supra/sub";
 import { D1LifecycleAdapter, createD1LifecycleDb, ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
 import { InMemoryLifecycleAdapter } from "../src/data/inMemoryLifecycleAdapter";
 import type { LifecycleStore } from "../src/data/lifecyclePorts";

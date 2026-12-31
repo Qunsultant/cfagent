@@ -54,7 +54,7 @@ import {
 import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import type { Env } from "../src/types";
 import { createD1LifecycleDb, D1LifecycleAdapter, ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
-import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
+import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import type { D1Database } from "@cloudflare/workers-types";
 
