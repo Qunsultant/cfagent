@@ -1,4 +1,4 @@
-// @generated classification contract (#7772): tests/e2e/**/*.spec.ts is
+// @generated classification contract (#7772): tests/supra/supraivv/playwright/**/*.spec.ts is
 // the classified Playwright acceptance/journey family (CLO ack), not
 // flat manual. Retired equivalent manual test
 // tests/codeql_workflow_pin.test.ts deleted same PR, titles preserved.
@@ -12,10 +12,14 @@ const helpers = readFileSync(
 );
 
 describe("e2e classification (#7772)", () => {
-  it("classifies tests/e2e specs as Playwright acceptance, not flat manual", () => {
+  it("classifies tests/supra/supraivv/playwright specs as Playwright acceptance, not flat manual", () => {
     expect(helpers).toContain("_is_classified_playwright_test");
-    expect(helpers).toContain('path.startswith("tests/e2e/")');
     expect(helpers).toContain('path.startswith("tests/supra/supraivv/playwright/")');
+    expect(existsSync("tests/supra/supraivv/playwright/rendered-conformance.spec.ts")).toBe(true);
+    expect(existsSync("e2e")).toBe(false);
+    expect(existsSync("tests/e2e")).toBe(false);
+    expect(existsSync("tests/supra/supraivv/fixtures/playwright")).toBe(true);
+    expect(existsSync("tests/supra/supraivv/proof/playwright/README.md")).toBe(true);
   });
 });
 

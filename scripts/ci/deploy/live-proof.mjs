@@ -64,7 +64,7 @@ export async function runLiveProof({
   timeoutMs = DEFAULT_TIMEOUT_MS,
   now = () => new Date().toISOString(),
   root = process.cwd(),
-  journeyDir = "e2e/journeys",
+  journeyDir = "tests/supra/supraivv/playwright/journeys",
   journeyRunner = null,
   healthPath = "/api/v2/health",
   healthTimeoutMs = 120_000,

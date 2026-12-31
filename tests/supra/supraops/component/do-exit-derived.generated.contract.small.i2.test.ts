@@ -76,3 +76,4 @@ describe("#7531 DO adapter retire shrink pin", () => {
     ).toEqual([]);
   });
 });
+

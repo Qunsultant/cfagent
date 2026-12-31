@@ -1602,7 +1602,7 @@ Scripts first (#8669/#8682), then root folders/files (#8698):
 allowlist + named residuals in `config/root-layout.json`, check (t)
 ratchet, generated mirrored contract. Residual sequence (#8956):
 changelog.d -> docs/changelog/fragments (CDO #8162) and e2e ->
-tests/e2e (CISO #7772) real-git renames; .gitleaks.toml +
+tests/supra/supraivv/playwright (CISO #7772) real-git renames; .gitleaks.toml +
 drizzle.config.ts -> config/ via workflow GUI packet under CTO
 #8516 (exact diff in machinery-reference). tmp/temp gone.
 Generation pipeline (#8163/#8645): one gen:all/gen:check
@@ -1765,4 +1765,18 @@ CPO, CTO, CFO, CBO, CAIO, CLO, CEO. The gate re-runs on `pull_request_review`
 submitted/dismissed so approvals and their loss move the
 verdict; with no PR context (local, replay) the check skips.
 
+## Generated folder structure — execution (#7772, owner 2026-12-30)
+
+Definition: `docs/architecture/solution/suprahub-solution.md` section
+8.2 (capability-specific, by kind; no new root generated folder).
+Execution: the one pipeline emits into `src/supra/<capability>/generated/<kind>/`
+(api/mcp/client/ui/catalogue/config/jobs) and
+`tests/supra/<capability>/{generated,fixtures,proof}/`; `gen:check`
+drift-checks the same set, hand-edits fail by name, scattered legacy
+generated homes move into the owning capability kind folder on touch.
+Playwright executes from `tests/supra/supraivv/playwright/`, compares
+against fixtures in `tests/supra/supraivv/fixtures/playwright/`, and
+writes the automated proof artifact to
+`tests/supra/supraivv/proof/playwright/` (gitignored, regenerated
+every run, never committed as closure evidence).
 Check (r) classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.
