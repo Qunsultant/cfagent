@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.9.0 |
+| Version | 1.10.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -158,6 +158,15 @@ reference (solution §16.1). Folder structure
 `src/supra/suprakit/{definition,creator,generators,validator,projections/{api,mcp,a2a,catalogue,client},operator,tck,bindings/{hono,mcp,a2a,drizzle,react}}`
 with projection-vs-binding mapping and build-vs-runtime import model:
 solution §16.5–§16.6.
+
+Status (#9170, step 3 subset): generator contract/registry/runner,
+the three registered generators and the operations generator moved
+as-is into `src/supra/suprakit/generators/` (14 of 25 engine files),
+with the catalogue projection emitting the Stock Screener v2 entry
+from its definition, drift-checked in gen:check. Residue named:
+11 `scripts/generate/` entrypoints remain file doors for the
+follow-up extraction slice; extraction is not claimed complete and
+definitions stay 2/35.
 
 ## 3. Value
 
@@ -536,6 +545,7 @@ Open items OI-001–OI-038 in `docs/plans/suprakit/open-items.md` — the consol
 
 | Version | Date | Change |
 |---|---|---|
+| 1.10.0 | 2026-12-31 | Generator extraction subset (#9170): 14/25 engine files in `generators/`, catalogue projection proven for Stock Screener v2, 11 entrypoint residue named. |
 | 1.9.0 | 2026-12-30 | Code home created (#9162): `src/supra/suprakit/` definition/creator/validator behind `@supra/kit`, Stock Screener v2 reference definition validating in CI; generators/projections/bindings remain named residue in decided sequence. |
 | 1.8.0 | 2026-12-30 | A2A generated agent-card projection (§2.3) and decided direction Venus 2026-12-30 22:51 EST; boundary corrected: generation mechanism extracts to SupraKit, SupraOps/Policy Gate verify and generate nothing (solution §16). |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): capability document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
