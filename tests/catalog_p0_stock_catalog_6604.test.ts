@@ -24,7 +24,7 @@ import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
 import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index";
+import { DRIZZLE_JOURNAL, INITIAL_SCHEMA_SQL } from "../src/data/migrations/index";
 import { externalTableSql } from "../src/data/externalDdl";
 import { strategies, strategyUsage, strategyVersions } from "../src/data/drizzleSchema";
 import { createD1CatalogDb, D1CatalogStore, ensureCatalogSchema } from "@supra/reg";
@@ -117,9 +117,13 @@ describe("externalized stock strategy catalog schema (#6604)", () => {
     const db = createDrizzleD1Db(mock as unknown as D1Database, {
       schema: { strategies, strategyVersions, strategyUsage },
     }) as unknown as MigrationDb;
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
-    ]);
+    // Derived from the journal, never hand-pinned: #8399 folded the
+    // 24 pre-baseline migrations into one baseline, so the runner
+    // exposes exactly the journal entries (version = idx + 1).
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual(
+      DRIZZLE_JOURNAL.entries.map((e) => e.idx + 1),
+    );
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.tag)).toEqual(DRIZZLE_JOURNAL.entries.map((e) => e.tag));
     const applied = await applyMigrations(db);
     expect(applied.length).toBeGreaterThan(0);
     const again = await applyMigrations(db);

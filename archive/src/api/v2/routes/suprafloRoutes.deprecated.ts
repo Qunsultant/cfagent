@@ -1,3 +1,4 @@
+/** @deprecated superseded-by: src/supra/supraflo/operations.ts async_jobs_catalogue generated operation (#8141). Zero callers: app.ts registration removed, MCP flo_async_jobs_catalogue replaced by mcp_flo_async_jobs_catalogue. */
 /**
  * #7504 — SupraFlo async-jobs catalogue on the v2 Hono API. Same zod
  * schema as the MCP flo_async_jobs_catalogue tool (one implementation).

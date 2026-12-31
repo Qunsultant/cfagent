@@ -11,13 +11,13 @@
  *     silently skip the check. Callers of the weight job are
  *     enumerated by exact file set: a new entry point fails this pin
  *     until it is declared here.
- *  2. DRILL (production-shaped: real DatabaseORM over durable
- *     storage, the post-#887 route seam). Baseline run adapts → the
- *     operator sets `adaptation.killSwitch` → forced and scheduled
- *     runs apply ZERO adaptations and write ZERO audit rows → a
- *     simulated restart (fresh ORM over the same storage) is STILL
- *     halted (no auto-resume) → only an explicit operator unset
- *     resumes adaptation.
+ *  2. DRILL (production-shaped: async D1 env over AGENT_DB, the
+ *     #7530 DO-exit shape every production caller uses). Baseline
+ *     run adapts → the operator sets `adaptation.killSwitch` →
+ *     forced and scheduled runs apply ZERO adaptations and write
+ *     ZERO audit rows → a simulated restart (fresh env over the
+ *     same durable D1) is STILL halted (no auto-resume) → only an
+ *     explicit operator unset resumes adaptation.
  *  3. SWITCH SEMANTICS. Unset/other values do not halt; on/1/true
  *     halt; a settings-read failure halts (fail-closed, logged).
  */
@@ -25,8 +25,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 import { isAdaptationHalted, ADAPTATION_KILL_SWITCH_KEY, listAdaptationAudit } from "../src/services/adaptationAudit";
 import { runWeightsV2Adjustment, getStrategyWeightsV2 } from "../src/services/strategyWeightsV2";
 import { assertWritableSettingKey, writeManagedSetting, writeLoginSetting } from "@supra/set";
@@ -156,12 +155,25 @@ describe("entry-point enumeration (#756)", () => {
       // #7530 DO-exit: D1 successor writer behind the same port;
       // DO adapter retires under #7531 once consumers move.
       "supra/suprares/adapters/d1StrategyWeightsAdapter.ts",
+      // #7530 DO-exit: challenger promotion transitions write the
+      // weights legs inside the one guarded D1 batch (audit rows in
+      // the same batch). Halt story: promote/resolve/rollback each
+      // check isHalted() (fail-closed mas_settings read) before
+      // composing the batch and refuse while halted — asserted
+      // below so the declaration cannot outlive the guard.
+      "supra/suprares/core/challengerPromotionD1.ts",
     ]);
     const writers = prodFiles
       .filter((f) => !weightsServices.has(f.rel))
       .filter((f) => /INSERT[^;]*mas_strategy_weights/i.test(f.text))
       .map((f) => f.rel);
     expect(writers).toEqual([]);
+    const promotion = prodFiles.find(
+      (f) => f.rel === "supra/suprares/core/challengerPromotionD1.ts",
+    );
+    expect(promotion).toBeDefined();
+    // promote + resolve + rollback: every transition refuses halted.
+    expect(promotion!.text.match(/await this\.isHalted\(\)/g)).toHaveLength(3);
   });
 });
 
@@ -176,14 +188,20 @@ function slices(): WeightsV2Slice[] {
   ];
 }
 
-function setKillSwitch(storage: any, value: string) {
-  // The orchestrator writeSetting idiom (DELETE+INSERT), as an operator
-  // action through the settings store.
-  storage.exec(`DELETE FROM mas_settings WHERE key = ?`, ADAPTATION_KILL_SWITCH_KEY);
-  storage.exec(
-    `INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)`,
-    ADAPTATION_KILL_SWITCH_KEY, value, new Date().toISOString()
+function setKillSwitch(env: any, value: string) {
+  // Operator action through the D1 settings store (DELETE+INSERT
+  // into mas_settings, the row isAdaptationHalted reads).
+  const db = env.AGENT_DB.sqlite;
+  db.prepare(`DELETE FROM mas_settings WHERE key = ?`).run(ADAPTATION_KILL_SWITCH_KEY);
+  db.prepare(`INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)`).run(
+    ADAPTATION_KILL_SWITCH_KEY,
+    value,
+    new Date().toISOString(),
   );
+}
+
+function newEnv(): any {
+  return { AGENT_DB: new MockD1Database() };
 }
 
 const NOW = new Date("2026-10-21T12:00:00.000Z");
@@ -197,71 +215,75 @@ afterEach(() => {
 });
 
 describe("halt / resume drill (#756, v2 job)", () => {
-  it("halt stops every run mode, survives a restart, and only an explicit unset resumes", () => {
-    const storage: any = new MockSqlStorage();
-    const orm: any = new DatabaseORM(storage);
+  it("halt stops every run mode, survives a restart, and only an explicit unset resumes", async () => {
+    const env: any = newEnv();
 
     // Baseline: adaptation works.
-    const base = runWeightsV2Adjustment(orm, slices(), { now: NOW });
+    const base = await runWeightsV2Adjustment(env, slices(), { now: NOW });
     expect(base.adjusted).toHaveLength(2);
-    expect(getStrategyWeightsV2(orm)["Momentum|bull"]).toBeCloseTo(1.1);
-    const auditAfterBase = listAdaptationAudit(orm).length;
+    expect((await getStrategyWeightsV2(env))["Momentum|bull"]).toBeCloseTo(1.1);
+    const auditAfterBase = (await listAdaptationAudit(env)).length;
     expect(auditAfterBase).toBe(2);
 
     // Operator halts.
-    setKillSwitch(storage, "on");
-    expect(isAdaptationHalted(orm)).toBe(true);
+    setKillSwitch(env, "on");
+    expect(await isAdaptationHalted(env)).toBe(true);
 
     // Runs while halted apply nothing and audit nothing.
-    const haltedRun = runWeightsV2Adjustment(orm, slices(), { now: NOW });
+    const haltedRun = await runWeightsV2Adjustment(env, slices(), { now: NOW });
     expect(haltedRun.halted).toBe(true);
     expect(haltedRun.adjusted).toHaveLength(0);
-    const haltedRun2 = runWeightsV2Adjustment(orm, slices(), { now: NOW });
+    const haltedRun2 = await runWeightsV2Adjustment(env, slices(), { now: NOW });
     expect(haltedRun2.halted).toBe(true);
-    expect(listAdaptationAudit(orm).length).toBe(auditAfterBase);
-    expect(getStrategyWeightsV2(orm)["Momentum|bull"]).toBeCloseTo(1.1);
+    expect((await listAdaptationAudit(env)).length).toBe(auditAfterBase);
+    expect((await getStrategyWeightsV2(env))["Momentum|bull"]).toBeCloseTo(1.1);
 
-    // Simulated restart: a fresh ORM over the same durable storage is
+    // Simulated restart: a fresh env over the same durable D1 is
     // still halted — no auto-resume.
-    const ormAfterRestart: any = new DatabaseORM(storage);
-    expect(isAdaptationHalted(ormAfterRestart)).toBe(true);
-    const afterRestart = runWeightsV2Adjustment(ormAfterRestart, slices(), { now: NOW });
+    const envAfterRestart: any = { AGENT_DB: env.AGENT_DB };
+    expect(await isAdaptationHalted(envAfterRestart)).toBe(true);
+    const afterRestart = await runWeightsV2Adjustment(envAfterRestart, slices(), { now: NOW });
     expect(afterRestart.halted).toBe(true);
     expect(afterRestart.adjusted).toHaveLength(0);
 
     // Explicit operator resume: adaptation flows again.
-    setKillSwitch(storage, "off");
-    expect(isAdaptationHalted(ormAfterRestart)).toBe(false);
-    const resumed = runWeightsV2Adjustment(ormAfterRestart, slices(), { now: NOW });
+    setKillSwitch(env, "off");
+    expect(await isAdaptationHalted(envAfterRestart)).toBe(false);
+    const resumed = await runWeightsV2Adjustment(envAfterRestart, slices(), { now: NOW });
     expect(resumed.halted).toBeFalsy();
     expect(resumed.adjusted.length).toBeGreaterThan(0);
   });
 
-  it("switch semantics: unset does not halt; on/1/true halt; off does not", () => {
-    const storage: any = new MockSqlStorage();
-    const orm: any = new DatabaseORM(storage);
-    expect(isAdaptationHalted(orm)).toBe(false);
+  it("switch semantics: unset does not halt; on/1/true halt; off does not", async () => {
+    const env: any = newEnv();
+    expect(await isAdaptationHalted(env)).toBe(false);
     for (const v of ["on", "1", "true", "ON", " True "]) {
-      setKillSwitch(storage, v);
-      expect(isAdaptationHalted(orm), `value ${JSON.stringify(v)} should halt`).toBe(true);
+      setKillSwitch(env, v);
+      expect(await isAdaptationHalted(env), `value ${JSON.stringify(v)} should halt`).toBe(true);
     }
     for (const v of ["off", "0", "false", ""]) {
-      setKillSwitch(storage, v);
-      expect(isAdaptationHalted(orm), `value ${JSON.stringify(v)} should not halt`).toBe(false);
+      setKillSwitch(env, v);
+      expect(await isAdaptationHalted(env), `value ${JSON.stringify(v)} should not halt`).toBe(
+        false,
+      );
     }
   });
 
-  it("a settings-read failure halts (fail-closed) and is logged", () => {
-    const brokenSql: any = {
-      exec() {
-        throw new Error("store unavailable");
+  it("a settings-read failure halts (fail-closed) and is logged", async () => {
+    const brokenEnv: any = {
+      AGENT_DB: {
+        prepare() {
+          throw new Error("store unavailable");
+        },
       },
     };
     // #3515 S3: the kill-switch read failure now travels as a structured
     // adaptation.kill_switch_read_failed event (level error) on the
     // console-info JSON fallback, not a console.error line.
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    expect(isAdaptationHalted(brokenSql)).toBe(true);
+    expect(await isAdaptationHalted(brokenEnv)).toBe(true);
+    // Unbound AGENT_DB likewise fails closed (#7530).
+    expect(await isAdaptationHalted({} as any)).toBe(true);
     const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> = [];
     for (const call of infoSpy.mock.calls) {
       try {

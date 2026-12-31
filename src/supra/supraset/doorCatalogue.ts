@@ -239,7 +239,7 @@ export function supraSetDoorCatalogue(): SupraSetDoorCatalogue {
  * auto-appear in OPERATION_CATALOGUE (@supra/reg/operations).
  */
 export const SUPRASET_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
-  SUPRASET_DOOR_OPERATIONS.map((op) =>
+  SUPRASET_ALL_DOOR_OPERATIONS.map((op) =>
     projectOperation({
       capability: "supraset",
       slug: "set",
@@ -250,7 +250,7 @@ export const SUPRASET_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
       method: op.method,
       path: op.path,
       description: op.description,
-      source: "supraset/doorCatalogue.ts:SUPRASET_DOOR_OPERATIONS",
+      source: "supraset/doorCatalogue.ts:SUPRASET_ALL_DOOR_OPERATIONS",
     }),
   );
 

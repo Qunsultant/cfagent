@@ -15,4 +15,3 @@ export function safePriceFormat(value: unknown, decimals = 2, fallback = "—"):
   const formatted = safeNumberFormat(value, decimals, fallback);
   return formatted === fallback ? fallback : `$${formatted}`;
 }
-

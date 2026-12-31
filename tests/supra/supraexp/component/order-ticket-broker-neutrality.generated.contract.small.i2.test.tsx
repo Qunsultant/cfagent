@@ -4,9 +4,9 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { safeNumberFormat, safePriceFormat } from "../src/client/formatters";
-import { OrderTicketPanel, type OrderTicketModel } from "../src/client/OrderTicketPanel";
-import { ToastProvider } from "../src/client/components/ui/Toast";
+import { safeNumberFormat, safePriceFormat } from "../../../../src/supra/supraexp/core/formatters";
+import { OrderTicketPanel, type OrderTicketModel } from "../../../../src/client/OrderTicketPanel";
+import { ToastProvider } from "../../../../src/client/components/ui/Toast";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -217,7 +217,7 @@ describe("Issue #3731: Order Ticket Crash & Broker Neutrality", () => {
 
   describe("Chat.tsx ErrorBoundary and Broker Neutrality", () => {
     it("does not hardcode 'E*TRADE Hub' in ErrorBoundary label", () => {
-      const chatCode = readFileSync(join(__dirname, "../src/client/Chat.tsx"), "utf8");
+      const chatCode = readFileSync(join(__dirname, "../../../../src/client/Chat.tsx"), "utf8");
       expect(chatCode).not.toContain('<ErrorBoundary label="E*TRADE Hub">');
       expect(chatCode).toContain("<ErrorBoundary label={`${selectedBrokerLabel} Trading Hub`}>");
       expect(chatCode).toContain("sourceTab || `${selectedBrokerLabel} Brokerage`");
@@ -226,7 +226,7 @@ describe("Issue #3731: Order Ticket Crash & Broker Neutrality", () => {
 
   describe("Documentation of /assets", () => {
     it("docs/architecture/domains/application/client-assets.md exists and documents bundle lifecycle and triage", () => {
-      const doc = readFileSync(join(__dirname, "../docs/architecture/domains/application/client-assets.md"), "utf8");
+      const doc = readFileSync(join(__dirname, "../../../../docs/architecture/domains/application/client-assets.md"), "utf8");
       expect(doc).toContain("/assets");
       expect(doc).toContain("index-lWjLEYmK.js");
       expect(doc).toContain("npm run build");

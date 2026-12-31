@@ -261,7 +261,7 @@ correction 2026-12-28, PR #9007, superseding the #7725 retirement
 above).** Per-lane GitHub identities now exist for some lanes, so
 `.github/CODEOWNERS` returns as a generated artifact of the one
 review-owner definition
-(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`): registered
+(`src/supra/supraops/generation/reviewOwners.ts`): registered
 accounts only, unregistered lanes as comments. Enforcement is
 Policy Gate check (ab) over the generated
 `config/ci/owner-reviews.json` read from the trusted tree — every

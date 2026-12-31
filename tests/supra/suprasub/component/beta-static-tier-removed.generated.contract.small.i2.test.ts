@@ -5,9 +5,9 @@
  * number, even for a symbol that exists in the market-data table.
  */
 import { describe, it, expect } from "vitest";
-import { BetaService } from "../src/services/betaService";
-import { aggregatePortfolioRisk, type ResolvedPosition } from "../src/services/portfolioRisk";
-import type { ETradePosition } from "../src/types";
+import { BetaService } from "../../../../src/services/betaService";
+import { aggregatePortfolioRisk, type ResolvedPosition } from "../../../../src/services/portfolioRisk";
+import type { ETradePosition } from "../../../../src/types";
 
 const BENCH_RETURNS = [0.01, -0.005, 0.02, -0.01, 0.004, -0.015, 0.008, 0.012, -0.002, 0.006];
 

@@ -7,7 +7,7 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { DEFAULT_SCREENER_PRESETS } from "../src/supra/suprareg/catalogue/screenerPresets";
+import { DEFAULT_SCREENER_PRESETS } from "../src/supra/suprares/seeds/screenerPresets";
 const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
 
 async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {

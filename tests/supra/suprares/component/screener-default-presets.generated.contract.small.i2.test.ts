@@ -7,14 +7,14 @@
  * (strict parsers) as user presets and runs.
  */
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SCREENER_PRESETS } from "../src/supra/suprareg/catalogue/screenerPresets";
-import { createScreenerPresetService } from "../src/supra/suprares/core/screenerPresetService";
-import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
+import { DEFAULT_SCREENER_PRESETS } from "../../../../src/supra/suprares/seeds/screenerPresets";
+import { createScreenerPresetService } from "../../../../src/supra/suprares/core/screenerPresetService";
+import { resolvePresetFilter } from "../../../../src/services/screenerPresetResolution";
 import {
   parseOptionScreenerFilter,
   parseStockScreenerFilter,
-} from "../src/trading";
-import { MockD1Database } from "./mock-d1";
+} from "../../../../src/trading";
+import { MockD1Database } from "../../../mock-d1";
 
 function service() {
   const db = new MockD1Database();

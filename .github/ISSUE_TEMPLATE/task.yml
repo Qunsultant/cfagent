@@ -105,6 +105,23 @@ body:
       required: true
 
   - type: textarea
+    id: scope_definition
+    attributes:
+      label: Scope definition (Plan/Design/Build/Verify)
+      description: "Declare once at creation; carried unchanged into the PR body where Policy Gate check (ad) measures the changed-file census against it. Validated by scripts/supraops/verify/validate_issue_definition.py against config/ci/pr-scope.json."
+      placeholder: |
+        Scope-Product: SupraHub
+        Scope-Feature: <feature slug>
+        Scope-Capability: <owning capability, e.g. supraops>
+        Scope-Paths: <allowed path globs beyond the capability home>
+        Scope-Generated: <generated outputs, or none — reason>
+        Scope-Tests: <test paths>
+        Scope-Docs: <doc paths>
+        Scope-Acceptance: <measurable proof Verify will check>
+    validations:
+      required: true
+
+  - type: textarea
     id: problem
     attributes:
       label: Problem

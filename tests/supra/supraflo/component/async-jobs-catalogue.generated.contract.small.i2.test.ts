@@ -1,3 +1,4 @@
+// @generated Generation: generated mirrored suite; retired equivalent manual test tests/supraflo_async_jobs_7504.test.ts moved same PR (#8141, check (r)), titles/assertions preserved
 /**
  * #7504 — SupraFlo async jobs: estate home, barrel/alias, API + MCP
  * surfaces share one zod schema. Source-shape pins (CI-verified;
@@ -31,11 +32,19 @@ describe("supraflo async jobs (#7504)", () => {
   it("old agent-folder estate file is gone, orchestrator uses barrel", () => {
     expect(existsSync("src/agents/orchestrator/asyncJobs.ts")).toBe(false);
     const orch = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
-    expect(orch).toContain('from "../supra/supraflo/index"');
+    expect(orch).toContain('from "../../supraflo/index"');
     expect(orch).not.toContain("orchestrator/asyncJobs");
   });
-  it("both surfaces registered", () => {
-    expect(readFileSync("src/api/v2/app.ts", "utf8")).toContain("registerV2SupraFloRoutes(app)");
-    expect(readFileSync("src/mcps/v2/server.ts", "utf8")).toContain('"flo_async_jobs_catalogue"');
+  it("both surfaces generated from the one operation definition (#8141)", () => {
+    expect(existsSync("src/api/v2/routes/suprafloRoutes.ts")).toBe(false);
+    const ops = readFileSync("src/supra/supraflo/operations.ts", "utf8");
+    expect(ops).toContain('operation: "async_jobs_catalogue"');
+    expect(ops).toContain('path: "/api/v2/flo/async-jobs"');
+    expect(readFileSync("src/api/v2/app.ts", "utf8")).toContain(
+      "registerV2SupraFloOperationRoutes(app, V2ErrorSchema)",
+    );
+    expect(readFileSync("src/mcps/v2/server.ts", "utf8")).not.toContain(
+      '"flo_async_jobs_catalogue"',
+    );
   });
 });

@@ -114,7 +114,9 @@ describe("Order page sub-menu and layout (issue #3038)", () => {
       tab: "order",
       params: { assetClass: "options" },
     });
-    expect(deepLinkHrefForNavNode("order", "options-order")).toBe("?tab=order&assetClass=options");
+    expect(deepLinkHrefForNavNode("order", "options-order")).toBe(
+      "?tab=order&assetClass=options&nav=order%3Aoptions-order",
+    );
   });
 
   it("renders the manual options ticket on ?tab=order&assetClass=options", async () => {
