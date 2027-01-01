@@ -8,6 +8,7 @@ import {
   stateQuery,
   enrollDecision,
   isRetryableEnqueueError,
+  nativeQueueNotice,
   nextPendingAction,
   // @ts-expect-error script module has no types
 } from "../../../../scripts/ci/enrollment/queue.mjs";
@@ -102,23 +103,28 @@ describe("enrollment automation (#8618)", () => {
   });
 
   it("PASS+green out of declared sequence never enrolls: skip-sequence", () => {
-    const seq = config.enrollment.sequence;
+    // Live sequence disabled (required=false, no sequencing wait);
+    // mechanism proven on a synthetic enabled config.
+    expect(config.enrollment.sequence.required).toBe(false);
+    const seqCfg = structuredClone(config);
+    seqCfg.enrollment.sequence = { required: true, order: [9086, 9167], othersAfterListed: true };
+    const seq = seqCfg.enrollment.sequence;
     const [first, second] = seq.order;
     const seqInput = (number: number, states: unknown) => ({
       reviews: [passReview],
       pr: { headRefOid: HEAD, author: { login: "author" } },
       sequence: { number, states },
     });
-    expect(enrollDecision(green, config, seqInput(first, {})).action).toBe("enroll");
+    expect(enrollDecision(green, seqCfg, seqInput(first, {})).action).toBe("enroll");
     expect(
-      enrollDecision(green, config, seqInput(second, { [first]: { state: "OPEN" } })).action,
+      enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "OPEN" } })).action,
     ).toBe("skip-sequence");
     expect(
-      enrollDecision(green, config, seqInput(second, { [first]: { state: "CLOSED" } })).action,
+      enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "CLOSED" } })).action,
     ).toBe("skip-sequence");
-    expect(enrollDecision(green, config, seqInput(second, null)).action).toBe("skip-sequence");
+    expect(enrollDecision(green, seqCfg, seqInput(second, null)).action).toBe("skip-sequence");
     expect(
-      enrollDecision(green, config, seqInput(second, { [first]: { state: "MERGED" } })).action,
+      enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "MERGED" } })).action,
     ).toBe("enroll");
   });
 
@@ -154,6 +160,16 @@ describe("enrollment automation (#8618)", () => {
         config.enrollment.enqueueRetry.backoffSeconds +
       config.enrollment.settleSeconds;
     expect(budgetSeconds).toBeLessThan(config.enrollment.timeoutMinutes * 60);
+  });
+
+  it("pending required rerun beside SUCCESS reads pending; native-queue notice no-ops", () => {
+    const rerun = [
+      ...green,
+      { name: config.requiredChecks[0], status: "IN_PROGRESS", conclusion: null },
+    ];
+    expect(enrollDecision(rerun, config, reviewInput([passReview])).action).toBe("wait-pending");
+    expect(nativeQueueNotice("sweep", null, {})).toBe("native-queue");
+    expect(nativeQueueNotice("pr", 9180, {})).toBe("native-queue");
   });
 
   it("enqueue in-progress rejection is retryable in-job", () => {
@@ -376,8 +392,8 @@ describe("Issue #5569 — PR delivery state", () => {
 
   it("pins the §11 queue-entry instruction in the delivery doc", () => {
     const doc = readFileSync("docs/agents/gitops.md", "utf8");
-    expect(doc).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
-    expect(doc).toContain("`gh pr merge <n>` without flags is **not** equivalent");
+    expect(doc).toContain("Merge when ready");
+    expect(doc).toContain("queue-enqueue.deprecated.mjs");
     expect(doc).toContain("scripts/ci/enrollment/delivery-state-cli.mjs");
   });
 });

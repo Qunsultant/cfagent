@@ -276,7 +276,7 @@ Stages:
 1. **Draft.** The PR opens as draft. Mechanical checks run
    (Policy Gate, SupraOps QA, required checks). The auto-merge
    label is stripped and native auto-merge stays disabled until
-   PASS; a draft never enrolls. The label is added only on a PASS
+   PASS; a draft never merges. The label is added only on a PASS
    verdict and stripped otherwise by the same verdict core
    (`labelDecision`); it is never a discovery precondition.
 2. **Ready, exact head.** The lane marks the PR ready and names
@@ -301,34 +301,49 @@ Stages:
 4. **PASS and merge.** PASS is reviewer agreement on the exact
    head — CEO, or the routed roster reviewer after the stage 2
    timeout — plus required checks green; only then does the PR
-   enroll, serially through the merge queue. Timeout never
-   auto-PASSes and the proposer is never the approver. This is
-   mechanical, not a convention (owner 2026-12-31): enrollment
-   and the draft-to-ready flip share one verdict core
+   merge, serially through the merge queue. Timeout never
+   auto-PASSes and the proposer is never the approver. Merge is
+   GitHub native configuration, not custom code (owner
+   2026-12-31): ruleset `protectmain` requires 1 approving
+   review (stale approvals dismissed on push, so the approval
+   binds the exact head) plus the required checks green, the
+   merge queue serializes, and native **Merge when ready**
+   (auto-merge) is the entry — enabled on the PASS verdict, it
+   waits for required green itself. The custom enqueue
+   (`enqueuePullRequest` polling/retry/read-back in
+   `scripts/ci/enrollment/queue.mjs`) is retired: commented out
+   in place, archived path-mirrored at
+   `archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs`,
+   successor named above, nothing deleted. Root cause: the
+   verdict's SUCCESS-wins duplicate rule ignored a pending
+   required-check rerun, so custom enqueue was refused
+   (required check in progress) on a verdict that read green;
+   native Merge when ready has no such verdict to get wrong,
+   and the verdict core now also reads a pending required rerun
+   as pending, never SUCCESS. What remains custom is only what
+   GitHub cannot do: the PASS-only auto-merge label and the
+   explicit decision summary (`scripts/ci/enrollment/queue.mjs`
+   label mode; `pr`/`branch`/`sweep` modes are a native-queue
+   notice/no-op summary so the existing workflow does not
+   break — simplifying that workflow to label-only is the named
+   follow-up). The draft-to-ready flip shares the verdict core
    (`scripts/ci/enrollment/verdict.mjs`) driven by
-   `enrollment.reviewGate` in `config/ci/enrollment.json`
-   (`required`, `passReviewState`, `blockingStates`,
-   `authorExcluded`, `exactHead`, `reviewsPageSize`,
-   `reviewTriggerEvent`). Required-green plus the auto-merge
-   label alone never enrolls and never flips a draft: no PASS,
-   a PASS on a stale head, self-approval, or a standing
+   `enrollment.reviewGate` in `config/ci/enrollment.json`:
+   required-green plus the label alone never flips a draft; no
+   PASS, a PASS on a stale head, self-approval, or a standing
    changes-requested review skips neutrally (`skip-no-pass`)
-   until a non-author PASS on the exact head lands; submitting
-   that review retriggers enrollment. Serial order is likewise
-   code, not instruction (owner 2026-12-31): `enrollment.sequence`
-   in the same config (`required`, `order`, `othersAfterListed`)
-   declares the merge order, and the same core
-   (`evaluateSequence`) enrolls/flips a PR only when every
-   predecessor in `order` is merged — closed-unmerged never
-   counts, an unlisted PR waits for the whole list when
-   `othersAfterListed` is true, and missing/malformed sequence
-   state skips neutrally (`skip-sequence`), never red. Every
-   enroll/auto-ready decision is stated verbatim in the job
-   summary (`skip-no-pass` / `skip-sequence` / `enroll` /
-   `add-label` / `strip-label`), so a green enroll job never
-   reads as enrollment. A PR merged without a
-   prior PASS on its exact head is a gate escape: recorded,
-   reason named, and the gate fixed — escapes must not create
+   until a non-author PASS on the exact head lands. No
+   sequencing wait (owner 2026-12-31 12:56 EST):
+   `enrollment.sequence.required` is `false`, so ready
+   PASS+green merges first and `skip-sequence` never fires in
+   the live config; the sequence mechanism is retained
+   parameterized (synthetic-enabled fixtures only) if ever
+   re-enabled. Every label/auto-ready/native-queue decision is
+   stated verbatim in the job summary (`skip-no-pass` /
+   `add-label` / `strip-label` / `native-queue`), so a green
+   job never reads as enrollment. A PR merged without a prior
+   PASS on its exact head is a gate escape: recorded, reason
+   named, and the gate fixed — escapes must not create
    successor work.
 
 Risks and mitigations:
@@ -350,11 +365,13 @@ cannot weaken its own gate.
 
 ## Executive summary
 
-Approval is mechanical checks first, reviewer judgment on top, PASS on exact head plus required checks green, then serial enrollment through the merge queue. Live proof after merge blocks issue closure, never merge. Census shrink every PR is blocking. WIP 2–3 per lane blocks starting new work, never a ready merge. Removed blockers: verbatim goal every PR, live proof before merge, CLEAR waiting, prose perfection, unrelated-but-improving scope alone.
+Approval is mechanical checks first, reviewer judgment on top, PASS on exact head plus required checks green, then native Merge when ready serially through the merge queue (ruleset `protectmain`). The tables below are GENERATED from the single registry `config/ci/pr-approval-criteria.json` by `scripts/generate/generate-approval-criteria.mjs` — edit the registry, regenerate, never hand-edit the table; `gen:check` fails drift and Policy check (al) fails registry/document mismatch. Live proof after merge blocks issue closure, never merge. Census shrink every PR is blocking. WIP 2–3 per lane blocks starting new work, never a ready merge. Removed blockers: verbatim goal every PR, live proof before merge, CLEAR waiting, prose perfection, unrelated-but-improving scope alone.
 
 ## How to read this document
 
 Each criterion has a stable number, category, and implementing code/config. **NO CODE** means reviewer judgment today and is a candidate for automation. Blocking means PASS/merge must not proceed; tracked means recorded in existing PR/issue without blocking.
+
+<!-- BEGIN GENERATED approval-criteria (scripts/generate/generate-approval-criteria.mjs from config/ci/pr-approval-criteria.json; do not hand-edit) -->
 
 ## 1. Policy Gate — Automated
 
@@ -456,18 +473,18 @@ Subtotal: 12 criteria.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
-| 74 | required checks by name | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 75 | missing required fails closed | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 76 | APPROVED exact head | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 77 | author excluded | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 78 | changes-requested blocks | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 79 | skip-no-pass neutral | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 80 | draft flip same verdict | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 81 | Dependabot excluded | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 82 | SQUASH merge queue | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 83 | conflict label confirmed | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 84 | dead auto-merge disable-and-enroll | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
-| 85 | label alone never enrolls | `scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json` |
+| 74 | required checks by name | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 75 | missing required fails closed | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 76 | APPROVED exact head | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 77 | author excluded | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 78 | changes-requested blocks | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 79 | skip-no-pass neutral | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 80 | draft flip same verdict | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 81 | Dependabot excluded | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 82 | SQUASH merge queue (native) | `GitHub native configuration: ruleset protectmain (1 approving review + required checks green + merge queue) + native Merge when ready (auto-merge); custom enqueue archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs` |
+| 83 | conflict label confirmed | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
+| 84 | native Merge when ready replaces custom enqueue | `GitHub native configuration: ruleset protectmain (1 approving review + required checks green + merge queue) + native Merge when ready (auto-merge); custom enqueue archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs` |
+| 85 | label alone never merges | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
 
 ## 5. Branch Ruleset — Automated
 
@@ -509,7 +526,7 @@ Subtotal: 11 criteria.
 
 ## 7. Reviewer Judgment — Not Automated
 
-Subtotal: 42 criteria.
+Subtotal: 43 criteria.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
@@ -555,7 +572,7 @@ Subtotal: 42 criteria.
 | 149 | head churn voids PASS | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 150 | proposer not approver | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 151 | PASS+green merges first, no sequencing wait | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 152 | (al) criteria registry drift | `scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json` |
+| 152 | (al) criteria registry drift | `scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json + scripts/generate/generate-approval-criteria.mjs (gen:check)` |
 
 ## 8. Target State — Future Architecture
 
@@ -584,14 +601,16 @@ Subtotal: 10 criteria. Checklist itself conforming/converging/optimizing: deprec
 | 4. Enrollment — Automated | 12 | Automated/partial |
 | 5. Branch Ruleset — Automated | 13 | Automated/partial |
 | 6. Superseded Closure — Automated/Partial | 11 | Automated/partial |
-| 7. Reviewer Judgment — Not Automated | 42 | Judgment |
+| 7. Reviewer Judgment — Not Automated | 43 | Judgment |
 | 8. Target State — Future Architecture | 10 | Automated/partial |
 | **Total** | **162** | |
+
+<!-- END GENERATED approval-criteria -->
 
 ## Drift control
 
 1. One criteria registry in config is the source.
-2. The verify.md table is generated from registry, policy registry, full-verification, census, and enrollment config.
+2. The verify.md table is generated from the single registry by `scripts/generate/generate-approval-criteria.mjs` (wired into `gen:all`/`gen:check`); the registry is the only hand copy.
 3. Hand-edit fails gen:check.
 4. A check without registry entry fails; a registry entry without mechanism fails.
 5. Judgment criteria live in the same registry, never added in chat or memory.
@@ -601,5 +620,5 @@ Subtotal: 10 criteria. Checklist itself conforming/converging/optimizing: deprec
 1. Draft: mechanical checks run, label stripped, native auto-merge disabled.
 2. Ready exact head: head frozen, CEO reviews, 15-minute duty routing.
 3. DEFECTS: fix same PR, new head re-reviewed.
-4. PASS + green: enroll serially.
+4. PASS + green: native Merge when ready, serially through the merge queue (protectmain approval + required green); custom enqueue retired/archived, queue.mjs label/summary only.
 5. After merge: live proof, then issue closes. Merged is not live.

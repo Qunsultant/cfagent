@@ -21,6 +21,11 @@
 //   - duplicate runs of one required name keep the #4501 rule: SUCCESS
 //     wins, then NEUTRAL, then SKIPPED; a cancelled run never decides
 //     unless it is the only run (then NOT_GREEN, never silently green);
+//     EXCEPT a pending rerun: any pending run of a required name reads
+//     pending, never SUCCESS (owner 2026-12-31 root cause: SUCCESS-wins
+//     ignored a pending required rerun and custom enqueue was refused
+//     "required check in progress" on a green-reading verdict; native
+//     Merge when ready now owns merge entry, verdict stays fail-closed);
 //   - pending is computed over required names only;
 //   - the rollup is paginated to exhaustion (collectContexts): a
 //     required check past the first page (contexts(first: N) alone
@@ -137,7 +142,8 @@ export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {})
       missing.push(name);
       continue;
     }
-    if (results.some((r) => PENDING.has(r)) && !results.some((r) => GREEN.has(r))) {
+    if (results.some((r) => PENDING.has(r))) {
+      // Pending rerun beside an older SUCCESS is still pending.
       pending = true;
     }
     const decided = results.includes("SUCCESS")
@@ -165,7 +171,7 @@ export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {})
 // Enrollment PASS gate (owner 2026-12-31): required-green alone never
 // enrolls and never flips a draft ready. Policy declared in
 // config/ci/enrollment.json `enrollment.reviewGate`; this one core is
-// consumed by queue.mjs (enroll) and auto-ready.mjs (draft flip), the
+// consumed by queue.mjs (label/summary) and auto-ready.mjs (draft flip), the
 // two files both workflows already fetch beside this module — no new
 // file, no new workflow. PASS = a non-author review in
 // passReviewState on the exact current head, with no reviewer's
@@ -333,10 +339,12 @@ export function decisionSummaryLine(prNumber, decision) {
       : action === "skip-sequence"
         ? `predecessor(s) not merged: ${(decision.sequence?.blocking ?? []).map((n) => `#${n}`).join(", ") || decision.sequence?.reason || "unknown"}`
         : action === "enroll"
-          ? "required-green + PASS exact head + in sequence"
+          ? "required-green + PASS exact head; native Merge when ready under protectmain"
           : action === "add-label"
             ? "PASS exact head; auto-merge label added"
-            : action === "strip-label"
+            : action === "native-queue"
+              ? "merge entry is GitHub native Merge when ready under protectmain (approval + required green + merge queue); custom enqueue retired, no-op"
+              : action === "strip-label"
               ? `no PASS exact head (${decision.reviewGate?.reason ?? "no-pass"}); auto-merge label stripped`
               : (decision?.verdict ?? "");
   return `PR #${prNumber}: **${action}**${detail ? ` — ${detail}` : ""}`;

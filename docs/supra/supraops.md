@@ -89,7 +89,7 @@ Object, no SupraRes adapters, provider/broker homes by source.
 Thresholds and lists are externalized in the `premerge` block of
 `config/ci/policy-gate.json`; every check ships a planted bypass
 fixture in `tests/ci/policy_gate/check_ae_ak_premerge_test.py`.
-Process stages/risks: `docs/supra/supraops/verify.md` "Pre-merge review gate" (pointer only).
+Process stages/risks, native Merge when ready under protectmain (custom enqueue retired/archived, queue.mjs label/summary only), generated 162-criteria table: `docs/supra/supraops/verify.md` "Pre-merge review gate" (pointer only).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 

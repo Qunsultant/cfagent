@@ -1,6 +1,58 @@
 {
-  "_comment": "One registry for PR approval criteria (owner 2026-12-31). verify.md table must match; Policy check (al) fails drift, unregistered policy check/full-verification step, or registry entry without mechanism/judgment reviewer.",
+  "_comment": "One registry for PR approval criteria (owner 2026-12-31). Single source: scripts/generate/generate-approval-criteria.mjs generates the verify.md criteria table from this file (gen:check drift fails); Policy check (al) fails unregistered policy check/full-verification step or registry entry without mechanism/judgment reviewer.",
   "document": "docs/supra/supraops/verify.md",
+  "generator": "scripts/generate/generate-approval-criteria.mjs",
+  "sections": [
+    {
+      "title": "1. Policy Gate — Automated",
+      "automation": "Automated/partial",
+      "from": 1,
+      "to": 47
+    },
+    {
+      "title": "2. SupraOps QA — Automated",
+      "automation": "Automated/partial",
+      "from": 48,
+      "to": 60
+    },
+    {
+      "title": "3. Conformance Census — Automated Ratchet",
+      "automation": "Automated/partial",
+      "from": 61,
+      "to": 73
+    },
+    {
+      "title": "4. Enrollment — Automated",
+      "automation": "Automated/partial",
+      "from": 74,
+      "to": 85
+    },
+    {
+      "title": "5. Branch Ruleset — Automated",
+      "automation": "Automated/partial",
+      "from": 86,
+      "to": 98
+    },
+    {
+      "title": "6. Superseded Closure — Automated/Partial",
+      "automation": "Automated/partial",
+      "from": 99,
+      "to": 109
+    },
+    {
+      "title": "7. Reviewer Judgment — Not Automated",
+      "automation": "Judgment",
+      "from": 110,
+      "to": 152
+    },
+    {
+      "title": "8. Target State — Future Architecture",
+      "automation": "Automated/partial",
+      "from": 153,
+      "to": 162,
+      "note": "Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition — API, MCP, UI, tests, documentation, all surfaces."
+    }
+  ],
   "criteria": [
     {
       "id": 1,
@@ -589,7 +641,7 @@
     {
       "id": 74,
       "criterion": "required checks by name",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -597,7 +649,7 @@
     {
       "id": 75,
       "criterion": "missing required fails closed",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -605,7 +657,7 @@
     {
       "id": 76,
       "criterion": "APPROVED exact head",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -613,7 +665,7 @@
     {
       "id": 77,
       "criterion": "author excluded",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -621,7 +673,7 @@
     {
       "id": 78,
       "criterion": "changes-requested blocks",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -629,7 +681,7 @@
     {
       "id": 79,
       "criterion": "skip-no-pass neutral",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -637,7 +689,7 @@
     {
       "id": 80,
       "criterion": "draft flip same verdict",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -645,15 +697,15 @@
     {
       "id": 81,
       "criterion": "Dependabot excluded",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
     },
     {
       "id": 82,
-      "criterion": "SQUASH merge queue",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "criterion": "SQUASH merge queue (native)",
+      "mechanism": "GitHub native configuration: ruleset protectmain (1 approving review + required checks green + merge queue) + native Merge when ready (auto-merge); custom enqueue archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -661,23 +713,23 @@
     {
       "id": 83,
       "criterion": "conflict label confirmed",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
     },
     {
       "id": 84,
-      "criterion": "dead auto-merge disable-and-enroll",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "criterion": "native Merge when ready replaces custom enqueue",
+      "mechanism": "GitHub native configuration: ruleset protectmain (1 approving review + required checks green + merge queue) + native Merge when ready (auto-merge); custom enqueue archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
     },
     {
       "id": 85,
-      "criterion": "label alone never enrolls",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs + auto-ready.mjs + config/ci/enrollment.json",
+      "criterion": "label alone never merges",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -877,7 +929,7 @@
     {
       "id": 110,
       "criterion": "acceptance semantics",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -885,7 +937,7 @@
     {
       "id": 111,
       "criterion": "consumer actually used",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -893,7 +945,7 @@
     {
       "id": 112,
       "criterion": "blast-radius completeness",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -901,7 +953,7 @@
     {
       "id": 113,
       "criterion": "journey coverage",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -909,7 +961,7 @@
     {
       "id": 114,
       "criterion": "security semantics",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -917,7 +969,7 @@
     {
       "id": 115,
       "criterion": "permission expansion",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -925,7 +977,7 @@
     {
       "id": 116,
       "criterion": "deterministic authority",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -933,7 +985,7 @@
     {
       "id": 117,
       "criterion": "correct owning home",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -941,7 +993,7 @@
     {
       "id": 118,
       "criterion": "semantic duplicate",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -949,7 +1001,7 @@
     {
       "id": 119,
       "criterion": "fake generation base64",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -957,7 +1009,7 @@
     {
       "id": 120,
       "criterion": "claim truth beyond census",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -965,7 +1017,7 @@
     {
       "id": 121,
       "criterion": "hardcoded policy",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -973,7 +1025,7 @@
     {
       "id": 122,
       "criterion": "doc distinct content",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -981,7 +1033,7 @@
     {
       "id": 123,
       "criterion": "same-PR default",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -989,7 +1041,7 @@
     {
       "id": 124,
       "criterion": "mechanism priority, never merge blocker",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -997,7 +1049,7 @@
     {
       "id": 125,
       "criterion": "WIP 2-3/lane",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1005,7 +1057,7 @@
     {
       "id": 126,
       "criterion": "COBIT cascade",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1013,7 +1065,7 @@
     {
       "id": 127,
       "criterion": "benefit/risk/time/resource delta",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1021,7 +1073,7 @@
     {
       "id": 128,
       "criterion": "quality attributes",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1029,7 +1081,7 @@
     {
       "id": 129,
       "criterion": "grandfather/migration",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1037,7 +1089,7 @@
     {
       "id": 130,
       "criterion": "rollback quality",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1045,7 +1097,7 @@
     {
       "id": 131,
       "criterion": "reuse/build-vs-adopt",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1053,7 +1105,7 @@
     {
       "id": 132,
       "criterion": "duty routing 15m",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1061,7 +1113,7 @@
     {
       "id": 133,
       "criterion": "gate escape handling",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1069,15 +1121,15 @@
     {
       "id": 134,
       "criterion": "post-merge live proof",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
     },
     {
       "id": 135,
-      "criterion": "\u00a715 issue close",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "criterion": "§15 issue close",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1085,7 +1137,7 @@
     {
       "id": 136,
       "criterion": "doors architecture law",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1093,7 +1145,7 @@
     {
       "id": 137,
       "criterion": "SupraTap provider/broker law",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1101,7 +1153,7 @@
     {
       "id": 138,
       "criterion": "residency law",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1109,7 +1161,7 @@
     {
       "id": 139,
       "criterion": "dual-mode deterministic/agentic",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1117,7 +1169,7 @@
     {
       "id": 140,
       "criterion": "modularized",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1125,7 +1177,7 @@
     {
       "id": 141,
       "criterion": "externalized",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1133,7 +1185,7 @@
     {
       "id": 142,
       "criterion": "parameterized",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1141,7 +1193,7 @@
     {
       "id": 143,
       "criterion": "Docker clean+upgrade",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1149,7 +1201,7 @@
     {
       "id": 144,
       "criterion": ".dockerignore move/rename",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1157,7 +1209,7 @@
     {
       "id": 145,
       "criterion": "seeds one engine",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1165,7 +1217,7 @@
     {
       "id": 146,
       "criterion": "archive never delete outright",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1173,7 +1225,7 @@
     {
       "id": 147,
       "criterion": "ADD.md intact",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1181,7 +1233,7 @@
     {
       "id": 148,
       "criterion": "exact head frozen",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1189,7 +1241,7 @@
     {
       "id": 149,
       "criterion": "head churn voids PASS",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1197,7 +1249,7 @@
     {
       "id": 150,
       "criterion": "proposer not approver",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1205,7 +1257,7 @@
     {
       "id": 151,
       "criterion": "PASS+green merges first, no sequencing wait",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1213,7 +1265,7 @@
     {
       "id": 152,
       "criterion": "(al) criteria registry drift",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json + scripts/generate/generate-approval-criteria.mjs (gen:check)",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -1221,7 +1273,7 @@
     {
       "id": 153,
       "criterion": "no NLQ surface",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true
@@ -1229,7 +1281,7 @@
     {
       "id": 154,
       "criterion": "no intermediary layer",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
       "blocking": true

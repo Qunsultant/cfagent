@@ -9,7 +9,11 @@ import {
   labelDecision,
   writeDecisionSummary,
 } from "../../../scripts/ci/enrollment/verdict.mjs";
-import { enrollDecision, isRetryableEnqueueError } from "../../../scripts/ci/enrollment/queue.mjs";
+import {
+  enrollDecision,
+  isRetryableEnqueueError,
+  nativeQueueNotice,
+} from "../../../scripts/ci/enrollment/queue.mjs";
 import { eligibleDrafts, verdictFor } from "../../../scripts/ci/enrollment/auto-ready.mjs";
 import { conflictDecision } from "../../../scripts/ci/enrollment/conflict-label.mjs";
 import { generateAutoMergeWorkflow } from "../../../scripts/ci/enrollment/generate.mjs";
@@ -373,4 +377,14 @@ writeDecisionSummary(
   },
 );
 assert.ok(summaryOut.includes("skip-sequence") && summaryOut.includes(`#${first}`));
+// Native merge (owner 2026-12-31): pending required rerun beside an
+// older SUCCESS reads pending, never SUCCESS (root cause of refused
+// custom enqueue); pr/branch/sweep are native-queue notice/no-op.
+const rerun = [...green, { name: cfg.requiredChecks[0], status: "IN_PROGRESS", conclusion: null }];
+assert.equal(evaluateEnrollmentVerdict(rerun, cfg.requiredChecks, cfg.enrollment).pending, true);
+assert.notEqual(evaluateEnrollmentVerdict(rerun, cfg.requiredChecks, cfg.enrollment).verdict, "SUCCESS");
+assert.equal(enrollDecision(rerun, cfg, reviewInput([passReview])).action, "wait-pending");
+assert.equal(nativeQueueNotice("sweep", null, {}), "native-queue");
+assert.equal(nativeQueueNotice("pr", 9180, {}), "native-queue");
+assert.ok(decisionSummaryLine(9180, { action: "native-queue" }).includes("**native-queue**"));
 console.log("enrollment/security/load replay: all assertions passed");
