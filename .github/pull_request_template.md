@@ -131,3 +131,10 @@ Survivor: <the one implementation that survives, or n/a with reason>
 Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
 Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
 Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
+
+## Categorization
+Category-Priority: <P0|P1|P2|P3>
+Category-Size: <XS|S|M|L|XL>
+Category-Type: <Task|Bug|Feature>
+Category-Owner: <exactly one lane>
+Category-Status: <triage|ready|in-progress|in-review|blocked|done>

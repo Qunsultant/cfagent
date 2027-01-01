@@ -10,6 +10,23 @@ Every PR declares its scope definition in the PR body:
     Scope-Tests: tests/ci/policy_gate/check_ad_pr_scope_test.py
     Scope-Docs: docs/agents/gitops.md, docs/supra/supraops.md
     Scope-Acceptance: planted out-of-scope file fails by name; census 100% in scope
+    Category-Priority: P1  Category-Size: M  Category-Type: Task
+    Category-Owner: ciso-bhdm  Category-Status: in-progress
+
+Categorization (settled 2026-12-30; CLO decisions 2026-12-31):
+capability (Scope-Capability, exactly one, existence governed by the
+capability register) + priority/size/type/owner/status on every
+issue/PR. config/ci/pr-scope.json controlledValues is the one
+canonical source once encoded — validator, this check, templates,
+docs and dashboard consume/derive from it; template/documented lists
+are generated from it or pinned equal by a derived equality test;
+corrections via definition change encoded by CISO. Dashboard
+Backlog & Flow only consumes them. Grandfathering: missing
+Category-* fields only, for PRs created before the effectiveFrom
+cutoff parameter in the same config; present fields always
+validate; no grandfathering for post-cutoff, successor, or reopened
+PRs. One-time backfill through this mechanism after it lands closes
+the gap, then CLO takes over.
 
 The same definition is declared in the issue at creation (Plan:
 product/feature/capability; Design: paths; Build:
@@ -59,6 +76,19 @@ def load_config(path: Optional[str] = None) -> Dict[str, Any]:
             raise ValueError(f"config/ci/pr-scope.json: {field} must be a list of strings")
     if not isinstance(config.get("fieldPhases"), dict):
         raise ValueError("config/ci/pr-scope.json: fieldPhases must be an object")
+    grandfather = (config.get("categorization") or {}).get("grandfather")
+    if grandfather is not None and (
+        not isinstance(grandfather, dict)
+        or not isinstance(grandfather.get("effectiveFrom"), str)
+        or not isinstance(grandfather.get("excludeBodyMarkers", []), list)
+    ):
+        raise ValueError("config/ci/pr-scope.json: categorization.grandfather malformed")
+    controlled = config.get("controlledValues", {})
+    if not isinstance(controlled, dict) or not all(
+        isinstance(v, list) and all(isinstance(x, str) for x in v)
+        for v in controlled.values()
+    ):
+        raise ValueError("config/ci/pr-scope.json: controlledValues must map fields to string lists")
     return config
 
 
@@ -96,20 +126,86 @@ def _glob_regex(pattern: str) -> "re.Pattern[str]":
     return re.compile("^" + "".join(out) + "$")
 
 
-def validate_definition(definition: Dict[str, str], config: Dict[str, Any]) -> List[str]:
+def grandfathered_missing_category(
+    config: Dict[str, Any], created_at: str = "", reopened: bool = False, body: str = ""
+) -> bool:
+    """CLO grandfathering: missing Category-* only, pre-cutoff PRs.
+
+    Fails closed: unknown creation time, reopened, successor-marked,
+    or post-cutoff PRs are never grandfathered. Present fields are
+    validated by validate_definition regardless.
+    """
+    grandfather = (config.get("categorization") or {}).get("grandfather") or {}
+    effective_from = grandfather.get("effectiveFrom") or ""
+    if not created_at or not effective_from or reopened:
+        return False
+    if any(marker in (body or "") for marker in grandfather.get("excludeBodyMarkers", [])):
+        return False
+    return created_at < effective_from
+
+
+def validate_definition(
+    definition: Dict[str, str],
+    config: Dict[str, Any],
+    grandfather_missing_category: bool = False,
+) -> List[str]:
     """Missing/placeholder required fields, named with their phase.
 
     Shared by issue-creation validation and this Verify check: one
     definition, declared once in the issue, measured in the PR.
+    Grandfathering waives missing Category-* fields only; a present
+    Category-* field always validates against controlledValues.
     """
     placeholders = {v.lower() for v in config["placeholderValues"]}
     problems = []
     for field in config["requiredFields"]:
         value = (definition.get(field) or "").strip()
+        if grandfather_missing_category and field.startswith("Category-") and not value:
+            continue
         if not value or value.lower() in placeholders or value.startswith("<"):
             phase = config["fieldPhases"].get(field, "?")
             problems.append(f"{field} ({phase})")
+    for field, allowed in config.get("controlledValues", {}).items():
+        value = (definition.get(field) or "").strip()
+        if value and value not in allowed:
+            phase = config["fieldPhases"].get(field, "?")
+            problems.append(
+                f"{field} ({phase}): '{value}' not in controlled values {allowed}"
+            )
     return problems
+
+
+def collect_categorization(records, config):
+    """Dashboard Backlog & Flow consumer proof (CFO bar): deterministic
+    collector over issue/PR bodies reading only config/ci/pr-scope.json.
+    Three-way bucket: pre-cutoff missing Category grandfathered/named,
+    present-but-invalid defects, post-cutoff missing defects; totals
+    reconcile; cutoff from config, never hard-coded. Aggregation gives
+    counts/percentages with named denominator and drill-down ids."""
+    fields = [f for f in config["requiredFields"] if f.startswith("Category-")]
+    buckets = {"categorized": [], "grandfathered": [], "defects": []}
+    counts = {f: {} for f in fields}
+    for record in records:
+        body = record.get("body") or ""
+        definition = parse_definition(body, fields + ["Scope-Capability"])
+        missing = [f for f in fields if not definition.get(f)]
+        invalid = [f for f in fields if definition.get(f) and definition[f] not in config.get("controlledValues", {}).get(f, [definition[f]])]
+        if invalid:
+            buckets["defects"].append({"id": record.get("id"), "reason": "present-invalid:" + ",".join(invalid)})
+        elif missing and grandfathered_missing_category(config, record.get("created_at", ""), bool(record.get("reopened")), body):
+            buckets["grandfathered"].append({"id": record.get("id"), "missing": missing})
+        elif missing:
+            buckets["defects"].append({"id": record.get("id"), "reason": "post-cutoff-missing:" + ",".join(missing)})
+        else:
+            buckets["categorized"].append(record.get("id"))
+            for f in fields:
+                counts[f][definition[f]] = counts[f].get(definition[f], 0) + 1
+    total = len(records)
+    categorized = len(buckets["categorized"])
+    return {"total": total, "denominator": "all records", "categorized": categorized,
+            "categorizedPercent": round(100.0 * categorized / total, 1) if total else 100.0,
+            "counts": counts, "buckets": buckets,
+            "reconciles": categorized + len(buckets["grandfathered"]) + len(buckets["defects"]) == total}
 
 
 def allowed_patterns(definition: Dict[str, str], config: Dict[str, Any]) -> List[str]:
@@ -155,7 +251,16 @@ def check(
     if not config["enabled"]:
         return []
     definition = parse_definition(ctx.body, config["requiredFields"])
-    missing = validate_definition(definition, config)
+    missing = validate_definition(
+        definition,
+        config,
+        grandfather_missing_category=grandfathered_missing_category(
+            config,
+            created_at=getattr(ctx, "pr_created_at", "") or "",
+            reopened=getattr(ctx, "pr_reopened", False),
+            body=ctx.body,
+        ),
+    )
     if missing:
         if not config["requireDeclaration"]:
             return []

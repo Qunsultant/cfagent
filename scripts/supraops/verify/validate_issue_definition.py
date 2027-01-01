@@ -11,6 +11,8 @@ template's Scope definition block:
     Scope-Tests: tests/ci/policy_gate/...        (Build)
     Scope-Docs: docs/agents/gitops.md            (Build)
     Scope-Acceptance: planted file fails by name (Verify)
+    Category-Priority/Size/Type/Owner/Status: controlled values
+    from config/ci/pr-scope.json (categorization, Plan)
 
 This validator fails an incomplete definition before build starts.
 The same definition is carried unchanged into the PR body, where

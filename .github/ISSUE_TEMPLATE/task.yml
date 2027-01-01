@@ -86,9 +86,11 @@ body:
       label: Size
       description: "Estimate the work, not the importance. Pick one."
       options:
-        - "Small — one focused change, one PR, no migration, no cross-surface coordination"
-        - "Medium — several files or one migration, one PR, coordination with one other surface or lane"
-        - "Large — multi-slice work, migrations, or cross-lane coordination; split into smaller issues (each one-PR-sized) — a sub-issue's work never spans multiple PRs (gitops §5, issue #4072)"
+        - "XS"
+        - "S"
+        - "M"
+        - "L"
+        - "XL"
     validations:
       required: true
 
@@ -98,16 +100,17 @@ body:
       label: Priority
       description: "How urgent this is, not how big it is. Pick one."
       options:
-        - "Low — nice to have; no deadline, deferrable without user impact"
-        - "Medium — needed for a planned milestone; short deferral acceptable"
-        - "High — blocks users, a release, or another lane's work; needs prompt attention"
+        - "P0"
+        - "P1"
+        - "P2"
+        - "P3"
     validations:
       required: true
 
   - type: textarea
     id: scope_definition
     attributes:
-      label: Scope definition (Plan/Design/Build/Verify)
+      label: Scope + categorization definition (Plan/Design/Build/Verify)
       description: "Declare once at creation; carried unchanged into the PR body where Policy Gate check (ad) measures the changed-file census against it. Validated by scripts/supraops/verify/validate_issue_definition.py against config/ci/pr-scope.json."
       placeholder: |
         Scope-Product: SupraHub
@@ -118,6 +121,11 @@ body:
         Scope-Tests: <test paths>
         Scope-Docs: <doc paths>
         Scope-Acceptance: <measurable proof Verify will check>
+        Category-Priority: <P0|P1|P2|P3>
+        Category-Size: <XS|S|M|L|XL>
+        Category-Type: <Task|Bug|Feature>
+        Category-Owner: <exactly one lane, e.g. ciso-bhdm>
+        Category-Status: <triage|ready|in-progress|in-review|blocked|done>
     validations:
       required: true
 

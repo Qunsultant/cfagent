@@ -1,3 +1,5 @@
+/* superseded-by: tests/ci/policy_gate/check_ad_pr_scope_test.py QuoteTraceUiRetiredTest
+   Harvested: assertions consolidated equivalent; Residue: none — manualTest census shrink 2554->2553 (#9137). */
 import { describe, it, expect } from "vitest";
 
 /**

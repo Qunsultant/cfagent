@@ -924,6 +924,13 @@ Scope-Generated: <generated outputs, or none — reason>
 Scope-Tests: <test paths>
 Scope-Docs: <doc paths>
 Scope-Acceptance: <measurable proof Verify will check>
+Category-Priority: <P0|P1|P2|P3>
+Category-Size: <XS|S|M|L|XL>
+Category-Type: <Task|Bug|Feature>
+Category-Owner: <exactly one lane>
+Category-Status: <triage|ready|in-progress|in-review|blocked|done>
+
+Categorization (owner-confirmed 2026-12-30; CLO definition decisions 2026-12-31): capability (Scope-Capability, exactly one, existence governed by the capability register; corrections via definition change encoded by CISO), priority, size, type, owner and status fields on every issue/PR. `config/ci/pr-scope.json` controlledValues is the one canonical source once encoded (SupraOps check (ad) home; CLO defines controlled fields/values as governance content, CISO encodes them once, no parallel effort) — validator, check (ad), templates, docs and dashboard consume/derive from it, and template/documented lists are generated from it or pinned equal by a derived equality test. Dashboard Backlog & Flow only consumes the fields; without them the backlog stays uncategorized. Grandfathering: missing Category-* fields only, for PRs created before the `categorization.grandfather.effectiveFrom` cutoff parameter in the same config; present fields always validate; no grandfathering for post-cutoff, successor, or reopened PRs. One-time backfill through this mechanism after it lands closes the gap, then CLO takes over categorization/dashboard consumption including the backfill.
 
 The same definition is declared in the issue at creation (task template Scope definition block — Plan: product/feature/capability; Design: paths; Build: generated/tests/docs; Verify: acceptance), validated before build by `scripts/supraops/verify/validate_issue_definition.py` against `config/ci/pr-scope.json` (requiredFields/fieldPhases/placeholderValues externalized there), and carried unchanged into the PR body. Policy Gate check (ad) measures the generated changed-file census against this definition (owning capability home + declared paths + `config/ci/pr-scope.json` always-allowed): any changed file outside the declared scope fails by name with the in/out census and conformance %. Census credit (manual-test retirement, residency) only counts inside declared scope — never absorb unrelated files to move a count (owner direction 2026-12-29, issue #9080).
 
@@ -1998,3 +2005,4 @@ Architecture QA: a capability barrel re-exporting its own generated definition h
 ## Baseline idempotence (#8399)
 
 Delivery rule: a PR touching schema regenerates the baseline in the same PR; mechanism and gate codes live in `docs/supra/supraops.md` (Baseline idempotence).
+

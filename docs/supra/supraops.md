@@ -277,6 +277,8 @@ one gate — no lane-local census, runner, or registry.
 
 ## 9. OrgHub dashboard generation and archive
 
+Categorization fields (capability/priority/size/type/owner/status) are encoded once as config parameters (`config/ci/pr-scope.json` controlledValues is the one canonical source, check (ad) home; capability existence governed by the capability register; validator/templates/docs/dashboard consume/derive, lists pinned equal by derived equality test; grandfathering missing Category-* only for pre-`effectiveFrom` PRs, present fields always validate, none for post-cutoff/successor/reopened); Dashboard Backlog & Flow only consumes them.
+
 SupraOps mechanism, OrgHub/CEO definition: the one modular scorecard
 mechanism (`scripts/metrics/scorecard/governance-scorecard.mjs`,
 `collect.mjs`, `render.mjs`, `core.mjs`) regenerates the exact OrgHub

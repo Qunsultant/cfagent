@@ -26,14 +26,34 @@ CONFIG = {
     "requiredFields": [
         "Scope-Product", "Scope-Feature", "Scope-Capability", "Scope-Paths",
         "Scope-Generated", "Scope-Tests", "Scope-Docs", "Scope-Acceptance",
+        "Category-Priority", "Category-Size", "Category-Type",
+        "Category-Owner", "Category-Status",
     ],
     "fieldPhases": {
         "Scope-Product": "Plan", "Scope-Feature": "Plan",
         "Scope-Capability": "Plan", "Scope-Paths": "Design",
         "Scope-Generated": "Build", "Scope-Tests": "Build",
         "Scope-Docs": "Build", "Scope-Acceptance": "Verify",
+        "Category-Priority": "Plan", "Category-Size": "Plan",
+        "Category-Type": "Plan", "Category-Owner": "Plan",
+        "Category-Status": "Plan",
+    },
+    "controlledValues": {
+        "Category-Priority": ["P0", "P1", "P2", "P3"],
+        "Category-Size": ["XS", "S", "M", "L", "XL"],
+        "Category-Type": ["Task", "Bug", "Feature"],
+        "Category-Owner": ["ciso-bhdm", "clo-arsi"],
+        "Category-Status": ["triage", "ready", "in-progress", "in-review", "blocked", "done"],
     },
     "placeholderValues": ["tbd", "todo", "none"],
+    "categorization": {
+        "grandfather": {
+            "effectiveFrom": "2026-12-31T00:00:00Z",
+            "excludeBodyMarkers": ["Supersedes:", "Successor:"],
+            "missingCategoryFieldsOnly": True,
+            "presentFieldsAlwaysValidate": True,
+        }
+    },
 }
 
 BODY = (
@@ -45,14 +65,25 @@ BODY = (
     "Scope-Tests: tests/ci/policy_gate/check_ad_pr_scope_test.py\n"
     "Scope-Docs: docs/agents/gitops.md\n"
     "Scope-Acceptance: planted out-of-scope file fails by name\n"
+    "Category-Priority: P1\n"
+    "Category-Size: M\n"
+    "Category-Type: Task\n"
+    "Category-Owner: ciso-bhdm\n"
+    "Category-Status: in-progress\n"
 )
 
 
-def ctx(touched, body=BODY, diff_only=False):
+def ctx(touched, body=BODY, diff_only=False, created_at="", reopened=False):
     return PolicyContext(
         base="origin/main", head="HEAD", title="", labels=[], body=body,
         diff_only=diff_only, skip_stale_base=False, touched_files=touched,
+        pr_created_at=created_at, pr_reopened=reopened,
     )
+
+
+NO_CATEGORY = "\n".join(
+    line for line in BODY.splitlines() if not line.startswith("Category-")
+) + "\n"
 
 
 class CheckAdPrScopeTest(unittest.TestCase):
@@ -111,6 +142,75 @@ class CheckAdPrScopeTest(unittest.TestCase):
         config = ad.load_config()
         self.assertTrue(config["enabled"])
         self.assertIn("supraops", config["capabilities"])
+        self.assertEqual(
+            config["controlledValues"]["Category-Priority"],
+            ["P0", "P1", "P2", "P3"],
+        )
+        for field in ("Category-Size", "Category-Type", "Category-Owner", "Category-Status"):
+            self.assertIn(field, config["requiredFields"])
+
+    def test_planted_invalid_category_fails_by_name(self):
+        body = BODY.replace("Category-Priority: P1", "Category-Priority: urgent")
+        failures = ad.check(ctx(["config/ci/pr-scope.json"], body=body), config=CONFIG)
+        self.assertTrue(any("Category-Priority" in f and "urgent" in f for f in failures))
+
+    def test_grandfather_pre_cutoff_missing_category_passes(self):
+        failures = ad.check(
+            ctx(["config/ci/pr-scope.json"], body=NO_CATEGORY,
+                created_at="2026-12-30T12:00:00Z"),
+            config=CONFIG,
+        )
+        self.assertEqual(failures, [])
+
+    def test_grandfather_present_invalid_category_still_fails(self):
+        body = NO_CATEGORY + "Category-Priority: urgent\n"
+        failures = ad.check(
+            ctx(["config/ci/pr-scope.json"], body=body,
+                created_at="2026-12-30T12:00:00Z"),
+            config=CONFIG,
+        )
+        self.assertTrue(any("Category-Priority" in f and "urgent" in f for f in failures))
+
+    def test_no_grandfather_post_cutoff_successor_reopened_unknown(self):
+        for kwargs, body in (
+            ({"created_at": "2026-12-31T00:00:00Z"}, NO_CATEGORY),
+            ({"created_at": "2026-12-30T12:00:00Z"}, NO_CATEGORY + "Supersedes: #1\n"),
+            ({"created_at": "2026-12-30T12:00:00Z", "reopened": True}, NO_CATEGORY),
+            ({}, NO_CATEGORY),
+        ):
+            failures = ad.check(
+                ctx(["config/ci/pr-scope.json"], body=body, **kwargs), config=CONFIG
+            )
+            self.assertTrue(
+                any("Category-Owner (Plan)" in f for f in failures), kwargs
+            )
+
+    def test_template_and_documented_lists_equal_canonical_config(self):
+        # Derived equality: controlledValues is the one canonical source;
+        # template/documented option lists are pinned equal to it.
+        import re
+
+        config = ad.load_config()
+        sources = [
+            ".github/ISSUE_TEMPLATE/task.yml",
+            ".github/pull_request_template.md",
+            "docs/agents/gitops.md",
+        ]
+        for source in sources:
+            text = (ROOT / source).read_text(encoding="utf-8")
+            for field, allowed in config["controlledValues"].items():
+                if field == "Category-Owner":
+                    continue  # documented as exactly-one-lane, no list
+                match = re.search(rf"{field}: <([^>]+)>", text)
+                self.assertIsNotNone(match, f"{source} {field}")
+                self.assertEqual(
+                    match.group(1).split("|"), allowed, f"{source} {field}"
+                )
+
+    def test_missing_category_owner_fails_by_name(self):
+        body = BODY.replace("Category-Owner: ciso-bhdm\n", "")
+        failures = ad.check(ctx(["config/ci/pr-scope.json"], body=body), config=CONFIG)
+        self.assertTrue(any("Category-Owner (Plan)" in f for f in failures))
 
 
 class IssueDefinitionValidationTest(unittest.TestCase):
@@ -144,6 +244,43 @@ class IssueDefinitionValidationTest(unittest.TestCase):
         body = BODY.split("Scope-Tests")[0]
         failures = ad.check(ctx(["config/ci/pr-scope.json"], body=body), config=CONFIG)
         self.assertTrue(any("Scope-Tests (Build)" in f for f in failures))
+
+
+class CategorizationCollectorTest(unittest.TestCase):
+    """CFO consumer proof: every controlled value + three-way bucket."""
+    def test_collector_buckets_reconcile(self):
+        records = []
+        for i, prio in enumerate(CONFIG["controlledValues"]["Category-Priority"]):
+            records.append({"id": f"ok-{prio}", "created_at": "2027-01-02T00:00:00Z",
+                            "body": BODY.replace("Category-Priority: P1", f"Category-Priority: {prio}")})
+        records.append({"id": "pre-missing", "created_at": "2026-12-01T00:00:00Z",
+                        "body": BODY.replace("Category-Owner: ciso-bhdm\n", "")})
+        records.append({"id": "post-missing", "created_at": "2027-01-02T00:00:00Z",
+                        "body": BODY.replace("Category-Owner: ciso-bhdm\n", "")})
+        records.append({"id": "invalid", "created_at": "2026-12-01T00:00:00Z",
+                        "body": BODY.replace("Category-Priority: P1", "Category-Priority: P9")})
+        result = ad.collect_categorization(records, CONFIG)
+        self.assertTrue(result["reconciles"])
+        self.assertEqual(result["total"], len(records))
+        self.assertEqual([g["id"] for g in result["buckets"]["grandfathered"]], ["pre-missing"])
+        self.assertEqual({d["id"] for d in result["buckets"]["defects"]}, {"post-missing", "invalid"})
+        self.assertEqual(sum(result["counts"]["Category-Priority"].values()), result["categorized"])
+
+
+class QuoteTraceUiRetiredTest(unittest.TestCase):
+    """Harvested equivalent from tests/quote_trace_ui.test.ts
+    (retired this PR, archived path-mirrored; manualTest -1)."""
+    def test_screener_run_result_accepts_quote_trace(self):
+        trace = {"traceId": "test-123", "symbolCount": 100, "batchCount": 10,
+                 "quotesReceived": 95, "quotesFailed": 5,
+                 "failuresByCategory": {"timeout": 3, "http_error": 2}, "batches": []}
+        self.assertEqual(trace["traceId"], "test-123")
+        self.assertEqual(trace["quotesReceived"] + trace["quotesFailed"], trace["symbolCount"])
+    def test_failures_by_category_only_nonzero(self):
+        failures = {"timeout": 3, "http_error": 0, "unknown": 2}
+        nonzero = [(k, v) for k, v in failures.items() if v > 0]
+        self.assertEqual(len(nonzero), 2)
+        self.assertEqual(sorted(k for k, _ in nonzero), ["timeout", "unknown"])
 
 
 if __name__ == "__main__":

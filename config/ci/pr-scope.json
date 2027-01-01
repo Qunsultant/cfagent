@@ -43,8 +43,46 @@
     "tests/supra/{capability}/**",
     "docs/supra/{capability}.md"
   ],
+  "categorization": {
+    "backfill": "one-time through this mechanism after it lands, then CLO takes over categorization/dashboard consumption",
+    "canonicalSource": "config/ci/pr-scope.json controlledValues — validator, check (ad), templates, docs and dashboard consume/derive from it; template/documented lists generated from it or pinned equal by derived equality test",
+    "capabilityExistence": "capability register (capabilities in this config); corrections via definition change encoded by CISO",
+    "capabilityField": "Scope-Capability",
+    "consumer": "Dashboard Backlog & Flow",
+    "grandfather": {
+      "effectiveFrom": "2026-12-31T00:00:00Z",
+      "excludeBodyMarkers": ["Supersedes:", "Successor:"],
+      "missingCategoryFieldsOnly": true,
+      "presentFieldsAlwaysValidate": true,
+      "rule": "PRs created before effectiveFrom: missing Category-* fields grandfathered only; present fields always validate; no grandfathering for post-cutoff, successor, or reopened PRs; one-time backfill after landing closes the gap"
+    }
+  },
+  "controlledValues": {
+    "Category-Owner": [
+      "ceo-aimp",
+      "cto-mbshr",
+      "cfo-qunso",
+      "cbo-mlops",
+      "cpo-dhmp",
+      "caio-quns",
+      "clo-arsi",
+      "cio-prot",
+      "cdo-mha7",
+      "coo-spr9",
+      "ciso-bhdm"
+    ],
+    "Category-Priority": ["P0", "P1", "P2", "P3"],
+    "Category-Size": ["XS", "S", "M", "L", "XL"],
+    "Category-Status": ["triage", "ready", "in-progress", "in-review", "blocked", "done"],
+    "Category-Type": ["Task", "Bug", "Feature"]
+  },
   "enabled": true,
   "fieldPhases": {
+    "Category-Owner": "Plan",
+    "Category-Priority": "Plan",
+    "Category-Size": "Plan",
+    "Category-Status": "Plan",
+    "Category-Type": "Plan",
     "Scope-Acceptance": "Verify",
     "Scope-Capability": "Plan",
     "Scope-Docs": "Build",
@@ -64,7 +102,12 @@
     "Scope-Generated",
     "Scope-Tests",
     "Scope-Docs",
-    "Scope-Acceptance"
+    "Scope-Acceptance",
+    "Category-Priority",
+    "Category-Size",
+    "Category-Type",
+    "Category-Owner",
+    "Category-Status"
   ],
   "version": 1
 }

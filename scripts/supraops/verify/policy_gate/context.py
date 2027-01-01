@@ -107,6 +107,10 @@ class PolicyContext:
     # (local/replay), where (ab) skips.
     pr_number: Optional[int] = None
     pr_author: str = ""
+    # Categorization grandfathering (CLO 2026-12-31): PR creation time
+    # + reopened flag; empty/False = unknown, grandfathering fails closed.
+    pr_created_at: str = ""
+    pr_reopened: bool = False
 
 
 def build_context(
@@ -119,6 +123,8 @@ def build_context(
     skip_stale_base: bool = False,
     pr_number: Optional[int] = None,
     pr_author: str = "",
+    pr_created_at: str = "",
+    pr_reopened: bool = False,
 ) -> PolicyContext:
     """Build the context evaluate_policy built inline before the split."""
     # Evaluate the branch tree, not a merge-commit tree (see
@@ -181,4 +187,6 @@ def build_context(
         policy=load_policy_gate_policy(),
         pr_number=pr_number,
         pr_author=pr_author,
+        pr_created_at=pr_created_at,
+        pr_reopened=pr_reopened,
     )
