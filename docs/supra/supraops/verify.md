@@ -622,3 +622,38 @@ Subtotal: 10 criteria. Checklist itself conforming/converging/optimizing: deprec
 3. DEFECTS: fix same PR, new head re-reviewed.
 4. PASS + green: native Merge when ready, serially through the merge queue (protectmain approval + required green); custom enqueue retired/archived, queue.mjs label/summary only.
 5. After merge: live proof, then issue closes. Merged is not live.
+
+## GitOps modularization audit (owner 2026-12-31)
+
+Rule: do not build what GitHub native configuration already provides.
+One owner per function; duplicate triggers/code retired, commented out
+or archived path-mirrored with successor named, never deleted outright.
+
+| Function | Current owner(s) | Native GitHub substitute | Action |
+|---|---|---|---|
+| Merge decision | protectmain ruleset + native Merge when ready | Ruleset: 1 approval, stale dismissal, required checks, merge queue SQUASH/ALLGREEN | Keep native only; custom enqueue in `queue.mjs` commented out/archived `archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs` |
+| Enrollment trigger | `auto-merge-trusted.yml` workflow_run+check_run+pull_request+dispatch, `queue.mjs` label/summary | Native auto-merge waits required green itself | Retire enroll modes to notice/no-op; keep lane-label + decision summary only (no native substitute) |
+| Draft flip | `auto-ready-drafts.yml` workflow_run + 5-min cron, `auto-ready.mjs` + `verdict.mjs` | None exact (native has no PASS-gated ready flip) | Keep, one verdict core shared with label logic; cron is backstop only, candidate retire when workflow_run proven |
+| Policy Gate triggers | `policy-gate.yml` opened/synchronize/reopened/ready/labeled/unlabeled/edited + pull_request_review, cancel-in-progress | Required check runs once per head | **Duplicate**: labeled/unlabeled/edited/review retrigger, concurrency cancels duplicates, cancelled required run blocks queue. Remove those trigger types in GUI workflow edit; keep opened/synchronize/reopened/ready_for_review + merge_group |
+| Required checks | ci.yml, policy-gate.yml, supraops-qa.yml, codeql.yml, gitleaks.yml, each pull_request+merge_group | Ruleset required status checks by name | Keep; one workflow per check name, no duplicate job definitions across workflows |
+| QA composition | `full-verification.mjs` + `config/full-verification.json` 13 steps re-running policy/format/typecheck/tests/gen-check/census/preflight | None (composition is ours) | Keep as single composition; steps must call the one owner script each, never reimplement |
+| Preflight | `pr-preflight.mjs` 769 lines + `preflight.mjs`/`preflight-runner.mjs`/`preflight-verdict.mjs` | None | Modularize: one entry, runner/verdict modules only; audit overlap with Policy Gate checks (r) census shrink — census owned by `archive-census.mjs` + check (af), preflight must call, not recount |
+| Census | `archive-census.mjs` + `conformance-census.json` + baseline + Policy (af)/(r) | None | Keep one counter; handDoor category removed, doors ban (ag) retained |
+| Closure | `pr-closed.yml` + `scripts/ci/pr_closure/` ~35 modules + `verify-superseded.sh` wrapper + watchdog sweep | Native: closing keywords, branch deletion | Keep proof engine (no native proof); wrapper is thin alias, keep; consolidate classify_*/bundle_* module families behind one cli, no parallel verdict |
+| Watchdog | `watchdog.yml` push+15-min cron+workflow_run, `scripts/ci/watchdog/` | None exact | Keep; triggers overlap closure sweep — one sweep owner, watchdog calls closure verdict core |
+| Conflict label | `conflict-label-workflow.yml` + `enrollment/conflict-label.mjs` | Native mergeable state in UI only, no label | Keep small; candidate fold into label logic in queue.mjs remainder |
+| Lane label | `queue.mjs` body hashtag | `actions/labeler` path-based only, not body hashtag | Keep; CODEOWNERS exists for review routing, generate from SupraReg owner fields, do not hand-edit |
+| Dashboard | `cobit-scorecard.yml` daily/monthly + `workflow-output-archive.yml` dispatch-only | None | Keep scorecard workflow as sole generator; archive workflow candidate merge into scorecard landing step, one snapshot PR path |
+| Deploy/release | `deploy.yml` workflow_run + dispatch, deployment disabled | Native releases/tags | Keep paused; nightly tag only, no duplicate full-suite rerun |
+| CodeQL/Gitleaks | codeql.yml, gitleaks.yml + `scripts/ci/security/` wrappers | GitHub code scanning default setup / secret scanning | Candidate: default setup replaces hand workflow; keep required check names stable during migration |
+| Dependabot | `.github/dependabot.yml` | Native | Keep native, excluded from PR-zero |
+| Templates | ISSUE_TEMPLATE + pull_request_template.md default + PULL_REQUEST_TEMPLATE/docs.md,hotfix.md | Native multiple templates | Keep native; default template is the one conforming home, variants must not drift from it |
+| Shared helpers | `scripts/ci/shared/` gh/git/config/logging in both .mjs and .py | None | Keep dual-language only where consumers exist; one config reader per language, externalized config in `config/ci/*.json` |
+| Tier 1 / pre-merge | `verify-tier1.sh`, `verify-before-merge.sh` | Merge queue merge_group proof | Tier 1 keep local composition; verify-before-merge queue mode duplicates merge_group — candidate archive, successor merge queue |
+| Criteria docs | registry `config/ci/pr-approval-criteria.json` → generated table above | None | Done: single definition, gen:check drift-fails |
+
+Retirement order: Policy Gate duplicate triggers (GUI, unblocks merges),
+verify-before-merge archive, scorecard/archive
+workflow consolidation, CodeQL/Gitleaks default-setup migration.
+Each retirement: comment out or archive path-mirrored, successor named,
+census shrink same PR, docs updated here only.
