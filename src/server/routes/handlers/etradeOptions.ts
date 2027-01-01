@@ -75,7 +75,7 @@ import { type PanelDiscoveryResult } from "../../../services/recommendationKerne
 import {
   runComparePanelViaPipeline,
   runManualPanelViaPipeline,
-} from "../../../workflows/manualPanelScreen";
+} from "../../../supra/supraflo/workflows/manualPanelScreen";
 import {
   buildComparisonQuestion,
   kernelSnapshotFromDataSnapshot,

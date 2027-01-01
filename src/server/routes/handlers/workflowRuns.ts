@@ -40,7 +40,7 @@ import {
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import type { Env } from "../../../types";
-import { readSagaAuditRowsFromD1 } from "../../../workflows/sagaJourneyGate";
+import { readSagaAuditRowsFromD1 } from "../../../supra/supraflo/workflows/sagaJourneyGate";
 import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import { unifiedRecordToAgentSdkScheduleItem } from "../../../services/agentScheduleCapability";
 import {
@@ -73,10 +73,10 @@ import {
 import { type JobRunRecorder } from "../../../supra/supraflo/ports/jobRunRecorder";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
-import { readResearchStages } from "../../../workflows/researchScreenEngine";
-import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
+import { readResearchStages } from "../../../supra/supraflo/workflows/researchScreenEngine";
+import { RESEARCH_JOB_ID_PREFIX } from "../../../supra/supraflo/workflows/researchDataPorts";
 import { jobStageId } from "../../../supra/supraflo/ports/stageRunnerPorts";
-import { isInnerShardScanJobId } from "../../../workflows/optionsScreenEngine";
+import { isInnerShardScanJobId } from "../../../supra/supraflo/workflows/optionsScreenEngine";
 import { jobIdForGenerationId } from "../../../services/scheduledReports";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";

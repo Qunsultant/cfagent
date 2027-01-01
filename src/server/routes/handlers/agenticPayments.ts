@@ -365,7 +365,7 @@ import {
   trialExtensionSummary,
 } from "@supra/soc";
 import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/adapters/createWorkflowPorts";
-import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
+import { tryStartScreenerWorkflow } from "../../../supra/supraflo/workflows/screenerWorkflowRoutes";
 import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";

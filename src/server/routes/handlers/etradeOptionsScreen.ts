@@ -33,7 +33,7 @@ import { adaptOpportunityScanToOptionScreenResult } from "@supra/doc";
 import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
-} from "../../../workflows/strategyScreenPorts";
+} from "../../../supra/supraflo/workflows/strategyScreenPorts";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
@@ -56,16 +56,16 @@ import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 import {
   createOptionsScreenPorts,
   optionsArtifactKey,
-} from "../../../workflows/optionsScreenPorts";
-import { createManualOptionsCanonicalLeg } from "../../../workflows/optionsCanonicalLeg";
+} from "../../../supra/supraflo/workflows/optionsScreenPorts";
+import { createManualOptionsCanonicalLeg } from "../../../supra/supraflo/workflows/optionsCanonicalLeg";
 import {
   optionsEngineStoresFromEnv,
   optionsEngineStoresIfAvailable,
   optionsEngineStoresInMemory,
   optionsStageStorageFromArtifacts,
   runOptionsScreenViaEngine,
-} from "../../../workflows/optionsScreenEngine";
-import type { OptionsStageStorage } from "../../../workflows/optionsScreenPortTypes";
+} from "../../../supra/supraflo/workflows/optionsScreenEngine";
+import type { OptionsStageStorage } from "../../../supra/supraflo/workflows/optionsScreenPortTypes";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
@@ -74,7 +74,7 @@ import {
 import {
   createManualOptionsRecordBuilder,
   createManualOptionsScreenDelivery,
-} from "../../../workflows/manualOptionsScreen";
+} from "../../../supra/supraflo/workflows/manualOptionsScreen";
 import { createD1StageClaimStore } from "../../../data/stageClaimsStore";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
