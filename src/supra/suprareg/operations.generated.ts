@@ -1951,6 +1951,52 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "source": "suprasoc/doors/operations.ts:SUPRASOC_DOOR_OPERATIONS"
   },
   {
+    "id": "tap:data_modes_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "data_modes_list",
+    "operationId": "api_tap_data_modes_list",
+    "servedOperationId": "api_tap_data_modes_list",
+    "api": {
+      "name": "api_tap_data_modes_list",
+      "method": "GET",
+      "path": "/api/v2/tap/api_tap_data_modes_list"
+    },
+    "mcp": {
+      "name": "mcp_tap_data_modes_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tap_data_modes_list",
+    "canonicalMcpName": "mcp_tap_data_modes_list",
+    "clientFunction": "apiTapDataModesList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "id": "tap:feed_jobs_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "feed_jobs_list",
+    "operationId": "api_tap_feed_jobs_list",
+    "servedOperationId": "api_tap_feed_jobs_list",
+    "api": {
+      "name": "api_tap_feed_jobs_list",
+      "method": "GET",
+      "path": "/api/v2/tap/api_tap_feed_jobs_list"
+    },
+    "mcp": {
+      "name": "mcp_tap_feed_jobs_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tap_feed_jobs_list",
+    "canonicalMcpName": "mcp_tap_feed_jobs_list",
+    "clientFunction": "apiTapFeedJobsList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
     "id": "tap:index_list_refresh",
     "capability": "supratap",
     "slug": "tap",
@@ -1971,7 +2017,76 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiTapIndexListRefresh",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_OPERATIONS"
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "id": "tap:providers_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "providers_list",
+    "operationId": "api_tap_providers_list",
+    "servedOperationId": "api_tap_providers_list",
+    "api": {
+      "name": "api_tap_providers_list",
+      "method": "GET",
+      "path": "/api/v2/tap/api_tap_providers_list"
+    },
+    "mcp": {
+      "name": "mcp_tap_providers_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tap_providers_list",
+    "canonicalMcpName": "mcp_tap_providers_list",
+    "clientFunction": "apiTapProvidersList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "id": "tap:runs_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "runs_list",
+    "operationId": "api_tap_runs_list",
+    "servedOperationId": "api_tap_runs_list",
+    "api": {
+      "name": "api_tap_runs_list",
+      "method": "GET",
+      "path": "/api/v2/tap/api_tap_runs_list"
+    },
+    "mcp": {
+      "name": "mcp_tap_runs_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tap_runs_list",
+    "canonicalMcpName": "mcp_tap_runs_list",
+    "clientFunction": "apiTapRunsList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "id": "tap:universes_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "universes_list",
+    "operationId": "api_tap_universes_list",
+    "servedOperationId": "api_tap_universes_list",
+    "api": {
+      "name": "api_tap_universes_list",
+      "method": "GET",
+      "path": "/api/v2/tap/api_tap_universes_list"
+    },
+    "mcp": {
+      "name": "mcp_tap_universes_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tap_universes_list",
+    "canonicalMcpName": "mcp_tap_universes_list",
+    "clientFunction": "apiTapUniversesList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
   },
   {
     "id": "tik:approval_approve",
@@ -4161,6 +4276,32 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
   },
   {
     "kind": "operation",
+    "id": "operation:tap:data_modes_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "data_modes_list",
+    "apiName": "api_tap_data_modes_list",
+    "mcpName": "mcp_tap_data_modes_list",
+    "method": "GET",
+    "path": "/api/v2/tap/api_tap_data_modes_list",
+    "scope": "read",
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tap:feed_jobs_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "feed_jobs_list",
+    "apiName": "api_tap_feed_jobs_list",
+    "mcpName": "mcp_tap_feed_jobs_list",
+    "method": "GET",
+    "path": "/api/v2/tap/api_tap_feed_jobs_list",
+    "scope": "read",
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "kind": "operation",
     "id": "operation:tap:index_list_refresh",
     "capability": "supratap",
     "slug": "tap",
@@ -4170,7 +4311,46 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "POST",
     "path": "/api/v2/tap/api_tap_index_list_refresh",
     "scope": "write",
-    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_OPERATIONS"
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tap:providers_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "providers_list",
+    "apiName": "api_tap_providers_list",
+    "mcpName": "mcp_tap_providers_list",
+    "method": "GET",
+    "path": "/api/v2/tap/api_tap_providers_list",
+    "scope": "read",
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tap:runs_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "runs_list",
+    "apiName": "api_tap_runs_list",
+    "mcpName": "mcp_tap_runs_list",
+    "method": "GET",
+    "path": "/api/v2/tap/api_tap_runs_list",
+    "scope": "read",
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tap:universes_list",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "universes_list",
+    "apiName": "api_tap_universes_list",
+    "mcpName": "mcp_tap_universes_list",
+    "method": "GET",
+    "path": "/api/v2/tap/api_tap_universes_list",
+    "scope": "read",
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
   },
   {
     "kind": "operation",

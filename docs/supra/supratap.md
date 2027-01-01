@@ -141,7 +141,7 @@ holdings adapter moves under PR #8040), Factory resolving the seed
 `adapterKind`. Parameters live in seed definitions
 (`seeds/feedJobs.ts` universe rows: indices, adapterKind,
 freshnessDays; seeded to D1). The door is one Zod definition in
-`doors/indexListDoors.ts` generating `api_tap_index_list_refresh`
+`operations/indexListOperation.ts` generating `api_tap_index_list_refresh`
 and `mcp_tap_index_list_refresh` (identical remainder); execution
 on SupraFlo via the existing feed universe jobs. No command layer.
 - #8547 (owner ruling 2026-12-24, providers enabled all the time): configured providers with credentials/public endpoints and an existing adapter (alpaca, etrade, yahoo, nasdaq; ishares/wikipedia rows) seed `lifecycleState: "enabled"` + `enabled: true`, so a fresh DB resolves through the registry gate with no manual lifecycle act; descriptor-only public/tastytrade/ibkr stay `registered` + disabled. Existing DB rows untouched (insert-missing-only seeding).
@@ -247,3 +247,25 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## Generated v2 manual tabs (#7683 slice C)
+
+The operations registry lives in `src/supra/supratap/operations.ts`
+(gateway-era home; the legacy `doors/` barrel only re-exports it).
+One `defineOperation` per manual tab generates API, MCP, SupraReg
+catalogue, typed client and contract tests from the same
+field-level Zod schema, identical
+`api_tap_<operation>` / `mcp_tap_<operation>` remainder:
+`universes_list`, `data_modes_list` (Yahoo-only full-dataset with
+no broker, and Broker + Yahoo gap-fill), `providers_list`,
+`feed_jobs_list`, and `runs_list` (run provenance from stored
+artifacts; dataset rows never served, unbound store refused by
+name). Rendering the manual tabs Universes / Yahoo-only /
+Broker + gap-fill / Runs provenance in DataHub is ExpHub/CPO-owned
+follow-up work consuming these generated operations; this slice
+ships no SupraExp or client hand surface. No scheduling operation or UI is
+served here: SupraTik owns when under the identical operation
+name, SupraFlo executes, ExpHub renders. Provider lifecycle
+actions keep their existing Data Providers panel home until their
+own generated-operation slice; merged is not live — Docker proof
+is owed after merge.

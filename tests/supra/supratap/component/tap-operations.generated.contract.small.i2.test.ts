@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { SUPRATAP_DOOR_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
 import { GENERATED_OPERATION_DOORS } from "../../../../src/supra/suprareg/operations.generated";
-import { existsSync, readFileSync, existsSync as existsSync7827 } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  existsSync as existsSync7827,
+} from "node:fs";
 import {
   createIndexListStrategy,
   executeIndexListRefreshJob,
@@ -20,7 +23,7 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * generated doors manifest parity.
  */
 
-import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
+import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/operations";
 
 describe("tap operations generated contract (#7800/#8621)", () => {
   it.each(SUPRATAP_OPERATIONS.map((op) => [op.operation, op] as const))(
@@ -29,7 +32,9 @@ describe("tap operations generated contract (#7800/#8621)", () => {
       expect(op.capability).toBeTruthy();
       expect(op.slug).toBeTruthy();
       expect(op.source).toContain("SUPRATAP_OPERATIONS");
-      const door = GENERATED_OPERATION_DOORS.find((d) => d.api.name === op.apiName);
+      const door = GENERATED_OPERATION_DOORS.find(
+        (d) => d.api.name === op.apiName,
+      );
       expect(door?.mcp.name).toBe(op.mcpName);
       expect(door?.api.path).toBe(op.path);
     },
@@ -68,7 +73,9 @@ describe("#8045 parameterized index-list job", () => {
       "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
       "src/supra/supratap/doors/index.ts",
       "src/supra/supratap/seeds/feedJobs.ts",
-      "src/supra/supratap/doors/indexListDoors.ts",
+      "src/supra/supratap/operations.ts",
+      "src/supra/supratap/operations/indexListOperation.ts",
+      "src/supra/supratap/operations/manualSurfaceOperations.ts",
       "src/supra/supratap/index.ts",
     ])
       expect(existsSync(`${root}${p}`), p).toBe(true);
@@ -81,15 +88,26 @@ describe("#8045 parameterized index-list job", () => {
   });
 
   it("one Zod door definition generates api_/mcp_ identical remainder", () => {
-    expect(SUPRATAP_DOOR_OPERATIONS).toHaveLength(1);
-    const op = SUPRATAP_DOOR_OPERATIONS[0];
+    const indexListOps = SUPRATAP_OPERATIONS.filter(
+      (candidate) => candidate.operation === "index_list_refresh",
+    );
+    expect(indexListOps).toHaveLength(1);
+    const op = indexListOps[0];
     expect(op.apiName).toBe("api_tap_index_list_refresh");
     expect(op.mcpName).toBe("mcp_tap_index_list_refresh");
-    expect(indexListRefreshInputSchema.parse({ operation: "index.refresh_wikipedia" })).toEqual({
+    expect(
+      indexListRefreshInputSchema.parse({
+        operation: "index.refresh_wikipedia",
+      }),
+    ).toEqual({
       operation: "index.refresh_wikipedia",
     });
-    expect(() => indexListRefreshInputSchema.parse({ operation: "index.nope" })).toThrow();
-    expect(indicesForRefreshOperation("index.refresh_wikipedia")).toContain("sector-energy");
+    expect(() =>
+      indexListRefreshInputSchema.parse({ operation: "index.nope" }),
+    ).toThrow();
+    expect(indicesForRefreshOperation("index.refresh_wikipedia")).toContain(
+      "sector-energy",
+    );
     expect(() => indicesForRefreshOperation("index.nope")).toThrow(
       /Unknown index refresh operation/,
     );
@@ -109,7 +127,10 @@ describe("#8045 parameterized index-list job", () => {
   });
 
   it("composite groups expand deduped; russell3000 stays one union leaf", () => {
-    expect(expandIndexGroup(["sp500", "sp500", "dow"])).toEqual(["sp500", "dow"]);
+    expect(expandIndexGroup(["sp500", "sp500", "dow"])).toEqual([
+      "sp500",
+      "dow",
+    ]);
     expect(indicesForRefreshOperation("index.refresh_holdings")).toEqual([
       "russell2000",
       "russell1000",
@@ -124,8 +145,12 @@ describe("#8045 parameterized index-list job", () => {
       adapterKind: "wikipedia",
       fetch: async (index) => membership(index, 3) as never,
     };
-    const made = createIndexListStrategy("wikipedia", { wikipedia: () => wiki });
-    await expect(made.fetch("dow" as never)).resolves.toMatchObject({ index: "dow" });
+    const made = createIndexListStrategy("wikipedia", {
+      wikipedia: () => wiki,
+    });
+    await expect(made.fetch("dow" as never)).resolves.toMatchObject({
+      index: "dow",
+    });
     expect(() => createIndexListStrategy("nope" as never, {})).toThrow(
       /FAILURE_INDEX_LIST_ADAPTER_UNKNOWN/,
     );
@@ -182,5 +207,86 @@ describe("supratap seeding conformance (#7827)", () => {
     const entries = SEED_INDEX_7827.filter((e) => e.owner === "supratap");
     expect(entries).toHaveLength(1);
     expect(existsSync7827(entries[0].path)).toBe(true);
+  });
+});
+
+describe("#7683 slice C manual tabs generated v2 operations", () => {
+  it("manual tabs are generated operations with identical remainder, no scheduling operation", () => {
+    const names = SUPRATAP_OPERATIONS.map((op) => op.operation);
+    for (const expected of [
+      "index_list_refresh",
+      "universes_list",
+      "data_modes_list",
+      "providers_list",
+      "feed_jobs_list",
+      "runs_list",
+    ])
+      expect(names).toContain(expected);
+    expect(names.some((name) => name.includes("schedul"))).toBe(false);
+    for (const op of SUPRATAP_OPERATIONS) {
+      expect(op.apiName).toBe(`api_tap_${op.operation}`);
+      expect(op.mcpName).toBe(`mcp_tap_${op.operation}`);
+      expect(op.path).toBe(`/api/v2/tap/api_tap_${op.operation}`);
+      expect(op.source).toBe("supratap/operations.ts:SUPRATAP_OPERATIONS");
+    }
+  });
+
+  it("universes, Yahoo-only and Broker+gapfill modes derive from seed definitions", async () => {
+    const byName = new Map(SUPRATAP_OPERATIONS.map((op) => [op.operation, op]));
+    const universes = (await byName
+      .get("universes_list")!
+      .handler({ screenerOnly: true } as never, { env: {} } as never)) as {
+      count: number;
+      universes: Array<{ id: string; screener: boolean }>;
+    };
+    expect(universes.count).toBeGreaterThan(0);
+    expect(universes.universes.every((u) => u.screener)).toBe(true);
+
+    const modes = (await byName
+      .get("data_modes_list")!
+      .handler({} as never, { env: {} } as never)) as {
+      modes: Array<{
+        id: string;
+        brokerIds: string[];
+        gapFillProviderId: string | null;
+        yahooMode: string;
+      }>;
+    };
+    const yahooOnly = modes.modes.find((m) => m.id === "yahoo-only")!;
+    expect(yahooOnly.brokerIds).toEqual([]);
+    expect(yahooOnly.gapFillProviderId).toBeNull();
+    expect(yahooOnly.yahooMode).toBe("full-dataset");
+    const broker = modes.modes.find((m) => m.id === "broker-yahoo")!;
+    expect(broker.brokerIds.length).toBeGreaterThan(0);
+    expect(broker.gapFillProviderId).toBe("yahoo");
+    expect(broker.yahooMode).toBe("gap-fill");
+  });
+
+  it("feed jobs serve no scheduling fields and runs provenance refuses unbound named", async () => {
+    const byName = new Map(SUPRATAP_OPERATIONS.map((op) => [op.operation, op]));
+    const feedJobs = (await byName
+      .get("feed_jobs_list")!
+      .handler({} as never, { env: {} } as never)) as {
+      feedJobs: Array<Record<string, unknown>>;
+    };
+    expect(feedJobs.feedJobs.length).toBeGreaterThan(0);
+    for (const job of feedJobs.feedJobs) {
+      expect(job).not.toHaveProperty("cadenceMinutes");
+      expect(job).not.toHaveProperty("cron");
+      expect(job).not.toHaveProperty("nextScheduledRun");
+    }
+    const runs = (await byName
+      .get("runs_list")!
+      .handler(
+        { sourceId: "yahoo", dataset: "quotes" } as never,
+        { env: {} } as never,
+      )) as {
+      configured: boolean;
+      error: { code: string } | null;
+      runs: unknown[];
+    };
+    expect(runs.configured).toBe(false);
+    expect(runs.error?.code).toBe("FAILURE_FEED_DATASET_STORE_UNBOUND");
+    expect(runs.runs).toEqual([]);
   });
 });
