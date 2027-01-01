@@ -38005,6 +38005,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/tap/api_tap_acquisition_run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation
+     * @description Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation
+     */
+    post: operations["api_tap_acquisition_run"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/tap/api_tap_universes_list": {
     parameters: {
       query?: never;
@@ -52971,6 +52991,92 @@ export interface operations {
             operation: string;
             apiName: string;
             mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tap_acquisition_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          universe: string;
+          dataset: string;
+          primarySource: string;
+          gapFillSource?: string | null;
+          freshnessBudgetMs: number;
+          shardSize: number;
+          /** @enum {string} */
+          concurrency: "sequential" | "parallel";
+          maxParallel: number;
+          /** @enum {string} */
+          universeDependency: "refuse" | "dispatch-and-wait";
+        };
+      };
+    };
+    responses: {
+      /** @description Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            accepted: boolean;
+            parameters: {
+              universe: string;
+              dataset: string;
+              primarySource: string;
+              gapFillSource?: string | null;
+              freshnessBudgetMs: number;
+              shardSize: number;
+              /** @enum {string} */
+              concurrency: "sequential" | "parallel";
+              maxParallel: number;
+              /** @enum {string} */
+              universeDependency: "refuse" | "dispatch-and-wait";
+            };
+            error: {
+              code: string;
+              message: string;
+            } | null;
             data?: unknown;
           };
         };
