@@ -23,7 +23,7 @@ import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemory
 import {
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   type ParentScreenReportInput,

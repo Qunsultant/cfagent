@@ -28,7 +28,7 @@ import {
   type ScreenerWorkflowDeps,
   type ShardOutcome,
   type ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import {
   fromWorkflowCommandEnvelope,
   toWorkflowCommandEnvelope,
@@ -737,7 +737,7 @@ describe("port purity (provider-neutral domain surface)", () => {
   it("port, collation, envelope, in-memory adapter, and composition root carry no provider concepts", () => {
     for (const f of [
       "src/supra/supraflo/ports/workflowPorts.ts",
-      "src/workflows/screenerCollation.ts",
+      "src/supra/supraflo/workflows/screenerCollation.ts",
       "src/supra/supraflo/ports/workflowCommandEnvelope.ts",
       "src/supra/supraflo/adapters/inMemoryWorkflowAdapter.ts",
       "src/supra/supraflo/adapters/createWorkflowPorts.ts",

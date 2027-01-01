@@ -6,12 +6,12 @@
  * and the ending guard the flow's catch-all reads.
  */
 import { describe, expect, it } from "vitest";
-import { createSagaFinisher } from "../src/workflows/sagaTerminal";
+import { createSagaFinisher } from "../src/supra/supraflo/workflows/sagaTerminal";
 import type {
   SagaAuditEvent,
   SagaWorkflowOutcome,
   SagaWorkflowStep,
-} from "../src/workflows/sagaWorkflowFlow";
+} from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
 
 function fakeStep(): SagaWorkflowStep & { stepNames: string[] } {
   const stepNames: string[] = [];

@@ -53,7 +53,7 @@ import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPi
 import {
   strategyScreenJobDefinition,
   strategyScreenJobId,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   stageQueueSendFromEnv,
   type StageQueueSend,

@@ -10,7 +10,7 @@
  * an ephemeral fallback, never the SQL stores.
  */
 import { describe, it, expect } from "vitest";
-import { resolveResearchEngineAdapters } from "../src/workflows/researchScreenEngine";
+import { resolveResearchEngineAdapters } from "../src/supra/supraflo/workflows/researchScreenEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import type { SqlStorage } from "../src/data/repositoryPorts";
 

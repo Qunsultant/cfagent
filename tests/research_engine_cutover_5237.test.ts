@@ -11,7 +11,7 @@ import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enric
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
-} from "../src/workflows/researchScreenEngine";
+} from "../src/supra/supraflo/workflows/researchScreenEngine";
 import { resolveResearchJobConfig } from "../src/config/researchJobConfig";
 
 describe("Issue #5237 — Nightly OODA J-stack engine cutover & view=ooda UX route", () => {

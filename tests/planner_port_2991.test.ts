@@ -18,8 +18,8 @@ import {
   stockPlanBlock,
   type PlannerInput,
 } from "../src/supra/supraflo/ports/plannerPort";
-import { goalStockSpecFromPlan } from "../src/workflows/goalStockScreenSpec";
-import type { StockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
+import { goalStockSpecFromPlan } from "../src/supra/supraflo/workflows/goalStockScreenSpec";
+import type { StockScreenRunSpec } from "../src/supra/supraflo/workflows/stockScreenRunSpec";
 
 const TIMESTAMP = "2026-11-02T10:00:00.000Z";
 

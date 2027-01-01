@@ -52,15 +52,18 @@ import {
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { OpportunityScanResult } from "../src/trading";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
-import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
+import { resolveChainSourceForRequest } from "../src/supra/supraflo/workflows/brokerChainSourceResidency";
 import {
   optionsStageStorageFromArtifacts,
   runStrategyScreenViaEngine,
   strategyScreenJobId,
-} from "../src/workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
-import { decodeBrokerStageInput } from "../src/workflows/optionsStepPorts";
-import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../src/supra/supraflo/workflows/optionsScreenPorts";
+import { decodeBrokerStageInput } from "../src/supra/supraflo/workflows/optionsStepPorts";
+import {
+  memoryStageClaims,
+  memoryStageStorage,
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
@@ -71,7 +74,7 @@ import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTr
 import {
   createScannerScreenPorts,
   createStrategyScreenAgents,
-} from "../src/workflows/strategyScreenPorts";
+} from "../src/supra/supraflo/workflows/strategyScreenPorts";
 
 const USER = "tester";
 
@@ -138,9 +141,19 @@ function recordingJournal() {
   return {
     names,
     step: {
-      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
+      do: async <T>(
+        name: string,
+        configOrFn: unknown,
+        maybeFn?: (ctx: never) => Promise<T>,
+      ): Promise<T> => {
         names.push(name);
-        return (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
+        return typeof configOrFn === "function"
+          ? (configOrFn as () => Promise<T>)()
+          : (maybeFn as (ctx: never) => Promise<T>)({
+              step: { name, count: 1 },
+              attempt: 1,
+              config: configOrFn,
+            } as never);
       },
     },
   };
