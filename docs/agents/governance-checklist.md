@@ -401,7 +401,7 @@ PR updates — or explicitly states no-change for — each of:
 
 Inventory reviewed 2026-12-15 (main): 31 capability programs; capability
 documents in `docs/supra/` (one per capability, plus `suprahub.md`,
-`supralab.md`, `supraway.md`, `suprapod.md`, `product-master.md`);
+`supralab.md`, `supraway.md`, `suprapod.md`, `suprasku.md`);
 30 capability SupraWay documents in `docs/supra/supraways/` (SupraPod
 has none yet — gap); hub documents: only `docs/supra/hubs/sechub.md`
 exists of 11 hubs (remaining hubs follow as their programs reach

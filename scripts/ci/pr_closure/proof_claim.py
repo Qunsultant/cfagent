@@ -9,6 +9,7 @@ from typing import Dict, List, Optional, Set
 
 from pr_closure.parsers import (
     ABSORPTION_KINDS,
+    generated_generator_candidates,
     generated_inputs,
     is_generated_file,
 )
@@ -41,7 +42,10 @@ def _generated_input_proven(item, generator, spec):
     if old_blob and old_blob == absorbed_blob:
         return True
     if via == "untouched-by-old":
-        return bool(old_blob) or (
+        # File inputs require old + absorbed blobs (#8964 B): a
+        # removed generator/source is never proven untouched.
+        # Directory sources have no blob and stay empty-blob.
+        return bool(old_blob and absorbed_blob) or (
             path in sources and "." not in path.rpartition("/")[2]
         )
     if via == "evolved-judged-separately":
@@ -152,6 +156,9 @@ def absorption_problem(
     elif kind == "generated-source-proof":
         spec = generated_inputs(path) or {}
         mapped_generator = str(spec.get("generator") or "")
+        # Accepted iff mapped generator or a config predecessor
+        # of it (#8964 B); any other generator fails closed.
+        candidates = generated_generator_candidates(spec)
         generator = str(entry.get("generator") or "")
         ins = _normalized_inputs(entry)
         if (
@@ -161,11 +168,12 @@ def absorption_problem(
             or not generator
         ):
             problem = "generated-source-proof requires mapped generated path, generator and inputs"
-        elif mapped_generator and generator != mapped_generator:
+        elif mapped_generator and generator not in candidates:
             problem = (
                 "generated-source-proof generator "
                 f"'{generator}' is not the mapped generator "
-                f"'{mapped_generator}' for this path"
+                f"'{mapped_generator}' or a declared predecessor "
+                f"{candidates[1:]} for this path"
             )
         elif not any(i["path"] == generator for i in ins):
             problem = (
