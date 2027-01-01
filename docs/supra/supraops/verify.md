@@ -472,6 +472,71 @@ Tier 1 full Policy Gate with exact title, body, and labels, and
 blast-radius tests for changed modules. A version or setup that
 differs from CI is DEFECTS before review, not a discovery during it.
 
+### 8.3 Checklist history and full tracking
+
+Every check ever in the inventory remains listed with its status.
+Active mechanical and judgment criteria are the numbered inventory
+below. Removed criteria remain listed here with removal reason.
+Demoted criteria remain in the inventory as tracked non-blocking.
+Converted criteria remain blocking judgment until mechanical
+evidence with planted bypass exists, then move to mechanical.
+Platform-provided redundant criteria are removed because the
+native platform enforces them; removal never weakens census,
+generation, security, or closure.
+
+Higher-level grouping: Policy Gate mechanical, SupraOps QA census
+and enrollment mechanical, superseded closure mechanical,
+reviewer judgment conversion owed, tracked non-blocking, target
+state and documentation, duty review and PASS-ready, ownership
+and contribution. Category counts: conformance 37,
+convergence 37, generation 20,
+optimization 13, maturity 20,
+other 39. Classification counts: keep-mechanical
+101, convert-to-mechanical
+38, keep-judgment-blocking
+3, demote-tracked
+24. Total active 166, blocking
+142, tracked
+24, removed 35.
+
+| Former # | Criterion | Status | Reason |
+|---:|---|---|---|
+| 11 | (q) no manual pin/census | removed | duplicate of retained mechanical criterion with same mechanism |
+| 22 | (y) client boundary port | removed | duplicate of retained mechanical criterion with same mechanism |
+| 24 | (r) manual census strict shrink | removed | duplicate of retained mechanical criterion with same mechanism |
+| 37 | (ae) lane/owning capability | removed | duplicate of retained mechanical criterion with same mechanism |
+| 44 | (aj) Fixes proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| 68 | doors residue ban, no handDoor category | removed | duplicate of target-state generated-surface criterion retained in inventory |
+| 74 | required checks by name | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 76 | APPROVED exact head | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 79 | skip-no-pass neutral | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 82 | SQUASH merge queue (native) | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 84 | native Merge when ready replaces custom enqueue | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 86 | 1 approving review | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 87 | stale approval dismissed | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 88 | linear history | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 89 | deletion blocked | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 90 | non-fast-forward blocked | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 91 | merge queue ALLGREEN | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 92 | Load Active Environment | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 93 | Test & Build | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 94 | Policy Gate | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 95 | Gitleaks | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 96 | Analyze CodeQL | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 97 | SupraOps QA | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 98 | Fast gates | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 132 | duty routing 15m | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
+| 151 | PASS+green merges first, no sequencing wait | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
+| 155 | one gateway only, no doors | removed | duplicate of target-state generated-surface criterion retained in inventory |
+| 162 | all capability surfaces generated, no hand surface | removed | duplicate of target-state generated-surface criterion retained in inventory |
+| 163 | every issue/PR updates owning capability documentation same PR | removed | duplicate of retained mechanical criterion with same mechanism |
+| 166 | documentation/code sync, gen:check drift fails | removed | duplicate of retained mechanical criterion with same mechanism |
+| 178 | machine-checkable checklist shared with the fleet: one registry is the single source, mechanical criteria automated in Policy Gate/QA, generation drift fails | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| 180 | proposer is never approver, including the duty reviewer: own work routes to the next roster reviewer | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
+| 181 | 15-minute timeout: no verdict on a ready exact head routes lead to co-lead1 to co-lead2, author excluded, never auto-PASS, gate never blocks indefinitely | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
+| 186 | PASS-ready only when required checks are green by name on exact head, no failing/cancelled/in-progress required check, and PR is mergeable | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
+| 188 | PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
+
 <!-- BEGIN approval-criteria requirements (this markdown is the source; config/ci/pr-approval-criteria.json is generated from it by scripts/generate/generate-approval-criteria.mjs) -->
 
 ## 1. Policy Gate — Mechanical Blocking
