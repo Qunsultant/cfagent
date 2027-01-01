@@ -1409,7 +1409,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     sourceFile: "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
     starters: [
       "JobPipelineControl dispatch (src/supra/supraflo/core/jobPipelineEngine.ts) from the copilot doors and the pipeline's schedule registration; the ScheduledAgent host declaration is #3543",
-      "Screen dispatch (src/workflows/screenDispatch.ts via the workflow port): manual, scheduled, and goal screens (#6836)",
+      "Screen dispatch (src/supra/supraflo/workflows/screenDispatch.ts via the workflow port): manual, scheduled, and goal screens (#6836)",
     ],
     role: "Generic configured job pipeline (#3534): recursive producer/consumer job trees (feed -> enrich -> analyze -> generate -> deliver) executed on the stage-runner contract (#2869/#2601), with the uniform stage control plane (#3549). Since #6836 also the screen host: durable staged screen execution with qualified partials, collated by the flow tail.",
   },

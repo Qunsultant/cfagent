@@ -601,6 +601,10 @@ workflow GUI packet below). `tmp/`/`temp/` are gone and
 eslint/playwright configs already live in `config/` (#8708);
 `DESIGN.md` + `vitest.workers.config.mts` are allowed root files.
 Capability-boundary lint (`config/eslint.config.mjs`, #7631):
+
+DO-boundary file globs in `config/eslint.config.mjs` follow residency:
+since #8141 the workflow glob is `src/supra/supraflo/workflows/**`
+(was `src/workflows/**`, now zero files).
 consumers import a capability only through its barrel; named
 light entries are the only exception (e.g. `@supra/rec/ports`,
 `@supra/exe/scheduled` #7614 — scheduled token renewal without
