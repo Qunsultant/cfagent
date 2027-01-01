@@ -42,11 +42,19 @@
 import { appendFileSync } from "node:fs";
 
 const GREEN = new Set(["SUCCESS", "NEUTRAL", "SKIPPED"]);
-const PENDING = new Set(["IN_PROGRESS", "QUEUED", "PENDING", "EXPECTED", "WAITING", "REQUESTED"]);
+const PENDING = new Set([
+  "IN_PROGRESS",
+  "QUEUED",
+  "PENDING",
+  "EXPECTED",
+  "WAITING",
+  "REQUESTED",
+]);
 
 export function contextsConnectionFromState(state) {
   return (
-    state?.data?.node?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts ?? {
+    state?.data?.node?.commits?.nodes?.[0]?.commit?.statusCheckRollup
+      ?.contexts ?? {
       nodes: [],
       pageInfo: { hasNextPage: false, endCursor: null },
     }
@@ -85,7 +93,9 @@ export function collectContexts(firstConnection, fetchNextPage) {
   while (pageInfo.hasNextPage) {
     const cursor = pageInfo.endCursor;
     if (!cursor || seen.has(cursor)) {
-      throw new Error("enrollment contexts pagination cursor did not advance; failing closed");
+      throw new Error(
+        "enrollment contexts pagination cursor did not advance; failing closed",
+      );
     }
     seen.add(cursor);
     const next = fetchNextPage(cursor);
@@ -98,7 +108,9 @@ export function collectContexts(firstConnection, fetchNextPage) {
 /** All contexts for a PR state, paginating via runGraphql when needed. */
 export function allContextsFromState(state, prId, pageSize, runGraphql) {
   return collectContexts(contextsConnectionFromState(state), (cursor) =>
-    contextsConnectionFromState(runGraphql(contextsPageQuery(pageSize), { id: prId, cursor })),
+    contextsConnectionFromState(
+      runGraphql(contextsPageQuery(pageSize), { id: prId, cursor }),
+    ),
   );
 }
 
@@ -114,14 +126,20 @@ function normalize(context) {
 // Policy is declared in config/ci/enrollment.json `enrollment` and passed in
 // by the caller (CLI: ENROLLMENT_POLICY env JSON); defaults mirror the
 // declaration only for direct callers. No custom policy in code (#8454).
-export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {}) {
+export function evaluateEnrollmentVerdict(
+  contexts,
+  requiredChecks,
+  policy = {},
+) {
   const missingIsPending = policy.missingRequiredCheck !== "terminal";
   const required = Array.isArray(requiredChecks)
     ? requiredChecks.filter((n) => typeof n === "string" && n.length > 0)
     : [];
   const all = (Array.isArray(contexts) ? contexts : []).map(normalize);
   const advisoryIgnored = [
-    ...new Set(all.filter((c) => !required.includes(c.name)).map((c) => c.name)),
+    ...new Set(
+      all.filter((c) => !required.includes(c.name)).map((c) => c.name),
+    ),
   ];
   if (required.length === 0) {
     // Fail closed: no required set configured means no verdict to trust.
@@ -156,7 +174,11 @@ export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {})
     if (!GREEN.has(decided) && !PENDING.has(decided)) failing.push(name);
   }
   const verdict =
-    missing.length > 0 ? "MISSING" : failing.length > 0 || pending ? "NOT_GREEN" : "SUCCESS";
+    missing.length > 0
+      ? "MISSING"
+      : failing.length > 0 || pending
+        ? "NOT_GREEN"
+        : "SUCCESS";
   // Missing = not yet reported = pending (#8454): the enroll job must
   // fail loud-pending and retry, never exit green without a queue entry.
   return {
@@ -197,9 +219,22 @@ export function evaluateReviewGate(reviews, pr, gate) {
   const author = pr.author?.login ?? pr.author ?? null;
   const decisive = reviews
     .filter((r) => r && typeof r.state === "string")
-    .filter((r) => r.state === gate.passReviewState || gate.blockingStates.includes(r.state))
-    .filter((r) => !(gate.authorExcluded && author && (r.author?.login ?? r.author) === author))
-    .sort((a, b) => String(a.submittedAt ?? "").localeCompare(String(b.submittedAt ?? "")));
+    .filter(
+      (r) =>
+        r.state === gate.passReviewState ||
+        gate.blockingStates.includes(r.state),
+    )
+    .filter(
+      (r) =>
+        !(
+          gate.authorExcluded &&
+          author &&
+          (r.author?.login ?? r.author) === author
+        ),
+    )
+    .sort((a, b) =>
+      String(a.submittedAt ?? "").localeCompare(String(b.submittedAt ?? "")),
+    );
   const latestByReviewer = new Map();
   for (const review of decisive) {
     const login = review.author?.login ?? review.author;
@@ -207,7 +242,8 @@ export function evaluateReviewGate(reviews, pr, gate) {
     latestByReviewer.set(login, review);
   }
   for (const review of latestByReviewer.values()) {
-    if (gate.blockingStates.includes(review.state)) return fail("changes-requested");
+    if (gate.blockingStates.includes(review.state))
+      return fail("changes-requested");
   }
   for (const review of latestByReviewer.values()) {
     if (review.state !== gate.passReviewState) continue;
@@ -253,7 +289,12 @@ export function evaluateSequence(sequence, prNumber, states) {
   // No sequencing wait (owner 2026-12-31 12:56 EST): disabled
   // sequence never blocks; PASS+green merges first.
   if (!sequence || sequence.required !== true) {
-    return { pass: true, reason: "sequence-disabled", predecessors: [], blocking: [] };
+    return {
+      pass: true,
+      reason: "sequence-disabled",
+      predecessors: [],
+      blocking: [],
+    };
   }
   const predecessors = sequencePredecessors(sequence, prNumber);
   if (predecessors === null) {
@@ -345,8 +386,8 @@ export function decisionSummaryLine(prNumber, decision) {
             : action === "native-queue"
               ? "merge entry is GitHub native Merge when ready under protectmain (approval + required green + merge queue); custom enqueue retired, no-op"
               : action === "strip-label"
-              ? `no PASS exact head (${decision.reviewGate?.reason ?? "no-pass"}); auto-merge label stripped`
-              : (decision?.verdict ?? "");
+                ? `no PASS exact head (${decision.reviewGate?.reason ?? "no-pass"}); auto-merge label stripped`
+                : (decision?.verdict ?? "");
   return `PR #${prNumber}: **${action}**${detail ? ` — ${detail}` : ""}`;
 }
 
@@ -364,7 +405,12 @@ export function writeDecisionSummary(
 
 /** Combined decision: enroll/flip only on required-green AND PASS
  * AND in-sequence (declared order, predecessors merged). */
-export function enrollmentDecision(contexts, requiredChecks, policy, reviewInput) {
+export function enrollmentDecision(
+  contexts,
+  requiredChecks,
+  policy,
+  reviewInput,
+) {
   const verdict = evaluateEnrollmentVerdict(contexts, requiredChecks, policy);
   if (verdict.verdict !== "SUCCESS") {
     return {
@@ -372,14 +418,20 @@ export function enrollmentDecision(contexts, requiredChecks, policy, reviewInput
       ...verdict,
     };
   }
-  const reviewGate = evaluateReviewGate(reviewInput?.reviews, reviewInput?.pr, policy?.reviewGate);
-  if (!reviewGate.pass) return { action: "skip-no-pass", ...verdict, reviewGate };
+  const reviewGate = evaluateReviewGate(
+    reviewInput?.reviews,
+    reviewInput?.pr,
+    policy?.reviewGate,
+  );
+  if (!reviewGate.pass)
+    return { action: "skip-no-pass", ...verdict, reviewGate };
   const sequence = evaluateSequence(
     policy?.sequence,
     reviewInput?.sequence?.number,
     reviewInput?.sequence?.states,
   );
-  if (!sequence.pass) return { action: "skip-sequence", ...verdict, reviewGate, sequence };
+  if (!sequence.pass)
+    return { action: "skip-sequence", ...verdict, reviewGate, sequence };
   return { action: "enroll", ...verdict, reviewGate, sequence };
 }
 
@@ -423,7 +475,9 @@ export function collectReviews(firstConnection, fetchPreviousPage) {
   while (pageInfo.hasPreviousPage) {
     const cursor = pageInfo.startCursor;
     if (!cursor || seen.has(cursor)) {
-      throw new Error("enrollment reviews pagination cursor did not advance; failing closed");
+      throw new Error(
+        "enrollment reviews pagination cursor did not advance; failing closed",
+      );
     }
     seen.add(cursor);
     const previous = fetchPreviousPage(cursor);
@@ -438,11 +492,15 @@ export function collectReviews(firstConnection, fetchPreviousPage) {
 
 export function allReviewsFromState(state, prId, reviewsPageSize, runGraphql) {
   return collectReviews(reviewsConnectionFromState(state), (cursor) =>
-    reviewsConnectionFromState(runGraphql(reviewsPageQuery(reviewsPageSize), { id: prId, cursor })),
+    reviewsConnectionFromState(
+      runGraphql(reviewsPageQuery(reviewsPageSize), { id: prId, cursor }),
+    ),
   );
 }
 
-const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
+const isMain =
+  process.argv[1] &&
+  import.meta.url === new URL(`file://${process.argv[1]}`).href;
 if (isMain) {
   let input = "";
   process.stdin.setEncoding("utf8");
@@ -467,6 +525,7 @@ if (isMain) {
     contexts = [];
   }
   process.stdout.write(
-    JSON.stringify(evaluateEnrollmentVerdict(contexts, required, policy)) + "\n",
+    JSON.stringify(evaluateEnrollmentVerdict(contexts, required, policy)) +
+      "\n",
   );
 }
