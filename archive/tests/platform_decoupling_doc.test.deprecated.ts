@@ -10,7 +10,7 @@ import * as path from "node:path";
 describe("Platform Decoupling & Agnosticism Assessment Document", () => {
   const docPath = path.join(
     process.cwd(),
-    "docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md"
+    "docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md",
   );
 
   it("should exist in the docs/architecture/enterprise/assessment directory", () => {
