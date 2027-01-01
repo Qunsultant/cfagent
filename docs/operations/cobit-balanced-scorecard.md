@@ -34,6 +34,20 @@ The ECharts renderer and collectors are repository code; production
 publication and live behavior are not claimed here. Dashboard evidence and
 verification status are read from the generated snapshot, not this narrative.
 
+Exact-head review found a reporting regression in the dashboard change: the
+PR body claimed door retirement while the collector still counted files under
+`src/supra/*/doors/`, cited renderer source instead of rendered output, and
+reported a manual-test census that did not shrink below current `main`. The
+root cause was stale, manually maintained verification text not being
+recomputed against the merged base and rendered evidence. On 2027-01-01, the
+collector counted 153 existing door files across 32 directories; this change
+does not retire them. The correction moves the calibration-dashboard and
+calibration-route manual tests into generated contracts with all titles
+preserved, lowering `manualTest` from main's 2554 to 2552; the baseline is
+regenerated from that census. The PR links rendered output from its exact
+head. A post-merge workflow dispatch remains pending while this PR is kept
+draft; no production-live claim is made.
+
 ## ECharts build-versus-adopt record
 
 - Consumer: `scripts/metrics/scorecard/executive-render.mjs` owns the executive
