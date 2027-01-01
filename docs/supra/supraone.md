@@ -320,23 +320,30 @@ this section is the roster home and points there:
    #8604). Decision recorded only in chat, Slack, or an issue comment is
    not documented.
 
-### Duty roster schedule — starting January 1, rotation sequence
+### Duty roster schedule — daily rotation, 10-day fleet cycle
 
-Listing starting January 1: Day 1 is January 1, and the sequence
-below is the rotation from Day 1 onward, repeating every eleven
-days — not a date-specific table. Schedule source is
-`config/ci/duty-roster.json`: anchor Day 1 (January 1), anchor
-lead COO-spr9, rotation order COO-spr9,
-CFO-qunso, CPO-dhmp, CTO-mbshr, CDO-mha7, CAIO-quns, CEO-aimp,
-CIO-prot, CBO-mlops, CISO-bhdm, CLO-arsi. Each day lead advances
-one position, co-lead 1 is next, co-lead 2 is next after that; the
-table below is generated from that anchor and order, never
-hand-maintained beyond the anchor declaration. Work is assigned
-only to the lead or co-leads with quota available, including
-CEO-aimp as lead when CEO-aimp has quota; no quota means no new
-work, the batch reassigns to the next roster member with quota,
-author excluded, reported with quota, count, verdicts, next step,
-and blocker. Process home is `docs/agents/roles-and-review.md`;
+Daily rotation on a 10-day fleet cycle starting January 1: Day 1
+is January 1, the listing below is the rotation sequence from
+Day 1 onward repeating every ten days, and the entire fleet is
+distributed across the cycle. Schedule source is
+`config/ci/duty-roster.json`: anchor Day 1 (January 1), rotation
+order COO-spr9, CFO-qunso, CPO-dhmp, CTO-mbshr, CDO-mha7,
+CAIO-quns, CIO-prot, CBO-mlops, CISO-bhdm, CLO-arsi. Each day the
+lead advances one position, co-lead 1 is next, and co-lead 2 is
+next after that; the table is generated from that anchor and
+order, never hand-maintained beyond the anchor declaration.
+CEO-aimp directs the lead and co-leads and reviews exactly one
+pull request.
+
+Distribution is based on quota. Duty cannot be assigned to
+somebody whose quota is unavailable that day: skip that member
+and reassign to the next quota-available lead or co-lead,
+including CEO-aimp when CEO-aimp has quota, author always
+excluded, reported with quota, count, verdicts, next step, and
+blocker. The skipped member becomes available the next day after
+quota renews and returns to the cycle in sequence; quota
+exhaustion is a routing fact for that day, never a reason to wait
+or auto-pass. Process home is `docs/agents/roles-and-review.md`;
 process index points here.
 
 | Day | Lead | Co-lead 1 | Co-lead 2 |
@@ -345,13 +352,12 @@ process index points here.
 | Day 2 | CFO-qunso | CPO-dhmp | CTO-mbshr |
 | Day 3 | CPO-dhmp | CTO-mbshr | CDO-mha7 |
 | Day 4 | CTO-mbshr | CDO-mha7 | CAIO-quns |
-| Day 5 | CDO-mha7 | CAIO-quns | CEO-aimp |
-| Day 6 | CAIO-quns | CEO-aimp | CIO-prot |
-| Day 7 | CEO-aimp | CIO-prot | CBO-mlops |
-| Day 8 | CIO-prot | CBO-mlops | CISO-bhdm |
-| Day 9 | CBO-mlops | CISO-bhdm | CLO-arsi |
-| Day 10 | CISO-bhdm | CLO-arsi | COO-spr9 |
-| Day 11 | CLO-arsi | COO-spr9 | CFO-qunso |
+| Day 5 | CDO-mha7 | CAIO-quns | CIO-prot |
+| Day 6 | CAIO-quns | CIO-prot | CBO-mlops |
+| Day 7 | CIO-prot | CBO-mlops | CISO-bhdm |
+| Day 8 | CBO-mlops | CISO-bhdm | CLO-arsi |
+| Day 9 | CISO-bhdm | CLO-arsi | COO-spr9 |
+| Day 10 | CLO-arsi | COO-spr9 | CFO-qunso |
 
 ### Decision register (owner decisions, 2026-12-25, #8604)
 
