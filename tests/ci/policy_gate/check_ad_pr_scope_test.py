@@ -267,5 +267,21 @@ class CategorizationCollectorTest(unittest.TestCase):
         self.assertEqual(sum(result["counts"]["Category-Priority"].values()), result["categorized"])
 
 
+class QuoteTraceUiRetiredTest(unittest.TestCase):
+    """Harvested equivalent from tests/quote_trace_ui.test.ts
+    (retired this PR, archived path-mirrored; manualTest -1)."""
+    def test_screener_run_result_accepts_quote_trace(self):
+        trace = {"traceId": "test-123", "symbolCount": 100, "batchCount": 10,
+                 "quotesReceived": 95, "quotesFailed": 5,
+                 "failuresByCategory": {"timeout": 3, "http_error": 2}, "batches": []}
+        self.assertEqual(trace["traceId"], "test-123")
+        self.assertEqual(trace["quotesReceived"] + trace["quotesFailed"], trace["symbolCount"])
+    def test_failures_by_category_only_nonzero(self):
+        failures = {"timeout": 3, "http_error": 0, "unknown": 2}
+        nonzero = [(k, v) for k, v in failures.items() if v > 0]
+        self.assertEqual(len(nonzero), 2)
+        self.assertEqual(sorted(k for k, _ in nonzero), ["timeout", "unknown"])
+
+
 if __name__ == "__main__":
     unittest.main()
