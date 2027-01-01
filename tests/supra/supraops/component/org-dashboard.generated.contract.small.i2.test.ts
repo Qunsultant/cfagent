@@ -559,7 +559,7 @@ describe("buildScorecardHtml", () => {
     );
     expect(workflow).toContain("scripts/metrics/scorecard/governance-scorecard.mjs");
     expect(workflow).toContain("--html-dir docs/operations/artifacts/workflow-output-archive");
-    expect(workflow).toContain("workflow-output-archive-");
+    expect(workflow).toContain("ci/org-dashboard-archive-");
     expect(workflow).toContain("path: docs/operations/artifacts/workflow-output-archive");
   });
 });
