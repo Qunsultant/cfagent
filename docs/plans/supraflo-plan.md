@@ -44,7 +44,7 @@ Each item's done test is end-to-end on R2 under the §3 directive.
 
 ## 2. R2 parity programme
 
-Moved 2026-12-30 (#9148) from the capability document `docs/supra/supraflo.md`, where it had been folded by #9141; programme tracking lives in this plan, not in the capability document. The former `docs/supra/supraflo-r2-parity.md` pointer stub now points here.
+Moved 2026-12-30 (#9148) from the capability document `docs/supra/supraflo.md`, where it had been folded by #9141; programme tracking lives in this plan, not in the capability document. The former `docs/supra/supraflo-r2-parity.md` pointer stub was archived path-mirrored 2026-12-30 (#9159); this section is its successor.
 
 ### 2.1 SupraFlo R2 parity
 

@@ -161,5 +161,57 @@ class DeployStampHarvestedTest(unittest.TestCase):
                       self.wrangler)
 
 
+
+class DeploySecretHarvestedTest(unittest.TestCase):
+    """Harvested #590 secret-sync assertions from retired manual test."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.workflow = read(".github/workflows/deploy.yml")
+        cls.helper = read("scripts/ci/deploy/secrets.mjs")
+        cls.policy = read_json("config/ci/deploy.json")
+
+    def test_no_inline_wrapper_steps_call_shared_module(self):
+        self.assertNotIn("put_secret", self.workflow)
+        self.assertNotIn("require_secret", self.workflow)
+        self.assertEqual(self.workflow.count("secrets.mjs --group"), 7)
+
+    def test_secret_job_non_blocking_after_deploy(self):
+        self.assertIn("continue-on-error: true", self.workflow)
+        self.assertIn("needs: [load-environment, deploy]", self.workflow)
+
+    def test_retry_and_empty_refusal(self):
+        self.assertIn('"wrangler", "secret", "put", name', self.helper)
+        self.assertIn("attempt * backoffSecondsPerAttempt", self.helper)
+        self.assertIn("refusing to push an empty secret", self.helper)
+        self.assertIn("not configured (skipped)", self.helper)
+
+    def test_policy_groups_present(self):
+        groups = self.policy["secrets"]["groups"]
+        self.assertIn("threads", groups)
+        self.assertIn("alpaca", groups)
+        self.assertTrue(all(e["required"] for e in groups["alpaca"]))
+
+
+class AutomaticTriggerTest(unittest.TestCase):
+    """No manual dispatch: declaration + merge + sweep trigger."""
+
+    def test_pr_closed_triggers_are_automatic_only(self):
+        yml = read(".github/workflows/pr-closed.yml")
+        self.assertIn("issue_comment:", yml)
+        self.assertIn("reconcile-superseded", yml)
+        self.assertNotIn("workflow_dispatch", yml)
+        self.assertIn("closed", yml)
+        self.assertIn("merged == true", yml)
+
+    def test_sweep_superseded_open_config_externalized(self):
+        policy = read_json("config/ci/pr-closure.json")
+        sweep = policy["enforcement"]["sweep"]["superseded_open"]
+        self.assertIn("Joint-Successors", sweep["search_terms"])
+        self.assertGreater(sweep["max_candidates"], 0)
+        self.assertEqual(policy["closure"]["approval"], "none")
+        self.assertTrue(policy["closure"]["self_close_on_pass"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -92,7 +92,7 @@ issue and is not claimed built by the definition.
 capability only.** It lists products for commercial display; it
 does not own planning, delivery, tracking, the register, the
 catalogue, or this hierarchy, and no SupraSku document, plan, or
-product-master surface is a planning mechanism. A listing may
+product-listing surface is a planning mechanism. A listing may
 carry a `PRD-` code; listing state never drives planning or
 delivery.
 
