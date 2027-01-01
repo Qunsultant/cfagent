@@ -39,14 +39,14 @@ import {
   aggregateShardResults,
   runStockScreenViaEngine,
   type RunStockScreenViaEngine,
-} from "../../../workflows/runStockScreenViaEngine";
+} from "../../supraflo/workflows/runStockScreenViaEngine";
 import {
   runGoalScreenViaEngine,
   type RunGoalScreenViaEngine,
-} from "../../../workflows/runGoalScreenViaEngine";
-import { workflowTenantId } from "../../../workflows/screenerWorkflowRoutes";
+} from "../../supraflo/workflows/runGoalScreenViaEngine";
+import { workflowTenantId } from "../../supraflo/workflows/screenerWorkflowRoutes";
 import type { GoalScreenSubmissionInput } from "../../../services/goalScreenWorkflowSubmission";
-import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";
+import { type StockScreenRunSpec } from "../../supraflo/workflows/stockScreenSpecTypes";
 import type { ScreenerTask } from "../../../services/screenerTaskLedger";
 import { createScreenerDoors } from "../doors/screenerDoors";
 import type { PlatformContext } from "../../supraset/core/platformContext";

@@ -60,7 +60,7 @@
 import type { CommercialAccount } from "../../../services/cfpayMonetization";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import type { NativeCommercialAccount } from "../../../services/nativeMonetization";
-import type { PaymentWorkflowParams } from "../../../workflows/paymentWorkflowFlow";
+import type { PaymentWorkflowParams } from "../workflows/paymentWorkflowFlow";
 import { startManagedWorkflowInstance } from "../adapters/workflowInstanceSeam";
 import { workflowInstanceIdForJob, type WorkflowJobCommand } from "./workflowPorts";
 

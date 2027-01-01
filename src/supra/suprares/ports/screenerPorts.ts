@@ -27,12 +27,12 @@ import type {
   YahooHistoryDeps,
   YahooTechnicals,
 } from "../../../trading";
-import type { StockScreenPlan } from "../../../workflows/stockScreenPlanner";
+import type { StockScreenPlan } from "../../supraflo/workflows/stockScreenPlanner";
 import type { ScenarioDefinition } from "../../../services/goalScenarioEngine";
 
 import type { GoalScreenCommand } from "../../supraflo/ports/workflowPorts";
-import { type StockScreenDelivery } from "../../../workflows/stockScreenSpecTypes";
-import type { YahooDataMode } from "../../../workflows/stockScreenPlanner";
+import { type StockScreenDelivery } from "../../supraflo/workflows/stockScreenSpecTypes";
+import type { YahooDataMode } from "../../supraflo/workflows/stockScreenPlanner";
 import type { GoalDrivenScreenResult } from "../../../services/goalScreenPlanTypes";
 import type { GoalScreenArtifactOutcome } from "@supra/doc";
 import type {
@@ -469,7 +469,7 @@ export interface ScreenerRunResult {
   /** Full scanned set with provenance (for the results table). */
   allStocks: ScannedStock[];
   /** Issue #2773: post-screening Pareto frontier over allStocks (default objectives momentumScore + changePercent, both maximize). Additive view only — opportunities, ranking, delivery, and charging are unchanged; absent on failed runs. */
-  pareto?: import("../../../workflows/paretoFrontier").ParetoEvaluation;
+  pareto?: import("../../supraflo/workflows/paretoFrontier").ParetoEvaluation;
   discoveryMessage: string;
   /** Summary of criteria applied during screening. */
   filterSummary?: string;
