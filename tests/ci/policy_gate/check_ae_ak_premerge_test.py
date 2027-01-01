@@ -211,6 +211,23 @@ class GeneratedProofTest(RepoCase):
         self.assertTrue(any("hand-rename" in f for f in failures), failures)
 
 
+    def test_renamed_generated_passes_diff_only_aggregate(self):
+        # merge_group aggregate: diff-only, empty body. The rename leg
+        # is body-dependent and enforced per-PR with the real body;
+        # aggregate must not eject queued PRs for it.
+        git(self.repo, "checkout", "-q", "main")
+        self.write("tests/x.generated.contract.test.ts", "// gen\n")
+        self.commit("add generated")
+        git(self.repo, "checkout", "-qb", "pr2")
+        git(self.repo, "mv", "tests/x.generated.contract.test.ts",
+            "tests/y.generated.contract.test.ts")
+        self.commit("rename")
+        ctx = self.ctx(title="", body="", labels=[])
+        ctx.diff_only = True
+        ctx.merge_base = "main"
+        self.assertEqual(ai.check(ctx), [])
+
+
 class ConsumerProofTest(RepoCase):
     def test_planted_foundation_only_fails(self):
         self.write("src/supra/supraops/newCore.ts", "export {};\n")
@@ -360,3 +377,4 @@ class PolicyGateTriggerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
