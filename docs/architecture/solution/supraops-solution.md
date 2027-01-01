@@ -293,6 +293,10 @@ Mechanical closure enforcement: one verdict core mode=door|watchdog|sweep, polic
 
 Solution view: the proof component sits in the SupraOps generation home and consumes the existing census; see docs/supra/supraops.md for the generated artifact contract.
 
+## DB backup completion (#9153)
+
+Architecture view only: one mechanism (`scripts/data/apply-baseline.mjs`, entrypoint `scripts/ci/db-evolution.mjs`, cadence consumer `scripts/docker/docker-entrypoint.mjs`); no second scheduler, snapshot, or status mechanism. Mechanism detail lives in the one home `docs/supra/supraops.md` (Backup completion).
+
 ## 13. Generated folders — solution pointer
 
 Capability-specific generated output by kind
