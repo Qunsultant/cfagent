@@ -86,6 +86,11 @@ here instead of restating it.
   and the nine retired command files are archived path-mirrored with
   zero live callers.
 
+Residency (#8141): all 55 workflow files move from `src/workflows/`
+into `src/supra/supraflo/workflows/`; client consumers reach the
+browser-safe read models only through `src/supra/supraflo/client.ts`,
+and `src/workflows/` remains at zero files.
+
 Residency example (#8141): a hand route outside the capability home retires into the generated operation inside the home; served path preserved, archive path-mirrored.
 
 Residency (owner 2026-12-30, nav-config completeness): the pure

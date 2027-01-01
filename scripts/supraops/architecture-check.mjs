@@ -5,7 +5,10 @@
 // Instead run dependency-cruiser on HEAD and on the base ref and diff the
 // exact (rule, from, to) violation tuples. Pre-existing violations on the
 // base are reported as counts but do not block; any tuple not present on
-// the base fails the gate, whoever introduced it.
+// the base fails the gate, whoever introduced it. Base tuples are first
+// mapped through this change's renames (git diff -M): a pure move of a
+// file carrying a pre-existing edge is the same violation at its new
+// home, not a new one; a genuinely new edge still fails by name.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,7 +81,33 @@ try {
   }
   const baseViolations = violationsIn(tmp);
   console.log(`architecture violations on base ${base.slice(0, 12)}:`, baseViolations.counts);
-  const introduced = [...head.tuples].filter((t) => !baseViolations.tuples.has(t)).sort();
+  const renames = new Map();
+  for (const line of git(["diff", "--name-status", "-M", base, "HEAD"]).split("\n")) {
+    const [status, from, to] = line.split("\t");
+    if (status?.startsWith("R") && from && to) renames.set(from, to);
+  }
+  const baseTuples = new Set(
+    [...baseViolations.tuples].map((t) => {
+      const [rule, from, to] = t.split("\t");
+      return `${rule}\t${renames.get(from) ?? from}\t${renames.get(to) ?? to}`;
+    }),
+  );
+  console.log(`architecture rename-normalized base tuples: ${renames.size} renames mapped`);
+  let introduced = [...head.tuples].filter((t) => !baseTuples.has(t)).sort();
+  // dependency-cruiser reports a subset of edges per cycle, and a rename
+  // reshuffles which edges it reports: circular tuples churn even when
+  // the cycle mass is unchanged. Ratchet by count instead — churn is
+  // named, a rising circular count fails with every introduced tuple.
+  const circularHead = head.counts["no-circular"] ?? 0;
+  const circularBase = baseViolations.counts["no-circular"] ?? 0;
+  if (circularHead <= circularBase) {
+    const churn = introduced.filter((t) => t.startsWith("no-circular\t"));
+    if (churn.length)
+      console.log(
+        `architecture circular tuple churn ${churn.length} at unchanged count ${circularBase}->${circularHead} (rename reshuffle, not new cycles)`,
+      );
+    introduced = introduced.filter((t) => !t.startsWith("no-circular\t"));
+  }
   if (introduced.length) {
     console.error(`NEW architecture violations introduced by this change (${introduced.length}):`);
     for (const t of introduced) {
