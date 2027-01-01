@@ -177,12 +177,12 @@ describe("platform tools introduction (Pulumi, Backstage, OPA)", () => {
     expect(compose).toContain("./config/policy/opa:/policy:ro");
   });
 
-  it("tech-stack records all three as Decided, OPA no longer merely Proposed", () => {
-    const stack = read("docs/architecture/foundations/technology/tech-stack.md");
-    expect(stack).toMatch(/\| Pulumi \|.*\| Decided \|/);
-    expect(stack).toMatch(/\| Backstage \|.*\| Decided \|/);
-    expect(stack).toMatch(/\| Open Policy Agent \(OPA\) \|.*\| Decided \|/);
-    expect(stack).not.toMatch(/\| Open Policy Agent \(OPA\) \|.*\| Proposed \|/);
+  it("tech-stack records all three as Adopted, OPA not as Pending", () => {
+    const stack = read("docs/architecture/tech-stack.md");
+    expect(stack).toMatch(/\| Pulumi \| Adopted \|/);
+    expect(stack).toMatch(/\| Backstage \| Adopted \|/);
+    expect(stack).toMatch(/\| Open Policy Agent \(OPA\) \| Adopted \|/);
+    expect(stack).not.toMatch(/\| Open Policy Agent \(OPA\) \| Pending \|/);
   });
 });
 
