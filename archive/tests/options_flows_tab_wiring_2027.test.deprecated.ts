@@ -16,7 +16,7 @@ describe("OptionsFlowsHub tab wiring (S2 phase 3)", () => {
   const hubSrc = readFileSync("src/client/options/flows/OptionsFlowsHub.tsx", "utf8");
 
   it("uses the shared hook with ?flowsTab= and the live default", () => {
-    expect(hubSrc).toContain('useUrlSyncedTabs<FlowSubTab>');
+    expect(hubSrc).toContain("useUrlSyncedTabs<FlowSubTab>");
     expect(hubSrc).toContain('param: "flowsTab"');
     expect(hubSrc).toContain('defaultTab: "live"');
   });
