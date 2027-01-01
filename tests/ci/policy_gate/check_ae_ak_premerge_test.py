@@ -350,5 +350,13 @@ class CriteriaRegistryDriftTest(unittest.TestCase):
             self.assertIn(required, names)
         self.assertNotIn("handDoor", names)
 
+class PolicyGateTriggerTest(unittest.TestCase):
+    def test_no_duplicate_cancelled_triggers(self):
+        from pathlib import Path
+        y = Path(".github/workflows/policy-gate.yml").read_text()
+        self.assertIn("types: [opened, synchronize, reopened, ready_for_review]", y)
+        for banned in ["labeled", "unlabeled", "edited", "pull_request_review"]:
+            self.assertNotIn(banned, y)
+
 if __name__ == "__main__":
     unittest.main()
