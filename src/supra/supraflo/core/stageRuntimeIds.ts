@@ -14,7 +14,7 @@
 
 /**
  * The payment workflow's real `step.do` ids, in flow order.
- * Pinned against src/workflows/paymentWorkflowFlow.ts by
+ * Pinned against src/supra/supraflo/workflows/paymentWorkflowFlow.ts by
  * tests/payment_saga_stage_ids_3191.test.ts.
  */
 export const PAYMENT_STEP_IDS = [
@@ -38,7 +38,7 @@ export type PaymentStepId = (typeof PAYMENT_STEP_IDS)[number];
 
 /**
  * The saga workflow's real `step.do` ids (its polling waits are not steps).
- * Pinned against src/workflows/sagaWorkflowFlow.ts by
+ * Pinned against src/supra/supraflo/workflows/sagaWorkflowFlow.ts by
  * tests/payment_saga_stage_ids_3191.test.ts.
  */
 export const SAGA_STEP_IDS = [

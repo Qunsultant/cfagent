@@ -57,7 +57,7 @@ import {
   projectScreenerAnnounce,
   screenCommandFromArtifact,
   type ScreenerCollationTailDeps,
-} from "../../../workflows/screenerCollation";
+} from "../workflows/screenerCollation";
 import {
   buildScreenerRunInputs,
   screenerDefinitionJobId,
