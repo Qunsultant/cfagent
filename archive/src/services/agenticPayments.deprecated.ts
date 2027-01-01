@@ -132,14 +132,16 @@ export const TRADING_PAID_SERVICES: Record<string, PaidTradingServiceDescriptor>
     id: "options_screener",
     resource: "/api/premium/options-scan",
     name: "E*TRADE Institutional Options & Greeks Screener",
-    description: "Deep options screening with Delta, Gamma, Theta, IV percentile, and volume/OI flow analysis.",
+    description:
+      "Deep options screening with Delta, Gamma, Theta, IV percentile, and volume/OI flow analysis.",
     rateLimitPerMin: 60,
   },
   MARKET_RESEARCH: {
     id: "market_research",
     resource: "/api/premium/market-research",
     name: "E*TRADE Autonomous Equity Research Report",
-    description: "Multi-ticker valuation metrics, fundamentals, and algorithmic trade signals with DID proof.",
+    description:
+      "Multi-ticker valuation metrics, fundamentals, and algorithmic trade signals with DID proof.",
     rateLimitPerMin: 30,
   },
   STOCK_SIGNALS: {
@@ -167,9 +169,7 @@ export class ETradeAgenticPaymentService {
    * (it cannot await). Never invents a fallback store.
    */
   private async writeAuditEvent(record: AuditEvent): Promise<void> {
-    const port = await auditEventPort(
-      this.env as unknown as { AGENT_DB?: unknown },
-    );
+    const port = await auditEventPort(this.env as unknown as { AGENT_DB?: unknown });
     if (!port) return;
     await port.create(record);
   }
@@ -189,11 +189,13 @@ export class ETradeAgenticPaymentService {
      * shared ledger identity. Session (per-user instance) traffic leaves
      * this off: its instance identity already IS the user's.
      */
-    private identityOptions: { payerBound?: boolean } = {}
+    private identityOptions: { payerBound?: boolean } = {},
   ) {
     // Issue #1185: fail closed — no session identity, no service.
     if (!this.sessionId) {
-      throw new Error("AgenticPaymentsService requires an explicit sessionId (the verified caller identity; issue #1185: no default identity).");
+      throw new Error(
+        "AgenticPaymentsService requires an explicit sessionId (the verified caller identity; issue #1185: no default identity).",
+      );
     }
     this.network = this.env?.X402_NETWORK || "base-sepolia";
     this.recipient =
@@ -235,7 +237,9 @@ export class ETradeAgenticPaymentService {
   /**
    * Extract nonce from x402 PAYMENT-SIGNATURE proof
    */
-  extractNonce(sigOrHeaders?: string | null | Headers | Record<string, string>): string | undefined {
+  extractNonce(
+    sigOrHeaders?: string | null | Headers | Record<string, string>,
+  ): string | undefined {
     if (!sigOrHeaders) return undefined;
     let rawStr = "";
     if (typeof sigOrHeaders === "string") {
@@ -243,7 +247,10 @@ export class ETradeAgenticPaymentService {
     } else if (sigOrHeaders instanceof Headers) {
       rawStr = sigOrHeaders.get("PAYMENT-SIGNATURE") || sigOrHeaders.get("payment-signature") || "";
     } else if (typeof sigOrHeaders === "object") {
-      rawStr = (sigOrHeaders as any)["PAYMENT-SIGNATURE"] || (sigOrHeaders as any)["payment-signature"] || "";
+      rawStr =
+        (sigOrHeaders as any)["PAYMENT-SIGNATURE"] ||
+        (sigOrHeaders as any)["payment-signature"] ||
+        "";
     }
 
     if (!rawStr) return undefined;
@@ -272,7 +279,7 @@ export class ETradeAgenticPaymentService {
     resource: string,
     priceUSD: number,
     description: string = "E*TRADE Trading Intelligence Access",
-    nonce?: string
+    nonce?: string,
   ): X402PaymentChallenge {
     const finalNonce = nonce || `n_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
     const expiresAt = Date.now() + 15 * 60 * 1000; // 15 minutes TTL
@@ -299,7 +306,7 @@ export class ETradeAgenticPaymentService {
   createMppChallenge(
     resource: string,
     priceUSD: number,
-    description: string = "E*TRADE Trading Intelligence Access"
+    description: string = "E*TRADE Trading Intelligence Access",
   ): MppChallenge {
     return {
       protocol: "mpp",
@@ -333,9 +340,11 @@ export class ETradeAgenticPaymentService {
   createPaymentRequiredResponse(
     challenge: X402PaymentChallenge,
     mppChallenge?: MppChallenge,
-    reason?: string
+    reason?: string,
   ): Response {
-    const mpp = mppChallenge || this.createMppChallenge(challenge.resource, challenge.amount, challenge.description);
+    const mpp =
+      mppChallenge ||
+      this.createMppChallenge(challenge.resource, challenge.amount, challenge.description);
     const x402HeaderVal = this.formatX402ChallengeHeader(challenge);
     const mppHeaderVal = this.formatMppChallengeHeader(mpp);
 
@@ -344,28 +353,28 @@ export class ETradeAgenticPaymentService {
     // can never fail the 402 response.
     void this.writeAuditEvent({
       id: `evt_402_${Date.now()}`,
-        // Issue #183: a challenge is issued BEFORE any payment exists, so
-        // in payer-bound (anonymous gateway) mode there is no verified
-        // payer to scope it to yet. Key the event by the challenge's own
-        // nonce — unique per challenge, traceable to the verified
-        // payment that later presents a proof carrying the same nonce —
-        // never by an asserted login or the shared gateway identity.
-        // The verified payment itself is payer-scoped (recordPaymentTransaction).
-        sessionId: this.payerBound ? `x402:challenge:${challenge.nonce}` : this.sessionId,
-        type: "AGENTIC_PAYMENT_CHALLENGE",
-        agent: "trading",
-        payload: {
-          resource: challenge.resource,
-          amount: challenge.amount,
-          currency: challenge.currency,
-          recipient: challenge.recipient,
-          network: challenge.network,
-          nonce: challenge.nonce,
-        },
-        createdAt: new Date().toISOString(),
-      }).catch(() => {
-        // Never fail the 402 response over the audit write.
-      });
+      // Issue #183: a challenge is issued BEFORE any payment exists, so
+      // in payer-bound (anonymous gateway) mode there is no verified
+      // payer to scope it to yet. Key the event by the challenge's own
+      // nonce — unique per challenge, traceable to the verified
+      // payment that later presents a proof carrying the same nonce —
+      // never by an asserted login or the shared gateway identity.
+      // The verified payment itself is payer-scoped (recordPaymentTransaction).
+      sessionId: this.payerBound ? `x402:challenge:${challenge.nonce}` : this.sessionId,
+      type: "AGENTIC_PAYMENT_CHALLENGE",
+      agent: "trading",
+      payload: {
+        resource: challenge.resource,
+        amount: challenge.amount,
+        currency: challenge.currency,
+        recipient: challenge.recipient,
+        network: challenge.network,
+        nonce: challenge.nonce,
+      },
+      createdAt: new Date().toISOString(),
+    }).catch(() => {
+      // Never fail the 402 response over the audit write.
+    });
 
     const body = {
       error: "Payment Required",
@@ -400,9 +409,12 @@ export class ETradeAgenticPaymentService {
       headers: {
         "Content-Type": "application/json",
         "PAYMENT-REQUIRED": x402HeaderVal,
-        ...(reason ? { "X-Payment-Error": reason.replace(/[^\x20-\x7e]/g, " ").slice(0, 200) } : {}),
+        ...(reason
+          ? { "X-Payment-Error": reason.replace(/[^\x20-\x7e]/g, " ").slice(0, 200) }
+          : {}),
         "WWW-Authenticate": mppHeaderVal,
-        "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, WWW-Authenticate, PAYMENT-RESPONSE, Payment-Receipt, X-Payment-Error",
+        "Access-Control-Expose-Headers":
+          "PAYMENT-REQUIRED, WWW-Authenticate, PAYMENT-RESPONSE, Payment-Receipt, X-Payment-Error",
       },
     });
   }
@@ -420,7 +432,7 @@ export class ETradeAgenticPaymentService {
           "payments",
           key,
           new Date().toISOString(),
-          60 * 60 * 24 * 365
+          60 * 60 * 24 * 365,
         )
       : "unavailable";
 
@@ -448,7 +460,7 @@ export class ETradeAgenticPaymentService {
    */
   async verifyPayment(
     headers: Headers | Record<string, string>,
-    challenge: X402PaymentChallenge | MppChallenge
+    challenge: X402PaymentChallenge | MppChallenge,
   ): Promise<{ valid: boolean; receipt?: AgenticPaymentReceipt; reason?: string }> {
     const getHeader = (name: string): string | null => {
       if (headers instanceof Headers) return headers.get(name);
@@ -469,21 +481,31 @@ export class ETradeAgenticPaymentService {
         }
 
         if (!proof.signature || !proof.payer) {
-          return { valid: false, reason: "Malformed PAYMENT-SIGNATURE: missing signature or payer address." };
+          return {
+            valid: false,
+            reason: "Malformed PAYMENT-SIGNATURE: missing signature or payer address.",
+          };
         }
 
         // Issue #122: a locally produced simulated proof is not a payment and
         // must never be redeemable — reject it before any claim verification,
         // regardless of how the configured claim verifier would treat it.
         if (proof.simulated === true || proof.signature === SIMULATED_PROOF_SIGNATURE) {
-          return { valid: false, reason: "Simulated payment proofs are not accepted as payment: no real payment was made. A verifiable on-chain payment is required." };
+          return {
+            valid: false,
+            reason:
+              "Simulated payment proofs are not accepted as payment: no real payment was made. A verifiable on-chain payment is required.",
+          };
         }
 
         if (!("resource" in challenge) || !("nonce" in challenge)) {
           return { valid: false, reason: "x402 payments require an x402 challenge." };
         }
         if (proof.nonce !== challenge.nonce) {
-          return { valid: false, reason: "Invalid nonce in PAYMENT-SIGNATURE: challenge mismatch." };
+          return {
+            valid: false,
+            reason: "Invalid nonce in PAYMENT-SIGNATURE: challenge mismatch.",
+          };
         }
 
         const claim = await this.claimVerifier({
@@ -498,7 +520,8 @@ export class ETradeAgenticPaymentService {
         const txHash = claim.txHash;
         if (!(await this.consumeTxHash(txHash))) {
           return { valid: false, reason: "This payment transaction has already been used." };
-        }        const receiptId = `rcpt_x402_${Date.now()}_${crypto.randomUUID().slice(0, 6)}`;
+        }
+        const receiptId = `rcpt_x402_${Date.now()}_${crypto.randomUUID().slice(0, 6)}`;
         const amount = challenge.amount;
 
         const receipt: AgenticPaymentReceipt = {
@@ -535,9 +558,16 @@ export class ETradeAgenticPaymentService {
 
     // 2. MPP credentials are cryptographically verified by mppx in handleGatedEndpoint; never accept them from headers alone.
     if (mppAuth && mppAuth.toLowerCase().startsWith("payment ")) {
-      return { valid: false, reason: "MPP credentials must be verified through the mppx gateway (handleGatedEndpoint)." };
+      return {
+        valid: false,
+        reason: "MPP credentials must be verified through the mppx gateway (handleGatedEndpoint).",
+      };
     }
-    return { valid: false, reason: "No payment credentials provided. Expected PAYMENT-SIGNATURE or Authorization: Payment." };
+    return {
+      valid: false,
+      reason:
+        "No payment credentials provided. Expected PAYMENT-SIGNATURE or Authorization: Payment.",
+    };
   }
 
   /**
@@ -563,7 +593,7 @@ export class ETradeAgenticPaymentService {
     priceUSD: number,
     description: string,
     fulfill: (receipt: AgenticPaymentReceipt) => Promise<any>,
-    metered?: MeteredGateOptions
+    metered?: MeteredGateOptions,
   ): Promise<Response> {
     const extractedNonce = this.extractNonce(req.headers);
     const challenge = this.createX402Challenge(resource, priceUSD, description, extractedNonce);
@@ -596,7 +626,14 @@ export class ETradeAgenticPaymentService {
         covered = false;
       }
       if (covered) {
-        return this.serveCoveredCall(resource, priceUSD, fulfill, metered.meter, metered.category, sessionLogin);
+        return this.serveCoveredCall(
+          resource,
+          priceUSD,
+          fulfill,
+          metered.meter,
+          metered.category,
+          sessionLogin,
+        );
       }
     }
 
@@ -610,7 +647,11 @@ export class ETradeAgenticPaymentService {
     const verification = await this.verifyPayment(req.headers, challenge);
 
     if (!verification.valid || !verification.receipt) {
-      const required = this.createPaymentRequiredResponse(challenge, undefined, hasX402 ? verification.reason : undefined);
+      const required = this.createPaymentRequiredResponse(
+        challenge,
+        undefined,
+        hasX402 ? verification.reason : undefined,
+      );
       const mppChallenge = await this.issueMppChallenge(req, priceUSD, description);
       if (mppChallenge) required.headers.set("WWW-Authenticate", mppChallenge);
       return required;
@@ -623,7 +664,11 @@ export class ETradeAgenticPaymentService {
         resource,
       });
       if (verification.receipt.txHash) await this.releaseTxHash(verification.receipt.txHash);
-      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter is not configured for this paid endpoint; the paid result was not served.");
+      return meteredGateRefusal(
+        503,
+        "MeteringUnavailable",
+        "The usage meter is not configured for this paid endpoint; the paid result was not served.",
+      );
     }
     const meter = metered.meter;
     // Issue #2408: tier check at the gate. The identity is the
@@ -647,9 +692,17 @@ export class ETradeAgenticPaymentService {
       // message prefix; anything else is a tier-store failure. The
       // stored tier value is never echoed to the client.
       if (err instanceof BusinessError) {
-        return meteredGateRefusal(500, "TierInvalid", "The stored tier for this caller is invalid; the paid result was not served.");
+        return meteredGateRefusal(
+          500,
+          "TierInvalid",
+          "The stored tier for this caller is invalid; the paid result was not served.",
+        );
       }
-      return meteredGateRefusal(503, "TierUnavailable", "The tier store could not be read; the paid result was not served.");
+      return meteredGateRefusal(
+        503,
+        "TierUnavailable",
+        "The tier store could not be read; the paid result was not served.",
+      );
     }
 
     // Payment is valid: Fulfill the premium data
@@ -691,7 +744,11 @@ export class ETradeAgenticPaymentService {
         error: posted.skipped ?? "D1-primary write refused",
       });
       if (verification.receipt.txHash) await this.releaseTxHash(verification.receipt.txHash);
-      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the paid result was not served. Retry the payment.");
+      return meteredGateRefusal(
+        503,
+        "MeteringUnavailable",
+        "The usage meter failed; the paid result was not served. Retry the payment.",
+      );
     }
     try {
       await meter.ensureSchema();
@@ -723,10 +780,10 @@ export class ETradeAgenticPaymentService {
           receiptId: verification.receipt.receiptId,
           category: metered.category,
           priceUSD,
-            protocol: verification.receipt.protocol,
-          },
-          createdAt: new Date().toISOString(),
-        });
+          protocol: verification.receipt.protocol,
+        },
+        createdAt: new Date().toISOString(),
+      });
     } catch (err) {
       structuredLog.warn("agenticPayments.tier_decision_audit_failed", {
         message: `[payments] tier-decision audit failed for ${resource}: ${err instanceof Error ? err.message : String(err)}`,
@@ -828,7 +885,11 @@ export class ETradeAgenticPaymentService {
         resource,
         error: coveredPosted.skipped ?? "D1-primary write refused",
       });
-      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the covered result was not served. Retry the call.");
+      return meteredGateRefusal(
+        503,
+        "MeteringUnavailable",
+        "The usage meter failed; the covered result was not served. Retry the call.",
+      );
     }
     try {
       await meter.ensureSchema();
@@ -891,10 +952,16 @@ export class ETradeAgenticPaymentService {
   }
 
   /** Returns the mppx-signed WWW-Authenticate challenge, or null when MPP is not configured. */
-  private async issueMppChallenge(req: Request, priceUSD: number, description: string): Promise<string | null> {
+  private async issueMppChallenge(
+    req: Request,
+    priceUSD: number,
+    description: string,
+  ): Promise<string | null> {
     const mppx = await this.createMppx();
     if (!mppx) return null;
-    const result = await mppx.charge({ amount: priceUSD.toFixed(2), description })(req.clone() as unknown as Request);
+    const result = await mppx.charge({ amount: priceUSD.toFixed(2), description })(
+      req.clone() as unknown as Request,
+    );
     return result.status === 402 ? result.challenge.headers.get("WWW-Authenticate") : null;
   }
 
@@ -923,9 +990,7 @@ export class ETradeAgenticPaymentService {
    * fails to deserialize, because an already-verified payment must
    * never fail on identity extraction.
    */
-  private async verifiedMppPayer(
-    req: Request
-  ): Promise<{ payer: string; authorizerDid: string }> {
+  private async verifiedMppPayer(req: Request): Promise<{ payer: string; authorizerDid: string }> {
     const pooled = { payer: "mpp-credential", authorizerDid: "did:mpp:credential" };
     try {
       const { Credential } = await loadMppxRoot();
@@ -946,16 +1011,21 @@ export class ETradeAgenticPaymentService {
     priceUSD: number,
     description: string,
     fulfill: (receipt: AgenticPaymentReceipt) => Promise<any>,
-    metered?: MeteredGateOptions
+    metered?: MeteredGateOptions,
   ): Promise<Response> {
     const mppx = await this.createMppx();
     if (!mppx) {
-      return new Response(JSON.stringify({ error: "MPP payments are not configured (MPP_SECRET_KEY missing)." }), {
-        status: 402,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ error: "MPP payments are not configured (MPP_SECRET_KEY missing)." }),
+        {
+          status: 402,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
-    const result = await mppx.charge({ amount: priceUSD.toFixed(2), description })(req.clone() as unknown as Request);
+    const result = await mppx.charge({ amount: priceUSD.toFixed(2), description })(
+      req.clone() as unknown as Request,
+    );
     if (result.status === 402) return result.challenge;
 
     // Issue #700: bind the receipt to the VERIFIED payer (see
@@ -993,7 +1063,11 @@ export class ETradeAgenticPaymentService {
         message: `[payments] metered gate refused ${resource}: no usage meter configured — nothing served.`,
         resource,
       });
-      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter is not configured for this paid endpoint; the paid result was not served.");
+      return meteredGateRefusal(
+        503,
+        "MeteringUnavailable",
+        "The usage meter is not configured for this paid endpoint; the paid result was not served.",
+      );
     }
     const meter = metered.meter;
     const userLogin = req.headers.get("x-user-login") || payerScopeId(receipt.payer);
@@ -1008,9 +1082,17 @@ export class ETradeAgenticPaymentService {
         error: message,
       });
       if (err instanceof BusinessError) {
-        return meteredGateRefusal(500, "TierInvalid", "The stored tier for this caller is invalid; the paid result was not served.");
+        return meteredGateRefusal(
+          500,
+          "TierInvalid",
+          "The stored tier for this caller is invalid; the paid result was not served.",
+        );
       }
-      return meteredGateRefusal(503, "TierUnavailable", "The tier store could not be read; the paid result was not served.");
+      return meteredGateRefusal(
+        503,
+        "TierUnavailable",
+        "The tier store could not be read; the paid result was not served.",
+      );
     }
 
     const data = await fulfill(receipt);
@@ -1036,7 +1118,11 @@ export class ETradeAgenticPaymentService {
         resource,
         error: mppPosted.skipped ?? "D1-primary write refused",
       });
-      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the paid result was not served. Retry the payment.");
+      return meteredGateRefusal(
+        503,
+        "MeteringUnavailable",
+        "The usage meter failed; the paid result was not served. Retry the payment.",
+      );
     }
     try {
       await meter.ensureSchema();
@@ -1078,7 +1164,10 @@ export class ETradeAgenticPaymentService {
     }
 
     return result.withReceipt(
-      new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } })
+      new Response(JSON.stringify(data), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
     ) as Response;
   }
   // =========================================================================
@@ -1100,14 +1189,18 @@ export class ETradeAgenticPaymentService {
    */
   async signPaymentProof(
     challenge: X402PaymentChallenge | MppChallenge,
-    payerAddress?: string
-  ): Promise<{ x402Proof?: X402PaymentProof; mppProof?: MppPaymentProof; headers: Record<string, string> }> {
+    payerAddress?: string,
+  ): Promise<{
+    x402Proof?: X402PaymentProof;
+    mppProof?: MppPaymentProof;
+    headers: Record<string, string>;
+  }> {
     // Fail closed: signing as the agent's wallet needs a configured wallet
     // identity. Never mint a proof under a default address.
     const payer = payerAddress ?? this.agentWalletAddress;
     if (!payer) {
       throw new Error(
-        "Agent wallet not configured: set X402_AGENT_WALLET_KEY before signing payment proofs."
+        "Agent wallet not configured: set X402_AGENT_WALLET_KEY before signing payment proofs.",
       );
     }
     const timestamp = Date.now();
@@ -1137,23 +1230,35 @@ export class ETradeAgenticPaymentService {
   async requestWithAgenticPayment<T = any>(
     url: string,
     init: RequestInit = {},
-    onConfirmationRequired?: PaymentRequiredCallback
-  ): Promise<{ success: boolean; data?: T; receipt?: AgenticPaymentReceipt; error?: string; status: number }> {
+    onConfirmationRequired?: PaymentRequiredCallback,
+  ): Promise<{
+    success: boolean;
+    data?: T;
+    receipt?: AgenticPaymentReceipt;
+    error?: string;
+    status: number;
+  }> {
     // 1. Initial request
     let res = await fetch(url, init);
 
     // If resource is not 402-gated, return direct response
     if (res.status !== 402) {
       if (!res.ok) {
-        return { success: false, status: res.status, error: `Upstream HTTP ${res.status}: ${res.statusText}` };
+        return {
+          success: false,
+          status: res.status,
+          error: `Upstream HTTP ${res.status}: ${res.statusText}`,
+        };
       }
       const data = (await res.json().catch(() => ({}))) as T;
       return { success: true, status: res.status, data };
     }
 
     // 2. Parse 402 Payment Challenge
-    const paymentReqHeader = res.headers.get("PAYMENT-REQUIRED") || res.headers.get("payment-required");
-    const wwwAuthHeader = res.headers.get("WWW-Authenticate") || res.headers.get("www-authenticate");
+    const paymentReqHeader =
+      res.headers.get("PAYMENT-REQUIRED") || res.headers.get("payment-required");
+    const wwwAuthHeader =
+      res.headers.get("WWW-Authenticate") || res.headers.get("www-authenticate");
 
     let challenge: X402PaymentChallenge;
     if (paymentReqHeader) {
@@ -1279,10 +1384,11 @@ export class ETradeAgenticPaymentService {
    */
   async recordPaymentTransaction(
     receipt: AgenticPaymentReceipt,
-    direction: "inbound" | "outbound"
+    direction: "inbound" | "outbound",
   ): Promise<TransactionRecord> {
     const now = new Date().toISOString();
-    const action = direction === "inbound" ? ("agentic_payment" as const) : ("micropayment" as const);
+    const action =
+      direction === "inbound" ? ("agentic_payment" as const) : ("micropayment" as const);
     // Issue #183: in payer-bound mode the row (and its audit event) is
     // stamped with the VERIFIED payer's scope, not the serving
     // instance's identity — anonymous premium payments must not pool
@@ -1292,7 +1398,8 @@ export class ETradeAgenticPaymentService {
     // never "completed", never with a fabricated `sig_…` proof signature.
     const isSimulated = receipt.simulated === true || receipt.status === "simulated";
     const baseNote =
-      receipt.note || `Cloudflare Agentic Payment (${(receipt.protocol || "x402").toUpperCase()}) on ${receipt.network || this.network}`;
+      receipt.note ||
+      `Cloudflare Agentic Payment (${(receipt.protocol || "x402").toUpperCase()}) on ${receipt.network || this.network}`;
     const txRecord: TransactionRecord = {
       id: `tx_${receipt.receiptId}`,
       sessionId: stamp,
@@ -1306,8 +1413,14 @@ export class ETradeAgenticPaymentService {
       checkoutUrl: receipt.resource,
       proposerDid: receipt.proposerDid,
       authorizerDid: receipt.authorizerDid || `did:key:${receipt.payer}`,
-      proofSignature: receipt.signature || (isSimulated ? "none (simulated local record — no signature)" : "none (no signature recorded)"),
-      note: isSimulated ? `${baseNote} [Simulated local payment record — no real payment was made or verified.]` : baseNote,
+      proofSignature:
+        receipt.signature ||
+        (isSimulated
+          ? "none (simulated local record — no signature)"
+          : "none (no signature recorded)"),
+      note: isSimulated
+        ? `${baseNote} [Simulated local payment record — no real payment was made or verified.]`
+        : baseNote,
       createdAt: now,
       updatedAt: now,
       // Issue #3182: wallet receipts carry payer/recipient addresses,

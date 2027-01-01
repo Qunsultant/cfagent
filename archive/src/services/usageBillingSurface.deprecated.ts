@@ -45,10 +45,7 @@ import type {
   UsageBillingRenewalRow,
   UsageBillingView,
 } from "../data/usageBilling";
-import {
-  resolvePlatformIdentity,
-  toPlatformIdentityView,
-} from "./platformIdentity";
+import { resolvePlatformIdentity, toPlatformIdentityView } from "./platformIdentity";
 import { readReceipts, type ReceiptOrm } from "./receiptSurface";
 
 export type {
@@ -85,8 +82,7 @@ export function resolveSubscriptionProvenance(row: SubscriptionRecord): {
   if (row.stripePaymentIntentId || row.providerSubscriptionId) {
     return {
       provenance: "real",
-      provenanceNote:
-        "Provider-managed subscription with a verified provider payment reference",
+      provenanceNote: "Provider-managed subscription with a verified provider payment reference",
     };
   }
   return {
@@ -129,10 +125,7 @@ export function deriveRenewals(
   nowMs: number,
 ): UsageBillingRenewalRow[] {
   return subscriptions
-    .filter(
-      (s) =>
-        s.status === "active" && s.canceledAtMs === null && s.periodEndMs > nowMs,
-    )
+    .filter((s) => s.status === "active" && s.canceledAtMs === null && s.periodEndMs > nowMs)
     .map((s) => ({
       subscriptionId: s.id,
       planId: s.planId,

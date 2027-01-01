@@ -73,7 +73,9 @@ export class StripeCheckoutAdapter implements CheckoutPort {
 
   async retrieveCardSession(input: { sessionId: string }): Promise<CardSessionEvidence> {
     if (!input.sessionId) {
-      throw new CheckoutPortValidationError("A Stripe session id is required to retrieve a session.");
+      throw new CheckoutPortValidationError(
+        "A Stripe session id is required to retrieve a session.",
+      );
     }
     const s = await this.client.retrieveSession(input.sessionId);
     return {
@@ -87,7 +89,12 @@ export class StripeCheckoutAdapter implements CheckoutPort {
     };
   }
 
-  async verifyCryptoPayment(_input: { paymentProof: string; expectedAmountUSD: number }): Promise<CryptoVerification> {
-    throw new CheckoutPortUsageError("StripeCheckoutAdapter cannot verify x402 payments: use the x402 adapter.");
+  async verifyCryptoPayment(_input: {
+    paymentProof: string;
+    expectedAmountUSD: number;
+  }): Promise<CryptoVerification> {
+    throw new CheckoutPortUsageError(
+      "StripeCheckoutAdapter cannot verify x402 payments: use the x402 adapter.",
+    );
   }
 }

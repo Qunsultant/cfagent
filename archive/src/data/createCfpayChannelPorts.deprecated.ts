@@ -19,7 +19,9 @@ import {
 import type { ChannelDraftStore } from "./cfpayChannelPorts";
 
 /** Build the channel draft adapter from Worker env, or null if unbound. */
-export function createChannelDraftAdapter(env: { AGENT_DB?: unknown }): D1ChannelDraftAdapter | null {
+export function createChannelDraftAdapter(env: {
+  AGENT_DB?: unknown;
+}): D1ChannelDraftAdapter | null {
   if (!env.AGENT_DB) return null;
   return new D1ChannelDraftAdapter(createD1ChannelDb(env.AGENT_DB as D1Database));
 }

@@ -136,7 +136,12 @@ export async function activateTrialSubscription(
     throw err;
   }
   const trialDays = input.trialDaysOverride ?? plan.trialDays;
-  if (trialDays === null || trialDays === undefined || !Number.isInteger(trialDays) || trialDays < 1) {
+  if (
+    trialDays === null ||
+    trialDays === undefined ||
+    !Number.isInteger(trialDays) ||
+    trialDays < 1
+  ) {
     throw new BusinessError("FAILURE_COMMERCIAL_CONFLICT"); // #5606 (G-3)
   }
   if (existing && existing.tenantId !== tenantId) {

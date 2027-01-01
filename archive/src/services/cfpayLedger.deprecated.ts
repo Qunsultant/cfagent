@@ -131,7 +131,8 @@ export function buildCfpayChargeTransaction(
     status: "completed",
     checkoutUrl: "",
     proposerDid: AGENT_DIDS.ORCHESTRATOR,
-    proofSignature: input.claimTxHash ?? input.paymentIntentId ?? "none (no on-chain claim recorded)",
+    proofSignature:
+      input.claimTxHash ?? input.paymentIntentId ?? "none (no on-chain claim recorded)",
     note:
       `${input.family} run ${input.runRequestId} via cfpay checkout` +
       (input.paymentIntentId ? `; payment intent ${input.paymentIntentId}` : ""),
@@ -221,9 +222,8 @@ export function reconcileCfpayRun(
 async function cfpayLedgerFetch(env: Env, path: string, init?: RequestInit): Promise<Response> {
   // Dynamic import breaks the cycle: the handler imports this
   // module's pure builders above.
-  const { dispatchPaymentsLedgerInProcess } = await import(
-    "../server/routes/paymentsLedgerDispatch"
-  );
+  const { dispatchPaymentsLedgerInProcess } =
+    await import("../server/routes/paymentsLedgerDispatch");
   return dispatchPaymentsLedgerInProcess(env, "cfpay ledger", path, init);
 }
 
@@ -255,9 +255,7 @@ async function ledgerWriteContextHeadersBestEffort(
   contextDeps?: RecordCfpayLedgerRowContextDeps,
 ): Promise<Record<string, string>> {
   try {
-    const memberships =
-      contextDeps?.membershipStore ??
-      wiredMembershipStore(env);
+    const memberships = contextDeps?.membershipStore ?? wiredMembershipStore(env);
     const charge = input as CfpayLedgerChargeInput;
     const result = await resolveLedgerWriteContextHeader({
       memberships,
@@ -308,18 +306,11 @@ export async function recordCfpayLedgerRow(
   input: CfpayLedgerChargeInput | CfpayLedgerCreditInput,
   contextDeps?: RecordCfpayLedgerRowContextDeps,
 ): Promise<{ record: TransactionRecord; duplicate: boolean }> {
-  const contextHeaders = await ledgerWriteContextHeadersBestEffort(
-    env,
-    kind,
-    input,
-    contextDeps,
-  );
+  const contextHeaders = await ledgerWriteContextHeadersBestEffort(env, kind, input, contextDeps);
   const res = await cfpayLedgerFetch(env, "/payments/agentic/ledger/record-cfpay", {
     method: "POST",
     body: JSON.stringify({ kind, ...input }),
-    ...(Object.keys(contextHeaders).length > 0
-      ? { headers: contextHeaders }
-      : {}),
+    ...(Object.keys(contextHeaders).length > 0 ? { headers: contextHeaders } : {}),
   });
   if (res.status === 409) {
     const body = (await res.json()) as { record: TransactionRecord };
@@ -379,10 +370,7 @@ export interface CfpayAuditEvent {
  * returned — an audit write must never fail a paid run's workflow.
  * The ledger row, not this audit row, is the durable record.
  */
-export async function recordCfpayAuditEvent(
-  env: Env,
-  event: CfpayAuditEvent,
-): Promise<boolean> {
+export async function recordCfpayAuditEvent(env: Env, event: CfpayAuditEvent): Promise<boolean> {
   try {
     // #8482: the SupraLin audit door is the single mas_events
     // writer; awaited here, best-effort at this call site (the
@@ -457,9 +445,7 @@ export async function recordMeterUsageEvent(
   // handler itself attributes the row from the validated body.
   const serviceLogin = getServiceUserLogin(env);
   if (!serviceLogin) {
-    throw new Error(
-      "meter usage unavailable: no service identity configured (SERVICE_USER_LOGIN)",
-    );
+    throw new Error("meter usage unavailable: no service identity configured (SERVICE_USER_LOGIN)");
   }
   const url = new URL("/meter/event", "https://worker.internal");
   const res = await handleMeterRoutes(
@@ -576,7 +562,14 @@ export function aggregateCfpayRevenue(
   const bucket = (family: string): CfpayRevenueByFamily => {
     let b = byFamily[family];
     if (!b) {
-      b = { charges: 0, chargeTotalUSD: 0, credits: 0, creditTotalUSD: 0, assumedCostUSD: 0, profitUSD: 0 };
+      b = {
+        charges: 0,
+        chargeTotalUSD: 0,
+        credits: 0,
+        creditTotalUSD: 0,
+        assumedCostUSD: 0,
+        profitUSD: 0,
+      };
       byFamily[family] = b;
     }
     return b;
@@ -613,9 +606,10 @@ export function aggregateCfpayRevenue(
   const coveredByPaidVia: Record<string, number> = {};
   let coveredWithoutPaidVia = 0;
   for (const p of coveredPayloads) {
-    const paidVia = typeof p["paidVia"] === "string" && (p["paidVia"] as string)
-      ? (p["paidVia"] as string)
-      : "unknown";
+    const paidVia =
+      typeof p["paidVia"] === "string" && (p["paidVia"] as string)
+        ? (p["paidVia"] as string)
+        : "unknown";
     if (paidVia === "unknown") coveredWithoutPaidVia += 1;
     coveredByPaidVia[paidVia] = (coveredByPaidVia[paidVia] ?? 0) + 1;
   }

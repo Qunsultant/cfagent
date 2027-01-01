@@ -84,7 +84,10 @@ export class X402CheckoutAdapter implements CheckoutPort {
     }
     this.recipient = recipient;
     this.network = network;
-    this.facilitatorUrl = (config.facilitatorUrl ?? "https://x402.org/facilitator").replace(/\/+$/, "");
+    this.facilitatorUrl = (config.facilitatorUrl ?? "https://x402.org/facilitator").replace(
+      /\/+$/,
+      "",
+    );
     this.fetchFn = config.fetchFn ?? fetch;
     this.timeoutMs = config.timeoutMs ?? 10_000;
   }
@@ -110,17 +113,26 @@ export class X402CheckoutAdapter implements CheckoutPort {
   }
 
   async retrieveCardSession(_input: { sessionId: string }): Promise<never> {
-    throw new CheckoutPortUsageError("X402CheckoutAdapter cannot retrieve Stripe sessions: use the card adapter.");
+    throw new CheckoutPortUsageError(
+      "X402CheckoutAdapter cannot retrieve Stripe sessions: use the card adapter.",
+    );
   }
 
-  async verifyCryptoPayment(input: { paymentProof: string; expectedAmountUSD: number }): Promise<CryptoVerification> {
+  async verifyCryptoPayment(input: {
+    paymentProof: string;
+    expectedAmountUSD: number;
+  }): Promise<CryptoVerification> {
     const denied: CryptoVerification = { verified: false, payer: null, nonce: null };
     try {
       const proof = input.paymentProof;
-      if (!proof || typeof proof !== "string" || proof.length === 0 || proof.length > 100_000) return denied;
+      if (!proof || typeof proof !== "string" || proof.length === 0 || proof.length > 100_000)
+        return denied;
       let parsed: Record<string, unknown> | null = null;
       try {
-        parsed = JSON.parse(Buffer.from(proof, "base64").toString("utf-8")) as Record<string, unknown>;
+        parsed = JSON.parse(Buffer.from(proof, "base64").toString("utf-8")) as Record<
+          string,
+          unknown
+        >;
       } catch {
         try {
           parsed = JSON.parse(proof) as Record<string, unknown>;

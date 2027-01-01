@@ -92,7 +92,10 @@ export interface CheckoutPort {
   readonly rail: CheckoutRail;
   createCheckout(input: CreateCheckoutInput): Promise<CheckoutCreation>;
   retrieveCardSession(input: { sessionId: string }): Promise<CardSessionEvidence>;
-  verifyCryptoPayment(input: { paymentProof: string; expectedAmountUSD: number }): Promise<CryptoVerification>;
+  verifyCryptoPayment(input: {
+    paymentProof: string;
+    expectedAmountUSD: number;
+  }): Promise<CryptoVerification>;
 }
 
 /** The bundle the composition root builds: one port per rail, null per unconfigured rail. */

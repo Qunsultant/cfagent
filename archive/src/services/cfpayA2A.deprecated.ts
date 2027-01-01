@@ -83,7 +83,7 @@ export async function cfpayA2AOperation(
   config: CfpayA2AConfig,
   agentPath: CfpayAgentPath,
   operation: string,
-  args: Record<string, unknown> = {}
+  args: Record<string, unknown> = {},
 ): Promise<A2AOperationResult> {
   try {
     const res = await fetch(`${config.baseUrl}${agentPath}`, {
@@ -101,9 +101,7 @@ export async function cfpayA2AOperation(
             kind: "message",
             role: "user",
             messageId: `cfagent-${Date.now()}`,
-            parts: [
-              { kind: "data", data: { operation, ...args } },
-            ],
+            parts: [{ kind: "data", data: { operation, ...args } }],
           },
         },
       }),
@@ -168,7 +166,7 @@ export async function cfpayA2AOperation(
 export async function cfpayPostToSlack(
   config: CfpayA2AConfig,
   text: string,
-  channel?: string
+  channel?: string,
 ): Promise<A2AOperationResult> {
   return cfpayA2AOperation(config, "/a2a/slack", "slack.post", {
     text,
@@ -188,7 +186,7 @@ export async function cfpayPostFileToSlack(
     contentB64: string;
     title?: string;
     initial_comment?: string;
-  }
+  },
 ): Promise<A2AOperationResult> {
   return cfpayA2AOperation(config, "/a2a/slack", "slack.postFile", {
     channel: args.channel,
@@ -206,7 +204,7 @@ export async function cfpaySendEmail(
   config: CfpayA2AConfig,
   to: string,
   subject: string,
-  body: string
+  body: string,
 ): Promise<A2AOperationResult> {
   return cfpayA2AOperation(config, "/a2a/email", "email.send", {
     to,
@@ -230,7 +228,7 @@ export async function cfpaySendEmailWithAttachments(
       contentB64: string;
       contentType?: string;
     }>;
-  }
+  },
 ): Promise<A2AOperationResult> {
   return cfpayA2AOperation(config, "/a2a/email", "email.sendWithAttachments", {
     to: args.to,

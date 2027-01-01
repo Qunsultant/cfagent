@@ -96,15 +96,12 @@ export interface PaymentsFlowModeValues {
 /** Phase 5 (#6983) — the one generic carrier: this is now an alias of the generic type, not a separate interface. */
 export type PaymentsFlowScopedModes = ScopedModes<PaymentsFlowModeValues>;
 
-
 /** One level set of the resolution order. Blank/unset falls through. */
 /** Phase 5 (#6983) — the one generic level set: this is now an alias of the generic type, not a separate interface. */
 export type PaymentsFlowModeScopeLevels = ScopeLevels;
 
-
 /** Phase 5 (#6983) — the one generic result: this is now an alias of the generic type, not a separate interface. */
 export type ResolvedPaymentsFlowModeScoped = ResolvedSwitch<PaymentsFlowMode>;
-
 
 export const PAYMENTS_FLOW_MODE_SWITCH = "PAYMENTS_FLOW_MODE" as const;
 
@@ -128,15 +125,15 @@ function normalizeFlowValue(raw: unknown): PaymentsFlowMode | "invalid" | null {
  * fall-through to lower levels.
  */
 export function resolvePaymentsFlowModeScoped(
-  levels: PaymentsFlowModeScopeLevels
+  levels: PaymentsFlowModeScopeLevels,
 ): ResolvedPaymentsFlowModeScoped {
   return resolveSwitchWalk(levels, normalizeFlowValue, "hitl", (source, raw) => {
-      structuredLog.warn(paymentsFlowConfigErrorEvent(), {
-        message: `[${paymentsFlowConfigErrorEvent()}] ${PAYMENTS_FLOW_MODE_SWITCH} unrecognized value at ${source}; failing closed to "hitl"`,
-        switch: PAYMENTS_FLOW_MODE_SWITCH,
-        level: source,
-        raw,
-      });
+    structuredLog.warn(paymentsFlowConfigErrorEvent(), {
+      message: `[${paymentsFlowConfigErrorEvent()}] ${PAYMENTS_FLOW_MODE_SWITCH} unrecognized value at ${source}; failing closed to "hitl"`,
+      switch: PAYMENTS_FLOW_MODE_SWITCH,
+      level: source,
+      raw,
+    });
   });
 }
 
@@ -144,7 +141,7 @@ export function resolvePaymentsFlowModeScoped(
 export function levelsForPaymentsFlowMode(
   scoped: PaymentsFlowScopedModes | undefined,
   run: unknown,
-  envValue: unknown
+  envValue: unknown,
 ): PaymentsFlowModeScopeLevels {
   return levelsForSwitch(scoped, "flow", run, envValue);
 }

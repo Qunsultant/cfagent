@@ -19,7 +19,9 @@ import {
 import type { BillingCustomerStore } from "./billingCustomerPorts";
 
 /** Build the Billing customer mapping adapter from Worker env, or null if unbound. */
-export function createBillingCustomerAdapter(env: { AGENT_DB?: unknown }): D1BillingCustomerAdapter | null {
+export function createBillingCustomerAdapter(env: {
+  AGENT_DB?: unknown;
+}): D1BillingCustomerAdapter | null {
   if (!env.AGENT_DB) return null;
   return new D1BillingCustomerAdapter(createD1BillingCustomerDb(env.AGENT_DB as D1Database));
 }

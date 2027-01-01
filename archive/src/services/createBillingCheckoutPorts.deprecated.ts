@@ -44,7 +44,8 @@ export function createBillingCheckoutPorts(env: BillingCheckoutEnv): BillingChec
     if (!apiKey) return null;
     const service = new PaymentGatewayService(env as unknown as Env);
     return new StripeBillingCheckoutAdapter({
-      createSubscriptionCheckoutSession: (params) => service.createSubscriptionCheckoutSession(params),
+      createSubscriptionCheckoutSession: (params) =>
+        service.createSubscriptionCheckoutSession(params),
       retrieveCheckoutSession: (sessionId) => service.retrieveCheckoutSession(sessionId),
     });
   } catch (err) {

@@ -28,7 +28,12 @@ export type SupportedGateway = "stripe" | "paypal" | "lemonsqueezy" | "sandbox";
  * test harness: available only when a caller names it directly, never as a
  * silent substitute for an unrecognized gateway (issue #148).
  */
-export const SUPPORTED_GATEWAYS: readonly SupportedGateway[] = ["stripe", "paypal", "lemonsqueezy", "sandbox"];
+export const SUPPORTED_GATEWAYS: readonly SupportedGateway[] = [
+  "stripe",
+  "paypal",
+  "lemonsqueezy",
+  "sandbox",
+];
 
 /**
  * Gateways with a real webhook signature scheme. Webhook verification is
@@ -128,7 +133,7 @@ export class PaymentGatewayService {
     // backstop, #148).
     if (!isSupportedGateway(gateway)) {
       throw new Error(
-        `Unsupported payment gateway: ${gateway}. Supported gateways: ${SUPPORTED_GATEWAYS.join(", ")}.`
+        `Unsupported payment gateway: ${gateway}. Supported gateways: ${SUPPORTED_GATEWAYS.join(", ")}.`,
       );
     }
 
@@ -137,16 +142,19 @@ export class PaymentGatewayService {
     // 1. Generate the Agent DID Attestation — a keyed, verifiable
     // proof when DID_ATTESTATION_KEY is set; otherwise an unkeyed
     // content label (the proofType says which — issue #2426).
-    const didAttestation = await createDidAttestation({
-      draftId: params.draftId,
-      action: "charge",
-      amount: params.amount,
-      currency: params.currency,
-      customer: params.customer,
-      gateway,
-      proposerDid: AGENT_DIDS.PAYMENTS,
-      authorizerDid,
-    }, this.env.DID_ATTESTATION_KEY);
+    const didAttestation = await createDidAttestation(
+      {
+        draftId: params.draftId,
+        action: "charge",
+        amount: params.amount,
+        currency: params.currency,
+        customer: params.customer,
+        gateway,
+        proposerDid: AGENT_DIDS.PAYMENTS,
+        authorizerDid,
+      },
+      this.env.DID_ATTESTATION_KEY,
+    );
 
     // 2. Resolve Strategy via Factory (GoF Strategy + Factory Pattern)
     const strategy = PaymentStrategyFactory.getStrategy(gateway);
@@ -203,12 +211,16 @@ export class PaymentGatewayService {
    * Throws on missing configuration or transport failure
    * (fail closed); never consults a redirect.
    */
-  async createProviderSubscription(params: CreateProviderSubscriptionInput): Promise<ProviderSubscription> {
+  async createProviderSubscription(
+    params: CreateProviderSubscriptionInput,
+  ): Promise<ProviderSubscription> {
     const stripeStrategy = PaymentStrategyFactory.getStrategy("stripe") as StripePaymentStrategy;
     return stripeStrategy.createProviderSubscription(this.env, params);
   }
 
-  async retrieveProviderSubscription(providerSubscriptionId: string): Promise<ProviderSubscription> {
+  async retrieveProviderSubscription(
+    providerSubscriptionId: string,
+  ): Promise<ProviderSubscription> {
     const stripeStrategy = PaymentStrategyFactory.getStrategy("stripe") as StripePaymentStrategy;
     return stripeStrategy.retrieveProviderSubscription(this.env, providerSubscriptionId);
   }
@@ -229,7 +241,12 @@ export class PaymentGatewayService {
     prorationBehavior: import("../data/billingPolicyPorts").ProrationBehavior,
   ): Promise<ProviderSubscription> {
     const stripeStrategy = PaymentStrategyFactory.getStrategy("stripe") as StripePaymentStrategy;
-    return stripeStrategy.updateProviderSubscriptionPrice(this.env, providerSubscriptionId, priceId, prorationBehavior);
+    return stripeStrategy.updateProviderSubscriptionPrice(
+      this.env,
+      providerSubscriptionId,
+      priceId,
+      prorationBehavior,
+    );
   }
 
   /**
@@ -252,16 +269,19 @@ export class PaymentGatewayService {
   }): Promise<{ success: boolean; captureId?: string; message: string }> {
     const gateway = normalizeGateway(params.gateway) as SupportedGateway;
     const authorizerDid = `did:user:github:${params.userLogin}`;
-    const didAttestation = await createDidAttestation({
-      draftId: params.orderId,
-      action: "capture",
-      amount: 0,
-      currency: "USD",
-      customer: "settled_account",
-      gateway,
-      proposerDid: AGENT_DIDS.PAYMENTS,
-      authorizerDid,
-    }, this.env.DID_ATTESTATION_KEY);
+    const didAttestation = await createDidAttestation(
+      {
+        draftId: params.orderId,
+        action: "capture",
+        amount: 0,
+        currency: "USD",
+        customer: "settled_account",
+        gateway,
+        proposerDid: AGENT_DIDS.PAYMENTS,
+        authorizerDid,
+      },
+      this.env.DID_ATTESTATION_KEY,
+    );
 
     if (gateway === "stripe") {
       const stripeStrategy = PaymentStrategyFactory.getStrategy("stripe") as StripePaymentStrategy;
@@ -293,16 +313,19 @@ export class PaymentGatewayService {
     // 1. Generate the Agent DID Attestation — keyed and verifiable
     // when DID_ATTESTATION_KEY is set; otherwise an unkeyed content
     // label (the proofType says which — issue #2426).
-    const didAttestation = await createDidAttestation({
-      draftId: params.transactionId,
-      action: "refund",
-      amount: params.amount || 0,
-      currency: "USD",
-      customer: "settled_account",
-      gateway,
-      proposerDid: AGENT_DIDS.PAYMENTS,
-      authorizerDid,
-    }, this.env.DID_ATTESTATION_KEY);
+    const didAttestation = await createDidAttestation(
+      {
+        draftId: params.transactionId,
+        action: "refund",
+        amount: params.amount || 0,
+        currency: "USD",
+        customer: "settled_account",
+        gateway,
+        proposerDid: AGENT_DIDS.PAYMENTS,
+        authorizerDid,
+      },
+      this.env.DID_ATTESTATION_KEY,
+    );
 
     // 2. Resolve Strategy via Factory (GoF Strategy + Factory Pattern)
     const strategy = PaymentStrategyFactory.getStrategy(gateway);
@@ -317,14 +340,15 @@ export class PaymentGatewayService {
   async verifyWebhookSignature(
     gateway: SupportedGateway,
     rawBody: string,
-    headers: Headers
+    headers: Headers,
   ): Promise<{ isValid: boolean; reason?: string }> {
     const normalized = normalizeGateway(gateway || "");
 
     if (normalized === "stripe") {
       const sig = headers.get("stripe-signature") || "";
       const secret = this.env.STRIPE_WEBHOOK_SECRET;
-      if (!secret) return { isValid: false, reason: "Missing STRIPE_WEBHOOK_SECRET in environment" };
+      if (!secret)
+        return { isValid: false, reason: "Missing STRIPE_WEBHOOK_SECRET in environment" };
       const stripeStrategy = PaymentStrategyFactory.getStrategy("stripe") as StripePaymentStrategy;
       const valid = await stripeStrategy.verifyWebhookSignature(rawBody, sig, secret);
       return { isValid: valid, reason: valid ? undefined : "Stripe signature mismatch" };
@@ -333,8 +357,11 @@ export class PaymentGatewayService {
     if (normalized === "lemonsqueezy") {
       const sig = headers.get("x-signature") || "";
       const secret = this.env.LEMONSQUEEZY_WEBHOOK_SECRET;
-      if (!secret) return { isValid: false, reason: "Missing LEMONSQUEEZY_WEBHOOK_SECRET in environment" };
-      const lsStrategy = PaymentStrategyFactory.getStrategy("lemonsqueezy") as LemonSqueezyPaymentStrategy;
+      if (!secret)
+        return { isValid: false, reason: "Missing LEMONSQUEEZY_WEBHOOK_SECRET in environment" };
+      const lsStrategy = PaymentStrategyFactory.getStrategy(
+        "lemonsqueezy",
+      ) as LemonSqueezyPaymentStrategy;
       const valid = await lsStrategy.verifyWebhookSignature(rawBody, sig, secret);
       return { isValid: valid, reason: valid ? undefined : "Lemon Squeezy signature mismatch" };
     }
@@ -350,11 +377,17 @@ export class PaymentGatewayService {
       if (!webhookId) {
         return {
           isValid: false,
-          reason: "PayPal webhook id is not configured: PAYPAL_WEBHOOK_ID is missing from the environment",
+          reason:
+            "PayPal webhook id is not configured: PAYPAL_WEBHOOK_ID is missing from the environment",
         };
       }
       const paypalStrategy = PaymentStrategyFactory.getStrategy("paypal") as PayPalPaymentStrategy;
-      const valid = await paypalStrategy.verifyWebhookSignature(this.env, headers, rawBody, webhookId);
+      const valid = await paypalStrategy.verifyWebhookSignature(
+        this.env,
+        headers,
+        rawBody,
+        webhookId,
+      );
       return { isValid: valid, reason: valid ? undefined : "PayPal verification rejected" };
     }
 

@@ -348,7 +348,11 @@ export function assertOfferRules(value: unknown): OfferRules {
   }
   const isBool = (x: unknown): x is boolean => typeof x === "boolean";
   if (!isBool(v.enabled)) throw invalid();
-  if (typeof v.triggersEnabled !== "object" || v.triggersEnabled === null || Array.isArray(v.triggersEnabled)) {
+  if (
+    typeof v.triggersEnabled !== "object" ||
+    v.triggersEnabled === null ||
+    Array.isArray(v.triggersEnabled)
+  ) {
     throw invalid();
   }
   const triggers = v.triggersEnabled as Record<string, unknown>;
@@ -372,7 +376,11 @@ export function assertOfferRules(value: unknown): OfferRules {
   if (!isBool(v.showProposed) || !isBool(v.downgradesEnabled) || !isBool(v.runsPacksEnabled)) {
     throw invalid();
   }
-  if (typeof v.mentionsEnabled !== "object" || v.mentionsEnabled === null || Array.isArray(v.mentionsEnabled)) {
+  if (
+    typeof v.mentionsEnabled !== "object" ||
+    v.mentionsEnabled === null ||
+    Array.isArray(v.mentionsEnabled)
+  ) {
     throw invalid();
   }
   const mentions = v.mentionsEnabled as Record<string, unknown>;
@@ -460,7 +468,8 @@ export function assertStripePriceByBundle(value: unknown): Record<string, string
 /** Validate a full policy object (used when reading stored rows). */
 export function assertBillingPolicy(value: unknown): BillingPolicy {
   const v = value as Record<string, unknown>;
-  if (typeof v !== "object" || v === null) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+  if (typeof v !== "object" || v === null)
+    throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   const policy: BillingPolicy = {
     billingPeriodDefault: assertBillingPeriod(v.billingPeriodDefault, "billingPeriodDefault"),
     billingPeriodsAllowed: assertBillingPeriodsAllowed(v.billingPeriodsAllowed),
@@ -487,7 +496,8 @@ export function assertBillingPolicy(value: unknown): BillingPolicy {
 /** Validate a partial policy update; unknown keys are rejected. */
 export function assertBillingPolicyPartial(value: unknown): Partial<BillingPolicy> {
   const v = value as Record<string, unknown>;
-  if (typeof v !== "object" || v === null) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+  if (typeof v !== "object" || v === null)
+    throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   const allowed = new Set([
     "billingPeriodDefault",
     "billingPeriodsAllowed",
@@ -508,19 +518,30 @@ export function assertBillingPolicyPartial(value: unknown): Partial<BillingPolic
     if (!allowed.has(k)) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   }
   const out: Partial<BillingPolicy> = {};
-  if (v.billingPeriodDefault !== undefined) out.billingPeriodDefault = assertBillingPeriod(v.billingPeriodDefault, "billingPeriodDefault");
-  if (v.billingPeriodsAllowed !== undefined) out.billingPeriodsAllowed = assertBillingPeriodsAllowed(v.billingPeriodsAllowed);
-  if (v.dunningRetryDelayDays !== undefined) out.dunningRetryDelayDays = assertDunningRetryDelayDays(v.dunningRetryDelayDays);
-  if (v.gracePeriodDays !== undefined) out.gracePeriodDays = assertGracePeriodDays(v.gracePeriodDays);
-  if (v.downgradeTiming !== undefined) out.downgradeTiming = assertDowngradeTiming(v.downgradeTiming);
-  if (v.prorationBehavior !== undefined) out.prorationBehavior = assertProrationBehavior(v.prorationBehavior);
-  if (v.repurchaseMigration !== undefined) out.repurchaseMigration = assertRepurchaseMigration(v.repurchaseMigration);
-  if (v.stripePriceByPlan !== undefined) out.stripePriceByPlan = assertStripePriceByPlan(v.stripePriceByPlan);
-  if (v.stripePriceByBundle !== undefined) out.stripePriceByBundle = assertStripePriceByBundle(v.stripePriceByBundle);
-  if (v.cfpayChannelFixedPriceUSD !== undefined) out.cfpayChannelFixedPriceUSD = assertCfpayChannelFixedPriceUSD(v.cfpayChannelFixedPriceUSD);
+  if (v.billingPeriodDefault !== undefined)
+    out.billingPeriodDefault = assertBillingPeriod(v.billingPeriodDefault, "billingPeriodDefault");
+  if (v.billingPeriodsAllowed !== undefined)
+    out.billingPeriodsAllowed = assertBillingPeriodsAllowed(v.billingPeriodsAllowed);
+  if (v.dunningRetryDelayDays !== undefined)
+    out.dunningRetryDelayDays = assertDunningRetryDelayDays(v.dunningRetryDelayDays);
+  if (v.gracePeriodDays !== undefined)
+    out.gracePeriodDays = assertGracePeriodDays(v.gracePeriodDays);
+  if (v.downgradeTiming !== undefined)
+    out.downgradeTiming = assertDowngradeTiming(v.downgradeTiming);
+  if (v.prorationBehavior !== undefined)
+    out.prorationBehavior = assertProrationBehavior(v.prorationBehavior);
+  if (v.repurchaseMigration !== undefined)
+    out.repurchaseMigration = assertRepurchaseMigration(v.repurchaseMigration);
+  if (v.stripePriceByPlan !== undefined)
+    out.stripePriceByPlan = assertStripePriceByPlan(v.stripePriceByPlan);
+  if (v.stripePriceByBundle !== undefined)
+    out.stripePriceByBundle = assertStripePriceByBundle(v.stripePriceByBundle);
+  if (v.cfpayChannelFixedPriceUSD !== undefined)
+    out.cfpayChannelFixedPriceUSD = assertCfpayChannelFixedPriceUSD(v.cfpayChannelFixedPriceUSD);
   if (v.topUpMinUSD !== undefined) out.topUpMinUSD = assertTopUpMinUSD(v.topUpMinUSD);
   if (v.topUpMaxUSD !== undefined) out.topUpMaxUSD = assertTopUpMaxUSD(v.topUpMaxUSD);
-  if (v.annualDiscountPct !== undefined) out.annualDiscountPct = assertAnnualDiscountPct(v.annualDiscountPct);
+  if (v.annualDiscountPct !== undefined)
+    out.annualDiscountPct = assertAnnualDiscountPct(v.annualDiscountPct);
   if (v.offerRules !== undefined) out.offerRules = assertOfferRules(v.offerRules);
   return out;
 }

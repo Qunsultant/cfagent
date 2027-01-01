@@ -1,4 +1,4 @@
-// superseded-by: tests/supravia_door_7469.test.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: tests/supra/supravia/component/supravia-door.generated.contract.small.i2.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #7469 — SupraVia door: dispatch home, barrel/alias, API + MCP
  * surfaces share one zod schema. Source-shape pins (CI-verified;

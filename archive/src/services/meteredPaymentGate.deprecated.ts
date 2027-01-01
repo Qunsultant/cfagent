@@ -40,10 +40,7 @@
  * costs no per-request store read, exactly like slice 1's
  * x402PaymentPath helper.
  */
-import type {
-  InsertUsageEventRow,
-  UsageEventPort,
-} from "@supra/doc/storage";
+import type { InsertUsageEventRow, UsageEventPort } from "@supra/doc/storage";
 import { assertStoreTier, type StoreTier } from "../data/commercialPorts";
 import type { AgenticPaymentReceipt } from "../types";
 
@@ -183,12 +180,9 @@ export function buildCoveredCallEvent(input: {
 
 /** Typed refusal for a meter/tier gate failure: never silent, never served. */
 export function meteredGateRefusal(status: number, code: string, message: string): Response {
-  return new Response(
-    JSON.stringify({ error: code, statusCode: status, message }, null, 2),
-    {
-      status,
-      statusText: code,
-      headers: { "Content-Type": "application/json" },
-    },
-  );
+  return new Response(JSON.stringify({ error: code, statusCode: status, message }, null, 2), {
+    status,
+    statusText: code,
+    headers: { "Content-Type": "application/json" },
+  });
 }

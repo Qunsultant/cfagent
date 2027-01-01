@@ -99,10 +99,7 @@ import { priceVersionId } from "../data/priceCataloguePorts";
 import { isUnlimitedFreeGrantActive, type UnlimitedFreeGrant } from "../data/commercialPorts";
 import { freeRunMonthKey, type FreeRunCounter } from "../data/freeRunCounterPorts";
 import type { RunsPackBalancePort } from "../data/runsPackPorts";
-import {
-  isAttendedTrigger,
-  type JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+import { isAttendedTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { CodeRunsBalancePort } from "../data/referralCodePorts";
 import {
   approvedFreeQuotaPeriodKey,
@@ -249,8 +246,31 @@ export type NativeGateDecision =
   // Issue #3289: paid outcomes carry the product/version
   // charged (per-charge recording, §3.9); price-0 outcomes
   // carry none (no charge was priced).
-  | { allowed: true; status: string; runRequestId: string; priceUSD: number; paidVia?: string; outcomeCode?: string; productId?: string; versionId?: string }
-  | { allowed: false; status: string; httpStatus: 402; runRequestId: string; priceUSD: number; family: NativeScreenerFamily; checkout?: unknown; disclosure?: string; reason?: string; outcomeCode?: string; nextStep?: ApprovedFreeQuotaAtLimitAction; productId?: string; versionId?: string };
+  | {
+      allowed: true;
+      status: string;
+      runRequestId: string;
+      priceUSD: number;
+      paidVia?: string;
+      outcomeCode?: string;
+      productId?: string;
+      versionId?: string;
+    }
+  | {
+      allowed: false;
+      status: string;
+      httpStatus: 402;
+      runRequestId: string;
+      priceUSD: number;
+      family: NativeScreenerFamily;
+      checkout?: unknown;
+      disclosure?: string;
+      reason?: string;
+      outcomeCode?: string;
+      nextStep?: ApprovedFreeQuotaAtLimitAction;
+      productId?: string;
+      versionId?: string;
+    };
 
 interface NativeLedgerRow {
   runRequestId: string;
@@ -365,17 +385,25 @@ export class NativeMonetizationGate {
         ? await catalogue.getEntry(family, segment).catch(() => null)
         : null;
     if (!entry) {
-      throw new Error(`No valid stored price for family ${family}: refusing to charge (fail-closed).`);
+      throw new Error(
+        `No valid stored price for family ${family}: refusing to charge (fail-closed).`,
+      );
     }
     if (!Number.isFinite(entry.priceUSD) || entry.priceUSD <= 0) {
-      throw new Error(`No valid stored price for family ${family}: refusing to charge (fail-closed).`);
+      throw new Error(
+        `No valid stored price for family ${family}: refusing to charge (fail-closed).`,
+      );
     }
     if (entry.approvalStatus !== "approved") {
       throw new Error(
         `Stored price for family ${family} is not approved (status: ${entry.approvalStatus}): refusing to charge (fail-closed).`,
       );
     }
-    return { priceUSD: entry.priceUSD, productId: entry.productId, versionId: priceVersionId(entry) };
+    return {
+      priceUSD: entry.priceUSD,
+      productId: entry.productId,
+      versionId: priceVersionId(entry),
+    };
   }
 
   /**
@@ -413,7 +441,8 @@ export class NativeMonetizationGate {
         operationName: "gate-pack-check",
         code: "FAILURE_RUNS_PACK_UNAVAILABLE",
         level: "warn",
-        message: "Runs-pack balance store read failed; falling through to credits/checkout (fail-closed).",
+        message:
+          "Runs-pack balance store read failed; falling through to credits/checkout (fail-closed).",
         error: err instanceof Error ? err.message : String(err),
         metadata: { login },
       });
@@ -445,7 +474,8 @@ export class NativeMonetizationGate {
         operationName: "gate-code-runs-check",
         code: "FAILURE_CODE_RUNS_UNAVAILABLE",
         level: "warn",
-        message: "Code-runs balance store read failed; falling through to packs/credits/checkout (fail-closed).",
+        message:
+          "Code-runs balance store read failed; falling through to packs/credits/checkout (fail-closed).",
         error: err instanceof Error ? err.message : String(err),
         metadata: { login },
       });
@@ -606,10 +636,21 @@ export class NativeMonetizationGate {
     // covered branches below allow it; an uncovered run throws
     // at the mint instead of minting a checkout with no contact.
     if (!account.userId) throw new Error("Verified user id is required");
-    if (run.tenantId && account.tenantId && run.tenantId !== account.tenantId) throw new Error("Tenant mismatch: run tenant must equal the verified account tenant. No cross-tenant billing.");
+    if (run.tenantId && account.tenantId && run.tenantId !== account.tenantId)
+      throw new Error(
+        "Tenant mismatch: run tenant must equal the verified account tenant. No cross-tenant billing.",
+      );
     const existing = this.byRun.get(run.id);
     if (existing?.status === "paid") {
-      return { allowed: true, status: "already_paid", runRequestId: run.id, priceUSD: existing.priceUSD, paidVia: existing.paidVia, productId: existing.productId, versionId: existing.versionId };
+      return {
+        allowed: true,
+        status: "already_paid",
+        runRequestId: run.id,
+        priceUSD: existing.priceUSD,
+        paidVia: existing.paidVia,
+        productId: existing.productId,
+        versionId: existing.versionId,
+      };
     }
     // Flag OFF means this gate charges nothing — no checkout, no
     // coverage spend — so the run is free without resolving a
@@ -663,8 +704,24 @@ export class NativeMonetizationGate {
             period,
           });
           if (consumed.allowed) {
-            this.byRun.set(run.id, { runRequestId: run.id, userId: account.userId, tenantId: run.tenantId ?? account.tenantId, family: run.family, trigger: run.trigger, priceUSD: 0, status: "paid", paidVia: "approved_free_quota" });
-            return { allowed: true, status: "paid", runRequestId: run.id, priceUSD: 0, paidVia: "approved_free_quota", outcomeCode: "SUCCESS_APPROVED_FREE_QUOTA_COVERED" };
+            this.byRun.set(run.id, {
+              runRequestId: run.id,
+              userId: account.userId,
+              tenantId: run.tenantId ?? account.tenantId,
+              family: run.family,
+              trigger: run.trigger,
+              priceUSD: 0,
+              status: "paid",
+              paidVia: "approved_free_quota",
+            });
+            return {
+              allowed: true,
+              status: "paid",
+              runRequestId: run.id,
+              priceUSD: 0,
+              paidVia: "approved_free_quota",
+              outcomeCode: "SUCCESS_APPROVED_FREE_QUOTA_COVERED",
+            };
           }
           const outcomeCode =
             settings.atLimitAction === "stop"
@@ -692,9 +749,14 @@ export class NativeMonetizationGate {
           operationName: "gate-quota-check",
           code: "FAILURE_APPROVED_FREE_QUOTA_UNAVAILABLE",
           level: "warn",
-          message: "Approved-free quota store read failed; falling through to the normal gate (fail-closed).",
+          message:
+            "Approved-free quota store read failed; falling through to the normal gate (fail-closed).",
           error: err instanceof Error ? err.message : String(err),
-          metadata: { tenantId: account.tenantId ?? run.tenantId ?? "", login: account.userId, family: run.family },
+          metadata: {
+            tenantId: account.tenantId ?? run.tenantId ?? "",
+            login: account.userId,
+            family: run.family,
+          },
         });
       }
     }
@@ -720,8 +782,23 @@ export class NativeMonetizationGate {
         month: freeRunMonthKey(run.nowMs ?? Date.now()),
       });
       if (consumed.allowed) {
-        this.byRun.set(run.id, { runRequestId: run.id, userId: account.userId, tenantId: run.tenantId ?? account.tenantId, family: run.family, trigger: run.trigger, priceUSD: 0, status: "paid", paidVia: "free_run_allowance" });
-        return { allowed: true, status: "paid", runRequestId: run.id, priceUSD: 0, paidVia: "free_run_allowance" };
+        this.byRun.set(run.id, {
+          runRequestId: run.id,
+          userId: account.userId,
+          tenantId: run.tenantId ?? account.tenantId,
+          family: run.family,
+          trigger: run.trigger,
+          priceUSD: 0,
+          status: "paid",
+          paidVia: "free_run_allowance",
+        });
+        return {
+          allowed: true,
+          status: "paid",
+          runRequestId: run.id,
+          priceUSD: 0,
+          paidVia: "free_run_allowance",
+        };
       }
     }
     // Issue #3263 (CI fix): the operator-issued grant as the LAST
@@ -740,8 +817,23 @@ export class NativeMonetizationGate {
     // verified operator data (stored grant + expiry check); the
     // quota is its bound, not its verification.
     if (isUnlimitedFreeGrantActive(account.unlimitedFreeGrant, run.nowMs ?? Date.now())) {
-      this.byRun.set(run.id, { runRequestId: run.id, userId: account.userId, tenantId: run.tenantId ?? account.tenantId, family: run.family, trigger: run.trigger, priceUSD: 0, status: "paid", paidVia: "unlimited_free_grant" });
-      return { allowed: true, status: "paid", runRequestId: run.id, priceUSD: 0, paidVia: "unlimited_free_grant" };
+      this.byRun.set(run.id, {
+        runRequestId: run.id,
+        userId: account.userId,
+        tenantId: run.tenantId ?? account.tenantId,
+        family: run.family,
+        trigger: run.trigger,
+        priceUSD: 0,
+        status: "paid",
+        paidVia: "unlimited_free_grant",
+      });
+      return {
+        allowed: true,
+        status: "paid",
+        runRequestId: run.id,
+        priceUSD: 0,
+        paidVia: "unlimited_free_grant",
+      };
     }
     // Issue #3289: price resolution happens ONCE, here, after
     // the free branches — so the grant, the Free allowance, and
@@ -764,7 +856,8 @@ export class NativeMonetizationGate {
     // above, so an unapproved family price throws before any code
     // run is spent (NQ7).
     const hasIncludedRuns = account.tier === "Subscribed" && account.includedRunsRemaining > 0;
-    const codeCovered = !hasIncludedRuns && (await this.readCodeRunsCoverage(account.userId)) !== null;
+    const codeCovered =
+      !hasIncludedRuns && (await this.readCodeRunsCoverage(account.userId)) !== null;
     const packCovered =
       !hasIncludedRuns && !codeCovered && (await this.readPackCoverage(account.userId)) !== null;
     const coverage = hasIncludedRuns
@@ -778,36 +871,82 @@ export class NativeMonetizationGate {
             : null;
     if (coverage) {
       if (coverage === "subscription_included") account.includedRunsRemaining -= 1;
-      else if (coverage === "credits") account.creditsUSD = Math.round((account.creditsUSD - priceUSD) * 100) / 100;
+      else if (coverage === "credits")
+        account.creditsUSD = Math.round((account.creditsUSD - priceUSD) * 100) / 100;
       // code_runs / runs_pack: the run was already spent inside
       // readCodeRunsCoverage / readPackCoverage; nothing to mutate
       // on the account row.
-      this.byRun.set(run.id, { runRequestId: run.id, userId: account.userId, tenantId: run.tenantId ?? account.tenantId, family: run.family, trigger: run.trigger, priceUSD, status: "paid", paidVia: coverage, productId, versionId });
-      return { allowed: true, status: "paid", runRequestId: run.id, priceUSD, paidVia: coverage, productId, versionId };
+      this.byRun.set(run.id, {
+        runRequestId: run.id,
+        userId: account.userId,
+        tenantId: run.tenantId ?? account.tenantId,
+        family: run.family,
+        trigger: run.trigger,
+        priceUSD,
+        status: "paid",
+        paidVia: coverage,
+        productId,
+        versionId,
+      });
+      return {
+        allowed: true,
+        status: "paid",
+        runRequestId: run.id,
+        priceUSD,
+        paidVia: coverage,
+        productId,
+        versionId,
+      };
     }
     // All runs are scheduled behind the scenes: only a one-off scheduled
     // run authorized at submission may checkout; every other scheduled
     // run (recurring, or no scheduleKind stated) is coverage-only.
     const isOneOffScheduled =
-      run.trigger === "scheduled" && run.scheduleKind === "one_off" && run.authorizedAtSubmission === true;
+      run.trigger === "scheduled" &&
+      run.scheduleKind === "one_off" &&
+      run.authorizedAtSubmission === true;
     // Issue #6503 — only an unattended run is coverage-only: a timer
     // firing, or a copilot/autopilot dispatch, never takes an
     // unattended card charge. A user-initiated run (manual, or a
     // Run-now "triggered" click) may checkout at submission.
     if (!isAttendedTrigger(run.trigger) && !isOneOffScheduled) {
-      return { allowed: false, status: "coverage_required", httpStatus: 402, runRequestId: run.id, priceUSD, family: run.family, reason: "Scheduled runs need subscription included usage or prepaid credits. No unattended card charge is taken.", productId, versionId };
+      return {
+        allowed: false,
+        status: "coverage_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD,
+        family: run.family,
+        reason:
+          "Scheduled runs need subscription included usage or prepaid credits. No unattended card charge is taken.",
+        productId,
+        versionId,
+      };
     }
     if (existing?.status === "payment_required") {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD, family: run.family, productId: existing.productId, versionId: existing.versionId };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD,
+        family: run.family,
+        productId: existing.productId,
+        versionId: existing.versionId,
+      };
     }
     const ports = this.config.checkout;
     if (!ports) {
-      throw new Error("Native checkout is not configured (no card or x402 port): refusing to mint a checkout (fail-closed).");
+      throw new Error(
+        "Native checkout is not configured (no card or x402 port): refusing to mint a checkout (fail-closed).",
+      );
     }
     const rail: CheckoutRail = run.rail ?? (ports.card ? "stripe" : "x402");
     const port = rail === "stripe" ? ports.card : ports.x402;
     if (!port) {
-      throw new Error(`Native checkout is not configured for rail ${rail}: refusing to mint a checkout (fail-closed).`);
+      throw new Error(
+        `Native checkout is not configured for rail ${rail}: refusing to mint a checkout (fail-closed).`,
+      );
     }
     // Issue #2373 (S1b): the checkout contact is required HERE,
     // at the mint — a covered run never reaches this branch, so
@@ -815,7 +954,9 @@ export class NativeMonetizationGate {
     // contact would leave the payer unreachable; fail closed
     // instead of inventing one.
     if (!account.email) {
-      throw new Error("A checkout email is required to mint a checkout for this run: the run is not covered and no checkout contact was supplied.");
+      throw new Error(
+        "A checkout email is required to mint a checkout for this run: the run is not covered and no checkout contact was supplied.",
+      );
     }
     const checkout = await port.createCheckout({
       runRequestId: run.id,
@@ -825,7 +966,9 @@ export class NativeMonetizationGate {
       userId: account.userId,
     });
     if (!checkout.checkoutId) {
-      throw new Error("Checkout adapter returned no checkout id: refusing to record a checkout without a join key.");
+      throw new Error(
+        "Checkout adapter returned no checkout id: refusing to record a checkout without a join key.",
+      );
     }
     this.byRun.set(run.id, {
       runRequestId: run.id,
@@ -842,7 +985,13 @@ export class NativeMonetizationGate {
       versionId,
     });
     return {
-      allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD, family: run.family, checkout,
+      allowed: false,
+      status: "payment_required",
+      httpStatus: 402,
+      runRequestId: run.id,
+      priceUSD,
+      family: run.family,
+      checkout,
       disclosure: NATIVE_PAYMENT_DISCLOSURE,
       productId,
       versionId,
@@ -850,18 +999,34 @@ export class NativeMonetizationGate {
   }
 
   async confirmPaid(
-    run: { id: string; userId: string; email: string; family?: NativeScreenerFamily; segment?: string },
+    run: {
+      id: string;
+      userId: string;
+      email: string;
+      family?: NativeScreenerFamily;
+      segment?: string;
+    },
     proof: NativeConfirmProof = {},
   ): Promise<NativeGateDecision> {
     if (proof.stripeReturnPage) throw new Error("A Stripe return page is not proof of payment.");
     const existing = this.byRun.get(run.id);
-    if (existing?.status === "paid") return { allowed: true, status: "already_paid", runRequestId: run.id, priceUSD: existing.priceUSD, paidVia: existing.paidVia, productId: existing.productId, versionId: existing.versionId };
+    if (existing?.status === "paid")
+      return {
+        allowed: true,
+        status: "already_paid",
+        runRequestId: run.id,
+        priceUSD: existing.priceUSD,
+        paidVia: existing.paidVia,
+        productId: existing.productId,
+        versionId: existing.versionId,
+      };
     // Replay guard: a claim hash, payment-intent id, or session id
     // already redeemed for another run is rejected, never re-spent.
     for (const key of [proof.claimTxHash, proof.paymentIntentId, proof.sessionId]) {
       if (!key) continue;
       const prior = this.byClaim.get(key.toLowerCase());
-      if (prior && prior !== run.id) throw new Error(`This payment was already redeemed for run ${prior}`);
+      if (prior && prior !== run.id)
+        throw new Error(`This payment was already redeemed for run ${prior}`);
     }
     // Durable replay guard (#2548): the same claim keys checked
     // against the redemption store, so the guard survives this
@@ -878,12 +1043,21 @@ export class NativeMonetizationGate {
     const rail: CheckoutRail | undefined =
       existing?.rail ?? (proof.sessionId ? "stripe" : proof.paymentProof ? "x402" : undefined);
     if (!rail) {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: 0, family: run.family ?? "goal" };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD: 0,
+        family: run.family ?? "goal",
+      };
     }
     const ports = this.config.checkout;
     const port = rail === "stripe" ? ports?.card : ports?.x402;
     if (!port) {
-      throw new Error(`Native checkout is not configured for rail ${rail}: refusing to confirm a payment without a verification port (fail-closed).`);
+      throw new Error(
+        `Native checkout is not configured for rail ${rail}: refusing to confirm a payment without a verification port (fail-closed).`,
+      );
     }
     // Expected price: the checked price when this gate minted the
     // checkout, else the catalogue price for the family (stateless
@@ -897,29 +1071,60 @@ export class NativeMonetizationGate {
     // the best-effort journal post logs the gap instead of
     // inventing a version.
     const expectedPricing = existing
-      ? { priceUSD: existing.priceUSD, productId: existing.productId, versionId: existing.versionId }
+      ? {
+          priceUSD: existing.priceUSD,
+          productId: existing.productId,
+          versionId: existing.versionId,
+        }
       : run.family
         ? await this.resolveChargePricing(run.family, run.segment ?? "default")
         : undefined;
     const expectedPrice = expectedPricing?.priceUSD;
     if (expectedPrice === undefined || !Number.isFinite(expectedPrice) || expectedPrice <= 0) {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: 0, family: run.family ?? existing?.family ?? "goal" };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD: 0,
+        family: run.family ?? existing?.family ?? "goal",
+      };
     }
 
     if (rail === "stripe") {
       const sessionId = existing?.sessionId ?? proof.sessionId;
       if (!sessionId) {
-        return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: existing?.priceUSD ?? 0, family: run.family ?? existing?.family ?? "goal", productId: expectedPricing?.productId, versionId: expectedPricing?.versionId };
+        return {
+          allowed: false,
+          status: "payment_required",
+          httpStatus: 402,
+          runRequestId: run.id,
+          priceUSD: existing?.priceUSD ?? 0,
+          family: run.family ?? existing?.family ?? "goal",
+          productId: expectedPricing?.productId,
+          versionId: expectedPricing?.versionId,
+        };
       }
       // A proof naming a different session than the minted checkout
       // is not evidence for this run.
       if (existing?.sessionId && proof.sessionId && existing.sessionId !== proof.sessionId) {
-        return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: existing.priceUSD, family: existing.family, productId: existing.productId, versionId: existing.versionId };
+        return {
+          allowed: false,
+          status: "payment_required",
+          httpStatus: 402,
+          runRequestId: run.id,
+          priceUSD: existing.priceUSD,
+          family: existing.family,
+          productId: existing.productId,
+          versionId: existing.versionId,
+        };
       }
       const evidence = await port.retrieveCardSession({ sessionId });
       const amountMatches = evidence.amountTotalCents === Math.round(expectedPrice * 100);
       const intentMatches =
-        !proof.paymentIntentId || !evidence.paymentIntentId || proof.paymentIntentId === evidence.paymentIntentId;
+        !proof.paymentIntentId ||
+        !evidence.paymentIntentId ||
+        proof.paymentIntentId === evidence.paymentIntentId;
       const confirmed =
         evidence.status === "complete" &&
         evidence.paymentStatus === "paid" &&
@@ -927,7 +1132,16 @@ export class NativeMonetizationGate {
         evidence.clientReferenceId === run.id &&
         intentMatches;
       if (!confirmed) {
-        return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: existing?.priceUSD ?? expectedPrice, family: run.family ?? existing?.family ?? "goal", productId: expectedPricing?.productId, versionId: expectedPricing?.versionId };
+        return {
+          allowed: false,
+          status: "payment_required",
+          httpStatus: 402,
+          runRequestId: run.id,
+          priceUSD: existing?.priceUSD ?? expectedPrice,
+          family: run.family ?? existing?.family ?? "goal",
+          productId: expectedPricing?.productId,
+          versionId: expectedPricing?.versionId,
+        };
       }
       this.byRun.set(run.id, {
         ...(existing as NativeLedgerRow),
@@ -940,7 +1154,12 @@ export class NativeMonetizationGate {
         productId: expectedPricing?.productId,
         versionId: expectedPricing?.versionId,
       });
-      for (const key of [sessionId, proof.paymentIntentId, evidence.paymentIntentId, proof.claimTxHash]) {
+      for (const key of [
+        sessionId,
+        proof.paymentIntentId,
+        evidence.paymentIntentId,
+        proof.claimTxHash,
+      ]) {
         if (key) this.byClaim.set(key.toLowerCase(), run.id);
       }
       await this.recordDurableRedemption(
@@ -951,26 +1170,73 @@ export class NativeMonetizationGate {
         "stripe",
         run.userId,
       );
-      return { allowed: true, status: "paid", runRequestId: run.id, priceUSD: expectedPrice, paidVia: "stripe_checkout", productId: expectedPricing?.productId, versionId: expectedPricing?.versionId };
+      return {
+        allowed: true,
+        status: "paid",
+        runRequestId: run.id,
+        priceUSD: expectedPrice,
+        paidVia: "stripe_checkout",
+        productId: expectedPricing?.productId,
+        versionId: expectedPricing?.versionId,
+      };
     }
 
     // x402 rail.
     if (!proof.paymentProof) {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: existing?.priceUSD ?? expectedPrice, family: run.family ?? existing?.family ?? "goal", productId: expectedPricing?.productId, versionId: expectedPricing?.versionId };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD: existing?.priceUSD ?? expectedPrice,
+        family: run.family ?? existing?.family ?? "goal",
+        productId: expectedPricing?.productId,
+        versionId: expectedPricing?.versionId,
+      };
     }
-    const verdict = await port.verifyCryptoPayment({ paymentProof: proof.paymentProof, expectedAmountUSD: expectedPrice });
+    const verdict = await port.verifyCryptoPayment({
+      paymentProof: proof.paymentProof,
+      expectedAmountUSD: expectedPrice,
+    });
     if (!verdict.verified || !verdict.payer) {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: existing?.priceUSD ?? expectedPrice, family: run.family ?? existing?.family ?? "goal", productId: expectedPricing?.productId, versionId: expectedPricing?.versionId };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD: existing?.priceUSD ?? expectedPrice,
+        family: run.family ?? existing?.family ?? "goal",
+        productId: expectedPricing?.productId,
+        versionId: expectedPricing?.versionId,
+      };
     }
     // Payer match: a claimed payer must equal the verified payer.
     if (proof.payer && proof.payer.toLowerCase() !== verdict.payer.toLowerCase()) {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: existing?.priceUSD ?? expectedPrice, family: run.family ?? existing?.family ?? "goal", productId: expectedPricing?.productId, versionId: expectedPricing?.versionId };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD: existing?.priceUSD ?? expectedPrice,
+        family: run.family ?? existing?.family ?? "goal",
+        productId: expectedPricing?.productId,
+        versionId: expectedPricing?.versionId,
+      };
     }
     // Nonce binding: when this gate minted the challenge, the proof
     // must carry that challenge's nonce — otherwise the proof was
     // minted for a different run's amount.
     if (existing?.challengeNonce && verdict.nonce && existing.challengeNonce !== verdict.nonce) {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: existing.priceUSD, family: existing.family, productId: existing.productId, versionId: existing.versionId };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD: existing.priceUSD,
+        family: existing.family,
+        productId: existing.productId,
+        versionId: existing.versionId,
+      };
     }
     // Stateless nonce binding (#2548): on the durable-resume path
     // there is no `existing` row and no minted-challenge nonce in
@@ -980,7 +1246,8 @@ export class NativeMonetizationGate {
     // keys — if either was already redeemed by another run, this
     // proof is a replay, whatever gate instance recorded it.
     const x402Keys: string[] = [];
-    if (verdict.nonce && verdict.payer) x402Keys.push(x402NonceRedemptionKey(verdict.nonce, verdict.payer));
+    if (verdict.nonce && verdict.payer)
+      x402Keys.push(x402NonceRedemptionKey(verdict.nonce, verdict.payer));
     x402Keys.push(await x402ProofRedemptionKey(proof.paymentProof));
     await this.assertNotDurablyRedeemed(x402Keys, run.id);
     this.byRun.set(run.id, {
@@ -994,19 +1261,27 @@ export class NativeMonetizationGate {
       productId: expectedPricing?.productId,
       versionId: expectedPricing?.versionId,
     });
-    for (const key of [proof.claimTxHash, verdict.nonce ? `x402:${verdict.nonce}:${verdict.payer}` : undefined]) {
+    for (const key of [
+      proof.claimTxHash,
+      verdict.nonce ? `x402:${verdict.nonce}:${verdict.payer}` : undefined,
+    ]) {
       if (key) this.byClaim.set(key.toLowerCase(), run.id);
     }
     await this.recordDurableRedemption(
-      [
-        ...x402Keys,
-        ...(proof.claimTxHash ? [claimRedemptionKey(proof.claimTxHash)] : []),
-      ],
+      [...x402Keys, ...(proof.claimTxHash ? [claimRedemptionKey(proof.claimTxHash)] : [])],
       run.id,
       "x402",
       verdict.payer,
     );
-    return { allowed: true, status: "paid", runRequestId: run.id, priceUSD: expectedPrice, paidVia: "x402", productId: expectedPricing?.productId, versionId: expectedPricing?.versionId };
+    return {
+      allowed: true,
+      status: "paid",
+      runRequestId: run.id,
+      priceUSD: expectedPrice,
+      paidVia: "x402",
+      productId: expectedPricing?.productId,
+      versionId: expectedPricing?.versionId,
+    };
   }
 
   /**
@@ -1042,7 +1317,12 @@ export class NativeMonetizationGate {
     const store = this.config.proofRedemptions;
     if (!store) return;
     for (const key of keys) {
-      const { record } = await store.recordRedemption({ redemptionKey: key, runRequestId: runId, rail, payer });
+      const { record } = await store.recordRedemption({
+        redemptionKey: key,
+        runRequestId: runId,
+        rail,
+        payer,
+      });
       if (record.runRequestId !== runId) {
         throw new Error(`This payment was already redeemed for run ${record.runRequestId}`);
       }

@@ -81,9 +81,15 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
     // Check environment-specific secrets first, then fall back to whichever
     // Stripe secret key is configured (Issue #4708: STRIPE_TEST_SECRET_KEY
     // synced via CI/CD works in both TEST and PROD when no live/generic key is set).
-    const testKey = env.STRIPE_TEST_SECRET_KEY || (typeof process !== "undefined" ? (process?.env as any)?.STRIPE_TEST_SECRET_KEY : undefined);
-    const liveKey = env.STRIPE_LIVE_SECRET_KEY || (typeof process !== "undefined" ? (process?.env as any)?.STRIPE_LIVE_SECRET_KEY : undefined);
-    const genericKey = env.STRIPE_SECRET_KEY || (typeof process !== "undefined" ? (process?.env as any)?.STRIPE_SECRET_KEY : undefined);
+    const testKey =
+      env.STRIPE_TEST_SECRET_KEY ||
+      (typeof process !== "undefined" ? (process?.env as any)?.STRIPE_TEST_SECRET_KEY : undefined);
+    const liveKey =
+      env.STRIPE_LIVE_SECRET_KEY ||
+      (typeof process !== "undefined" ? (process?.env as any)?.STRIPE_LIVE_SECRET_KEY : undefined);
+    const genericKey =
+      env.STRIPE_SECRET_KEY ||
+      (typeof process !== "undefined" ? (process?.env as any)?.STRIPE_SECRET_KEY : undefined);
 
     let apiKey = genericKey;
     if (isTestMode && testKey) {
@@ -96,7 +102,9 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
       apiKey = liveKey;
     }
 
-    const isSandbox = Boolean(apiKey?.startsWith("sk_test") || (apiKey && apiKey === testKey) || isTestMode);
+    const isSandbox = Boolean(
+      apiKey?.startsWith("sk_test") || (apiKey && apiKey === testKey) || isTestMode,
+    );
     const mode = isMcp ? "mcp_remote" : isSandbox ? "sandbox" : "live";
     return { apiKey, mode: mode === "sandbox" ? "sandbox" : "live" };
   }
@@ -118,7 +126,12 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
       configured,
       mode: isMcp ? "mcp_remote" : mode,
       capabilities: isMcp
-        ? ["Stripe Remote Model Context Protocol Server (JSON-RPC 2.0)", "Agentic Checkout", "PaymentIntents", "Refunds"]
+        ? [
+            "Stripe Remote Model Context Protocol Server (JSON-RPC 2.0)",
+            "Agentic Checkout",
+            "PaymentIntents",
+            "Refunds",
+          ]
         : [
             "Real Stripe Checkout Sessions (/v1/checkout/sessions)",
             "Real Stripe PaymentIntents (/v1/payment_intents)",
@@ -132,7 +145,11 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
     };
   }
 
-  async createCheckout(env: Env, params: CreateCheckoutParams, attestation: DidAttestationProof): Promise<CheckoutResult> {
+  async createCheckout(
+    env: Env,
+    params: CreateCheckoutParams,
+    attestation: DidAttestationProof,
+  ): Promise<CheckoutResult> {
     // 1. External Service MCP Execution (if Stripe MCP Server URL is configured)
     if (env.STRIPE_MCP_SERVER_URL) {
       try {
@@ -175,7 +192,9 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
     const { apiKey, mode } = this.resolveApiKey(env);
     if (apiKey) {
       try {
-        const returnUrl = params.returnUrl || `${env.APP_BASE_URL || "https://agent.openaimp.com"}/?payment=success&draft=${params.draftId}`;
+        const returnUrl =
+          params.returnUrl ||
+          `${env.APP_BASE_URL || "https://agent.openaimp.com"}/?payment=success&draft=${params.draftId}`;
         const cancelUrl = `${env.APP_BASE_URL || "https://agent.openaimp.com"}/?payment=cancelled`;
 
         const body = new URLSearchParams({
@@ -250,7 +269,8 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
       gatewayRef: "",
       status: "pending_checkout",
       didAttestation: attestation,
-      message: "Stripe error: STRIPE_SECRET_KEY or STRIPE_MCP_SERVER_URL must be configured to process real payments. STRIPE_TEST_SECRET_KEY or STRIPE_LIVE_SECRET_KEY may also be provided. Simulation and mockups are disabled.",
+      message:
+        "Stripe error: STRIPE_SECRET_KEY or STRIPE_MCP_SERVER_URL must be configured to process real payments. STRIPE_TEST_SECRET_KEY or STRIPE_LIVE_SECRET_KEY may also be provided. Simulation and mockups are disabled.",
     };
   }
 
@@ -284,20 +304,27 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
   }> {
     const { apiKey } = this.resolveApiKey(env);
     if (!apiKey) {
-      throw new Error("Stripe is not configured: a secret key is required to retrieve a checkout session.");
+      throw new Error(
+        "Stripe is not configured: a secret key is required to retrieve a checkout session.",
+      );
     }
     if (!sessionId || typeof sessionId !== "string") {
       throw new Error("A Stripe session id is required to retrieve a checkout session.");
     }
-    const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
+    const res = await fetch(
+      `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+        },
       },
-    });
+    );
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      throw new Error(`Stripe session retrieve failed: HTTP ${res.status} (${(data.error as { message?: string } | undefined)?.message ?? res.statusText}).`);
+      throw new Error(
+        `Stripe session retrieve failed: HTTP ${res.status} (${(data.error as { message?: string } | undefined)?.message ?? res.statusText}).`,
+      );
     }
     const paymentIntent = data.payment_intent;
     return {
@@ -305,7 +332,8 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
       status: typeof data.status === "string" ? data.status : "",
       payment_status: typeof data.payment_status === "string" ? data.payment_status : "",
       amount_total: typeof data.amount_total === "number" ? data.amount_total : NaN,
-      client_reference_id: typeof data.client_reference_id === "string" ? data.client_reference_id : "",
+      client_reference_id:
+        typeof data.client_reference_id === "string" ? data.client_reference_id : "",
       // The hosted checkout URL, when Stripe still serves one (open
       // sessions). Passed through, never judged: a URL is a redirect,
       // not proof — the gate judges status/payment_status/amount/
@@ -314,7 +342,8 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
       payment_intent:
         typeof paymentIntent === "string"
           ? paymentIntent
-          : (paymentIntent as { id?: unknown } | null)?.id && typeof (paymentIntent as { id?: unknown }).id === "string"
+          : (paymentIntent as { id?: unknown } | null)?.id &&
+              typeof (paymentIntent as { id?: unknown }).id === "string"
             ? ((paymentIntent as { id: string }).id as string)
             : undefined,
       // Issue #2656 (Phase 2.1) — subscription-mode sessions carry
@@ -353,7 +382,9 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
   ): Promise<{ id: string; url: string | null }> {
     const { apiKey } = this.resolveApiKey(env);
     if (!apiKey) {
-      throw new Error("Stripe is not configured: a secret key is required to create a subscription checkout session.");
+      throw new Error(
+        "Stripe is not configured: a secret key is required to create a subscription checkout session.",
+      );
     }
     if (!params.draftId || typeof params.draftId !== "string") {
       throw new Error("A draft id is required to create a subscription checkout session.");
@@ -415,7 +446,10 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
    * fallback (never invented when both are absent — then
    * null, and the service refuses to invent a period).
    */
-  private parseProviderSubscription(data: Record<string, unknown>, fallbackId: string): ProviderSubscription {
+  private parseProviderSubscription(
+    data: Record<string, unknown>,
+    fallbackId: string,
+  ): ProviderSubscription {
     const id = typeof data.id === "string" ? data.id : fallbackId;
     const item = Array.isArray((data.items as { data?: unknown[] } | undefined)?.data)
       ? ((data.items as { data: Record<string, unknown>[] }).data[0] ?? null)
@@ -433,7 +467,10 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
       currentPeriodEndMs: topEnd ?? toMs(item?.current_period_end),
       cancelAtPeriodEnd: data.cancel_at_period_end === true,
       canceledAtMs: toMs(data.canceled_at),
-      customerId: typeof customer === "string" ? customer : ((customer as { id?: unknown } | null)?.id as string | undefined) ?? null,
+      customerId:
+        typeof customer === "string"
+          ? customer
+          : (((customer as { id?: unknown } | null)?.id as string | undefined) ?? null),
       priceId: typeof price?.id === "string" ? price.id : null,
     };
   }
@@ -477,7 +514,8 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
       "items[0][price]": input.priceId,
       collection_method: "charge_automatically",
     });
-    if (input.defaultPaymentMethodId) body.set("default_payment_method", input.defaultPaymentMethodId);
+    if (input.defaultPaymentMethodId)
+      body.set("default_payment_method", input.defaultPaymentMethodId);
     if (input.metadata) {
       for (const [k, v] of Object.entries(input.metadata)) body.set(`metadata[${k}]`, v);
     }
@@ -485,8 +523,12 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
     return this.parseProviderSubscription(data, "");
   }
 
-  async retrieveProviderSubscription(env: Env, providerSubscriptionId: string): Promise<ProviderSubscription> {
-    if (!providerSubscriptionId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+  async retrieveProviderSubscription(
+    env: Env,
+    providerSubscriptionId: string,
+  ): Promise<ProviderSubscription> {
+    if (!providerSubscriptionId?.trim())
+      throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const data = await this.stripeBillingRequest(
       env,
       "GET",
@@ -507,8 +549,12 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
    * exist. Throws on a provider error (the caller treats a throw
    * as unresolvable) and on a missing id or configuration.
    */
-  async retrieveFirstInvoicePaymentIntent(env: Env, providerSubscriptionId: string): Promise<string | null> {
-    if (!providerSubscriptionId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+  async retrieveFirstInvoicePaymentIntent(
+    env: Env,
+    providerSubscriptionId: string,
+  ): Promise<string | null> {
+    if (!providerSubscriptionId?.trim())
+      throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const data = await this.stripeBillingRequest(
       env,
       "GET",
@@ -529,8 +575,12 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
     return typeof paymentIntent === "string" && paymentIntent.trim() ? paymentIntent : null;
   }
 
-  async cancelProviderAtPeriodEnd(env: Env, providerSubscriptionId: string): Promise<ProviderSubscription> {
-    if (!providerSubscriptionId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+  async cancelProviderAtPeriodEnd(
+    env: Env,
+    providerSubscriptionId: string,
+  ): Promise<ProviderSubscription> {
+    if (!providerSubscriptionId?.trim())
+      throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const body = new URLSearchParams({ cancel_at_period_end: "true" });
     const data = await this.stripeBillingRequest(
       env,
@@ -541,8 +591,12 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
     return this.parseProviderSubscription(data, providerSubscriptionId);
   }
 
-  async cancelProviderImmediately(env: Env, providerSubscriptionId: string): Promise<ProviderSubscription> {
-    if (!providerSubscriptionId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+  async cancelProviderImmediately(
+    env: Env,
+    providerSubscriptionId: string,
+  ): Promise<ProviderSubscription> {
+    if (!providerSubscriptionId?.trim())
+      throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const data = await this.stripeBillingRequest(
       env,
       "DELETE",
@@ -567,9 +621,14 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
     priceId: string,
     prorationBehavior: import("../data/billingPolicyPorts").ProrationBehavior,
   ): Promise<ProviderSubscription> {
-    if (!providerSubscriptionId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+    if (!providerSubscriptionId?.trim())
+      throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     if (!priceId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
-    if (prorationBehavior !== "none" && prorationBehavior !== "create_prorations" && prorationBehavior !== "always_invoice") {
+    if (
+      prorationBehavior !== "none" &&
+      prorationBehavior !== "create_prorations" &&
+      prorationBehavior !== "always_invoice"
+    ) {
       throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     }
     const current = await this.stripeBillingRequest(
@@ -601,11 +660,25 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
    */
   async createPaymentIntent(
     env: Env,
-    params: { amount: number; currency: string; customer?: string; description?: string; draftId: string }
-  ): Promise<{ success: boolean; clientSecret?: string; paymentIntentId?: string; message: string }> {
+    params: {
+      amount: number;
+      currency: string;
+      customer?: string;
+      description?: string;
+      draftId: string;
+    },
+  ): Promise<{
+    success: boolean;
+    clientSecret?: string;
+    paymentIntentId?: string;
+    message: string;
+  }> {
     const { apiKey, mode } = this.resolveApiKey(env);
     if (!apiKey) {
-      return { success: false, message: "STRIPE_SECRET_KEY is required to create a PaymentIntent." };
+      return {
+        success: false,
+        message: "STRIPE_SECRET_KEY is required to create a PaymentIntent.",
+      };
     }
 
     try {
@@ -634,13 +707,20 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
           message: `Stripe ${mode === "sandbox" ? "Testmode" : "Live"} PaymentIntent created: ${data.id}`,
         };
       }
-      return { success: false, message: data?.error?.message || `PaymentIntent failed: HTTP ${res.status}` };
+      return {
+        success: false,
+        message: data?.error?.message || `PaymentIntent failed: HTTP ${res.status}`,
+      };
     } catch (err: any) {
       return { success: false, message: err.message || "Stripe PaymentIntent network failure" };
     }
   }
 
-  async executeRefund(env: Env, params: RefundParams, attestation: DidAttestationProof): Promise<RefundResult> {
+  async executeRefund(
+    env: Env,
+    params: RefundParams,
+    attestation: DidAttestationProof,
+  ): Promise<RefundResult> {
     const { apiKey, mode } = this.resolveApiKey(env);
     // 1. External Service MCP Execution
     if (env.STRIPE_MCP_SERVER_URL) {
@@ -731,30 +811,42 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
       amountRefunded: 0,
       status: "processing",
       didAttestation: attestation,
-      message: "Stripe error: STRIPE_SECRET_KEY is required to process refunds. Simulation and mockups are disabled.",
+      message:
+        "Stripe error: STRIPE_SECRET_KEY is required to process refunds. Simulation and mockups are disabled.",
     };
   }
 
   /**
    * Captures an authorized PaymentIntent
    */
-  async capturePayment(env: Env, paymentIntentId: string, attestation: DidAttestationProof): Promise<{ success: boolean; captureId?: string; message: string }> {
+  async capturePayment(
+    env: Env,
+    paymentIntentId: string,
+    attestation: DidAttestationProof,
+  ): Promise<{ success: boolean; captureId?: string; message: string }> {
     const { apiKey } = this.resolveApiKey(env);
     if (!apiKey) {
       return { success: false, message: "STRIPE_SECRET_KEY required to capture payment" };
     }
 
     try {
-      const res = await fetch(`https://api.stripe.com/v1/payment_intents/${paymentIntentId}/capture`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/x-www-form-urlencoded",
+      const res = await fetch(
+        `https://api.stripe.com/v1/payment_intents/${paymentIntentId}/capture`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
         },
-      });
+      );
       const data = (await res.json().catch(() => ({}))) as any;
       if (res.ok && data.id) {
-        return { success: true, captureId: data.id, message: "Stripe PaymentIntent captured successfully" };
+        return {
+          success: true,
+          captureId: data.id,
+          message: "Stripe PaymentIntent captured successfully",
+        };
       }
       return { success: false, message: data?.error?.message || "Capture failed" };
     } catch (err: any) {
@@ -765,7 +857,11 @@ export class StripePaymentStrategy implements IPaymentGatewayStrategy {
   /**
    * Verifies authentic Stripe HMAC-SHA256 webhook signature (t=...,v1=...)
    */
-  async verifyWebhookSignature(rawBody: string, signatureHeader: string, webhookSecret: string): Promise<boolean> {
+  async verifyWebhookSignature(
+    rawBody: string,
+    signatureHeader: string,
+    webhookSecret: string,
+  ): Promise<boolean> {
     if (!signatureHeader || !webhookSecret) return false;
 
     try {
@@ -800,7 +896,13 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
     const isMcp = Boolean(env.PAYPAL_MCP_SERVER_URL);
     const hasKeys = Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET);
     const configured = isMcp || hasKeys;
-    const mode = isMcp ? "mcp_remote" : hasKeys ? (env.PAYPAL_ENVIRONMENT === "live" ? "live" : "sandbox") : "live";
+    const mode = isMcp
+      ? "mcp_remote"
+      : hasKeys
+        ? env.PAYPAL_ENVIRONMENT === "live"
+          ? "live"
+          : "sandbox"
+        : "live";
     const protocol = isMcp ? "mcp_json_rpc" : "rest_api";
 
     return {
@@ -809,8 +911,19 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
       configured,
       mode,
       capabilities: isMcp
-        ? ["PayPal Remote Model Context Protocol Server (JSON-RPC 2.0)", "PayPal Orders", "Capture", "Refunds"]
-        : ["PayPal Checkout v2", "Capture Orders v2", "Disputes", "Refunds", "Webhooks Verification"],
+        ? [
+            "PayPal Remote Model Context Protocol Server (JSON-RPC 2.0)",
+            "PayPal Orders",
+            "Capture",
+            "Refunds",
+          ]
+        : [
+            "PayPal Checkout v2",
+            "Capture Orders v2",
+            "Disputes",
+            "Refunds",
+            "Webhooks Verification",
+          ],
       mcpServerUrl: env.PAYPAL_MCP_SERVER_URL,
       protocol,
     };
@@ -821,7 +934,10 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
       throw new Error("Missing PAYPAL_CLIENT_ID or PAYPAL_CLIENT_SECRET");
     }
 
-    const base = env.PAYPAL_ENVIRONMENT === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+    const base =
+      env.PAYPAL_ENVIRONMENT === "live"
+        ? "https://api-m.paypal.com"
+        : "https://api-m.sandbox.paypal.com";
     const auth = btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`);
     const res = await fetch(`${base}/v1/oauth2/token`, {
       method: "POST",
@@ -840,7 +956,11 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
     return data.access_token;
   }
 
-  async createCheckout(env: Env, params: CreateCheckoutParams, attestation: DidAttestationProof): Promise<CheckoutResult> {
+  async createCheckout(
+    env: Env,
+    params: CreateCheckoutParams,
+    attestation: DidAttestationProof,
+  ): Promise<CheckoutResult> {
     // 1. External Service MCP Execution
     if (env.PAYPAL_MCP_SERVER_URL) {
       try {
@@ -856,7 +976,10 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
           },
         });
 
-        const approveUrl = mcpData?.approveUrl || mcpData?.checkoutUrl || mcpData?.links?.find((l: any) => l.rel === "approve")?.href;
+        const approveUrl =
+          mcpData?.approveUrl ||
+          mcpData?.checkoutUrl ||
+          mcpData?.links?.find((l: any) => l.rel === "approve")?.href;
         if (approveUrl) {
           return {
             success: true,
@@ -881,7 +1004,10 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
     if (env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET) {
       try {
         const token = await this.getAccessToken(env);
-        const base = env.PAYPAL_ENVIRONMENT === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+        const base =
+          env.PAYPAL_ENVIRONMENT === "live"
+            ? "https://api-m.paypal.com"
+            : "https://api-m.sandbox.paypal.com";
 
         const res = await fetch(`${base}/v2/checkout/orders`, {
           method: "POST",
@@ -960,17 +1086,25 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
       gatewayRef: "",
       status: "pending_checkout",
       didAttestation: attestation,
-      message: "PayPal error: PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET must be configured. Simulation and mockups are disabled.",
+      message:
+        "PayPal error: PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET must be configured. Simulation and mockups are disabled.",
     };
   }
 
   /**
    * Captures an authorized PayPal Order
    */
-  async captureOrder(env: Env, orderId: string, attestation: DidAttestationProof): Promise<{ success: boolean; captureId?: string; amount?: number; message: string }> {
+  async captureOrder(
+    env: Env,
+    orderId: string,
+    attestation: DidAttestationProof,
+  ): Promise<{ success: boolean; captureId?: string; amount?: number; message: string }> {
     try {
       const token = await this.getAccessToken(env);
-      const base = env.PAYPAL_ENVIRONMENT === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+      const base =
+        env.PAYPAL_ENVIRONMENT === "live"
+          ? "https://api-m.paypal.com"
+          : "https://api-m.sandbox.paypal.com";
 
       const res = await fetch(`${base}/v2/checkout/orders/${orderId}/capture`, {
         method: "POST",
@@ -1000,18 +1134,29 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
     }
   }
 
-  async executeRefund(env: Env, params: RefundParams, attestation: DidAttestationProof): Promise<RefundResult> {
+  async executeRefund(
+    env: Env,
+    params: RefundParams,
+    attestation: DidAttestationProof,
+  ): Promise<RefundResult> {
     if (env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && params.gatewayRef) {
       try {
         const token = await this.getAccessToken(env);
-        const base = env.PAYPAL_ENVIRONMENT === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+        const base =
+          env.PAYPAL_ENVIRONMENT === "live"
+            ? "https://api-m.paypal.com"
+            : "https://api-m.sandbox.paypal.com";
         const res = await fetch(`${base}/v2/payments/captures/${params.gatewayRef}/refund`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(params.amount ? { amount: { value: params.amount.toFixed(2), currency_code: "USD" } } : {}),
+          body: JSON.stringify(
+            params.amount
+              ? { amount: { value: params.amount.toFixed(2), currency_code: "USD" } }
+              : {},
+          ),
         });
         const data = (await res.json().catch(() => ({}))) as any;
         if (res.ok && data.id) {
@@ -1055,14 +1200,20 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
       amountRefunded: 0,
       status: "processing",
       didAttestation: attestation,
-      message: "PayPal error: PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET must be configured. Simulation and mockups are disabled.",
+      message:
+        "PayPal error: PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET must be configured. Simulation and mockups are disabled.",
     };
   }
 
   /**
    * Verifies PayPal Webhook Signature against PayPal API
    */
-  async verifyWebhookSignature(env: Env, headers: Headers, rawBody: string, webhookId?: string): Promise<boolean> {
+  async verifyWebhookSignature(
+    env: Env,
+    headers: Headers,
+    rawBody: string,
+    webhookId?: string,
+  ): Promise<boolean> {
     // Issue #157: the webhook id must come from explicit configuration —
     // the `webhookId` argument or the dedicated PAYPAL_WEBHOOK_ID env var
     // (declared in .env.master.example). The client id is NOT a webhook id:
@@ -1075,7 +1226,10 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
     }
     try {
       const token = await this.getAccessToken(env);
-      const base = env.PAYPAL_ENVIRONMENT === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+      const base =
+        env.PAYPAL_ENVIRONMENT === "live"
+          ? "https://api-m.paypal.com"
+          : "https://api-m.sandbox.paypal.com";
 
       const res = await fetch(`${base}/v1/notifications/verify-webhook-signature`, {
         method: "POST",
@@ -1110,7 +1264,9 @@ export class LemonSqueezyPaymentStrategy implements IPaymentGatewayStrategy {
   readonly name = "Lemon Squeezy Merchant";
 
   isConfigured(env: Env): boolean {
-    return Boolean((env.LEMONSQUEEZY_API_KEY && env.LEMONSQUEEZY_STORE_ID) || env.LEMONSQUEEZY_MCP_SERVER_URL);
+    return Boolean(
+      (env.LEMONSQUEEZY_API_KEY && env.LEMONSQUEEZY_STORE_ID) || env.LEMONSQUEEZY_MCP_SERVER_URL,
+    );
   }
 
   getStatus(env: Env): GatewayStatus {
@@ -1126,14 +1282,28 @@ export class LemonSqueezyPaymentStrategy implements IPaymentGatewayStrategy {
       configured,
       mode,
       capabilities: isMcp
-        ? ["Lemon Squeezy Model Context Protocol Server (JSON-RPC 2.0)", "Hosted Checkouts", "Refunds"]
-        : ["Hosted Checkouts v1", "Usage Billing", "SaaS Subscriptions", "Refunds", "HMAC-SHA256 Webhooks"],
+        ? [
+            "Lemon Squeezy Model Context Protocol Server (JSON-RPC 2.0)",
+            "Hosted Checkouts",
+            "Refunds",
+          ]
+        : [
+            "Hosted Checkouts v1",
+            "Usage Billing",
+            "SaaS Subscriptions",
+            "Refunds",
+            "HMAC-SHA256 Webhooks",
+          ],
       mcpServerUrl: env.LEMONSQUEEZY_MCP_SERVER_URL,
       protocol,
     };
   }
 
-  async createCheckout(env: Env, params: CreateCheckoutParams, attestation: DidAttestationProof): Promise<CheckoutResult> {
+  async createCheckout(
+    env: Env,
+    params: CreateCheckoutParams,
+    attestation: DidAttestationProof,
+  ): Promise<CheckoutResult> {
     // 1. External Service MCP Execution
     if (env.LEMONSQUEEZY_MCP_SERVER_URL) {
       try {
@@ -1262,11 +1432,16 @@ export class LemonSqueezyPaymentStrategy implements IPaymentGatewayStrategy {
       gatewayRef: "",
       status: "pending_checkout",
       didAttestation: attestation,
-      message: "Lemon Squeezy error: LEMONSQUEEZY_API_KEY and LEMONSQUEEZY_STORE_ID must be configured. Simulation and mockups are disabled.",
+      message:
+        "Lemon Squeezy error: LEMONSQUEEZY_API_KEY and LEMONSQUEEZY_STORE_ID must be configured. Simulation and mockups are disabled.",
     };
   }
 
-  async executeRefund(env: Env, params: RefundParams, attestation: DidAttestationProof): Promise<RefundResult> {
+  async executeRefund(
+    env: Env,
+    params: RefundParams,
+    attestation: DidAttestationProof,
+  ): Promise<RefundResult> {
     if (env.LEMONSQUEEZY_API_KEY && params.gatewayRef) {
       try {
         const res = await fetch("https://api.lemonsqueezy.com/v1/refunds", {
@@ -1325,14 +1500,19 @@ export class LemonSqueezyPaymentStrategy implements IPaymentGatewayStrategy {
       amountRefunded: 0,
       status: "processing",
       didAttestation: attestation,
-      message: "Lemon Squeezy error: LEMONSQUEEZY_API_KEY is required to process refunds. Simulation and mockups are disabled.",
+      message:
+        "Lemon Squeezy error: LEMONSQUEEZY_API_KEY is required to process refunds. Simulation and mockups are disabled.",
     };
   }
 
   /**
    * Verifies Lemon Squeezy HMAC-SHA256 signature
    */
-  async verifyWebhookSignature(rawBody: string, signatureHeader: string, secret: string): Promise<boolean> {
+  async verifyWebhookSignature(
+    rawBody: string,
+    signatureHeader: string,
+    secret: string,
+  ): Promise<boolean> {
     if (!signatureHeader || !secret) return false;
     try {
       const expected = await computeHmacSha256Hex(secret, rawBody);
@@ -1361,12 +1541,20 @@ export class SandboxPaymentStrategy implements IPaymentGatewayStrategy {
       name: this.name,
       configured: true,
       mode: "sandbox",
-      capabilities: ["Explicit Test Harness", "DID Cryptographic Verification", "Multi-Currency Testbed"],
+      capabilities: [
+        "Explicit Test Harness",
+        "DID Cryptographic Verification",
+        "Multi-Currency Testbed",
+      ],
       protocol: "sandbox_simulated",
     };
   }
 
-  async createCheckout(env: Env, params: CreateCheckoutParams, attestation: DidAttestationProof): Promise<CheckoutResult> {
+  async createCheckout(
+    env: Env,
+    params: CreateCheckoutParams,
+    attestation: DidAttestationProof,
+  ): Promise<CheckoutResult> {
     const baseUrl = env.APP_BASE_URL || "https://agent.openaimp.com";
     const sandboxUrl = `${baseUrl}/checkout/sandbox?provider=sandbox&id=${params.draftId}&amt=${params.amount}&curr=${params.currency}&cust=${encodeURIComponent(params.customer)}&sig=${attestation.signature.slice(0, 16)}`;
     const gatewayRef = `sandbox_${params.draftId.replace("pay_", "")}`;
@@ -1383,7 +1571,11 @@ export class SandboxPaymentStrategy implements IPaymentGatewayStrategy {
     };
   }
 
-  async executeRefund(_env: Env, params: RefundParams, attestation: DidAttestationProof): Promise<RefundResult> {
+  async executeRefund(
+    _env: Env,
+    params: RefundParams,
+    attestation: DidAttestationProof,
+  ): Promise<RefundResult> {
     const refundId = `ref_sandbox_${crypto.randomUUID().slice(0, 8)}`;
     return {
       success: true,
@@ -1401,7 +1593,10 @@ export class SandboxPaymentStrategy implements IPaymentGatewayStrategy {
  * GoF Factory Pattern: Payment Strategy Resolver
  */
 export class PaymentStrategyFactory {
-  private static strategies: Map<SupportedGateway, IPaymentGatewayStrategy> = new Map<SupportedGateway, IPaymentGatewayStrategy>([
+  private static strategies: Map<SupportedGateway, IPaymentGatewayStrategy> = new Map<
+    SupportedGateway,
+    IPaymentGatewayStrategy
+  >([
     ["stripe", new StripePaymentStrategy()],
     ["paypal", new PayPalPaymentStrategy()],
     ["lemonsqueezy", new LemonSqueezyPaymentStrategy()],

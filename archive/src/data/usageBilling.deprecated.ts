@@ -115,7 +115,9 @@ export interface UsageBillingPanelView {
   hasAccount: boolean;
   receipts: ReceiptEntry[];
   counts: UsageBillingView["usage"]["counts"];
-  subscriptions: Array<UsageBillingSubscriptionRow & { displayStatus: UsageBillingSubscriptionStatus }>;
+  subscriptions: Array<
+    UsageBillingSubscriptionRow & { displayStatus: UsageBillingSubscriptionStatus }
+  >;
   renewals: UsageBillingRenewalRow[];
   refunds: UsageBillingRefundRow[];
   referral: {

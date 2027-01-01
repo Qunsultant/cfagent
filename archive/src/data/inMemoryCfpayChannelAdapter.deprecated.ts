@@ -22,7 +22,11 @@ export class InMemoryChannelDraftAdapter implements ChannelDraftStore {
 
   async markFulfilled(
     id: string,
-    update: { fulfilledAtMs: number; paymentIntentId: string | null; fulfilSkippedReason: string | null },
+    update: {
+      fulfilledAtMs: number;
+      paymentIntentId: string | null;
+      fulfilSkippedReason: string | null;
+    },
   ): Promise<ChannelDraft> {
     const row = this.rows.get(id);
     if (!row) throw new Error(`Unknown channel draft ${id}.`);

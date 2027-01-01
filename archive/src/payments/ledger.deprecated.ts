@@ -93,7 +93,7 @@ export interface LedgerPaymentInput {
 /** Build the mas_transactions row for a verified PaymentsAgent payment. */
 export function buildLedgerTransaction(
   input: LedgerPaymentInput,
-  proposerDid: string
+  proposerDid: string,
 ): TransactionRecord {
   const ts = input.createdAt ?? new Date().toISOString();
   return {
@@ -143,7 +143,7 @@ export function isPaymentsAgentRow(tx: TransactionRecord): boolean {
 /** Find the PaymentsAgent-origin row carrying an idempotency key, if any. */
 export function findPaymentsAgentRowByKey(
   rows: TransactionRecord[],
-  idempotencyKey: string
+  idempotencyKey: string,
 ): TransactionRecord | undefined {
   return rows.find((t) => isPaymentsAgentRow(t) && t.gatewayRef === idempotencyKey);
 }
@@ -160,7 +160,7 @@ export function findPaymentsAgentRowByKey(
 export function deriveBudgetGuardState(
   rows: TransactionRecord[],
   agentId: string | null,
-  today: string = utcTodayKey()
+  today: string = utcTodayKey(),
 ): BudgetGuardState {
   const spendByAgent = new Map<string, number>();
   const seen: Array<{ key: string; createdAt: string }> = [];
@@ -208,16 +208,15 @@ export function deriveBudgetGuardState(
 async function ledgerFetch(env: Env, path: string, init?: RequestInit): Promise<Response> {
   // Dynamic import breaks the cycle: the handler imports this
   // module's pure builders above.
-  const { dispatchPaymentsLedgerInProcess } = await import(
-    "../server/routes/paymentsLedgerDispatch"
-  );
+  const { dispatchPaymentsLedgerInProcess } =
+    await import("../server/routes/paymentsLedgerDispatch");
   return dispatchPaymentsLedgerInProcess(env, "payment ledger", path, init);
 }
 
 /** BudgetGuard state derived from the ledger of record. Throws (loud) on any failure. */
 export async function fetchLedgerBudgetState(
   env: Env,
-  agentId?: string
+  agentId?: string,
 ): Promise<BudgetGuardState> {
   const q = agentId ? `?agentId=${encodeURIComponent(agentId)}` : "";
   const res = await ledgerFetch(env, `/payments/agentic/ledger/budget-state${q}`);
@@ -237,7 +236,7 @@ export async function fetchLedgerBudgetState(
  */
 export async function recordLedgerPayment(
   env: Env,
-  input: LedgerPaymentInput
+  input: LedgerPaymentInput,
 ): Promise<{ record: PaymentRecord; duplicate: boolean }> {
   const res = await ledgerFetch(env, "/payments/agentic/ledger/record", {
     method: "POST",
@@ -258,7 +257,7 @@ export async function recordLedgerPayment(
 export async function listLedgerPayments(env: Env, limit: number = 50): Promise<PaymentRecord[]> {
   const res = await ledgerFetch(
     env,
-    `/payments/agentic/ledger/payments?limit=${encodeURIComponent(String(limit))}`
+    `/payments/agentic/ledger/payments?limit=${encodeURIComponent(String(limit))}`,
   );
   if (!res.ok) {
     throw new Error(`payment ledger unavailable: payments list returned HTTP ${res.status}`);

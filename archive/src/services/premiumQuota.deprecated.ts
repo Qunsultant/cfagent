@@ -26,7 +26,15 @@
  * login is the partition, and an unattributable payer is charged under the
  * explicit `unattributed` segment rather than turned away.
  */
-import { checkAndChargeUserRequestQuota, checkAndChargeUserRequestQuotaAsync, quotaExceededDetails, resolveUserRequestQuota, UserRequestQuotaExceededError, type QuotaExceededDetails, type UserRequestQuotaPolicy } from "@supra/sec/throttle/userRequestQuota";
+import {
+  checkAndChargeUserRequestQuota,
+  checkAndChargeUserRequestQuotaAsync,
+  quotaExceededDetails,
+  resolveUserRequestQuota,
+  UserRequestQuotaExceededError,
+  type QuotaExceededDetails,
+  type UserRequestQuotaPolicy,
+} from "@supra/sec/throttle/userRequestQuota";
 import { createD1QuotaPort } from "@supra/sec";
 import { createD1McpStore } from "../data/d1McpStore";
 import { deriveInternalUserId } from "@supra/sec/identity/identityBinding";
@@ -181,10 +189,7 @@ export async function chargePremiumQuota(input: {
   const policy = resolveUserRequestQuota(
     input.env,
     premiumD1
-      ? await readUserRequestQuotaSettingsFromStore(
-          createD1McpStore(premiumD1),
-          input.userLogin,
-        )
+      ? await readUserRequestQuotaSettingsFromStore(createD1McpStore(premiumD1), input.userLogin)
       : {},
   );
   // A disabled policy is an explicit deployment choice; the gate reports
@@ -211,7 +216,8 @@ export async function chargePremiumQuota(input: {
   // the account store must still serve), and never attributed by a guess.
   let tenantId: string = UNATTRIBUTED_PREMIUM_TENANT;
   try {
-    const { createCommercialAdapter, ensureCommercialSchema } = await import("../data/createCommercialPorts");
+    const { createCommercialAdapter, ensureCommercialSchema } =
+      await import("../data/createCommercialPorts");
     const { resolveTickTenant } = await import("./paidScreenSubmission");
     const commercial = createCommercialAdapter(input.env as { AGENT_DB?: unknown });
     if (commercial) {
@@ -230,10 +236,7 @@ export async function chargePremiumQuota(input: {
     port: createD1QuotaPort(d1, {
       resolveVerifiedIdentity: async (userLogin) => {
         const verifiedPayer = input.verifiedPayer;
-        if (
-          !verifiedPayer ||
-          userLogin !== `x402:${verifiedPayer.payer}`
-        ) {
+        if (!verifiedPayer || userLogin !== `x402:${verifiedPayer.payer}`) {
           return null;
         }
         return deriveInternalUserId("x402", verifiedPayer.payer);

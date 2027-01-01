@@ -44,6 +44,8 @@ export interface SubscriptionSessionEvidence {
 
 /** Subscription-mode checkout boundary. */
 export interface BillingCheckoutPort {
-  createSubscriptionCheckout(input: SubscriptionCheckoutCreation): Promise<{ id: string; url: string | null }>;
+  createSubscriptionCheckout(
+    input: SubscriptionCheckoutCreation,
+  ): Promise<{ id: string; url: string | null }>;
   retrieveSubscriptionSession(sessionId: string): Promise<SubscriptionSessionEvidence>;
 }
