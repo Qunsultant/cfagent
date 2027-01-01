@@ -4,10 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const source = join(
-  root,
-  "archive/tests/options_flows_tab_wiring_2027.test.deprecated.ts",
-);
+const source = join(root, "archive/tests/options_flows_tab_wiring_2027.test.deprecated.ts");
 const output = join(
   root,
   "tests/supra/supraops/component/options-flows-tab-wiring-2027.generated.contract.small.i2.test.ts",
