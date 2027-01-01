@@ -8,6 +8,19 @@ model itself lives in the capability definition standard §2.8 and is
 pointed to, never restated as a second model. A JSON technical file
 is never the documentation answer for generation or for checks.
 
+## Table of contents
+
+1. Purpose
+2. One definition, every surface generated
+3. Generated, custom, hybrid — per capability
+4. Tests — same model, naming, mapping
+5. Mapping, catalogue, provenance, census
+6. Generator registry, gen:all, gen:check, planted drift
+7. No manual step, no noop
+8. Residency and conversion
+9. Enforcement
+10. Conformance and named gaps
+
 ## 1. Purpose
 
 One capability definition generates every derivable surface. Nothing
