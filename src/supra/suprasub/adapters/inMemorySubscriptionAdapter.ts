@@ -149,7 +149,14 @@ export class InMemorySubscriptionAdapter implements SubscriptionStore {
     periodStartMs: number;
     periodEndMs: number;
   }): Promise<SubscriptionRecord> {
-    if (!input.id || !input.userId || !input.tenantId || !input.planId || !input.provider || !input.providerPaymentRef) {
+    if (
+      !input.id ||
+      !input.userId ||
+      !input.tenantId ||
+      !input.planId ||
+      !input.provider ||
+      !input.providerPaymentRef
+    ) {
       throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     }
     if (!(input.periodEndMs > input.periodStartMs)) {
@@ -184,12 +191,14 @@ export class InMemorySubscriptionAdapter implements SubscriptionStore {
   }
 
   async listAllSubscriptions(): Promise<SubscriptionRecord[]> {
-    return [...this.subscriptions.values()].sort(
-      (a, b) => (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    return [...this.subscriptions.values()].sort((a, b) =>
+      a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
     );
   }
 
-  async findByProviderSubscriptionId(providerSubscriptionId: string): Promise<SubscriptionRecord | null> {
+  async findByProviderSubscriptionId(
+    providerSubscriptionId: string,
+  ): Promise<SubscriptionRecord | null> {
     if (!providerSubscriptionId) return null;
     for (const s of this.subscriptions.values()) {
       if (s.providerSubscriptionId === providerSubscriptionId) return s;
@@ -197,7 +206,10 @@ export class InMemorySubscriptionAdapter implements SubscriptionStore {
     return null;
   }
 
-  async updateProviderBilling(subscriptionId: string, patch: ProviderBillingPatch): Promise<SubscriptionRecord> {
+  async updateProviderBilling(
+    subscriptionId: string,
+    patch: ProviderBillingPatch,
+  ): Promise<SubscriptionRecord> {
     const existing = this.subscriptions.get(subscriptionId);
     if (!existing) throw new BusinessError("FAILURE_COMMERCIAL_NOT_FOUND"); // #5606 (G-3)
     const updated: SubscriptionRecord = { ...existing, ...patch, updatedAtMs: Date.now() };
@@ -212,10 +224,19 @@ export class InMemorySubscriptionAdapter implements SubscriptionStore {
     return null;
   }
 
-  async revokeSubscription(subscriptionId: string, nowMs: number): Promise<SubscriptionRecord | null> {
+  async revokeSubscription(
+    subscriptionId: string,
+    nowMs: number,
+  ): Promise<SubscriptionRecord | null> {
     const record = this.subscriptions.get(subscriptionId);
     if (!record) return null;
-    const updated = { ...record, status: "canceled" as const, canceledAtMs: nowMs, periodEndMs: nowMs, updatedAtMs: nowMs };
+    const updated = {
+      ...record,
+      status: "canceled" as const,
+      canceledAtMs: nowMs,
+      periodEndMs: nowMs,
+      updatedAtMs: nowMs,
+    };
     this.subscriptions.set(subscriptionId, updated);
     return { ...updated };
   }
@@ -224,16 +245,26 @@ export class InMemorySubscriptionAdapter implements SubscriptionStore {
     const canceled: SubscriptionRecord[] = [];
     for (const s of this.subscriptions.values()) {
       if (s.userId === userId && s.status === "active" && s.periodEndMs > nowMs) {
-        const updated = { ...s, status: "canceled" as const, canceledAtMs: nowMs, updatedAtMs: nowMs };
+        const updated = {
+          ...s,
+          status: "canceled" as const,
+          canceledAtMs: nowMs,
+          updatedAtMs: nowMs,
+        };
         this.subscriptions.set(s.id, updated);
         canceled.push(updated);
       }
     }
-    canceled.sort((a, b) => a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    canceled.sort(
+      (a, b) => a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    );
     return canceled;
   }
 
-  async cancelSubscription(subscriptionId: string, nowMs: number): Promise<SubscriptionRecord | null> {
+  async cancelSubscription(
+    subscriptionId: string,
+    nowMs: number,
+  ): Promise<SubscriptionRecord | null> {
     const s = this.subscriptions.get(subscriptionId);
     if (!s) return null;
     const updated = { ...s, status: "canceled" as const, canceledAtMs: nowMs, updatedAtMs: nowMs };

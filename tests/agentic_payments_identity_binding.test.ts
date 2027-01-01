@@ -43,8 +43,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -53,7 +52,6 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
     }),
   };
 });
-
 
 // ---------------------------------------------------------------------------
 // Module mocks (transport part): same stand-ins as the #154 gate tests —
@@ -84,7 +82,8 @@ vi.mock("agents/x402", () => {
 
 // On-chain verification is covered in x402_verifier.test.ts; here the
 // verifier accepts any claim (same stub as agentic_payments.test.ts).
-vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,
@@ -94,7 +93,9 @@ vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await impor
 
 // Capture the identity premium fulfillment constructs ETradeService
 // with, and keep the screeners off the network.
-const etradeCapture = vi.hoisted(() => ({ logins: [] as Array<{ userLogin: unknown; overrideEnv: unknown }> }));
+const etradeCapture = vi.hoisted(() => ({
+  logins: [] as Array<{ userLogin: unknown; overrideEnv: unknown }>,
+}));
 vi.mock("../src/services/etrade", () => ({
   ETradeService: class FakeETradeService {
     client = {};
@@ -140,21 +141,14 @@ import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { seedD1LoginAlias } from "./d1-session-seed";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
+import { applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 // #5609 (G-7): the premium routes resolve their price from the
 // catalogue (getApprovedPremiumPrice). This suite binds no D1, so
 // the catalogue resolves from the approved in-memory fixture —
 // the real port semantics, with the binding stubbed, never the price.
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
+  const actual = await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
   const { approvedPremiumCatalogue } = await import("./premiumPriceCatalogueFixture");
   return {
     ...actual,
@@ -162,15 +156,9 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
       approvedPremiumCatalogue.getApprovedPrice(family),
   };
 });
-import {
-  ETradeAgenticPaymentService,
-  payerScopeId,
-} from "@supra/pay";
+import { ETradeAgenticPaymentService, payerScopeId } from "@supra/pay";
 import { AGENT_DIDS } from "../src/agents/did";
-import {
-  handlePremiumRoutes,
-  type PremiumRouteDeps,
-} from "../src/server/routes/handlers/premium";
+import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
@@ -256,7 +244,10 @@ describe("worker /api/payments/agentic/* — session required (#183)", () => {
   it("POST auto-approve-limit unauthenticated → 401, agent never invoked", async () => {
     const { env, forwarded } = await makeTransportEnv();
     const res = await worker.fetch(
-      treq("/api/payments/agentic/auto-approve-limit", { method: "POST", body: { limitUSD: 9.99 } }),
+      treq("/api/payments/agentic/auto-approve-limit", {
+        method: "POST",
+        body: { limitUSD: 9.99 },
+      }),
       env,
     );
     expect(res.status).toBe(401);
@@ -365,9 +356,17 @@ describe("wallet status is per-identity (#183)", () => {
     const svcA = new ETradeAgenticPaymentService(orm, mockEnv, "user-a");
     const svcB = new ETradeAgenticPaymentService(orm, mockEnv, "user-b");
 
-    await svcA.recordPaymentTransaction(receipt({ receiptId: "rcpt_183_a_in", amount: 0.05 }) as any, "inbound");
     await svcA.recordPaymentTransaction(
-      receipt({ receiptId: "rcpt_183_a_out", amount: 0.03, payer: "0xAgent183", recipient: "0xFeed183" }) as any,
+      receipt({ receiptId: "rcpt_183_a_in", amount: 0.05 }) as any,
+      "inbound",
+    );
+    await svcA.recordPaymentTransaction(
+      receipt({
+        receiptId: "rcpt_183_a_out",
+        amount: 0.03,
+        payer: "0xAgent183",
+        recipient: "0xFeed183",
+      }) as any,
       "outbound",
     );
 
@@ -432,21 +431,51 @@ describe("auto-approve limit persists per identity (#183)", () => {
     const url = new URL("https://agent.internal/payments/agentic/auto-approve-limit");
     const path = "/payments/agentic/auto-approve-limit";
 
-    const postRes = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request(url, {
+    const postRes = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ limitUSD: 0.33 }),
-      }), url, path, "user-a");
+      }),
+      url,
+      path,
+      "user-a",
+    );
     expect(postRes?.status).toBe(200);
-    expect(await postRes!.json()).toEqual({ success: true, autoApproveLimitUSD: 0.33, code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED" });
-    expect(audit).toHaveBeenCalledWith("agentic_payment.limit_updated", "payments", { limitUSD: 0.33 });
+    expect(await postRes!.json()).toEqual({
+      success: true,
+      autoApproveLimitUSD: 0.33,
+      code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED",
+    });
+    expect(audit).toHaveBeenCalledWith("agentic_payment.limit_updated", "payments", {
+      limitUSD: 0.33,
+    });
 
     // A later request (fresh service inside the handler) reads it back.
-    const getRes = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), url, path, "user-a");
+    const getRes = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(url, { method: "GET" }),
+      url,
+      path,
+      "user-a",
+    );
     expect(((await getRes!.json()) as any).autoApproveLimitUSD).toBe(0.33);
 
     // Another identity still sees the env default.
-    const getB = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), url, path, "user-b");
+    const getB = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(url, { method: "GET" }),
+      url,
+      path,
+      "user-b",
+    );
     expect(((await getB!.json()) as any).autoApproveLimitUSD).toBe(0.05);
   });
 });
@@ -487,7 +516,15 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
 
   /** First (unpaid) call → parse the issued challenge nonce. */
   async function issueNonce(headers: Record<string, string> = {}): Promise<string> {
-    const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(premiumUrl, { method: "GET", headers }), premiumUrl, "/premium/options-scan", "gateway-instance-id");
+    const res = await handlePremiumRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(premiumUrl, { method: "GET", headers }),
+      premiumUrl,
+      "/premium/options-scan",
+      "gateway-instance-id",
+    );
     expect(res?.status).toBe(402);
     const body = (await res!.json()) as any;
     return body.protocols.x402.challenge.nonce as string;
@@ -512,19 +549,31 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
       timestamp: Date.now(),
     } as X402PaymentProof;
     const scanUrl = opts.url || premiumUrl;
-    const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(scanUrl, {
+    const res = await handlePremiumRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(scanUrl, {
         method: "GET",
         headers: {
           "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify(proof)).toString("base64"),
           ...(opts.headers || {}),
         },
-      }), scanUrl, "/premium/options-scan", opts.sessionId || "gateway-instance-id");
+      }),
+      scanUrl,
+      "/premium/options-scan",
+      opts.sessionId || "gateway-instance-id",
+    );
     return res!;
   }
 
   it("anonymous paid scan: transaction + events are payer-scoped; an asserted x-user-id changes nothing", async () => {
     const payer = "0xPayer183";
-    const res1 = await paidScan({ payer, txHash: "0x_tx_183_c1", headers: { "x-user-id": "victim-login" } });
+    const res1 = await paidScan({
+      payer,
+      txHash: "0x_tx_183_c1",
+      headers: { "x-user-id": "victim-login" },
+    });
     expect(res1.status).toBe(200);
     const res2 = await paidScan({ payer, txHash: "0x_tx_183_c2" }); // no asserted header
     expect(res2.status).toBe(200);
@@ -542,8 +591,7 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
     // #6102: the audit rows land in D1 now. The challenge writes are
     // fire-and-forget (sync 402 builder), so poll briefly until they
     // land instead of asserting a race.
-    const readEvents = async (type: string) =>
-      d1Store.findMany({ where: { type } });
+    const readEvents = async (type: string) => d1Store.findMany({ where: { type } });
     let collected: Awaited<ReturnType<typeof readEvents>> = [];
     let challenges: Awaited<ReturnType<typeof readEvents>> = [];
     for (let i = 0; i < 50; i++) {
@@ -610,7 +658,9 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
   });
 
   it("payerBound service: simulated proofs are still rejected (the #122 gate is unchanged)", async () => {
-    const svc = new ETradeAgenticPaymentService(orm, mockEnv, "gateway-instance-id", undefined, { payerBound: true });
+    const svc = new ETradeAgenticPaymentService(orm, mockEnv, "gateway-instance-id", undefined, {
+      payerBound: true,
+    });
     const challenge = svc.createX402Challenge("/api/premium/options-scan", 0.05);
     const proof = {
       payer: "0xSimulated183",

@@ -8,10 +8,7 @@ import {
   createCommercialAdapter,
   ensureCommercialSchema,
 } from "../../../data/createCommercialPorts";
-import {
-  createSubscriptionAdapter,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
+import { createSubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec";
 import {

@@ -45,8 +45,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -67,8 +66,7 @@ const OPTIONS_SCAN_PRICE = APPROVED_PREMIUM_PRICES["options-scan"];
 // the catalogue resolves from the approved in-memory fixture —
 // the real port semantics, with the binding stubbed, never the price.
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
+  const actual = await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
   const { approvedPremiumCatalogue } = await import("./premiumPriceCatalogueFixture");
   return {
     ...actual,
@@ -76,7 +74,6 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
       approvedPremiumCatalogue.getApprovedPrice(family),
   };
 });
-
 
 // ---------------------------------------------------------------------------
 // mppx fakes (hoisted, controllable per test)
@@ -130,7 +127,8 @@ vi.mock("mppx", () => ({
 
 // On-chain x402 verification is covered in x402_verifier.test.ts; here
 // the verifier accepts any claim (same stub as the sibling suites).
-vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,
@@ -140,7 +138,9 @@ vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await impor
 
 // Capture the identity premium fulfillment constructs ETradeService
 // with, and keep the screeners off the network (the #183 suite's fakes).
-const etradeCapture = vi.hoisted(() => ({ logins: [] as Array<{ userLogin: unknown; overrideEnv: unknown }> }));
+const etradeCapture = vi.hoisted(() => ({
+  logins: [] as Array<{ userLogin: unknown; overrideEnv: unknown }>,
+}));
 vi.mock("../src/services/etrade", () => ({
   ETradeService: class FakeETradeService {
     client = {};
@@ -175,24 +175,14 @@ vi.mock("../src/services/marketDataResearch", () => ({
   },
 }));
 
-import {
-  ETradeAgenticPaymentService,
-  TRADING_PAID_SERVICES,
-  payerScopeId,
-} from "@supra/pay";
+import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES, payerScopeId } from "@supra/pay";
 import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import type { Env } from "../src/types";
-import {
-  handlePremiumRoutes,
-  type PremiumRouteDeps,
-} from "../src/server/routes/handlers/premium";
+import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -348,10 +338,22 @@ describe("premium fulfillment for MPP-paid requests (#700 point 3)", () => {
     // #7173: the premium quota gate fails closed without a bound
     // AGENT_DB — the production host always supplies it, so this
     // route-level served expectation supplies it too.
-    const ctx = { env: { ...mockEnv, AGENT_DB: new MockD1Database() }, sql: new FakeD1Database(), getOrm: () => orm } as unknown as PremiumRouteDeps;
+    const ctx = {
+      env: { ...mockEnv, AGENT_DB: new MockD1Database() },
+      sql: new FakeD1Database(),
+      getOrm: () => orm,
+    } as unknown as PremiumRouteDeps;
     const url = new URL("https://agent.internal/premium/options-scan");
 
-    const res = await handlePremiumRoutes(undefined, undefined, ctx, mppRequest(), url, "/premium/options-scan", "gateway-instance-id");
+    const res = await handlePremiumRoutes(
+      undefined,
+      undefined,
+      ctx,
+      mppRequest(),
+      url,
+      "/premium/options-scan",
+      "gateway-instance-id",
+    );
 
     expect(res?.status).toBe(200);
     expect(etradeCapture.logins).toHaveLength(1);
@@ -424,9 +426,15 @@ describe("MPP pooled fallback is confined to payer-less credentials (#700 point 
 describe("MPP fail-closed paths unchanged (#700 point 3)", () => {
   it("verifyPayment still refuses MPP credentials presented as headers alone", async () => {
     const orm = makeOrm();
-    const service = new ETradeAgenticPaymentService(orm, mockEnv, "gateway-instance-id", undefined, {
-      payerBound: true,
-    });
+    const service = new ETradeAgenticPaymentService(
+      orm,
+      mockEnv,
+      "gateway-instance-id",
+      undefined,
+      {
+        payerBound: true,
+      },
+    );
     const challenge = service.createX402Challenge(RESOURCE, 0.05);
     const verification = await service.verifyPayment(
       { Authorization: 'Payment id="cred-700"' },
@@ -449,9 +457,9 @@ describe("MPP fail-closed paths unchanged (#700 point 3)", () => {
     expect(fulfill).not.toHaveBeenCalled();
     expect(await orm.transactions.findMany()).toHaveLength(0);
     // #6102: the (absent) audit row is asserted in D1 now.
-    expect(
-      await d1.store.findMany({ where: { type: "AGENTIC_PAYMENT_COLLECTED" } }),
-    ).toHaveLength(0);
+    expect(await d1.store.findMany({ where: { type: "AGENTIC_PAYMENT_COLLECTED" } })).toHaveLength(
+      0,
+    );
   });
 
   it("MPP unconfigured (no MPP_SECRET_KEY) stays 402 and fulfills nothing", async () => {

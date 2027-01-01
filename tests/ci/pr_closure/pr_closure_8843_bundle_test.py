@@ -286,7 +286,8 @@ class GeneratedJudgementTest(unittest.TestCase):
             [successor(101, [GENERATOR])],
             {"old-head": {MAPPED: "m1", GENERATOR: old_gen},
              "old-base": {GENERATOR: base_gen},
-             "101": {GENERATOR: succ_gen_blob}, "main": {}},
+             "101": {GENERATOR: succ_gen_blob,
+                     "archive/x.md": "archblob"}, "main": {}},
             {("old-base", MAPPED): "context line\n"},
             old_files=old_files,
         )
@@ -377,6 +378,15 @@ class GeneratedJudgementTest(unittest.TestCase):
         self.assertEqual(absorption[0]["kind"], "generated-evolved")
         self.assertIn("scripts/new-gen.mjs", absorption[0]["evidence"])
 
+    def test_unmapped_header_generator_removed_fails(self):
+        # Untouched by old but absent from successor/main: removed
+        # generator is never proven (presence tightening, #8964 B).
+        path = "src/generated/unmapped.ts"
+        ctx = self.unmapped_ctx({}, old_gen="genbase")
+        absorption, _ = run_mechanical(ctx, [path], {path: PATCH2})
+        self.assertEqual([e["kind"] for e in absorption],
+                         ["obsolete-generated"])
+
     def test_sensitive_generated_header_route_excluded(self):
         path = ".github/workflows/x.generated.yml"
         ctx = self.unmapped_ctx(
@@ -384,6 +394,154 @@ class GeneratedJudgementTest(unittest.TestCase):
         absorption, _ = run_mechanical(ctx, [path], {path: PATCH2})
         self.assertNotIn("generated-evolved",
                          [e["kind"] for e in absorption])
+
+    # #8964 replay B: the mapped generator for tests/**.generated.*
+    # moved (scripts/generate/operations/... ->
+    # src/supra/suprakit/generators/operations/...) after the old
+    # PR; at the old head only the predecessor existed, blob
+    # identical in old base/head and the successor tree.
+    GEN_TEST = ("tests/supra/supraops/component/"
+                "ci-integration.generated.contract.small.i2.test.ts")
+    CURRENT_GEN = ("src/supra/suprakit/generators/operations/"
+                   "generate-operations.mjs")
+    PRED_GEN = "scripts/generate/operations/generate-operations.mjs"
+
+    def gen_test_ctx(self, old_head, old_base, succ_tree,
+                     old_files=None, main_tree=None):
+        return FakeCtx(
+            [successor(101, [self.GEN_TEST])],
+            {"old-head": old_head, "old-base": old_base,
+             "101": succ_tree, "main": main_tree or {}},
+            {("old-base", self.GEN_TEST): "context line\n"},
+            old_files=old_files or [self.GEN_TEST],
+        )
+
+    def gen_test_kinds(self, ctx):
+        absorption, _ = run_mechanical(
+            ctx, [self.GEN_TEST], {self.GEN_TEST: PATCH2})
+        return absorption
+
+    def test_predecessor_generator_absorbed(self):
+        ctx = self.gen_test_ctx(
+            {self.GEN_TEST: "m1", self.PRED_GEN: "genblob"},
+            {self.PRED_GEN: "genblob"},
+            {self.PRED_GEN: "genblob", self.GEN_TEST: "m2"},
+        )
+        absorption = self.gen_test_kinds(ctx)
+        self.assertEqual(len(absorption), 1, absorption)
+        entry = absorption[0]
+        self.assertEqual(entry["kind"], "generated-source-proof")
+        self.assertEqual(entry["generator"], self.PRED_GEN)
+        self.assertIn(self.PRED_GEN, entry["evidence"])
+        self.assertEqual(entry["inputs"][0]["path"], self.PRED_GEN)
+        self.assertEqual(entry["inputs"][0]["via"], "absorbed")
+        self.assertEqual(entry["successor_prs"], [101])
+
+    def test_predecessor_absorbed_at_current_location(self):
+        ctx = self.gen_test_ctx(
+            {self.GEN_TEST: "m1", self.PRED_GEN: "gennew"},
+            {self.PRED_GEN: "genbase"},
+            {self.CURRENT_GEN: "gennew", self.GEN_TEST: "m2"},
+        )
+        entry = self.gen_test_kinds(ctx)[0]
+        self.assertEqual(entry["kind"], "generated-source-proof")
+        self.assertEqual(entry["generator"], self.PRED_GEN)
+        self.assertEqual(entry["inputs"][0]["via"], "absorbed")
+        self.assertEqual(entry["successor_prs"], [101])
+
+    def test_predecessor_untouched_present_in_successor(self):
+        ctx = self.gen_test_ctx(
+            {self.GEN_TEST: "m1", self.PRED_GEN: "genblob"},
+            {self.PRED_GEN: "genblob"},
+            {self.CURRENT_GEN: "genother", self.GEN_TEST: "m2"},
+        )
+        entry = self.gen_test_kinds(ctx)[0]
+        self.assertEqual(entry["kind"], "generated-source-proof")
+        self.assertEqual(
+            entry["inputs"][0]["via"], "untouched-by-old")
+        self.assertEqual(
+            entry["inputs"][0]["absorbed_blob"], "genother")
+
+    def test_predecessor_evolved_judged_separately(self):
+        ctx = self.gen_test_ctx(
+            {self.GEN_TEST: "m1", self.PRED_GEN: "gennew"},
+            {self.PRED_GEN: "genbase"},
+            {self.PRED_GEN: "genother", self.GEN_TEST: "m2"},
+            old_files=[self.GEN_TEST, self.PRED_GEN],
+        )
+        entry = self.gen_test_kinds(ctx)[0]
+        self.assertEqual(entry["kind"], "generated-source-proof")
+        self.assertEqual(
+            entry["inputs"][0]["via"], "evolved-judged-separately")
+
+    def test_generator_changed_unabsorbed_fails(self):
+        ctx = self.gen_test_ctx(
+            {self.GEN_TEST: "m1", self.PRED_GEN: "gennew"},
+            {self.PRED_GEN: "genbase"},
+            {self.PRED_GEN: "genother", self.GEN_TEST: "m2"},
+        )
+        self.assertEqual(
+            [e["kind"] for e in self.gen_test_kinds(ctx)],
+            ["obsolete-generated"])
+
+    def test_predecessor_dodge_when_current_present_fails(self):
+        # Current generator present (and changed) at old head: only
+        # it is judged; a predecessor blob identical to the old
+        # current blob in the successor cannot rescue it.
+        ctx = self.gen_test_ctx(
+            {self.GEN_TEST: "m1", self.CURRENT_GEN: "gennew",
+             self.PRED_GEN: "genblob"},
+            {self.CURRENT_GEN: "genbase", self.PRED_GEN: "genblob"},
+            {self.PRED_GEN: "gennew", self.GEN_TEST: "m2"},
+        )
+        self.assertEqual(
+            [e["kind"] for e in self.gen_test_kinds(ctx)],
+            ["obsolete-generated"])
+
+    def test_generator_removed_fails(self):
+        # Untouched by old but absent from successor and main: the
+        # generator file input was removed, never proven.
+        for old_head, old_base in (
+            ({self.GEN_TEST: "m1", self.CURRENT_GEN: "genblob"},
+             {self.CURRENT_GEN: "genblob"}),
+            ({self.GEN_TEST: "m1", self.PRED_GEN: "genblob"},
+             {self.PRED_GEN: "genblob"}),
+        ):
+            ctx = self.gen_test_ctx(
+                old_head, old_base, {self.GEN_TEST: "m2"})
+            self.assertEqual(
+                [e["kind"] for e in self.gen_test_kinds(ctx)],
+                ["obsolete-generated"], old_head)
+
+    def test_source_directory_removed_fails(self):
+        # Mapped directory source "archive" absent from successor
+        # and main trees: untouched-by-old no longer suffices.
+        ctx = FakeCtx(
+            [successor(101, [GENERATOR])],
+            {"old-head": {MAPPED: "m1", GENERATOR: "genblob"},
+             "old-base": {GENERATOR: "genblob"},
+             "101": {GENERATOR: "genblob"}, "main": {}},
+            {("old-base", MAPPED): "context line\n"},
+            old_files=[MAPPED],
+        )
+        absorption, _ = run_mechanical(ctx, [MAPPED], {MAPPED: PATCH2})
+        self.assertEqual([e["kind"] for e in absorption],
+                         ["obsolete-generated"])
+
+    def test_source_directory_present_on_main_passes(self):
+        ctx = FakeCtx(
+            [successor(101, [GENERATOR])],
+            {"old-head": {MAPPED: "m1", GENERATOR: "genblob"},
+             "old-base": {GENERATOR: "genblob"},
+             "101": {GENERATOR: "genblob"},
+             "main": {"archive/x.md": "archblob"}},
+            {("old-base", MAPPED): "context line\n"},
+            old_files=[MAPPED],
+        )
+        absorption, _ = run_mechanical(ctx, [MAPPED], {MAPPED: PATCH2})
+        self.assertEqual(absorption[0]["kind"],
+                         "generated-source-proof")
+
 
 
 if __name__ == "__main__":

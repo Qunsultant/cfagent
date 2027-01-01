@@ -35,25 +35,16 @@
  * back to no link (decoration only — the unsubscribe route
  * stays the authoritative path).
  */
-import {
-  digestDayKey,
-  type LifecycleStore,
-} from "../../../data/lifecyclePorts";
+import { digestDayKey, type LifecycleStore } from "../../../data/lifecyclePorts";
 import type { StoreTier } from "../../../data/commercialPorts";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
 } from "../../../data/createCommercialPorts";
-import {
-  createSubscriptionAdapter,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
+import { createSubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
 import { resolveEffectiveTier } from "@supra/sub";
 import { cfpaySendEmail, getCfpayConfig } from "@supra/pay";
-import {
-  sendDailyDigest,
-  type LifecycleEmailSender,
-} from "./lifecycleEmail";
+import { sendDailyDigest, type LifecycleEmailSender } from "./lifecycleEmail";
 
 export type DigestPassUserReason =
   | "digest-opted-out"
@@ -127,7 +118,14 @@ export function createLifecycleEmailSender(env: unknown): LifecycleEmailSender |
     };
   }
   const emailBinding = (env as unknown as Record<string, unknown>)["EMAIL"] as
-    | { send?: (input: { from: string; to: string; subject: string; text: string }) => Promise<unknown> }
+    | {
+        send?: (input: {
+          from: string;
+          to: string;
+          subject: string;
+          text: string;
+        }) => Promise<unknown>;
+      }
     | undefined;
   if (emailBinding && typeof emailBinding.send === "function") {
     const localSend = emailBinding.send;
@@ -142,7 +140,10 @@ export function createLifecycleEmailSender(env: unknown): LifecycleEmailSender |
           });
           return { ok: true };
         } catch (err: unknown) {
-          return { ok: false, error: err instanceof Error ? err.message : "local email send failed" };
+          return {
+            ok: false,
+            error: err instanceof Error ? err.message : "local email send failed",
+          };
         }
       },
     };
@@ -158,10 +159,7 @@ export function createLifecycleEmailSender(env: unknown): LifecycleEmailSender |
  * and the caller refuses with a typed 503 — mail must never go out on an
  * unknown tier.
  */
-export async function resolveLifecycleEmailTier(
-  env: unknown,
-  userId: string,
-): Promise<StoreTier> {
+export async function resolveLifecycleEmailTier(env: unknown, userId: string): Promise<StoreTier> {
   const store = createCommercialAdapter(env as { AGENT_DB?: unknown });
   const subs = createSubscriptionAdapter(env as { AGENT_DB?: unknown });
   if (!store || !subs) return "Free";
@@ -186,21 +184,36 @@ export async function sendDueDigests(input: DigestPassInput): Promise<DigestPass
   for (const sub of subscribers) {
     // Never attempt a send without a recorded address.
     if (!sub.email) {
-      results.push({ userId: sub.userId, tenantId: sub.tenantId, sent: false, reason: "no-email-on-file" });
+      results.push({
+        userId: sub.userId,
+        tenantId: sub.tenantId,
+        sent: false,
+        reason: "no-email-on-file",
+      });
       continue;
     }
     let tier: StoreTier;
     try {
       tier = await input.tierResolver(sub.userId);
     } catch {
-      results.push({ userId: sub.userId, tenantId: sub.tenantId, sent: false, reason: "tier-unavailable" });
+      results.push({
+        userId: sub.userId,
+        tenantId: sub.tenantId,
+        sent: false,
+        reason: "tier-unavailable",
+      });
       continue;
     }
     let items: string[];
     try {
       items = await input.itemsProvider(sub.userId, sub.tenantId);
     } catch {
-      results.push({ userId: sub.userId, tenantId: sub.tenantId, sent: false, reason: "items-failed" });
+      results.push({
+        userId: sub.userId,
+        tenantId: sub.tenantId,
+        sent: false,
+        reason: "items-failed",
+      });
       continue;
     }
     let unsubscribeUrl: string | undefined;
@@ -225,7 +238,12 @@ export async function sendDueDigests(input: DigestPassInput): Promise<DigestPass
     if (outcome.sent) {
       results.push({ userId: sub.userId, tenantId: sub.tenantId, sent: true });
     } else {
-      results.push({ userId: sub.userId, tenantId: sub.tenantId, sent: false, reason: outcome.reason });
+      results.push({
+        userId: sub.userId,
+        tenantId: sub.tenantId,
+        sent: false,
+        reason: outcome.reason,
+      });
     }
   }
   return {

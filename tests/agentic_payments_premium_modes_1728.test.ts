@@ -88,10 +88,7 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
   };
 });
 import { MCP_TOOLS } from "../src/mcps/openaimp";
-import {
-  ETradeAgenticPaymentService,
-  TRADING_PAID_SERVICES,
-} from "@supra/pay";
+import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES } from "@supra/pay";
 import { SUPPORTED_GATEWAYS } from "@supra/pay";
 import {
   resolvePaymentsCreateMode,
@@ -107,7 +104,8 @@ import {
   PAYMENTS_TRANSACTIONS_MODE_SWITCH,
   AGENTIC_WALLET_MODE_SWITCH,
   PREMIUM_SCREENER_MODE_SWITCH,
-  PREMIUM_RESEARCH_MODE_SWITCH } from "@supra/pay/modes";
+  PREMIUM_RESEARCH_MODE_SWITCH,
+} from "@supra/pay/modes";
 import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import { handlePremiumRoutes } from "../src/server/routes/handlers/premium";

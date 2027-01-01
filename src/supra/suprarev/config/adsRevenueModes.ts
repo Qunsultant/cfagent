@@ -135,7 +135,7 @@ export function levelsForDomain(
   scoped: AdsRevenueScopedModes | undefined,
   domain: AdsRevenueDomain,
   run: unknown,
-  envValue: unknown
+  envValue: unknown,
 ): ModeScopeLevels {
   const carrier = scoped?.[domain];
   return { run, session: carrier?.session, user: carrier?.user, env: envValue };
@@ -147,7 +147,10 @@ export function levelsForDomain(
 
 /** Route create slug base: lowercased, non-alphanumerics -> "-", trimmed. */
 function routeCreateSlugBase(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 /**
@@ -155,7 +158,11 @@ function routeCreateSlugBase(name: string): string {
  * (only truncated to 32); otherwise the trimmed base, truncated to 32.
  * MCP: name only (supplied slug ignored), no trim, no truncation.
  */
-export function categoryCreateSlug(name: string, suppliedSlug: string | undefined, mode: AdsRevenueMode): string {
+export function categoryCreateSlug(
+  name: string,
+  suppliedSlug: string | undefined,
+  mode: AdsRevenueMode,
+): string {
   if (mode === "rest") {
     return (suppliedSlug || routeCreateSlugBase(name)).slice(0, 32);
   }
@@ -172,7 +179,7 @@ export function categoryCreateId(
   slug: string,
   name: string,
   callerId: string | undefined,
-  mode: AdsRevenueMode
+  mode: AdsRevenueMode,
 ): string {
   if (mode === "rest") {
     return `cat_${slug.slice(0, 16)}_${crypto.randomUUID().slice(0, 4)}`;
@@ -192,7 +199,7 @@ export function categoryCreateValues(
   name: string,
   input: CategoryCreateInput,
   mode: AdsRevenueMode,
-  existingCount: number
+  existingCount: number,
 ): { description: string; icon: string; sortOrder: number; isActive: boolean } {
   if (mode === "rest") {
     return {
@@ -238,12 +245,14 @@ export interface CategoryUpdateInput {
 export function categoryUpdatePatch(
   existing: CategoryRecordLike,
   input: CategoryUpdateInput,
-  mode: AdsRevenueMode
+  mode: AdsRevenueMode,
 ): Record<string, unknown> {
   if (mode === "rest") {
     return {
       name: input.name || existing.name,
-      slug: input.slug || (input.name ? input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : existing.slug),
+      slug:
+        input.slug ||
+        (input.name ? input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : existing.slug),
       description: input.description ?? existing.description,
       icon: input.icon || existing.icon,
       isActive: input.isActive !== undefined ? Boolean(input.isActive) : existing.isActive,
@@ -270,7 +279,7 @@ export function categoryListOptions(): { orderBy: string } {
 /** Create defaults, verbatim per mode (route trims; MCP does not). */
 export function referralCreateValues(
   input: { category?: string; rewardText?: string },
-  mode: AdsRevenueMode
+  mode: AdsRevenueMode,
 ): { category: string; rewardText: string } {
   if (mode === "rest") {
     return {
@@ -325,7 +334,7 @@ export interface ExternalAdCreateInput {
 export function externalAdCreateValues(
   title: string,
   input: ExternalAdCreateInput,
-  mode: AdsRevenueMode
+  mode: AdsRevenueMode,
 ): {
   name: string;
   network: ExternalAdRecord["network"];
@@ -409,7 +418,7 @@ export function externalAdUpdatePatch(
     cpcRate: number;
     isActive: boolean;
   },
-  input: ExternalAdUpdateInput
+  input: ExternalAdUpdateInput,
 ): Record<string, unknown> {
   return {
     title: input.title || existing.title,
@@ -426,7 +435,11 @@ export function externalAdUpdatePatch(
 }
 
 /** Impression earnings, verbatim per mode (fallback rate + rounding). */
-export function externalAdImpressionEarnings(current: number, storedCpmRate: number, mode: AdsRevenueMode): number {
+export function externalAdImpressionEarnings(
+  current: number,
+  storedCpmRate: number,
+  mode: AdsRevenueMode,
+): number {
   if (mode === "rest") {
     const incremental = (storedCpmRate || 15.0) / 1000;
     return Math.round((current + incremental) * 1000) / 1000;
@@ -436,7 +449,11 @@ export function externalAdImpressionEarnings(current: number, storedCpmRate: num
 }
 
 /** Click earnings, verbatim per mode (fallback rate + rounding). */
-export function externalAdClickEarnings(current: number, storedCpcRate: number, mode: AdsRevenueMode): number {
+export function externalAdClickEarnings(
+  current: number,
+  storedCpcRate: number,
+  mode: AdsRevenueMode,
+): number {
   if (mode === "rest") {
     const incremental = storedCpcRate || 1.25;
     return Math.round((current + incremental) * 100) / 100;

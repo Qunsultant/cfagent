@@ -36,10 +36,7 @@
  * an unmatched one. One small key per draft, alongside the row it
  * routes to.
  */
-import {
-  claimPortFromEnv,
-  d1ClaimPortFromEnv,
-} from "../../../data/d1ClaimAdapter";
+import { claimPortFromEnv, d1ClaimPortFromEnv } from "../../../data/d1ClaimAdapter";
 import type { Env } from "../../../types";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -82,7 +79,7 @@ export type DraftOwnerRegistration = "registered" | "duplicate" | "unavailable";
 export async function registerDraftOwner(
   env: Env,
   draftId: string,
-  ownerSessionId: string
+  ownerSessionId: string,
 ): Promise<DraftOwnerRegistration> {
   // Issue #7385: the registration claim is the D1
   // ClaimPort's consume contract, unconditional (the
@@ -90,11 +87,7 @@ export async function registerDraftOwner(
   // The three outcomes are never collapsed: "unavailable"
   // stays a loud routing failure, distinct from "duplicate".
   const key = `${DRAFT_OWNER_KEY_PREFIX}${draftId}`;
-  const outcome = await claimPortFromEnv(env).consume(
-    DRAFT_OWNER_NAMESPACE,
-    key,
-    ownerSessionId
-  );
+  const outcome = await claimPortFromEnv(env).consume(DRAFT_OWNER_NAMESPACE, key, ownerSessionId);
   if (outcome === "unavailable") {
     structuredLog.error("payments.draft_owner_registration_unavailable", {
       message:
@@ -120,10 +113,7 @@ export async function resolveDraftOwner(env: Env, draftId: string): Promise<stri
   // closed: unknown owner). Never throws.
   const port = d1ClaimPortFromEnv(env);
   if (!port) return null;
-  const value = await port.getClaim(
-    DRAFT_OWNER_NAMESPACE,
-    `${DRAFT_OWNER_KEY_PREFIX}${draftId}`,
-  );
+  const value = await port.getClaim(DRAFT_OWNER_NAMESPACE, `${DRAFT_OWNER_KEY_PREFIX}${draftId}`);
   const owner = (value || "").trim();
   return owner ? owner : null;
 }

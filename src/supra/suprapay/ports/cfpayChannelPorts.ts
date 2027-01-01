@@ -39,7 +39,11 @@ export interface ChannelDraftStore {
   getDraft(id: string): Promise<ChannelDraft | null>;
   markFulfilled(
     id: string,
-    update: { fulfilledAtMs: number; paymentIntentId: string | null; fulfilSkippedReason: string | null },
+    update: {
+      fulfilledAtMs: number;
+      paymentIntentId: string | null;
+      fulfilSkippedReason: string | null;
+    },
   ): Promise<ChannelDraft>;
   listFulfilled(): Promise<ChannelDraft[]>;
   listByUser(userLogin: string): Promise<ChannelDraft[]>;

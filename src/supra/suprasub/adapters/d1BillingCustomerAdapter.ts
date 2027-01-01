@@ -9,10 +9,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { agentBillingCustomers } from "../../../data/drizzleSchema";
-import type {
-  BillingCustomerRecord,
-  BillingCustomerStore,
-} from "../ports/billingCustomerPorts";
+import type { BillingCustomerRecord, BillingCustomerStore } from "../ports/billingCustomerPorts";
 
 /** Drizzle D1 database object carrying the billing-customer schema. */
 export type BillingCustomerDb = DrizzleD1Database<{
@@ -65,7 +62,9 @@ export class D1BillingCustomerAdapter implements BillingCustomerStore {
     stripeCustomerId: string;
   }): Promise<BillingCustomerRecord> {
     if (!input.userId || !input.tenantId || !input.stripeCustomerId) {
-      throw new Error("userId, tenantId, and stripeCustomerId are required to record a Billing customer.");
+      throw new Error(
+        "userId, tenantId, and stripeCustomerId are required to record a Billing customer.",
+      );
     }
     const existing = await this.getCustomer(input.userId);
     if (existing) {

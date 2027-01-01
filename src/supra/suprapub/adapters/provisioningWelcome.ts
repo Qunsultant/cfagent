@@ -33,16 +33,10 @@ import {
   createCommercialAdapter,
   ensureCommercialSchema,
 } from "../../../data/createCommercialPorts";
-import {
-  createSubscriptionAdapter,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
+import { createSubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
 import { resolveEffectiveTier } from "@supra/sub";
 import type { StoreTier } from "../../../data/commercialPorts";
-import {
-  createLifecycleAdapter,
-  ensureLifecycleSchema,
-} from "../../../data/createLifecyclePorts";
+import { createLifecycleAdapter, ensureLifecycleSchema } from "../../../data/createLifecyclePorts";
 import { sendWelcomeBestEffort, type LifecycleEmailSender } from "./lifecycleEmail";
 
 export interface ProvisioningWelcomeResult {
@@ -65,7 +59,14 @@ function buildSender(env: UnknownEnv): LifecycleEmailSender | null {
     };
   }
   const emailBinding = env["EMAIL"] as
-    | { send?: (input: { from: string; to: string; subject: string; text: string }) => Promise<unknown> }
+    | {
+        send?: (input: {
+          from: string;
+          to: string;
+          subject: string;
+          text: string;
+        }) => Promise<unknown>;
+      }
     | undefined;
   if (emailBinding && typeof emailBinding.send === "function") {
     const localSend = emailBinding.send;

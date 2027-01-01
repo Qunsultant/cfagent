@@ -6,10 +6,7 @@
  * First-wins, exactly like the D1 adapter: a different
  * customer id for a user that already has one throws.
  */
-import type {
-  BillingCustomerRecord,
-  BillingCustomerStore,
-} from "../ports/billingCustomerPorts";
+import type { BillingCustomerRecord, BillingCustomerStore } from "../ports/billingCustomerPorts";
 
 export class InMemoryBillingCustomerAdapter implements BillingCustomerStore {
   private readonly byUser = new Map<string, BillingCustomerRecord>();
@@ -24,7 +21,9 @@ export class InMemoryBillingCustomerAdapter implements BillingCustomerStore {
     stripeCustomerId: string;
   }): Promise<BillingCustomerRecord> {
     if (!input.userId || !input.tenantId || !input.stripeCustomerId) {
-      throw new Error("userId, tenantId, and stripeCustomerId are required to record a Billing customer.");
+      throw new Error(
+        "userId, tenantId, and stripeCustomerId are required to record a Billing customer.",
+      );
     }
     const existing = this.byUser.get(input.userId);
     if (existing) {

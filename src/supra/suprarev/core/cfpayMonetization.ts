@@ -52,10 +52,7 @@
  *   This module holds no price table at all.
  */
 import type { PriceCatalogue } from "../../../data/priceCataloguePorts";
-import {
-  isAttendedTrigger,
-  type JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+import { isAttendedTrigger, type JobRunTrigger } from "../../../data/jobRunRecordPorts";
 
 export type ScreenerFamily = "stock" | "goal" | "options" | "strategy";
 /**
@@ -79,7 +76,12 @@ export type ScheduleKind = "one_off" | "recurring";
  * network (base-sepolia, in the workflow adapter) is unchanged —
  * mainnet requires an explicit opt-in value.
  */
-export const ALLOWED_NETWORKS = ["base-sepolia", "ethereum-sepolia", "base", "eip155:8453"] as const;
+export const ALLOWED_NETWORKS = [
+  "base-sepolia",
+  "ethereum-sepolia",
+  "base",
+  "eip155:8453",
+] as const;
 
 /**
  * The failure policy, disclosed BEFORE any payment (gate + pricing
@@ -151,8 +153,31 @@ export type GateDecision =
   // gate never sets it (stays undefined); readers guard with a ternary.
   // Issue #3289: paid outcomes carry the product/version charged
   // (per-charge recording, §3.9); price-0 outcomes carry none.
-  | { allowed: true; status: string; runRequestId: string; priceUSD: number; paidVia?: string; outcomeCode?: string; productId?: string; versionId?: string }
-  | { allowed: false; status: string; httpStatus: 402; runRequestId: string; priceUSD: number; family: ScreenerFamily; checkout?: unknown; disclosure?: string; reason?: string; outcomeCode?: string; nextStep?: string; productId?: string; versionId?: string };
+  | {
+      allowed: true;
+      status: string;
+      runRequestId: string;
+      priceUSD: number;
+      paidVia?: string;
+      outcomeCode?: string;
+      productId?: string;
+      versionId?: string;
+    }
+  | {
+      allowed: false;
+      status: string;
+      httpStatus: 402;
+      runRequestId: string;
+      priceUSD: number;
+      family: ScreenerFamily;
+      checkout?: unknown;
+      disclosure?: string;
+      reason?: string;
+      outcomeCode?: string;
+      nextStep?: string;
+      productId?: string;
+      versionId?: string;
+    };
 
 interface LedgerRow {
   runRequestId: string;
@@ -179,8 +204,13 @@ export class CfPayMonetizationGate {
     private cfpay: CfPayCheckoutClient,
     private config: MonetizationConfig,
   ) {
-    if (config.monetizationEnabled && !(ALLOWED_NETWORKS as readonly string[]).includes(config.network)) {
-      throw new Error(`Refusing monetization on network ${config.network}: unknown network (allowed: ${ALLOWED_NETWORKS.join(", ")}).`);
+    if (
+      config.monetizationEnabled &&
+      !(ALLOWED_NETWORKS as readonly string[]).includes(config.network)
+    ) {
+      throw new Error(
+        `Refusing monetization on network ${config.network}: unknown network (allowed: ${ALLOWED_NETWORKS.join(", ")}).`,
+      );
     }
   }
 
@@ -207,24 +237,47 @@ export class CfPayMonetizationGate {
     // values are proposals, not an activation.
     const price = await catalogue.getApprovedPrice(family);
     if (price === null || !Number.isFinite(price) || price <= 0) {
-      const entry = typeof catalogue.getEntry === "function" ? await catalogue.getEntry(family).catch(() => null) : null;
+      const entry =
+        typeof catalogue.getEntry === "function"
+          ? await catalogue.getEntry(family).catch(() => null)
+          : null;
       if (entry && entry.approvalStatus !== "approved") {
         throw new Error(
           `Stored price for family ${family} is not approved (status: ${entry.approvalStatus}): refusing to charge (fail-closed).`,
         );
       }
-      throw new Error(`No valid stored price for family ${family}: refusing to charge (fail-closed).`);
+      throw new Error(
+        `No valid stored price for family ${family}: refusing to charge (fail-closed).`,
+      );
     }
     return price;
   }
 
-  async check(run: { id: string; family: ScreenerFamily; trigger: RunTrigger; scheduleKind?: ScheduleKind; authorizedAtSubmission?: boolean; tenantId?: string; account: CommercialAccount }): Promise<GateDecision> {
+  async check(run: {
+    id: string;
+    family: ScreenerFamily;
+    trigger: RunTrigger;
+    scheduleKind?: ScheduleKind;
+    authorizedAtSubmission?: boolean;
+    tenantId?: string;
+    account: CommercialAccount;
+  }): Promise<GateDecision> {
     const { account } = run;
-    if (!account.userId || !account.email) throw new Error("Verified user id and email are required");
-    if (run.tenantId && account.tenantId && run.tenantId !== account.tenantId) throw new Error("Tenant mismatch: run tenant must equal the verified account tenant. No cross-tenant billing.");
+    if (!account.userId || !account.email)
+      throw new Error("Verified user id and email are required");
+    if (run.tenantId && account.tenantId && run.tenantId !== account.tenantId)
+      throw new Error(
+        "Tenant mismatch: run tenant must equal the verified account tenant. No cross-tenant billing.",
+      );
     const existing = this.byRun.get(run.id);
     if (existing?.status === "paid") {
-      return { allowed: true, status: "already_paid", runRequestId: run.id, priceUSD: existing.priceUSD, paidVia: existing.paidVia };
+      return {
+        allowed: true,
+        status: "already_paid",
+        runRequestId: run.id,
+        priceUSD: existing.priceUSD,
+        paidVia: existing.paidVia,
+      };
     }
     // Flag OFF means this gate charges nothing — no checkout, no
     // coverage spend — so the run is free without resolving a
@@ -245,45 +298,107 @@ export class CfPayMonetizationGate {
     if (coverage) {
       if (coverage === "subscription_included") account.includedRunsRemaining -= 1;
       else account.creditsUSD = Math.round((account.creditsUSD - priceUSD) * 100) / 100;
-      this.byRun.set(run.id, { runRequestId: run.id, userId: account.userId, tenantId: run.tenantId ?? account.tenantId, family: run.family, trigger: run.trigger, priceUSD, status: "paid", paidVia: coverage });
+      this.byRun.set(run.id, {
+        runRequestId: run.id,
+        userId: account.userId,
+        tenantId: run.tenantId ?? account.tenantId,
+        family: run.family,
+        trigger: run.trigger,
+        priceUSD,
+        status: "paid",
+        paidVia: coverage,
+      });
       return { allowed: true, status: "paid", runRequestId: run.id, priceUSD, paidVia: coverage };
     }
     // All runs are scheduled behind the scenes: only a one-off scheduled
     // run authorized at submission may checkout; every other scheduled
     // run (recurring, or no scheduleKind stated) is coverage-only.
     const isOneOffScheduled =
-      run.trigger === "scheduled" && run.scheduleKind === "one_off" && run.authorizedAtSubmission === true;
+      run.trigger === "scheduled" &&
+      run.scheduleKind === "one_off" &&
+      run.authorizedAtSubmission === true;
     // Issue #6503 — only an unattended run is coverage-only (see
     // the native gate for the same rule): manual and Run-now
     // "triggered" runs may checkout at submission.
     if (!isAttendedTrigger(run.trigger) && !isOneOffScheduled) {
       this.events.push({ runRequestId: run.id, type: "scheduled.skipped_uncovered" });
-      return { allowed: false, status: "coverage_required", httpStatus: 402, runRequestId: run.id, priceUSD, family: run.family, reason: "Scheduled runs need subscription included usage or prepaid credits. No unattended card charge is taken." };
+      return {
+        allowed: false,
+        status: "coverage_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD,
+        family: run.family,
+        reason:
+          "Scheduled runs need subscription included usage or prepaid credits. No unattended card charge is taken.",
+      };
     }
     if (existing?.status === "payment_required") {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD, family: run.family };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD,
+        family: run.family,
+      };
     }
-    const checkout = await this.cfpay.createCheckout({ requestId: run.id, email: account.email, request: `${run.family} run ${run.id}` });
-    this.byRun.set(run.id, { runRequestId: run.id, userId: account.userId, tenantId: run.tenantId ?? account.tenantId, family: run.family, trigger: run.trigger, priceUSD, status: "payment_required" });
+    const checkout = await this.cfpay.createCheckout({
+      requestId: run.id,
+      email: account.email,
+      request: `${run.family} run ${run.id}`,
+    });
+    this.byRun.set(run.id, {
+      runRequestId: run.id,
+      userId: account.userId,
+      tenantId: run.tenantId ?? account.tenantId,
+      family: run.family,
+      trigger: run.trigger,
+      priceUSD,
+      status: "payment_required",
+    });
     return {
-      allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD, family: run.family, checkout,
+      allowed: false,
+      status: "payment_required",
+      httpStatus: 402,
+      runRequestId: run.id,
+      priceUSD,
+      family: run.family,
+      checkout,
       disclosure: PAYMENT_DISCLOSURE,
     };
   }
 
-  async confirmPaid(run: { id: string; userId: string; email: string }, proof: { claimTxHash?: string; paymentIntentId?: string; stripeReturnPage?: boolean } = {}): Promise<GateDecision> {
+  async confirmPaid(
+    run: { id: string; userId: string; email: string },
+    proof: { claimTxHash?: string; paymentIntentId?: string; stripeReturnPage?: boolean } = {},
+  ): Promise<GateDecision> {
     if (proof.stripeReturnPage) throw new Error("A Stripe return page is not proof of payment.");
     const existing = this.byRun.get(run.id);
-    if (existing?.status === "paid") return { allowed: true, status: "already_paid", runRequestId: run.id, priceUSD: existing.priceUSD };
+    if (existing?.status === "paid")
+      return {
+        allowed: true,
+        status: "already_paid",
+        runRequestId: run.id,
+        priceUSD: existing.priceUSD,
+      };
     const claimKey = (proof.claimTxHash ?? proof.paymentIntentId ?? "").toLowerCase();
     if (claimKey) {
       const prior = this.byClaim.get(claimKey);
-      if (prior && prior !== run.id) throw new Error(`This payment was already redeemed for run ${prior}`);
+      if (prior && prior !== run.id)
+        throw new Error(`This payment was already redeemed for run ${prior}`);
     }
     const status = await this.cfpay.checkoutStatus(run.id);
     const state = String(status?.status ?? status?.state ?? "").toLowerCase();
     if (!(state === "fulfilled" || state === "paid" || status?.paid === true)) {
-      return { allowed: false, status: "payment_required", httpStatus: 402, runRequestId: run.id, priceUSD: existing?.priceUSD ?? 0, family: existing?.family ?? "goal" };
+      return {
+        allowed: false,
+        status: "payment_required",
+        httpStatus: 402,
+        runRequestId: run.id,
+        priceUSD: existing?.priceUSD ?? 0,
+        family: existing?.family ?? "goal",
+      };
     }
     const priceUSD = existing?.priceUSD ?? 0;
     this.byRun.set(run.id, { ...(existing as LedgerRow), runRequestId: run.id, status: "paid" });

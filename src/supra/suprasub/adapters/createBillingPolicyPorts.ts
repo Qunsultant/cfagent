@@ -19,9 +19,11 @@ import {
 import type { BillingPolicyStore } from "../ports/billingPolicyPorts";
 
 /** Build the billing-policy adapter from Worker env, or null if unbound. */
-export function createBillingPolicyAdapter(env: { AGENT_DB?: unknown }): D1BillingPolicyAdapter | null {
-  if (!env.AGENT_DB) return null;
-  return new D1BillingPolicyAdapter(createD1BillingPolicyDb(env.AGENT_DB as D1Database));
+export function createBillingPolicyAdapter(config: {
+  AGENT_DB?: unknown;
+}): D1BillingPolicyAdapter | null {
+  if (!config.AGENT_DB) return null;
+  return new D1BillingPolicyAdapter(createD1BillingPolicyDb(config.AGENT_DB as D1Database));
 }
 
 export { ensureBillingPolicySchema };

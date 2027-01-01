@@ -26,10 +26,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
   };
 });
 
-import {
-  ETradeAgenticPaymentService,
-  TRADING_PAID_SERVICES,
-} from "@supra/pay";
+import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES } from "@supra/pay";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
@@ -63,7 +60,8 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
 });
 
 // On-chain verification is covered in x402_verifier.test.ts; here the verifier accepts any claim except from a known-bad payer.
-vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) =>
     proof.payer === "0xBadPayer"
       ? { ok: false, reason: "No matching USDC transfer" }

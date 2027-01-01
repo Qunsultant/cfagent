@@ -38,18 +38,10 @@
  *   refuse a cross-tenant match; this module itself performs no
  *   scoping decision beyond returning the row's own tenantId.
  */
-import type {
-  NativeLedgerPort,
-  NativeLedgerRow,
-} from "../../../data/nativeLedgerPorts";
-import type {
-  ProductBundleStore,
-} from "../../../data/productBundles";
+import type { NativeLedgerPort, NativeLedgerRow } from "../../../data/nativeLedgerPorts";
+import type { ProductBundleStore } from "../../../data/productBundles";
 import type { BillingPort } from "@supra/sub";
-import type {
-  RefundPaymentSource,
-  RefundPaymentSourceResolver,
-} from "../../../data/refundPorts";
+import type { RefundPaymentSource, RefundPaymentSourceResolver } from "../../../data/refundPorts";
 
 const PAYMENT_INTENT_PATTERN = /^pi_[A-Za-z0-9_]+$/;
 const NOTE_PAYMENT_INTENT_PATTERN = /payment intent (pi_[A-Za-z0-9_]+)/;
@@ -66,10 +58,9 @@ function asPiId(value: unknown): string | null {
  * field carries a pi_ id. Exported for unit tests; the resolver
  * below is the only production caller.
  */
-export function extractPaymentIntentFromNativeChargeRow(row: Pick<
-  NativeLedgerRow,
-  "gateway" | "gatewayRef" | "proofSignature" | "note"
->): string | null {
+export function extractPaymentIntentFromNativeChargeRow(
+  row: Pick<NativeLedgerRow, "gateway" | "gatewayRef" | "proofSignature" | "note">,
+): string | null {
   if (row.gateway !== "stripe") return null;
   return (
     asPiId(row.gatewayRef) ??
@@ -160,7 +151,8 @@ export function createBundlePaymentResolver(
       }
       return {
         paymentIntentId,
-        rail: purchase.provider === "stripe" ? "card" : purchase.provider === "x402" ? "crypto" : null,
+        rail:
+          purchase.provider === "stripe" ? "card" : purchase.provider === "x402" ? "crypto" : null,
         originalAmountUSD: bundle.priceUSD,
         originalPaidAtMs: purchase.createdAtMs,
         userId: purchase.userId,

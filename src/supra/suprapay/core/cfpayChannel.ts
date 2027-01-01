@@ -41,7 +41,11 @@ export interface CfpayOperationResult {
 
 /** Minimal cfpay payments-agent surface (ADR 0026 operations only). */
 export interface CfpayChannelClient {
-  createCheckout(input: { requestId: string; email: string; request: string }): Promise<CfpayOperationResult>;
+  createCheckout(input: {
+    requestId: string;
+    email: string;
+    request: string;
+  }): Promise<CfpayOperationResult>;
   getStatus(requestId: string): Promise<CfpayOperationResult>;
   fulfil(requestId: string, paymentIntentId: string): Promise<CfpayOperationResult>;
   listPayments(limit: number): Promise<CfpayOperationResult>;
@@ -175,11 +179,17 @@ export async function confirmChannelPurchase(
     nowMs?: number;
   },
   input: { userLogin: string; channelRequestId: string },
-): Promise<{ draft: ChannelDraft; account: { userId: string; creditsUSD: number }; transaction: unknown }> {
+): Promise<{
+  draft: ChannelDraft;
+  account: { userId: string; creditsUSD: number };
+  transaction: unknown;
+}> {
   const nowMs = deps.nowMs ?? Date.now();
   const draft = await deps.drafts.getDraft(input.channelRequestId);
   if (!draft) {
-    throw new BusinessError("FAILURE_CHANNEL_UNKNOWN_PURCHASE", { channelRequestId: input.channelRequestId });
+    throw new BusinessError("FAILURE_CHANNEL_UNKNOWN_PURCHASE", {
+      channelRequestId: input.channelRequestId,
+    });
   }
   if (draft.userLogin !== input.userLogin) {
     throw new BusinessError("FAILURE_CHANNEL_FORBIDDEN", { channelRequestId: draft.id });
@@ -189,7 +199,9 @@ export async function confirmChannelPurchase(
   }
   const status = await deps.cfpay.getStatus(draft.id);
   if (!status.ok) {
-    throw new BusinessError("FAILURE_CHANNEL_UNAVAILABLE", { reason: status.error ?? "checkout.status failed" });
+    throw new BusinessError("FAILURE_CHANNEL_UNAVAILABLE", {
+      reason: status.error ?? "checkout.status failed",
+    });
   }
   const statusString = extractStatusString(status.data);
   if (!statusString || !CHANNEL_PAID_STATUSES.has(statusString.toLowerCase())) {

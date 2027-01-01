@@ -129,7 +129,11 @@ export async function convertReferralCreditsForRunPartial(input: {
   tenantId: string;
   amountUSD: number;
   runRequestId: string;
-}): Promise<{ redeemedUSD: number; remainingUSD: number; allocations: Array<{ earningId: string; amountUSD: number }> }> {
+}): Promise<{
+  redeemedUSD: number;
+  remainingUSD: number;
+  allocations: Array<{ earningId: string; amountUSD: number }>;
+}> {
   const balance = await input.lifecycle.redeemableBalance(input.userId);
   const amount = round2(Math.min(balance, input.amountUSD));
   if (amount <= 0) {

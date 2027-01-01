@@ -192,7 +192,11 @@ export function assertPlan(input: {
   if (!Number.isFinite(periodDays) || periodDays < 1 || Math.floor(periodDays) !== periodDays) {
     throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   }
-  if (!Number.isFinite(includedRuns) || includedRuns < 0 || Math.floor(includedRuns) !== includedRuns) {
+  if (
+    !Number.isFinite(includedRuns) ||
+    includedRuns < 0 ||
+    Math.floor(includedRuns) !== includedRuns
+  ) {
     throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   }
   // Trial days are optional: null/absent/undefined = no trial.
@@ -299,7 +303,15 @@ export function assertPlanVersionInput(
     typeof input.stripePriceId === "string" && input.stripePriceId.trim()
       ? input.stripePriceId.trim()
       : null;
-  return { productId, segment, effectiveFromMs, effectiveToMs, billingPeriod, featuresJson, stripePriceId };
+  return {
+    productId,
+    segment,
+    effectiveFromMs,
+    effectiveToMs,
+    billingPeriod,
+    featuresJson,
+    stripePriceId,
+  };
 }
 
 /**
@@ -438,7 +450,11 @@ export interface SubscriptionStore {
    * effective). Segment is required, never defaulted here —
    * callers pass the account's segment.
    */
-  getEffectiveVersion(productId: string, segment: string, nowMs: number): Promise<SubscriptionPlanRecord | null>;
+  getEffectiveVersion(
+    productId: string,
+    segment: string,
+    nowMs: number,
+  ): Promise<SubscriptionPlanRecord | null>;
   /**
    * Issue #3289 — the move primitive: set a subscription row's
    * planId to another version in one statement. The caller
@@ -476,7 +492,10 @@ export interface SubscriptionStore {
   /** The Billing-managed row for this provider subscription id, if any — the webhook lookup. Repurchase rows (null id) never match. */
   findByProviderSubscriptionId(providerSubscriptionId: string): Promise<SubscriptionRecord | null>;
   /** Apply a provider-state patch to a Billing-managed row (webhook / cancel flows). Refuses a patch on a missing row. */
-  updateProviderBilling(subscriptionId: string, patch: ProviderBillingPatch): Promise<SubscriptionRecord>;
+  updateProviderBilling(
+    subscriptionId: string,
+    patch: ProviderBillingPatch,
+  ): Promise<SubscriptionRecord>;
   /** All rows for the user, oldest first. */
   listSubscriptions(userId: string): Promise<SubscriptionRecord[]>;
   /**

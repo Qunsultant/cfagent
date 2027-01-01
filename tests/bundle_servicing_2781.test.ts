@@ -8,10 +8,7 @@
  * one. Mirrors tests/billing_servicing_2740.test.tsx.
  */
 import { describe, expect, it } from "vitest";
-import {
-  buildBillingView,
-  type BillingViewInput,
-} from "@supra/sub";
+import { buildBillingView, type BillingViewInput } from "@supra/sub";
 
 const NOW = 1_800_000_000_000;
 
@@ -46,14 +43,59 @@ describe("bundle servicing derivation (#2781)", () => {
       viewInput({
         bundles: {
           purchases: [
-            { id: "bp-1", bundleId: "bnd-1", status: "active", periodStartMs: NOW - 1000, periodEndMs: NOW + 1000, canceledAtMs: null },
-            { id: "bp-2", bundleId: "bnd-1", status: "canceled", periodStartMs: NOW - 1000, periodEndMs: NOW + 1000, canceledAtMs: NOW },
-            { id: "bp-3", bundleId: "bnd-2", status: "active", periodStartMs: NOW - 2000, periodEndMs: NOW - 1000, canceledAtMs: null },
+            {
+              id: "bp-1",
+              bundleId: "bnd-1",
+              status: "active",
+              periodStartMs: NOW - 1000,
+              periodEndMs: NOW + 1000,
+              canceledAtMs: null,
+            },
+            {
+              id: "bp-2",
+              bundleId: "bnd-1",
+              status: "canceled",
+              periodStartMs: NOW - 1000,
+              periodEndMs: NOW + 1000,
+              canceledAtMs: NOW,
+            },
+            {
+              id: "bp-3",
+              bundleId: "bnd-2",
+              status: "active",
+              periodStartMs: NOW - 2000,
+              periodEndMs: NOW - 1000,
+              canceledAtMs: null,
+            },
           ],
           entitlements: [
-            { id: "bent-1", bundlePurchaseId: "bp-1", productId: "stock:PayPerUse", includedRuns: 10, periodStartMs: NOW - 1000, periodEndMs: NOW + 1000, status: "active" },
-            { id: "bent-2", bundlePurchaseId: "bp-1", productId: "options:PayPerUse", includedRuns: 10, periodStartMs: NOW - 1000, periodEndMs: NOW + 1000, status: "active" },
-            { id: "bent-3", bundlePurchaseId: "bp-2", productId: "stock:PayPerUse", includedRuns: 10, periodStartMs: NOW - 1000, periodEndMs: NOW + 1000, status: "canceled" },
+            {
+              id: "bent-1",
+              bundlePurchaseId: "bp-1",
+              productId: "stock:PayPerUse",
+              includedRuns: 10,
+              periodStartMs: NOW - 1000,
+              periodEndMs: NOW + 1000,
+              status: "active",
+            },
+            {
+              id: "bent-2",
+              bundlePurchaseId: "bp-1",
+              productId: "options:PayPerUse",
+              includedRuns: 10,
+              periodStartMs: NOW - 1000,
+              periodEndMs: NOW + 1000,
+              status: "active",
+            },
+            {
+              id: "bent-3",
+              bundlePurchaseId: "bp-2",
+              productId: "stock:PayPerUse",
+              includedRuns: 10,
+              periodStartMs: NOW - 1000,
+              periodEndMs: NOW + 1000,
+              status: "canceled",
+            },
           ],
         },
       }),

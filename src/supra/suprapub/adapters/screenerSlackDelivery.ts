@@ -10,11 +10,7 @@
  * even if one transport encounters an error.
  */
 
-import {
-  cfpayPostFileToSlack,
-  cfpayPostToSlack,
-  getCfpayConfig,
-} from "@supra/pay";
+import { cfpayPostFileToSlack, cfpayPostToSlack, getCfpayConfig } from "@supra/pay";
 import { postFilesToSlack, type SlackFile, type SlackFilesEnv } from "./slackFiles";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -51,7 +47,8 @@ export async function deliverScreenerToSlackDirect(
   delivery: ScreenerSlackDelivery,
 ): Promise<{ ok: boolean; error?: string }> {
   const e = env as Record<string, unknown> & SlackFilesEnv;
-  const channel = delivery.channel ||
+  const channel =
+    delivery.channel ||
     e.SLACK_CHANNEL_ID ||
     (e.SCREENER_SLACK_CHANNEL as string | undefined) ||
     (e.SLACK_CHANNEL as string | undefined);
@@ -60,7 +57,10 @@ export async function deliverScreenerToSlackDirect(
   const webhookUrl = e.SLACK_WEBHOOK_URL as string | undefined;
 
   if (!token && !webhookUrl) {
-    return { ok: false, error: "Neither SLACK_BOT_TOKEN nor SLACK_WEBHOOK_URL is configured for direct delivery" };
+    return {
+      ok: false,
+      error: "Neither SLACK_BOT_TOKEN nor SLACK_WEBHOOK_URL is configured for direct delivery",
+    };
   }
 
   // 1. If we have files to upload and a Bot Token is present, use external upload API
@@ -74,7 +74,11 @@ export async function deliverScreenerToSlackDirect(
   // report the caller handed us. (The pre-F1 code degraded to a text
   // post and returned ok with zero files delivered.)
   if (filesToUpload.length > 0 && !(token && channel)) {
-    return { ok: false, error: "Direct file delivery is not configured (SLACK_BOT_TOKEN / channel) — files were requested but cannot be posted" };
+    return {
+      ok: false,
+      error:
+        "Direct file delivery is not configured (SLACK_BOT_TOKEN / channel) — files were requested but cannot be posted",
+    };
   }
 
   if (filesToUpload.length > 0 && token && channel) {
@@ -99,7 +103,7 @@ export async function deliverScreenerToSlackDirect(
         SLACK_CHANNEL: channel,
       },
       delivery.text,
-      slackFiles
+      slackFiles,
     );
 
     if (uploadRes.posted >= filesToUpload.length) {
@@ -128,7 +132,7 @@ export async function deliverScreenerToSlackDirect(
         },
         body: JSON.stringify({ channel, text: delivery.text }),
       });
-      const data = await res.json().catch(() => ({})) as { ok?: boolean; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (data.ok) return { ok: true };
       structuredLog.warn("deliverScreenerToSlackDirect.chat_post_message_failed", {
         message: "[deliverScreenerToSlackDirect] chat.postMessage failed",
@@ -186,13 +190,21 @@ export async function deliverScreenerToSlackA2A(
   if (!config) return { ok: false, error: "CFPAY_A2A_TOKEN is not configured" };
 
   const e = env as Record<string, unknown>;
-  const channel = delivery.channel ||
+  const channel =
+    delivery.channel ||
     (e.SCREENER_SLACK_CHANNEL as string | undefined) ||
     (e.SLACK_CHANNEL as string | undefined);
 
   const files: ScreenerSlackFile[] = [
     ...(delivery.pdf
-      ? [{ bytes: delivery.pdf.bytes, fileName: delivery.pdf.fileName, title: delivery.pdf.title, comment: delivery.pdf.comment }]
+      ? [
+          {
+            bytes: delivery.pdf.bytes,
+            fileName: delivery.pdf.fileName,
+            title: delivery.pdf.title,
+            comment: delivery.pdf.comment,
+          },
+        ]
       : []),
     ...(delivery.files ?? []),
   ];
@@ -218,7 +230,10 @@ export async function deliverScreenerToSlackA2A(
           fileName: f.fileName,
           error: result.error,
         });
-        return { ok: false, error: `A2A file delivery failed for ${f.fileName}: ${result.error ?? "unknown error"}` };
+        return {
+          ok: false,
+          error: `A2A file delivery failed for ${f.fileName}: ${result.error ?? "unknown error"}`,
+        };
       }
     }
     return { ok: true };

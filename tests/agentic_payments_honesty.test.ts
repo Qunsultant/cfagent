@@ -48,7 +48,8 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 
 // Stand-in for on-chain claim verification (the real verifier is covered in
 // x402_verifier.test.ts): accepts any non-simulated claim.
-vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,

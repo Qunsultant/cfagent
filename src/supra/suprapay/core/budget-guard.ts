@@ -180,7 +180,10 @@ export class BudgetGuard {
   }
 
   /** Restore a guard from serialized state. */
-  static restore(config: Partial<BudgetConfig>, state: BudgetGuardState | null | undefined): BudgetGuard {
+  static restore(
+    config: Partial<BudgetConfig>,
+    state: BudgetGuardState | null | undefined,
+  ): BudgetGuard {
     const guard = new BudgetGuard(config);
     if (!state) return guard;
     const today = guard.todayKey();

@@ -19,7 +19,8 @@ import type {
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 
 function requireId(value: unknown, field: string): string {
-  if (typeof value !== "string" || !value.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+  if (typeof value !== "string" || !value.trim())
+    throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   return value;
 }
 
@@ -27,23 +28,34 @@ function requireId(value: unknown, field: string): string {
 export class StripeBillingAdapter implements BillingPort {
   constructor(private readonly client: StripeBillingClient) {}
 
-  async createProviderSubscription(input: CreateProviderSubscriptionInput): Promise<ProviderSubscription> {
+  async createProviderSubscription(
+    input: CreateProviderSubscriptionInput,
+  ): Promise<ProviderSubscription> {
     const customerId = requireId(input.customerId, "customerId");
     const priceId = requireId(input.priceId, "priceId");
-    if (input.defaultPaymentMethodId !== undefined) requireId(input.defaultPaymentMethodId, "defaultPaymentMethodId");
+    if (input.defaultPaymentMethodId !== undefined)
+      requireId(input.defaultPaymentMethodId, "defaultPaymentMethodId");
     return this.client.createProviderSubscription({ ...input, customerId, priceId });
   }
 
-  async retrieveProviderSubscription(providerSubscriptionId: string): Promise<ProviderSubscription> {
-    return this.client.retrieveProviderSubscription(requireId(providerSubscriptionId, "providerSubscriptionId"));
+  async retrieveProviderSubscription(
+    providerSubscriptionId: string,
+  ): Promise<ProviderSubscription> {
+    return this.client.retrieveProviderSubscription(
+      requireId(providerSubscriptionId, "providerSubscriptionId"),
+    );
   }
 
   async cancelProviderAtPeriodEnd(providerSubscriptionId: string): Promise<ProviderSubscription> {
-    return this.client.cancelProviderAtPeriodEnd(requireId(providerSubscriptionId, "providerSubscriptionId"));
+    return this.client.cancelProviderAtPeriodEnd(
+      requireId(providerSubscriptionId, "providerSubscriptionId"),
+    );
   }
 
   async cancelProviderImmediately(providerSubscriptionId: string): Promise<ProviderSubscription> {
-    return this.client.cancelProviderImmediately(requireId(providerSubscriptionId, "providerSubscriptionId"));
+    return this.client.cancelProviderImmediately(
+      requireId(providerSubscriptionId, "providerSubscriptionId"),
+    );
   }
 
   async updateProviderSubscriptionPrice(
@@ -59,6 +71,8 @@ export class StripeBillingAdapter implements BillingPort {
   }
 
   async retrieveFirstInvoicePaymentIntent(providerSubscriptionId: string): Promise<string | null> {
-    return this.client.retrieveFirstInvoicePaymentIntent(requireId(providerSubscriptionId, "providerSubscriptionId"));
+    return this.client.retrieveFirstInvoicePaymentIntent(
+      requireId(providerSubscriptionId, "providerSubscriptionId"),
+    );
   }
 }

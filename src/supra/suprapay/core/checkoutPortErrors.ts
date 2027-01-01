@@ -30,9 +30,7 @@ export class CheckoutPortTimeoutError extends Error {
     readonly operation: string,
     readonly timeoutMs: number,
   ) {
-    super(
-      `Checkout ${rail} ${operation} timed out after ${timeoutMs}ms (outcome unknown).`,
-    );
+    super(`Checkout ${rail} ${operation} timed out after ${timeoutMs}ms (outcome unknown).`);
     this.name = "CheckoutPortTimeoutError";
   }
 }
@@ -43,9 +41,7 @@ export class CheckoutPortBreakerOpenError extends Error {
     readonly rail: CheckoutRail,
     readonly breakerState: BreakerState,
   ) {
-    super(
-      `Checkout ${rail} temporarily unavailable (circuit ${breakerState}); try again shortly.`,
-    );
+    super(`Checkout ${rail} temporarily unavailable (circuit ${breakerState}); try again shortly.`);
     this.name = "CheckoutPortBreakerOpenError";
   }
 }

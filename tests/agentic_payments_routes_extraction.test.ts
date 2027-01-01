@@ -38,7 +38,8 @@ const hoisted = vi.hoisted(() => ({
   failWallet: false,
 }));
 
-vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   ETradeAgenticPaymentService: class {
     args: unknown[];
     getWalletStatus = vi.fn(async () => {
@@ -124,7 +125,9 @@ describe("agentic payments route inventory (extraction #380)", () => {
     const premiumIdx = dispatchSrc.indexOf("handlePremiumRoutes(execution, universal, ");
     expect(paymentsIdx).toBeGreaterThan(-1);
     expect(premiumIdx).toBeGreaterThan(-1);
-    expect(myIdx, "agentic delegation must follow the payments handler").toBeGreaterThan(paymentsIdx);
+    expect(myIdx, "agentic delegation must follow the payments handler").toBeGreaterThan(
+      paymentsIdx,
+    );
     expect(myIdx, "agentic delegation must precede the premium handler").toBeLessThan(premiumIdx);
   });
 });
@@ -132,14 +135,42 @@ describe("agentic payments route inventory (extraction #380)", () => {
 describe("handleAgenticPaymentsRoutes behavior", () => {
   it("returns null for paths it does not own, without constructing the service", async () => {
     const ctx = baseCtx();
-    expect(await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("GET", "/api/payments/gateways"), urlOf("/api/payments/gateways"), "/api/payments/gateways", "s")).toBeNull();
-    expect(await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("GET", "/api/audit"), urlOf("/api/audit"), "/api/audit", "s")).toBeNull();
+    expect(
+      await handleAgenticPaymentsRoutes(
+        undefined,
+        undefined,
+        ctx,
+        req("GET", "/api/payments/gateways"),
+        urlOf("/api/payments/gateways"),
+        "/api/payments/gateways",
+        "s",
+      ),
+    ).toBeNull();
+    expect(
+      await handleAgenticPaymentsRoutes(
+        undefined,
+        undefined,
+        ctx,
+        req("GET", "/api/audit"),
+        urlOf("/api/audit"),
+        "/api/audit",
+        "s",
+      ),
+    ).toBeNull();
     expect(hoisted.instances).toHaveLength(0);
   });
 
   it("GET /payments/agentic/wallet returns the service wallet status", async () => {
     const ctx = baseCtx();
-    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("GET", "/api/payments/agentic/wallet"), urlOf("/api/payments/agentic/wallet"), "/api/payments/agentic/wallet", "sess-1");
+    const res = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", "/api/payments/agentic/wallet"),
+      urlOf("/api/payments/agentic/wallet"),
+      "/api/payments/agentic/wallet",
+      "sess-1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     expect(await res!.json()).toEqual({ address: "0xabc", balanceUSD: 1.5 });
@@ -153,57 +184,153 @@ describe("handleAgenticPaymentsRoutes behavior", () => {
 
   it("GET /payments/agentic/wallet surfaces a service failure as a 500", async () => {
     hoisted.failWallet = true;
-    const res = await handleAgenticPaymentsRoutes(undefined, undefined, baseCtx(), req("GET", "/api/payments/agentic/wallet"), urlOf("/api/payments/agentic/wallet"), "/api/payments/agentic/wallet", "s");
+    const res = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("GET", "/api/payments/agentic/wallet"),
+      urlOf("/api/payments/agentic/wallet"),
+      "/api/payments/agentic/wallet",
+      "s",
+    );
     expect(res!.status).toBe(500);
-    expect(await res!.json()).toEqual({ code: "FAILURE_UNEXPECTED_ERROR", error: "[FAILURE_UNEXPECTED_ERROR] An unexpected error occurred. Our team has been notified." });
+    expect(await res!.json()).toEqual({
+      code: "FAILURE_UNEXPECTED_ERROR",
+      error: "[FAILURE_UNEXPECTED_ERROR] An unexpected error occurred. Our team has been notified.",
+    });
   });
 
   it("POST /payments/agentic/wallet returns null (the wallet route is GET-only)", async () => {
-    const res = await handleAgenticPaymentsRoutes(undefined, undefined, baseCtx(), req("POST", "/api/payments/agentic/wallet"), urlOf("/api/payments/agentic/wallet"), "/api/payments/agentic/wallet", "s");
+    const res = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("POST", "/api/payments/agentic/wallet"),
+      urlOf("/api/payments/agentic/wallet"),
+      "/api/payments/agentic/wallet",
+      "s",
+    );
     expect(res).toBeNull();
     expect(hoisted.instances).toHaveLength(0);
   });
 
   it("GET /payments/agentic/auto-approve-limit returns the limit and the default network", async () => {
-    const res = await handleAgenticPaymentsRoutes(undefined, undefined, baseCtx(), req("GET", "/api/payments/agentic/auto-approve-limit"), urlOf("/api/payments/agentic/auto-approve-limit"), "/api/payments/agentic/auto-approve-limit", "s");
+    const res = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("GET", "/api/payments/agentic/auto-approve-limit"),
+      urlOf("/api/payments/agentic/auto-approve-limit"),
+      "/api/payments/agentic/auto-approve-limit",
+      "s",
+    );
     expect(res!.status).toBe(200);
-    expect(await res!.json()).toEqual({ code: "SUCCESS_AUTO_APPROVE_LIMIT_READ", autoApproveLimitUSD: 0.05, network: "base-sepolia" });
+    expect(await res!.json()).toEqual({
+      code: "SUCCESS_AUTO_APPROVE_LIMIT_READ",
+      autoApproveLimitUSD: 0.05,
+      network: "base-sepolia",
+    });
   });
 
   it("GET /payments/agentic/auto-approve-limit honors the X402_NETWORK env override", async () => {
     const ctx = baseCtx({ env: { X402_NETWORK: "base" } as AgenticPaymentsRouteDeps["env"] });
-    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("GET", "/api/payments/agentic/auto-approve-limit"), urlOf("/api/payments/agentic/auto-approve-limit"), "/api/payments/agentic/auto-approve-limit", "s");
-    expect(await res!.json()).toEqual({ code: "SUCCESS_AUTO_APPROVE_LIMIT_READ", autoApproveLimitUSD: 0.05, network: "base" });
+    const res = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", "/api/payments/agentic/auto-approve-limit"),
+      urlOf("/api/payments/agentic/auto-approve-limit"),
+      "/api/payments/agentic/auto-approve-limit",
+      "s",
+    );
+    expect(await res!.json()).toEqual({
+      code: "SUCCESS_AUTO_APPROVE_LIMIT_READ",
+      autoApproveLimitUSD: 0.05,
+      network: "base",
+    });
   });
 
   it("POST /payments/agentic/auto-approve-limit updates the limit and audits the change", async () => {
     const ctx = baseCtx();
-    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("POST", "/api/payments/agentic/auto-approve-limit", { limitUSD: 2.5 }), urlOf("/api/payments/agentic/auto-approve-limit"), "/api/payments/agentic/auto-approve-limit", "s");
+    const res = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/api/payments/agentic/auto-approve-limit", { limitUSD: 2.5 }),
+      urlOf("/api/payments/agentic/auto-approve-limit"),
+      "/api/payments/agentic/auto-approve-limit",
+      "s",
+    );
     expect(res!.status).toBe(200);
-    expect(await res!.json()).toEqual({ code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED", success: true, autoApproveLimitUSD: 2.5 });
+    expect(await res!.json()).toEqual({
+      code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED",
+      success: true,
+      autoApproveLimitUSD: 2.5,
+    });
     expect(hoisted.instances[0].setAutoApproveLimit).toHaveBeenCalledWith(2.5);
-    expect(ctx.audit).toHaveBeenCalledWith("agentic_payment.limit_updated", "payments", { limitUSD: 2.5 });
+    expect(ctx.audit).toHaveBeenCalledWith("agentic_payment.limit_updated", "payments", {
+      limitUSD: 2.5,
+    });
   });
 
   it("POST /payments/agentic/auto-approve-limit accepts the `limit` alias", async () => {
-    const res = await handleAgenticPaymentsRoutes(undefined, undefined, baseCtx(), req("POST", "/api/payments/agentic/auto-approve-limit", { limit: 1 }), urlOf("/api/payments/agentic/auto-approve-limit"), "/api/payments/agentic/auto-approve-limit", "s");
+    const res = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      baseCtx(),
+      req("POST", "/api/payments/agentic/auto-approve-limit", { limit: 1 }),
+      urlOf("/api/payments/agentic/auto-approve-limit"),
+      "/api/payments/agentic/auto-approve-limit",
+      "s",
+    );
     expect(res!.status).toBe(200);
-    expect(await res!.json()).toEqual({ code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED", success: true, autoApproveLimitUSD: 1 });
+    expect(await res!.json()).toEqual({
+      code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED",
+      success: true,
+      autoApproveLimitUSD: 1,
+    });
   });
 
   it("POST /payments/agentic/auto-approve-limit rejects a negative or missing limit with 400", async () => {
     const ctx = baseCtx();
-    const neg = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("POST", "/api/payments/agentic/auto-approve-limit", { limitUSD: -1 }), urlOf("/api/payments/agentic/auto-approve-limit"), "/api/payments/agentic/auto-approve-limit", "s");
+    const neg = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/api/payments/agentic/auto-approve-limit", { limitUSD: -1 }),
+      urlOf("/api/payments/agentic/auto-approve-limit"),
+      "/api/payments/agentic/auto-approve-limit",
+      "s",
+    );
     expect(neg!.status).toBe(400);
-    expect(await neg!.json()).toEqual({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Invalid limitUSD. Must be non-negative number." });
-    const missing = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("POST", "/api/payments/agentic/auto-approve-limit", {}), urlOf("/api/payments/agentic/auto-approve-limit"), "/api/payments/agentic/auto-approve-limit", "s");
+    expect(await neg!.json()).toEqual({
+      code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      error: "Invalid limitUSD. Must be non-negative number.",
+    });
+    const missing = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/api/payments/agentic/auto-approve-limit", {}),
+      urlOf("/api/payments/agentic/auto-approve-limit"),
+      "/api/payments/agentic/auto-approve-limit",
+      "s",
+    );
     expect(missing!.status).toBe(400);
     expect(ctx.audit).not.toHaveBeenCalled();
   });
 
   it("DELETE /payments/agentic/auto-approve-limit falls through (null) — the original condition has no method pin", async () => {
     const ctx = baseCtx();
-    const res = await handleAgenticPaymentsRoutes(undefined, undefined, ctx, req("DELETE", "/api/payments/agentic/auto-approve-limit"), urlOf("/api/payments/agentic/auto-approve-limit"), "/api/payments/agentic/auto-approve-limit", "s");
+    const res = await handleAgenticPaymentsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("DELETE", "/api/payments/agentic/auto-approve-limit"),
+      urlOf("/api/payments/agentic/auto-approve-limit"),
+      "/api/payments/agentic/auto-approve-limit",
+      "s",
+    );
     expect(res).toBeNull();
     // Quirk preserved: the service was still constructed on the way through.
     expect(hoisted.instances).toHaveLength(1);

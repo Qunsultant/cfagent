@@ -38,7 +38,10 @@ export type BillingEnv = {
 };
 
 /** Build the Billing port from Worker env + flag state, or null when the flag is OFF or Stripe is unconfigured. */
-export function createBillingPorts(env: BillingEnv, monetizationEnabled: boolean): BillingPort | null {
+export function createBillingPorts(
+  env: BillingEnv,
+  monetizationEnabled: boolean,
+): BillingPort | null {
   if (!monetizationEnabled) return null;
   try {
     const { apiKey } = new StripePaymentStrategy().resolveApiKey(env as unknown as Env);

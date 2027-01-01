@@ -123,8 +123,7 @@ export interface BillingView {
 }
 
 /** Referral rule values are operator data, not owner-approved policy. */
-export const REFERRAL_RULES_NOTE =
-  "Operator-set rule values (proposed, pending owner approval).";
+export const REFERRAL_RULES_NOTE = "Operator-set rule values (proposed, pending owner approval).";
 
 export function buildBillingView(input: BillingViewInput): BillingView {
   const { subscription, nowMs } = input;
@@ -147,7 +146,9 @@ export function buildBillingView(input: BillingViewInput): BillingView {
       redeemableUSD: input.referral.redeemableUSD,
       totalEarnedUSD: input.referral.totalEarnedUSD,
       expiredUSD: input.referral.expiredUSD ?? 0,
-      attributedReferrer: input.referral.attribution ? input.referral.attribution.referrerUserId : null,
+      attributedReferrer: input.referral.attribution
+        ? input.referral.attribution.referrerUserId
+        : null,
       rulesNote: REFERRAL_RULES_NOTE,
     },
     bundles: {

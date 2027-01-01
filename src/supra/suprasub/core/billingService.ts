@@ -38,7 +38,12 @@
  * "immediate" truncates it at the cancel instant.
  */
 import type { BillingPolicy, BillingPolicyStore } from "../ports/billingPolicyPorts";
-import { isPlanPriceApproved, MS_PER_DAY, type SubscriptionRecord, type SubscriptionStore } from "../ports/subscriptionPorts";
+import {
+  isPlanPriceApproved,
+  MS_PER_DAY,
+  type SubscriptionRecord,
+  type SubscriptionStore,
+} from "../ports/subscriptionPorts";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { BillingPort, ProviderSubscription } from "../ports/billingPorts";
 
@@ -74,7 +79,11 @@ export function billingAccessFor(
 }
 
 /** Next dunning notice instant for a failure at failureMs, or null when the schedule is exhausted. */
-export function nextDunningNoticeMs(policy: BillingPolicy, failureMs: number, attemptIndex: number): number | null {
+export function nextDunningNoticeMs(
+  policy: BillingPolicy,
+  failureMs: number,
+  attemptIndex: number,
+): number | null {
   const delay = policy.dunningRetryDelayDays[attemptIndex];
   if (delay === undefined) return null;
   return failureMs + delay * MS_PER_DAY;
@@ -118,7 +127,8 @@ export async function createBillingSubscription(input: CreateBillingSubscription
 }> {
   const { billing, policyStore, subs, userId, tenantId, plan } = input;
   const nowMs = input.nowMs ?? Date.now();
-  if (!input.stripeCustomerId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+  if (!input.stripeCustomerId?.trim())
+    throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   const policy = await policyStore.getPolicy();
   assertGrandfatherOnly(policy);
   const priceId = policy.stripePriceByPlan[plan.id];
@@ -135,9 +145,15 @@ export async function createBillingSubscription(input: CreateBillingSubscription
     customerId: input.stripeCustomerId,
     priceId,
     defaultPaymentMethodId: input.defaultPaymentMethodId,
-    metadata: { cfagent_tenant_id: tenantId, cfagent_user_id: userId, cfagent_plan_id: plan.id, billing_period: period },
+    metadata: {
+      cfagent_tenant_id: tenantId,
+      cfagent_user_id: userId,
+      cfagent_plan_id: plan.id,
+      billing_period: period,
+    },
   });
-  if (!provider.providerSubscriptionId) throw new BusinessError("FAILURE_COMMERCIAL_UPSTREAM_FAILED"); // #5606 (G-3)
+  if (!provider.providerSubscriptionId)
+    throw new BusinessError("FAILURE_COMMERCIAL_UPSTREAM_FAILED"); // #5606 (G-3)
   const periodStartMs = provider.currentPeriodStartMs ?? nowMs;
   const periodEndMs = provider.currentPeriodEndMs ?? periodStartMs;
   if (!(periodEndMs > periodStartMs)) {
@@ -306,7 +322,11 @@ export async function changeBillingPlanPrice(input: {
   policy: BillingPolicy;
   subscriptionId: string;
   planId: string;
-}): Promise<{ record: SubscriptionRecord; fromPlanId: string; prorationBehavior: BillingPolicy["prorationBehavior"] }> {
+}): Promise<{
+  record: SubscriptionRecord;
+  fromPlanId: string;
+  prorationBehavior: BillingPolicy["prorationBehavior"];
+}> {
   const record = await input.subs.getSubscription(input.subscriptionId);
   if (!record) throw new BusinessError("FAILURE_COMMERCIAL_NOT_FOUND"); // #5606 (G-3)
   if (!record.providerSubscriptionId) {
@@ -344,7 +364,11 @@ export async function changeBillingPlanPrice(input: {
     periodStartMs: updated.currentPeriodStartMs ?? undefined,
     periodEndMs: updated.currentPeriodEndMs ?? undefined,
   });
-  return { record: next, fromPlanId: record.planId, prorationBehavior: input.policy.prorationBehavior };
+  return {
+    record: next,
+    fromPlanId: record.planId,
+    prorationBehavior: input.policy.prorationBehavior,
+  };
 }
 
 /** Normalized Billing webhook event (the caller has already verified the signature and parsed the provider payload). */
@@ -424,7 +448,9 @@ export async function applyBillingWebhookEvent(input: {
   }
   if (type === "invoice.paid") {
     // Renewal paid: clear a past_due state. Periods only move when the caller supplied a retrieved provider object — an invoice alone never invents a period.
-    const patch: Parameters<SubscriptionStore["updateProviderBilling"]>[1] = { providerStatus: "active" };
+    const patch: Parameters<SubscriptionStore["updateProviderBilling"]>[1] = {
+      providerStatus: "active",
+    };
     if (provider?.currentPeriodStartMs !== null && provider?.currentPeriodStartMs !== undefined) {
       patch.periodStartMs = provider.currentPeriodStartMs as number;
     }
@@ -435,7 +461,9 @@ export async function applyBillingWebhookEvent(input: {
     return { applied: true, reason: type, subscription };
   }
   if (type === "invoice.payment_failed") {
-    const subscription = await input.subs.updateProviderBilling(record.id, { providerStatus: "past_due" });
+    const subscription = await input.subs.updateProviderBilling(record.id, {
+      providerStatus: "past_due",
+    });
     return { applied: true, reason: type, subscription };
   }
   return { applied: false, reason: `ignored_event_type:${type}` };

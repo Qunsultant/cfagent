@@ -27,7 +27,9 @@ export class InMemoryBillingAdapter implements BillingPort {
     this.nowMs = nowMs ?? (() => Date.now());
   }
 
-  async createProviderSubscription(input: CreateProviderSubscriptionInput): Promise<ProviderSubscription> {
+  async createProviderSubscription(
+    input: CreateProviderSubscriptionInput,
+  ): Promise<ProviderSubscription> {
     if (!input.customerId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     if (!input.priceId?.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const now = this.nowMs();
@@ -45,7 +47,9 @@ export class InMemoryBillingAdapter implements BillingPort {
     return { ...record };
   }
 
-  async retrieveProviderSubscription(providerSubscriptionId: string): Promise<ProviderSubscription> {
+  async retrieveProviderSubscription(
+    providerSubscriptionId: string,
+  ): Promise<ProviderSubscription> {
     const found = this.subs.get(providerSubscriptionId);
     if (!found) throw new BusinessError("FAILURE_COMMERCIAL_NOT_FOUND"); // #5606 (G-3)
     return { ...found };
@@ -97,7 +101,10 @@ export class InMemoryBillingAdapter implements BillingPort {
   }
 
   /** Test-only: force a provider state (e.g. past_due) to drive webhook/transition tests. */
-  setProviderState(providerSubscriptionId: string, patch: Partial<ProviderSubscription>): ProviderSubscription {
+  setProviderState(
+    providerSubscriptionId: string,
+    patch: Partial<ProviderSubscription>,
+  ): ProviderSubscription {
     const found = this.subs.get(providerSubscriptionId);
     if (!found) throw new BusinessError("FAILURE_COMMERCIAL_NOT_FOUND"); // #5606 (G-3)
     const updated = { ...found, ...patch };

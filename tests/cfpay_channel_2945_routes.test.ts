@@ -34,16 +34,8 @@ import {
   D1PriceCatalogueAdapter,
   ensurePriceCatalogueSchema,
 } from "../src/data/d1PriceCatalogueAdapter";
-import {
-  createD1ChannelDb,
-  D1ChannelDraftAdapter,
-  ensureChannelSchema,
-} from "@supra/pay";
-import {
-  createD1RefundDb,
-  D1RefundAdapter,
-  ensureRefundSchema,
-} from "../src/data/d1RefundAdapter";
+import { createD1ChannelDb, D1ChannelDraftAdapter, ensureChannelSchema } from "@supra/pay";
+import { createD1RefundDb, D1RefundAdapter, ensureRefundSchema } from "../src/data/d1RefundAdapter";
 import type { DatabaseORM } from "../src/orm";
 
 class MockD1Database {
@@ -98,7 +90,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 interface CfpayStubOptions {
@@ -162,12 +153,14 @@ function stubCfpay(opts: CfpayStubOptions = {}): CfpayStub {
   return { calls, created };
 }
 
-async function setup(opts: {
-  monetization?: boolean;
-  cfpayToken?: boolean;
-  approveStock?: boolean;
-  attested?: number | null;
-} = {}) {
+async function setup(
+  opts: {
+    monetization?: boolean;
+    cfpayToken?: boolean;
+    approveStock?: boolean;
+    attested?: number | null;
+  } = {},
+) {
   const mock = new MockD1Database();
   await ensureCommercialSchema(createD1CommercialDb(mock as unknown as D1Database));
   const subsDb = createD1SubscriptionDb(mock as unknown as D1Database);
@@ -234,7 +227,15 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -245,7 +246,10 @@ const LIST_PATH = "/api/payments/agentic/commercial/channel/purchases";
 const RECONCILE_PATH = "/api/payments/agentic/commercial/channel/reconcile";
 
 async function mintOk(ctx: AgenticPaymentsRouteDeps, cfpay: CfpayStub) {
-  const res = await call(ctx, "POST", MINT_PATH, "user1", { family: "stock", email: "buyer@example.com" });
+  const res = await call(ctx, "POST", MINT_PATH, "user1", {
+    family: "stock",
+    email: "buyer@example.com",
+  });
   expect(res?.status).toBe(201);
   const body = await bodyOf(res);
   expect(body.draft.id.startsWith("cfpay-")).toBe(true);
@@ -270,21 +274,30 @@ describe("channel mint (#2945)", () => {
   it("refuses 401 without a login", async () => {
     stubCfpay();
     const { ctx } = await setup({ approveStock: true, attested: 0.02 });
-    const res = await call(ctx, "POST", MINT_PATH, null, { family: "stock", email: "buyer@example.com" });
+    const res = await call(ctx, "POST", MINT_PATH, null, {
+      family: "stock",
+      email: "buyer@example.com",
+    });
     expect(res?.status).toBe(401);
   });
 
   it("refuses 403 when the monetization flag is off", async () => {
     stubCfpay();
     const { ctx } = await setup({ monetization: false, approveStock: true, attested: 0.02 });
-    const res = await call(ctx, "POST", MINT_PATH, "user1", { family: "stock", email: "buyer@example.com" });
+    const res = await call(ctx, "POST", MINT_PATH, "user1", {
+      family: "stock",
+      email: "buyer@example.com",
+    });
     expect(res?.status).toBe(403);
   });
 
   it("refuses 503 when cfpay is not configured", async () => {
     stubCfpay();
     const { ctx } = await setup({ cfpayToken: false, approveStock: true, attested: 0.02 });
-    const res = await call(ctx, "POST", MINT_PATH, "user1", { family: "stock", email: "buyer@example.com" });
+    const res = await call(ctx, "POST", MINT_PATH, "user1", {
+      family: "stock",
+      email: "buyer@example.com",
+    });
     expect(res?.status).toBe(503);
     expect((await bodyOf(res)).code).toBe("FAILURE_CHANNEL_NOT_CONFIGURED");
   });
@@ -292,7 +305,10 @@ describe("channel mint (#2945)", () => {
   it("refuses 503 when the operator attestation is unset", async () => {
     stubCfpay();
     const { ctx } = await setup({ approveStock: true });
-    const res = await call(ctx, "POST", MINT_PATH, "user1", { family: "stock", email: "buyer@example.com" });
+    const res = await call(ctx, "POST", MINT_PATH, "user1", {
+      family: "stock",
+      email: "buyer@example.com",
+    });
     expect(res?.status).toBe(503);
     expect((await bodyOf(res)).code).toBe("FAILURE_CHANNEL_NOT_CONFIGURED");
   });
@@ -300,7 +316,10 @@ describe("channel mint (#2945)", () => {
   it("refuses 503 when no price is approved for the family", async () => {
     stubCfpay();
     const { ctx } = await setup({ attested: 0.02 });
-    const res = await call(ctx, "POST", MINT_PATH, "user1", { family: "stock", email: "buyer@example.com" });
+    const res = await call(ctx, "POST", MINT_PATH, "user1", {
+      family: "stock",
+      email: "buyer@example.com",
+    });
     expect(res?.status).toBe(503);
     expect((await bodyOf(res)).code).toBe("FAILURE_CHANNEL_NOT_CONFIGURED");
   });
@@ -308,7 +327,10 @@ describe("channel mint (#2945)", () => {
   it("refuses 409 when the approved price differs from the attestation", async () => {
     stubCfpay();
     const { ctx } = await setup({ approveStock: true, attested: 0.05 });
-    const res = await call(ctx, "POST", MINT_PATH, "user1", { family: "stock", email: "buyer@example.com" });
+    const res = await call(ctx, "POST", MINT_PATH, "user1", {
+      family: "stock",
+      email: "buyer@example.com",
+    });
     expect(res?.status).toBe(409);
     expect((await bodyOf(res)).code).toBe("FAILURE_CHANNEL_PRICE_MISMATCH");
   });
@@ -316,7 +338,10 @@ describe("channel mint (#2945)", () => {
   it("refuses 400 for an invalid family", async () => {
     stubCfpay();
     const { ctx } = await setup({ approveStock: true, attested: 0.02 });
-    const res = await call(ctx, "POST", MINT_PATH, "user1", { family: "bogus", email: "buyer@example.com" });
+    const res = await call(ctx, "POST", MINT_PATH, "user1", {
+      family: "bogus",
+      email: "buyer@example.com",
+    });
     expect(res?.status).toBe(400);
   });
 });
@@ -380,7 +405,9 @@ describe("channel confirm (#2945)", () => {
     const cfpay = stubCfpay();
     const { ctx } = await setup({ approveStock: true, attested: 0.02 });
     const draftId = await mintOk(ctx, cfpay);
-    expect((await call(ctx, "POST", CONFIRM_PATH, "user1", { channelRequestId: draftId }))?.status).toBe(200);
+    expect(
+      (await call(ctx, "POST", CONFIRM_PATH, "user1", { channelRequestId: draftId }))?.status,
+    ).toBe(200);
     const replay = await call(ctx, "POST", CONFIRM_PATH, "user1", { channelRequestId: draftId });
     expect(replay?.status).toBe(409);
     expect((await bodyOf(replay)).code).toBe("FAILURE_CHANNEL_REPLAY");
@@ -423,7 +450,9 @@ describe("channel reads + reconcile (#2945)", () => {
     const cfpay = stubCfpay({ totalsData: { total: 0.02 } });
     const { ctx } = await setup({ approveStock: true, attested: 0.02 });
     const draftId = await mintOk(ctx, cfpay);
-    expect((await call(ctx, "POST", CONFIRM_PATH, "user1", { channelRequestId: draftId }))?.status).toBe(200);
+    expect(
+      (await call(ctx, "POST", CONFIRM_PATH, "user1", { channelRequestId: draftId }))?.status,
+    ).toBe(200);
     const stranger = await call(ctx, "POST", RECONCILE_PATH, "user1");
     expect(stranger?.status).toBe(403);
     const res = await call(ctx, "POST", RECONCILE_PATH, "op1");
@@ -438,7 +467,9 @@ describe("channel reads + reconcile (#2945)", () => {
     const cfpay = stubCfpay({ totalsData: {} });
     const { ctx } = await setup({ approveStock: true, attested: 0.02 });
     const draftId = await mintOk(ctx, cfpay);
-    expect((await call(ctx, "POST", CONFIRM_PATH, "user1", { channelRequestId: draftId }))?.status).toBe(200);
+    expect(
+      (await call(ctx, "POST", CONFIRM_PATH, "user1", { channelRequestId: draftId }))?.status,
+    ).toBe(200);
     const res = await call(ctx, "POST", RECONCILE_PATH, "op1");
     expect((await bodyOf(res)).verdict).toBe("unverifiable");
   });
@@ -448,10 +479,16 @@ describe("channel refund rail (#2945 on 2.7 machinery)", () => {
   it("refuses a pay-per-run cfpay-channel refund request without a resolved source (#3180)", async () => {
     stubCfpay();
     const { ctx } = await setup({ approveStock: true, attested: 0.02 });
-    const approve = await call(ctx, "POST", "/api/payments/agentic/commercial/refund-policy/approve", "op1", {
-      kind: "pay_per_run",
-      approved: true,
-    });
+    const approve = await call(
+      ctx,
+      "POST",
+      "/api/payments/agentic/commercial/refund-policy/approve",
+      "op1",
+      {
+        kind: "pay_per_run",
+        approved: true,
+      },
+    );
     expect(approve?.status).toBe(200);
     // Issue #3180: the refund tenant comes from the resolved
     // payment source only. A channel run has no resolved source
