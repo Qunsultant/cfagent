@@ -32,11 +32,12 @@ def patch(*lines):
     return "@@ -1,9 +1,9 @@\n" + "\n".join(lines) + "\n"
 
 
-def classify(patch_text, merge_texts, base_text="", **kwargs):
+def classify(patch_text, merge_texts, base_text="", path="src/x.ts",
+             **kwargs):
     if isinstance(merge_texts, str):
         merge_texts = [merge_texts]
     return classify_delta(
-        "src/x.ts", patch_text, merge_texts, base_text, **kwargs
+        path, patch_text, merge_texts, base_text, **kwargs
     )
 
 
@@ -493,6 +494,247 @@ class EvolvedRewrapSupersetTest(unittest.TestCase):
             base_text=LONG + "\n",
         )
         self.assertIsNotNone(outcome)
+
+
+class DeprecatedArchiveResolutionTest(unittest.TestCase):
+    # #8964 replay A1: a path-mirrored deprecated archive file keeps
+    # its original relative imports; resolution is judged from the
+    # original location, but the target must still exist in the
+    # successor tree. Live and non-deprecated archive paths are
+    # judged from their actual location, unchanged.
+    PATH = ("archive/tests/playwright_route_universe_8168"
+            ".test.deprecated.ts")
+    IMPORT = ('import { loadCiConfig, selectRoutes } from '
+              '"../scripts/ci/playwright-route-universe.mjs";')
+    ASSERT = ("expect(selectRoutes(routeUniverse, ciConfig).needed)"
+              ".toBe(true);")
+    SUCCESSOR = (
+        IMPORT + "\n"
+        "expect(selectRoutes(routeUniverse, ciConfig).needed)\n"
+        "  .toBe(true);\n"
+    )
+    TREE = {PATH, "scripts/ci/playwright-route-universe.mjs"}
+
+    def outcome(self, successor, tree=None, path=None):
+        return classify(
+            patch(f"+{self.IMPORT}", f"+{self.ASSERT}"),
+            successor, path=path or self.PATH,
+            tree_paths=self.TREE if tree is None else tree,
+        )
+
+    def test_mirror_mapping(self):
+        from pr_closure.classify import deprecated_archive_mirror
+
+        cases = {
+            self.PATH: "tests/playwright_route_universe_8168.test.ts",
+            "archive/b.deprecated.mjs": "b.mjs",
+            "tests/b.test.ts": "tests/b.test.ts",
+            "archive/tests/b.test.ts": "archive/tests/b.test.ts",
+            "archive/b.deprecated": "archive/b.deprecated",
+            "src/archive/b.deprecated.ts": "src/archive/b.deprecated.ts",
+        }
+        for path, expected in cases.items():
+            with self.subTest(path=path):
+                self.assertEqual(deprecated_archive_mirror(path), expected)
+
+    def test_deprecated_archive_import_resolves_from_original(self):
+        outcome = self.outcome(self.SUCCESSOR)
+        self.assertIsNotNone(outcome)
+        self.assertEqual(outcome["kind"], "successor-evolved")
+
+    def test_assertion_changed_or_removed_still_fails(self):
+        changed = self.SUCCESSOR.replace(".toBe(true)", ".toBe(false)")
+        self.assertIsNone(self.outcome(changed))
+        removed = self.IMPORT + "\nconst other = 1;\n"
+        self.assertIsNone(self.outcome(removed))
+
+    def test_specifier_resolving_neither_location_fails(self):
+        # Target absent from the successor tree entirely.
+        self.assertIsNone(self.outcome(self.SUCCESSOR, tree={self.PATH}))
+        # Successor specifier points at a missing module.
+        missing = self.SUCCESSOR.replace(
+            "playwright-route-universe.mjs", "missing-module.mjs")
+        self.assertIsNone(self.outcome(missing))
+
+    def test_live_path_dangling_unchanged(self):
+        live = "tests/playwright_route_universe_8168.test.ts"
+        self.assertIsNone(self.outcome(
+            self.SUCCESSOR, tree={live}, path=live))
+        self.assertIsNotNone(self.outcome(
+            self.SUCCESSOR,
+            tree={live, "scripts/ci/playwright-route-universe.mjs"},
+            path=live))
+
+    def test_non_deprecated_archive_dangling_unchanged(self):
+        archived = "archive/tests/playwright_route_universe_8168.test.ts"
+        self.assertIsNone(self.outcome(
+            self.SUCCESSOR,
+            tree={archived, "scripts/ci/playwright-route-universe.mjs"},
+            path=archived))
+
+
+def json_entry(key, value):
+    return f'"{key}": "{value}",'
+
+
+GEN_VALUE = ("node scripts/generate/operations.mjs && "
+             "node scripts/generate/catalog.mjs --check && "
+             "node scripts/generate/contracts.mjs")
+GEN_SUPERSET = GEN_VALUE + " && node scripts/generate/proof.mjs"
+
+
+class JsonEntrySupersetTest(unittest.TestCase):
+    # #8964 replay A2: package.json gen/gen:all/gen:check evolved to
+    # a strict command superset. The census key excludes ':', and a
+    # quoted script is one token, so neither census nor token
+    # containment can cover it; a long JSON string entry is covered
+    # only by the same key in one successor text whose commands are
+    # an exact-token, same-operator, in-order superset.
+    def outcome(self, successor, added=None, **kwargs):
+        added = added or json_entry("gen:all", GEN_VALUE)
+        lines = added if isinstance(added, list) else [added]
+        return classify(
+            patch(*[f"+{line}" for line in lines]), successor,
+            path="package.json", **kwargs)
+
+    def test_superset_extra_appended_or_inserted_passes(self):
+        for value in (
+            GEN_SUPERSET,
+            GEN_VALUE.replace(
+                " && node scripts/generate/catalog.mjs",
+                " && node scripts/generate/extra.mjs"
+                " && node scripts/generate/catalog.mjs"),
+            "node scripts/generate/first.mjs && " + GEN_VALUE,
+        ):
+            with self.subTest(value=value):
+                self.assertIsNotNone(self.outcome(
+                    json_entry("gen:all", value) + "\n"))
+
+    def test_superset_operators_preserved_passes(self):
+        added = json_entry(
+            "gen:all",
+            "node scripts/generate/a.mjs || "
+            "node scripts/generate/b.mjs --check; "
+            "node scripts/generate/c.mjs")
+        successor = json_entry(
+            "gen:all",
+            "node scripts/generate/a.mjs || "
+            "node scripts/generate/b.mjs --check; "
+            "node scripts/generate/c.mjs && "
+            "node scripts/generate/d.mjs") + "\n"
+        self.assertIsNotNone(self.outcome(successor, added=added))
+
+    def test_exact_entry_still_passes(self):
+        self.assertIsNotNone(self.outcome(
+            json_entry("gen:all", GEN_VALUE) + "\n"))
+
+    def test_command_removed_changed_or_flag_dropped_fails(self):
+        cases = [
+            # command removed
+            "node scripts/generate/operations.mjs && "
+            "node scripts/generate/contracts.mjs",
+            # changed token
+            GEN_SUPERSET.replace("catalog.mjs", "catalog-v2.mjs"),
+            # dropped flag
+            GEN_SUPERSET.replace(" --check", ""),
+            # reordered commands
+            "node scripts/generate/catalog.mjs --check && "
+            "node scripts/generate/operations.mjs && "
+            "node scripts/generate/contracts.mjs && "
+            "node scripts/generate/proof.mjs",
+            # operator changed
+            GEN_SUPERSET.replace(
+                "operations.mjs &&", "operations.mjs ||", 1),
+        ]
+        for value in cases:
+            with self.subTest(value=value):
+                self.assertIsNone(self.outcome(
+                    json_entry("gen:all", value) + "\n"))
+
+    def test_key_renamed_fails(self):
+        self.assertIsNone(self.outcome(
+            json_entry("gen:everything", GEN_SUPERSET) + "\n"))
+
+    def test_gen_only_changed_value_no_census_fallthrough(self):
+        # "gen" alone is census-eligible; a long entry whose commands
+        # changed must fail, never pass on the key alone.
+        added = json_entry("gen", GEN_VALUE)
+        successor = json_entry(
+            "gen",
+            "node scripts/generate/operations.mjs && "
+            "node scripts/generate/changed.mjs") + "\n"
+        self.assertIsNone(self.outcome(successor, added=added))
+        self.assertIsNotNone(self.outcome(
+            json_entry("gen", GEN_SUPERSET) + "\n", added=added))
+
+    def test_short_entry_not_superset_covered(self):
+        added = json_entry("gen:all", "node a.mjs && node b.mjs")
+        successor = json_entry(
+            "gen:all", "node a.mjs && node b.mjs && node c.mjs") + "\n"
+        self.assertIsNone(self.outcome(successor, added=added))
+
+    def test_split_across_entries_or_texts_fails(self):
+        split_entries = (
+            json_entry(
+                "gen:all",
+                "node scripts/generate/operations.mjs && "
+                "node scripts/generate/catalog.mjs --check") + "\n"
+            + json_entry(
+                "gen:all",
+                "node scripts/generate/contracts.mjs && "
+                "node scripts/generate/proof.mjs") + "\n")
+        self.assertIsNone(self.outcome(split_entries))
+        # Commands split across two successor texts never join.
+        self.assertIsNone(self.outcome([
+            json_entry(
+                "gen:all",
+                "node scripts/generate/operations.mjs && "
+                "node scripts/generate/catalog.mjs --check") + "\n",
+            json_entry(
+                "gen:all",
+                "node scripts/generate/contracts.mjs && "
+                "node scripts/generate/proof.mjs") + "\n",
+        ]))
+
+    def test_multiplicity_per_text(self):
+        added = [json_entry("gen:all", GEN_VALUE)] * 2
+        one = json_entry("gen:all", GEN_SUPERSET) + "\n"
+        self.assertIsNone(self.outcome(one, added=added))
+        # One copy in each of two texts is not two in one text.
+        self.assertIsNone(self.outcome([one, one], added=added))
+        self.assertIsNotNone(self.outcome(one + one, added=added))
+
+    def test_removed_line_judging_unchanged(self):
+        # Removed old "gen" line: census/absent judging as before;
+        # the added superset entry is what must prove itself.
+        outcome = classify(
+            patch(
+                "-" + json_entry(
+                    "gen", "node scripts/generate/old.mjs && "
+                    "node scripts/generate/older.mjs --check"),
+                "+" + json_entry("gen", GEN_VALUE),
+            ),
+            json_entry("gen", GEN_SUPERSET) + "\n",
+            path="package.json",
+        )
+        self.assertIsNotNone(outcome)
+
+    def test_superset_count_unit(self):
+        from pr_closure.classify_tokens import (
+            json_entry_superset_count,
+        )
+
+        line = json_entry("gen:all", GEN_VALUE)
+        superset = json_entry("gen:all", GEN_SUPERSET) + "\n"
+        self.assertEqual(
+            json_entry_superset_count([superset], line), 1)
+        self.assertEqual(
+            json_entry_superset_count([superset + superset], line), 2)
+        self.assertEqual(
+            json_entry_superset_count([superset, superset], line), 1)
+        self.assertEqual(json_entry_superset_count(
+            [json_entry("gen:all", "node a.mjs && node b.mjs")],
+            json_entry("gen:all", "node a.mjs")), 0)
 
 
 class AdversarialClassifierTest(unittest.TestCase):
