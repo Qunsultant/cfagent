@@ -380,12 +380,21 @@ Stages:
    native Merge when ready has no such verdict to get wrong,
    and the verdict core now also reads a pending required rerun
    as pending, never SUCCESS. What remains custom is only what
-   GitHub cannot do: the PASS-only auto-merge label and the
-   explicit decision summary (`scripts/ci/enrollment/queue.mjs`
-   label mode; `pr`/`branch`/`sweep` modes are a native-queue
-   notice/no-op summary so the existing workflow does not
-   break — simplifying that workflow to label-only is the named
-   follow-up). The draft-to-ready flip shares the verdict core
+   GitHub cannot do: the PASS-only auto-merge label, enabling
+   native Merge when ready on that PASS verdict
+   (`enablePullRequestAutoMerge` with the declared
+   `mergeMethod`, read back as an auto-merge request or queue
+   entry, job failing loudly otherwise; no-PASS disables any
+   stale request so it never rides a new head), and the explicit
+   decision summary (`scripts/ci/enrollment/queue.mjs`
+   label/pr/branch/sweep modes reconcile the one verdict core;
+   policy `enrollment.nativeAutoMerge` in
+   `config/ci/enrollment.json`). Native auto-merge is never
+   automatic: retiring custom enqueue to a notice/no-op without
+   the enablement step left a PASS plus required-green PR open
+   with auto-merge null and an empty queue under green enroll
+   jobs — that defect class is planted in the generated
+   enrollment contract test. The draft-to-ready flip shares the verdict core
    (`scripts/ci/enrollment/verdict.mjs`) driven by
    `enrollment.reviewGate` in `config/ci/enrollment.json`:
    required-green plus the label alone never flips a draft; no
@@ -397,10 +406,12 @@ Stages:
    PASS+green merges first and `skip-sequence` never fires in
    the live config; the sequence mechanism is retained
    parameterized (synthetic-enabled fixtures only) if ever
-   re-enabled. Every label/auto-ready/native-queue decision is
+   re-enabled. Every label/auto-ready/native-merge decision is
    stated verbatim in the job summary (`skip-no-pass` /
-   `add-label` / `strip-label` / `native-queue`), so a green
-   job never reads as enrollment. A PR merged without a prior
+   `add-label` / `strip-label` / `enable-native-auto-merge` /
+   `disable-native-auto-merge` / `already-queued` /
+   `native-queue`), so a green job never reads as enrollment
+   without the read-back queue entry or auto-merge request. A PR merged without a prior
    PASS on its exact head is a gate escape: recorded, reason
    named, and the gate fixed — escapes must not create
    successor work.
