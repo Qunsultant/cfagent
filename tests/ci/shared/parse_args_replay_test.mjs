@@ -15,15 +15,24 @@ assert.throws(() => changelogArgs(["--bogus", "x"]), /unknown flag: --bogus/);
 assert.throws(() => changelogArgs(["pos"]), /unexpected argument: pos/);
 
 assert.equal(budgetArgs([]).runs, 5);
-assert.deepEqual(budgetArgs(["--runs", "3", "--esbuild-only"]).esbuildOnly, true);
-assert.throws(() => budgetArgs(["--runs", "0"]), /--runs must be a positive integer/);
+assert.deepEqual(
+  budgetArgs(["--runs", "3", "--esbuild-only"]).esbuildOnly,
+  true,
+);
+assert.throws(
+  () => budgetArgs(["--runs", "0"]),
+  /--runs must be a positive integer/,
+);
 assert.throws(() => budgetArgs(["--nope"]), /unknown argument: --nope/);
 assert.throws(() => budgetArgs(["--out"]), /--out requires a value/);
 
-assert.deepEqual(liveProofArgs(["positional", "--suite", "docker", "--dry-run"]), {
-  suite: "docker",
-  "dry-run": "true",
-});
+assert.deepEqual(
+  liveProofArgs(["positional", "--suite", "docker", "--dry-run"]),
+  {
+    suite: "docker",
+    "dry-run": "true",
+  },
+);
 
 assert.deepEqual(
   parseFlagArgs(["--a", "1"], { flags: { a: { type: "integer" } } }),
