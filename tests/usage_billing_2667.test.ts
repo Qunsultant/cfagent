@@ -47,23 +47,10 @@ import {
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
 } from "@supra/sub";
-import {
-  createD1JournalDb,
-  ensureJournalSchema,
-} from "../src/data/d1JournalAdapter";
-import {
-  createD1BillingPolicyDb,
-  ensureBillingPolicySchema,
-} from "@supra/sub";
-import {
-  createD1BillingCustomerDb,
-  ensureBillingCustomerSchema,
-} from "@supra/sub";
-import {
-  createD1RefundDb,
-  D1RefundAdapter,
-  ensureRefundSchema,
-} from "../src/data/d1RefundAdapter";
+import { createD1JournalDb, ensureJournalSchema } from "../src/data/d1JournalAdapter";
+import { createD1BillingPolicyDb, ensureBillingPolicySchema } from "@supra/sub";
+import { createD1BillingCustomerDb, ensureBillingCustomerSchema } from "@supra/sub";
+import { createD1RefundDb, D1RefundAdapter, ensureRefundSchema } from "../src/data/d1RefundAdapter";
 import {
   createD1LifecycleDb,
   D1LifecycleAdapter,
@@ -137,7 +124,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 const NOW = Date.now();
@@ -199,14 +185,30 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
 
 function seedMeter(
   sql: any,
-  row: { id: string; userLogin: string; runId: string; category: string; createdAt: string; detail: unknown; tenantId?: string | null },
+  row: {
+    id: string;
+    userLogin: string;
+    runId: string;
+    category: string;
+    createdAt: string;
+    detail: unknown;
+    tenantId?: string | null;
+  },
 ) {
   // Issue #3185: the stamp column is part of the seeded row —
   // the login-scoped usage read below must stay transparent
@@ -264,7 +266,13 @@ async function seedSubscription(
   s: Awaited<ReturnType<typeof setup>>,
   extra: Record<string, unknown> = {},
 ) {
-  await s.subs.createPlan({ id: "plan-pro", name: "Pro", priceUSD: 20, periodDays: 30, includedRuns: 0 });
+  await s.subs.createPlan({
+    id: "plan-pro",
+    name: "Pro",
+    priceUSD: 20,
+    periodDays: 30,
+    includedRuns: 0,
+  });
   await s.subs.createSubscription({
     id: "sub-1",
     userId: OWNER,
@@ -325,10 +333,20 @@ describe("usage/billing reader route (#2667)", () => {
 
   it("rejects an invalid limit with a coded 400 and caps at 100", async () => {
     const s = await setup();
-    const bad = await call(s.ctx, "GET", "/payments/agentic/commercial/usage-billing?limit=0", OWNER);
+    const bad = await call(
+      s.ctx,
+      "GET",
+      "/payments/agentic/commercial/usage-billing?limit=0",
+      OWNER,
+    );
     expect(bad?.status).toBe(400);
     expect((await bodyOf(bad)).code).toBe("FAILURE_USAGE_BILLING_INVALID_LIMIT");
-    const capped = await call(s.ctx, "GET", "/payments/agentic/commercial/usage-billing?limit=500", OWNER);
+    const capped = await call(
+      s.ctx,
+      "GET",
+      "/payments/agentic/commercial/usage-billing?limit=500",
+      OWNER,
+    );
     expect(capped?.status).toBe(200);
     expect((await bodyOf(capped)).limit).toBe(100);
   });
@@ -397,20 +415,18 @@ describe("usage/billing reader route (#2667)", () => {
       note: "SIMULATED test payment",
     });
     // Vested referral earning, seeded directly (recordEarning vests 7 days out).
-    await s.lifecycle.db
-      .insert(agentReferralEarnings)
-      .values({
-        id: "earn-1",
-        referrerUserId: OWNER,
-        referredUserId: "referred-1",
-        tenantId: `t-${OWNER}`,
-        amountUSD: 0.5,
-        redeemedAmountUSD: 0,
-        earnedAtMs: NOW - 10 * 24 * 3600 * 1000,
-        vestedAtMs: NOW - 3 * 24 * 3600 * 1000,
-        redeemedByRunId: null,
-        redeemedAtMs: null,
-      });
+    await s.lifecycle.db.insert(agentReferralEarnings).values({
+      id: "earn-1",
+      referrerUserId: OWNER,
+      referredUserId: "referred-1",
+      tenantId: `t-${OWNER}`,
+      amountUSD: 0.5,
+      redeemedAmountUSD: 0,
+      earnedAtMs: NOW - 10 * 24 * 3600 * 1000,
+      vestedAtMs: NOW - 3 * 24 * 3600 * 1000,
+      redeemedByRunId: null,
+      redeemedAtMs: null,
+    });
     const res = await call(s.ctx, "GET", "/payments/agentic/commercial/usage-billing", OWNER);
     expect(res?.status).toBe(200);
     const body = await bodyOf(res);
@@ -553,7 +569,9 @@ describe("usage/billing provenance derivation (#2667)", () => {
       createdAtMs: NOW,
       updatedAtMs: NOW,
     };
-    expect(resolveSubscriptionProvenance({ ...base, stripePaymentIntentId: "pi_1" }).provenance).toBe("real");
+    expect(
+      resolveSubscriptionProvenance({ ...base, stripePaymentIntentId: "pi_1" }).provenance,
+    ).toBe("real");
     expect(
       resolveSubscriptionProvenance({ ...base, providerSubscriptionId: "sub_prov_9" }).provenance,
     ).toBe("real");
@@ -588,8 +606,12 @@ describe("usage/billing provenance derivation (#2667)", () => {
     };
     expect(resolveRefundProvenance(base).provenance).toBe("audit");
     expect(
-      resolveRefundProvenance({ ...base, status: "executed", gatewayRefundId: "re_1", executedAtMs: NOW })
-        .provenance,
+      resolveRefundProvenance({
+        ...base,
+        status: "executed",
+        gatewayRefundId: "re_1",
+        executedAtMs: NOW,
+      }).provenance,
     ).toBe("real");
   });
 

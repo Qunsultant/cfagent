@@ -15,11 +15,7 @@
  * consuming anything.
  */
 import { describe, expect, it } from "vitest";
-import {
-  PROPOSED_SEED_BILLING_POLICY,
-  type BillingPolicy,
-  type OfferRules,
-} from "@supra/sub";
+import { PROPOSED_SEED_BILLING_POLICY, type BillingPolicy, type OfferRules } from "@supra/sub";
 import type { CommercialAccountRecord, CommercialStore } from "../src/data/commercialPorts";
 import type { FreeRunCounter } from "../src/data/freeRunCounterPorts";
 import type { ApprovedFreeQuota } from "@supra/sec";
@@ -119,7 +115,9 @@ function makeCatalogueEntry(overrides: Partial<PriceEntry> = {}): PriceEntry {
   };
 }
 
-function makeFreeAccessGrant(overrides: Partial<FreeAccessGrantRecord> = {}): FreeAccessGrantRecord {
+function makeFreeAccessGrant(
+  overrides: Partial<FreeAccessGrantRecord> = {},
+): FreeAccessGrantRecord {
   return {
     id: "fa1",
     login: "u1",
@@ -141,7 +139,12 @@ interface FakeState {
   products: ProductRecord[];
   catalogueEntry: PriceEntry | null;
   policy: BillingPolicy;
-  suppression: { login: string; trigger: string; suppressedUntilMs: number; dismissedAtMs: number } | null;
+  suppression: {
+    login: string;
+    trigger: string;
+    suppressedUntilMs: number;
+    dismissedAtMs: number;
+  } | null;
   allowance: number | null;
   freeUsed: number;
   quotaSettings: { windowKind: "month"; atLimitAction: "upgrade_or_buy_credits" | "stop" } | null;
@@ -181,7 +184,10 @@ function baseState(overrides: Partial<FakeState> = {}): FakeState {
   };
 }
 
-function fakePorts(state: FakeState, overrides: Partial<ResolveOfferPorts> = {}): ResolveOfferPorts {
+function fakePorts(
+  state: FakeState,
+  overrides: Partial<ResolveOfferPorts> = {},
+): ResolveOfferPorts {
   const referral: ReferralCreditPort | null =
     state.referral === null && !state.referralThrows
       ? null
@@ -349,7 +355,17 @@ describe("resolveOffer eligibility rules 1–2 (#3246 §2.3)", () => {
 
   it("a disabled trigger toggle disables only that trigger", async () => {
     const state = baseState({
-      policy: seedPolicy(seedRules({ triggersEnabled: { manual402: false, skipNotice: true, trialEnd: true, quotaExhausted: true, ambient: true } })),
+      policy: seedPolicy(
+        seedRules({
+          triggersEnabled: {
+            manual402: false,
+            skipNotice: true,
+            trialEnd: true,
+            quotaExhausted: true,
+            ambient: true,
+          },
+        }),
+      ),
     });
     expect((await offer(state)).reasonCode).toBe("FAILURE_OFFER_DISABLED");
     expect((await offer(state, { trigger: "skip_notice" })).eligible).toBe(true);
@@ -365,7 +381,12 @@ describe("resolveOffer eligibility rules 1–2 (#3246 §2.3)", () => {
 describe("resolveOffer suppression rule 3 (#3246 §2.3/§4.4)", () => {
   it("an active suppression hides the offer", async () => {
     const state = baseState({
-      suppression: { login: "u1", trigger: "manual_402", suppressedUntilMs: NOW + DAY_MS, dismissedAtMs: NOW - 1000 },
+      suppression: {
+        login: "u1",
+        trigger: "manual_402",
+        suppressedUntilMs: NOW + DAY_MS,
+        dismissedAtMs: NOW - 1000,
+      },
     });
     const payload = await offer(state);
     expect(payload.eligible).toBe(false);
@@ -374,14 +395,24 @@ describe("resolveOffer suppression rule 3 (#3246 §2.3/§4.4)", () => {
 
   it("an expired suppression does not hide the offer", async () => {
     const state = baseState({
-      suppression: { login: "u1", trigger: "manual_402", suppressedUntilMs: NOW - 1, dismissedAtMs: NOW - 8 * DAY_MS },
+      suppression: {
+        login: "u1",
+        trigger: "manual_402",
+        suppressedUntilMs: NOW - 1,
+        dismissedAtMs: NOW - 8 * DAY_MS,
+      },
     });
     expect((await offer(state)).eligible).toBe(true);
   });
 
   it("ambient ignores suppressions", async () => {
     const state = baseState({
-      suppression: { login: "u1", trigger: "ambient", suppressedUntilMs: NOW + DAY_MS, dismissedAtMs: NOW - 1000 },
+      suppression: {
+        login: "u1",
+        trigger: "ambient",
+        suppressedUntilMs: NOW + DAY_MS,
+        dismissedAtMs: NOW - 1000,
+      },
     });
     expect((await offer(state, { trigger: "ambient" })).eligible).toBe(true);
   });
@@ -449,7 +480,11 @@ describe("resolveOffer coverage mirror rule 4 (#3246 §2.3)", () => {
     expect((await offer(poor)).eligible).toBe(true);
     const proposed = baseState({
       account: makeAccount({ creditsUSD: 100 }),
-      catalogueEntry: makeCatalogueEntry({ approvalStatus: "proposed", approvedBy: null, approvedAtMs: null }),
+      catalogueEntry: makeCatalogueEntry({
+        approvalStatus: "proposed",
+        approvedBy: null,
+        approvedAtMs: null,
+      }),
     });
     // A PROPOSED price never counts as coverage: the gate fails closed on it.
     expect((await offer(proposed)).eligible).toBe(true);
@@ -472,8 +507,13 @@ describe("resolveOffer coverage mirror rule 4 (#3246 §2.3)", () => {
 
 describe("resolveOffer rules 5–6 (#3246 §2.3)", () => {
   it("no targets + no top-up = NO_TARGET; top-up available keeps the offer eligible", async () => {
-    const state = baseState({ plans: [], products: [makeProduct({ id: "prod-free", name: "Free", rank: 1 })] });
-    expect((await offer(state, { topUpAvailable: false })).reasonCode).toBe("FAILURE_OFFER_NO_TARGET");
+    const state = baseState({
+      plans: [],
+      products: [makeProduct({ id: "prod-free", name: "Free", rank: 1 })],
+    });
+    expect((await offer(state, { topUpAvailable: false })).reasonCode).toBe(
+      "FAILURE_OFFER_NO_TARGET",
+    );
     const withTopUp = await offer(state, { topUpAvailable: true });
     expect(withTopUp.eligible).toBe(true);
     expect(withTopUp.targets).toEqual([]);
@@ -496,7 +536,12 @@ describe("resolveOffer rules 5–6 (#3246 §2.3)", () => {
 
 describe("resolveOffer ladder and targets (#3246 §3.2/§3.3, D-1)", () => {
   function ladderState() {
-    const held = makePlan({ id: "plan-basic-v1", productId: "prod-basic", priceUSD: 49.99, includedRuns: 20 });
+    const held = makePlan({
+      id: "plan-basic-v1",
+      productId: "prod-basic",
+      priceUSD: 49.99,
+      includedRuns: 20,
+    });
     return baseState({
       account: makeAccount({ tier: "Subscribed", tierSource: "subscription", includedRuns: 0 }),
       subscriptions: [{ planId: held.id, periodEndMs: NOW + DAY_MS, providerSubscriptionId: null }],
@@ -507,13 +552,36 @@ describe("resolveOffer ladder and targets (#3246 §3.2/§3.3, D-1)", () => {
         makeProduct({ id: "prod-premium", name: "Premium", rank: 3 }),
         makeProduct({ id: "prod-cheap", name: "Cheap", rank: 2 }),
         makeProduct({ id: "prod-unranked", name: "Unranked", rank: null }),
-        makeProduct({ id: "prod-per-run-stock", name: "Per-run stock", kind: "per_run", rank: null }),
+        makeProduct({
+          id: "prod-per-run-stock",
+          name: "Per-run stock",
+          kind: "per_run",
+          rank: null,
+        }),
       ],
       plans: [
         held,
-        makePlan({ id: "plan-premium-v1", name: "Premium", productId: "prod-premium", priceUSD: 59.99, includedRuns: 30 }),
-        makePlan({ id: "plan-cheap-v1", name: "Cheap", productId: "prod-cheap", priceUSD: 29.99, includedRuns: 10 }),
-        makePlan({ id: "plan-unranked-v1", name: "Unranked", productId: "prod-unranked", priceUSD: 9.99, includedRuns: 5 }),
+        makePlan({
+          id: "plan-premium-v1",
+          name: "Premium",
+          productId: "prod-premium",
+          priceUSD: 59.99,
+          includedRuns: 30,
+        }),
+        makePlan({
+          id: "plan-cheap-v1",
+          name: "Cheap",
+          productId: "prod-cheap",
+          priceUSD: 29.99,
+          includedRuns: 10,
+        }),
+        makePlan({
+          id: "plan-unranked-v1",
+          name: "Unranked",
+          productId: "prod-unranked",
+          priceUSD: 9.99,
+          includedRuns: 5,
+        }),
       ],
     });
   }
@@ -534,11 +602,23 @@ describe("resolveOffer ladder and targets (#3246 §3.2/§3.3, D-1)", () => {
   it("more runs sort higher within a rank (D-1: includedRuns ascending)", async () => {
     const state = ladderState();
     state.plans.push(
-      makePlan({ id: "plan-basic-plus-v1", name: "Basic Plus", productId: "prod-cheap", priceUSD: 39.99, includedRuns: 25, effectiveFromMs: NOW - 500, version: 2 }),
+      makePlan({
+        id: "plan-basic-plus-v1",
+        name: "Basic Plus",
+        productId: "prod-cheap",
+        priceUSD: 39.99,
+        includedRuns: 25,
+        effectiveFromMs: NOW - 500,
+        version: 2,
+      }),
     );
     // prod-cheap's effective version is now the 25-run one: same rank as held, more runs → a target.
     const payload = await offer(state);
-    expect(payload.targets.map((t) => t.productId)).toEqual(["prod-cheap", "prod-premium", "prod-unranked"]);
+    expect(payload.targets.map((t) => t.productId)).toEqual([
+      "prod-cheap",
+      "prod-premium",
+      "prod-unranked",
+    ]);
     expect(payload.targets[0].recommended).toBe(true);
   });
 
@@ -552,9 +632,14 @@ describe("resolveOffer ladder and targets (#3246 §3.2/§3.3, D-1)", () => {
 
   it("a Billing-managed held row disables the downgrade buy action, never the upgrade", async () => {
     const state = ladderState();
-    state.subscriptions = [{ planId: "plan-basic-v1", periodEndMs: NOW + DAY_MS, providerSubscriptionId: "sub_123" }];
+    state.subscriptions = [
+      { planId: "plan-basic-v1", periodEndMs: NOW + DAY_MS, providerSubscriptionId: "sub_123" },
+    ];
     const ambient = await offer(state, { trigger: "ambient" });
-    expect(ambient.downgradeTargets[0]).toMatchObject({ buyable: false, unavailableReason: "billing_managed" });
+    expect(ambient.downgradeTargets[0]).toMatchObject({
+      buyable: false,
+      unavailableReason: "billing_managed",
+    });
     expect(ambient.targets.every((t) => t.buyable)).toBe(true);
     expect(ambient.current.heldPlan?.billingManaged).toBe(true);
   });
@@ -569,11 +654,26 @@ describe("resolveOffer ladder and targets (#3246 §3.2/§3.3, D-1)", () => {
   it("PROPOSED versions render as unavailableTargets when showProposed, hidden otherwise", async () => {
     const state = ladderState();
     state.plans.push(
-      makePlan({ id: "plan-future-v1", name: "Future", productId: "prod-premium", priceUSD: 99.99, includedRuns: 50, approvalStatus: "proposed", approvedBy: null, approvedAtMs: null, effectiveFromMs: NOW - 500, version: 2 }),
+      makePlan({
+        id: "plan-future-v1",
+        name: "Future",
+        productId: "prod-premium",
+        priceUSD: 99.99,
+        includedRuns: 50,
+        approvalStatus: "proposed",
+        approvedBy: null,
+        approvedAtMs: null,
+        effectiveFromMs: NOW - 500,
+        version: 2,
+      }),
     );
     const shown = await offer(state);
     expect(shown.unavailableTargets.map((t) => t.versionId)).toEqual(["plan-future-v1"]);
-    expect(shown.unavailableTargets[0]).toMatchObject({ buyable: false, unavailableReason: "proposed", approvalStatus: "proposed" });
+    expect(shown.unavailableTargets[0]).toMatchObject({
+      buyable: false,
+      unavailableReason: "proposed",
+      approvalStatus: "proposed",
+    });
     expect(shown.targets.some((t) => t.versionId === "plan-future-v1")).toBe(false);
     state.policy = seedPolicy(seedRules({ showProposed: false }));
     expect((await offer(state)).unavailableTargets).toEqual([]);
@@ -608,8 +708,21 @@ describe("resolveOffer annual option (#3246 §2.4)", () => {
   it("populates annualOption only when the primary is monthly and an annual version is effective", async () => {
     const state = baseState({
       plans: [
-        makePlan({ id: "plan-basic-monthly", effectiveFromMs: NOW - 1000, version: 2, billingPeriod: "monthly", priceUSD: 49.99 }),
-        makePlan({ id: "plan-basic-annual", effectiveFromMs: NOW - 2000, version: 1, billingPeriod: "annual", priceUSD: 509.9, periodDays: 365 }),
+        makePlan({
+          id: "plan-basic-monthly",
+          effectiveFromMs: NOW - 1000,
+          version: 2,
+          billingPeriod: "monthly",
+          priceUSD: 49.99,
+        }),
+        makePlan({
+          id: "plan-basic-annual",
+          effectiveFromMs: NOW - 2000,
+          version: 1,
+          billingPeriod: "annual",
+          priceUSD: 509.9,
+          periodDays: 365,
+        }),
       ],
     });
     const payload = await offer(state);
@@ -624,8 +737,21 @@ describe("resolveOffer annual option (#3246 §2.4)", () => {
   it("no annualOption when the primary is annual", async () => {
     const state = baseState({
       plans: [
-        makePlan({ id: "plan-basic-annual", effectiveFromMs: NOW - 1000, version: 2, billingPeriod: "annual", priceUSD: 509.9, periodDays: 365 }),
-        makePlan({ id: "plan-basic-monthly", effectiveFromMs: NOW - 2000, version: 1, billingPeriod: "monthly", priceUSD: 49.99 }),
+        makePlan({
+          id: "plan-basic-annual",
+          effectiveFromMs: NOW - 1000,
+          version: 2,
+          billingPeriod: "annual",
+          priceUSD: 509.9,
+          periodDays: 365,
+        }),
+        makePlan({
+          id: "plan-basic-monthly",
+          effectiveFromMs: NOW - 2000,
+          version: 1,
+          billingPeriod: "monthly",
+          priceUSD: 49.99,
+        }),
       ],
     });
     const payload = await offer(state);
@@ -670,7 +796,10 @@ describe("resolveOffer mentions (#3246 §3.8)", () => {
       freeAccess: makeFreeAccessGrant({ kind: "limited", expiresAtMs: NOW + 30 * DAY_MS }),
     });
     const payload = await offer(state);
-    expect(payload.mentions.freeAccess).toEqual({ kind: "limited", expiresAtMs: NOW + 30 * DAY_MS });
+    expect(payload.mentions.freeAccess).toEqual({
+      kind: "limited",
+      expiresAtMs: NOW + 30 * DAY_MS,
+    });
   });
 
   it("the free-access toggle off or an unbound port hides the mention", async () => {
@@ -691,12 +820,22 @@ describe("resolveOffer mentions (#3246 §3.8)", () => {
 
   it("no referral state renders no mention; the toggle or an unbound port hides it", async () => {
     const empty = baseState({
-      referral: { rules: { earnAmountUSD: 5, vestingDelayMs: 7 * DAY_MS }, redeemable: 0, earnings: [], attribution: null },
+      referral: {
+        rules: { earnAmountUSD: 5, vestingDelayMs: 7 * DAY_MS },
+        redeemable: 0,
+        earnings: [],
+        attribution: null,
+      },
     });
     expect((await offer(empty)).mentions.referral).toBeNull();
     const toggledOff = baseState({
       policy: seedPolicy(seedRules({ mentionsEnabled: { referral: false, freeAccess: true } })),
-      referral: { rules: { earnAmountUSD: 5, vestingDelayMs: 7 * DAY_MS }, redeemable: 5, earnings: [], attribution: null },
+      referral: {
+        rules: { earnAmountUSD: 5, vestingDelayMs: 7 * DAY_MS },
+        redeemable: 5,
+        earnings: [],
+        attribution: null,
+      },
     });
     expect((await offer(toggledOff)).mentions.referral).toBeNull();
     expect((await offer(baseState())).mentions.referral).toBeNull();
@@ -712,7 +851,12 @@ describe("resolveOffer mentions (#3246 §3.8)", () => {
   it("ineligible payloads carry no mentions", async () => {
     const state = baseState({
       policy: seedPolicy(seedRules({ enabled: false })),
-      referral: { rules: { earnAmountUSD: 5, vestingDelayMs: 7 * DAY_MS }, redeemable: 5, earnings: [], attribution: null },
+      referral: {
+        rules: { earnAmountUSD: 5, vestingDelayMs: 7 * DAY_MS },
+        redeemable: 5,
+        earnings: [],
+        attribution: null,
+      },
     });
     const payload = await offer(state);
     expect(payload.mentions).toEqual({ referral: null, freeAccess: null });
@@ -722,7 +866,10 @@ describe("resolveOffer mentions (#3246 §3.8)", () => {
 describe("parseOfferContext (#3246 §4.3)", () => {
   it("accepts a well-formed context with and without shownAtMs", () => {
     expect(parseOfferContext({ trigger: "manual_402" })).toEqual({ trigger: "manual_402" });
-    expect(parseOfferContext({ trigger: "ambient", shownAtMs: NOW })).toEqual({ trigger: "ambient", shownAtMs: NOW });
+    expect(parseOfferContext({ trigger: "ambient", shownAtMs: NOW })).toEqual({
+      trigger: "ambient",
+      shownAtMs: NOW,
+    });
   });
 
   it("reads a malformed context as absent", () => {
