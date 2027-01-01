@@ -1800,3 +1800,20 @@ writes the automated proof artifact to
 `tests/supra/supraivv/playwright/proof/` (gitignored, regenerated
 every run, never committed as closure evidence).
 Check (r) classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.
+
+## Playwright real baseline execution (#7772)
+
+SupraOps executes the generated baseline in CI/Docker from
+`config/ci/quality-gates.json` `ci.playwright.baseline`: all states
+nightly/dispatch/Docker, related+smoke selection on PR/merge-group
+for route geometry, generated state tests sharded by
+`PLAYWRIGHT_SHARD_INDEX/COUNT`. Fixture regeneration is an explicit
+reviewed `--update-snapshots` step in the surface-changing PR, never
+an automatic CI write. The baseline proof is written to
+`tests/supra/supraivv/playwright/proof/` (gitignored local evidence)
+and to config `ci.playwright.baseline.proof.uploadDir`
+(`test-results/`), which ci.yml uploads in the Playwright report
+artifact — inspect that artifact for advisory findings, selected vs
+executed counts, and the named `LIVE_PROOF_COOKIE` signed-in residue.
+Required-check enrollment is verified by name on the exact head,
+never claimed from config alone.

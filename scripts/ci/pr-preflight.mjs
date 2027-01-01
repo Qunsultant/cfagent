@@ -306,7 +306,12 @@ export function analyze(input) {
         `move ${p} to tests/supra/<capability>/<level>/<subject>.generated.contract.small.i2.test.ts`,
       );
     }
-    if (isTestFile(p) && p.startsWith("tests/supra/") && !MIRRORED_GRAMMAR.test(p)) {
+    if (
+      isTestFile(p) &&
+      p.startsWith("tests/supra/") &&
+      !MIRRORED_GRAMMAR.test(p) &&
+      !isClassifiedPlaywrightTest(p)
+    ) {
       fail(
         "r",
         `unclassified mirrored test ${p}`,

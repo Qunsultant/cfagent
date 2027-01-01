@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 /**
  * Rendered-page tracking (issues #3837, #8168).
  *
- * Advisory, never blocking: geometry and screenshots are recorded and
- * diffed; the CI aggregator does not fail on this job, separate from
- * the blocking screener tests in Fast gates.
+ * Complete advisory baseline (owner 2026-12-31): missing fixture,
+ * diff, unsigned session, runtime error or undispositioned action
+ * is recorded in proof and does not fail CI/PRs; enforcement is
+ * config ci.playwright.baseline.enforcement, flipped later.
  *
  * Every parameter — workers, waits, timeouts, retries, fail-fast,
  * screenshot threshold, server mode/host/port — is externalized in
@@ -27,7 +28,8 @@ export default defineConfig({
   snapshotPathTemplate:
     "../tests/supra/supraivv/playwright/fixtures/{arg}{-projectName}{-platform}{ext}",
   outputDir: "../tests/supra/supraivv/playwright/proof/test-results",
-  testIgnore: process.env.LIVE_PROOF_COOKIE ? [] : [/journeys/],
+  testIgnore:
+    process.env.PLAYWRIGHT_BASELINE_MODE === cfg.baseline.session.dockerMode ? [] : [/journeys/],
   timeout: cfg.timeoutsMs.test,
   expect: { timeout: cfg.timeoutsMs.expect },
   workers: cfg.workers,
@@ -42,6 +44,17 @@ export default defineConfig({
     baseURL,
     trace: "off",
     screenshot: "only-on-failure",
+    locale: cfg.baseline.deterministic.locale,
+    timezoneId: cfg.baseline.deterministic.timezoneId,
+    colorScheme: cfg.baseline.deterministic.colorScheme,
+    reducedMotion: cfg.baseline.deterministic.reducedMotion,
+    ...(process.env[cfg.baseline.browserExecutableEnv]
+      ? {
+          launchOptions: {
+            executablePath: process.env[cfg.baseline.browserExecutableEnv],
+          },
+        }
+      : {}),
   },
   webServer: {
     // Server mode/command/host/port from config; bind IPv4 explicitly
@@ -60,4 +73,4 @@ export default defineConfig({
     },
   ],
 });
-// Live-proof journeys run only with LIVE_PROOF_COOKIE (#8823).
+// Docker journeys require a real signed-in session; generated baseline always runs.

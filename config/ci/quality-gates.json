@@ -47,8 +47,24 @@
     },
     "nightlyShardCount": 4,
     "nightlyShards": [1, 2, 3, 4],
+    "supraivv": {
+      "_comment": "SupraIVV executor folder structure (#7772, owner 2026-12-30): one externalized definition; scripts/generate/generate-supraivv-contract.mjs materializes root/<executor>/{specs,fixtures,proof}/<hub>/<capability>/ on npm run gen (generated, gitignored, never hand padding) and generates the contract test deriving expectations from this config. Playwright wired; other executors scaffolded structure, wiring named residue, never coverage.",
+      "root": "tests/supra/supraivv",
+      "executors": [
+        "accessibility",
+        "api",
+        "data",
+        "docker",
+        "mcp",
+        "performance",
+        "playwright",
+        "security"
+      ],
+      "kinds": ["specs", "fixtures", "proof"],
+      "wiredExecutors": ["playwright"]
+    },
     "playwright": {
-      "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in config/playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
+      "_comment": "One CI config home for Playwright (#8168/#3837/#7772): generated route/state universe, signed-in deterministic baseline, complete advisory fixtures/actions/proof (owner 2026-12-31: enforcement later). No repository variables, no hardcoded waits/workers/timeouts in config/spec.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
       "routeSourceKey": "routes",
       "states": ["template", "hub", "shell", "exception"],
@@ -179,7 +195,96 @@
       },
       "explicitExclusions": [],
       "singleH1Exceptions": {},
-      "matrixFailFast": false
+      "matrixFailFast": false,
+      "baseline": {
+        "required": true,
+        "enforcement": "advisory",
+        "failClosed": false,
+        "generatedFrom": "src/supra/supraexp/config/nav-config.json",
+        "fixtureDir": "tests/supra/supraivv/playwright/fixtures",
+        "proofDir": "tests/supra/supraivv/playwright/proof",
+        "manifest": "tests/supra/supraivv/playwright/fixtures/baseline-manifest.json",
+        "session": {
+          "devMode": "dev-signed-in",
+          "dockerMode": "docker-signed-in",
+          "identityText": "Institutional Analyst",
+          "cookieEnv": "LIVE_PROOF_COOKIE",
+          "baseUrlEnv": "LIVE_PROOF_BASE_URL"
+        },
+        "deterministic": {
+          "fixedTime": "2026-01-01T00:00:00.000Z",
+          "locale": "en-US",
+          "timezoneId": "America/New_York",
+          "colorScheme": "light",
+          "reducedMotion": "reduce",
+          "animations": "disabled",
+          "caret": "hide",
+          "scale": "css"
+        },
+        "actions": {
+          "inventoryVisibleInteractive": true,
+          "exerciseSafe": true,
+          "interceptMutations": true,
+          "dispositionUnsafe": true,
+          "unsafePatterns": [
+            "delete",
+            "remove",
+            "revoke",
+            "wipe",
+            "pay",
+            "purchase",
+            "checkout",
+            "buy",
+            "sell",
+            "trade",
+            "execute",
+            "submit order",
+            "disconnect",
+            "sign out",
+            "logout",
+            "deactivate",
+            "cancel subscription"
+          ]
+        },
+        "proof": {
+          "artifact": "baseline-proof.json",
+          "uploadDir": "test-results",
+          "requireEveryState": true,
+          "requireEveryMention": true,
+          "requireEveryActionDispositioned": true
+        },
+        "browserExecutableEnv": "PLAYWRIGHT_CHROMIUM_EXECUTABLE",
+        "capture": {
+          "fullPage": true,
+          "scrollAll": true,
+          "scrollStepViewportRatio": 0.8,
+          "scrollDelayMs": 50,
+          "maxScrollSteps": 200,
+          "expandScrollContainers": true,
+          "restoreAfterCapture": true
+        },
+        "selection": {
+          "_comment": "Config only, NOT UX (owner 2026-12-30/31): all/some/none per hub/capability; capability override wins over hub wins over default; some = only someStates ids; unknown hub/capability/mode/state fails closed; excluded states named in proof.",
+          "default": "all",
+          "hubs": {},
+          "capabilities": {},
+          "someStates": []
+        },
+        "timeBudget": {
+          "_comment": "Config only: per-state and whole-run baseline time budget; exceeding either is recorded by name (BASELINE_TIME_BUDGET_EXCEEDED); advisory now, fails only when enforcement=enforcing.",
+          "totalMs": 1800000,
+          "perStateMs": 90000,
+          "failOnExceed": true
+        },
+        "fixtureLayout": "<hub>/<capability>/<state>-<project>-linux.png",
+        "orphanOwners": {
+          "submenu:sandbox:sandbox-checkout": {
+            "hub": "finhub",
+            "capability": "suprapay",
+            "reason": "nav-config subMenus.sandbox parent is not a route and carries no hub/capability (#9154 gap, SupraExp); checkout route owner is FinHub/SupraPay"
+          }
+        }
+      }
     },
     "genCheck": {
       "command": "node scripts/ci/gen-check.mjs",

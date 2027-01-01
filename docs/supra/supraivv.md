@@ -65,6 +65,43 @@ silent skip, never a banner pass.
 - [Pins, censuses and manual retirement](#pins-censuses-and-manual-retirement)
   — derived censuses only; manual tests retire on equivalence.
 
+### Executor folder structure (owner, 2026-12-30)
+
+Every executor has its folder structure created up front, whether
+or not its mechanism is wired yet — structure first, wiring named
+as residue, never claimed as coverage. One executor, one folder;
+specs, fixtures and proof nested under the executor, grouped by
+owning hub, then capability (ownership: `docs/supra/suprahub.md`
+section 3B; one externalized definition in
+`config/ci/quality-gates.json` `ci.supraivv`, no hand registry —
+`executors.json` retired. The structure is generated, never hand
+padding in git: `scripts/generate/generate-supraivv-contract.mjs`
+materializes every executor/kind/hub/capability folder on
+`npm run gen` (gitignored scaffold trees; Playwright real
+specs/fixtures/proof stay tracked), and the generated contract
+test in `tests/supra/supraivv/component/` derives its
+expectations from that config and proves the folders on disk
+after gen — a clean checkout without gen has no scaffold folders
+and claims none):
+
+```text
+tests/supra/supraivv/
+  playwright/{specs,fixtures,proof}/<hub>/<capability>/
+  api/{specs,fixtures,proof}/<hub>/<capability>/
+  mcp/{specs,fixtures,proof}/<hub>/<capability>/
+  docker/{specs,fixtures,proof}/<hub>/<capability>/
+  security/{specs,fixtures,proof}/<hub>/<capability>/
+  data/{specs,fixtures,proof}/<hub>/<capability>/
+  performance/{specs,fixtures,proof}/<hub>/<capability>/
+  accessibility/{specs,fixtures,proof}/<hub>/<capability>/
+```
+
+Specs are the tests, generated from the definition wherever
+generation covers the behavior (manual only for custom behavior);
+fixtures are reviewed expected-output records; proof is generated
+run evidence, never hand-written. Playwright is wired; the other
+executors are scaffolded structure with wiring as named residue.
+
 ## 1. What SupraIVV owns
 
 - **Test selection** — affected-test classification per PR (import graph,
@@ -430,10 +467,10 @@ baselines), `tests/supra/supraivv/playwright/proof/` (automated run
 artifact: tracking-summary JSON, captures, runner output; generated
 every run, gitignored). Structure defined in
 `docs/architecture/solution/suprahub-solution.md` section 8.2;
-execution in `docs/supra/supraops.md`. The current 17 baselines are
-the experimental baseline moved blob-identical; the reviewed real
-baseline replaces them as named residue — an unreviewed baseline is
-never compared as proof. Signed-in journeys need a session
+execution in `docs/supra/supraops.md`. The experimental 17-picture
+baseline remains at its flat paths, never compared as proof, until
+reviewed real fixtures replace it — then it is deleted in that same
+completion commit (no archive without a proven successor). Signed-in journeys need a session
 (`LIVE_PROOF_COOKIE`); absence is named residue, never coverage.
 Playwright classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` is the classified Playwright acceptance/journey family in check (r), alongside legacy `tests/e2e/` until the rename lands.
 
@@ -443,3 +480,97 @@ Scope note: Playwright journeys scope capability is supraivv; classified home is
 
 Declaration note: generated zero-do-boundary family retirement equivalents are named in PR #9099.
 Declaration note: generated family retirement equivalents are named in PR #9099 Generation line.
+
+## Real Playwright baseline — complete, generated, advisory (#7772)
+
+The experimental 17-picture baseline is retired as a comparison
+source. The real baseline is generated from the one registry
+`src/supra/supraexp/config/nav-config.json` by
+`stateUniverse()` in
+`scripts/ci/selection/playwright-route-universe.mjs`: every route,
+menu, sub-menu, tab, sub-tab, deep-link and generated-action mention
+is dispositioned, deduplicated to canonical rendered states, and
+listed in `fixtures/baseline-manifest.json` with its fixture name.
+`specs/baseline.spec.ts` creates one test per state;
+`specs/rendered-conformance.spec.ts` keeps route geometry.
+
+**Advisory now, enforce later (owner 2026-12-31).** The baseline is
+complete — entire platform, real fixtures, hub/capability grouping,
+all/some/none selection, time budget — and advisory: missing fixture
+(`BASELINE_FIXTURE_MISSING`), screenshot diff (`BASELINE_DIFF`),
+overflow/no-heading, generic error, console/page error, unsigned
+session, undispositioned action and time-budget excess are recorded
+as findings in the proof artifact/report and do not fail CI or PRs.
+Playwright was advisory and working before #9166; the fail-closed
+change in this PR broke shard 1 and is removed. Enforcement is one
+config flip later: `ci.playwright.baseline.enforcement` in
+`config/ci/quality-gates.json` from `"advisory"` (default) to
+`"enforcing"` — the same findings then fail, no spec rewrite.
+
+Signed-in: dev mode asserts the deterministic dev identity in DOM;
+Docker mode uses `LIVE_PROOF_BASE_URL` + `LIVE_PROOF_COOKIE`;
+absence is a recorded `BASELINE_SIGNED_IN_SESSION_MISSING` finding,
+never a silent skip and never a CI failure while advisory. Determinism (fixed clock,
+seeded random, locale/timezone/color/reduced-motion, disabled
+animations, hidden caret) is externalized in
+`config/ci/quality-gates.json` `ci.playwright.baseline`.
+
+Actions: every visible interactive element on every state is
+inventoried in proof. Safe controls are clicked and form controls
+filled/selected/checked with mutating and external requests
+intercepted and fulfilled deterministically, so no trade, payment or
+delete leaves the browser. Unsafe-labelled controls are not clicked;
+each is dispositioned in proof with the exact matched pattern.
+Undispositioned action = recorded finding in proof (advisory).
+
+Fixtures update only by explicit reviewed
+`--update-snapshots` in the same PR that changes the surface; the
+manifest regenerates from the registry in the same PR. Proof
+(`proof/baseline-proof-*.json`, schema
+`supraivv-playwright-baseline/1`) is generated every run with
+expected vs actual state/mention/action counts, and the same
+proof is written to config `ci.playwright.baseline.proof.uploadDir`
+(`test-results/`, the path ci.yml uploads as the Playwright
+report artifact) so the advisory findings survive CI as an
+inspectable artifact; `proof/` itself is gitignored local
+evidence. PR/merge-group shards execute the related+smoke
+selection; nightly/dispatch/Docker execute all states — a PR
+shard never claims the full 241-state capture.
+
+Full-page capture scrolls all: `specs/baseline-capture.ts` scrolls
+the window and every scrollable element stepwise (lazy/virtualized
+mounting), expands scroll containers, asserts the fullPage fixture,
+then restores styles/scroll. Parameters externalized in
+`ci.playwright.baseline.capture`; proof records scroller/step counts
+per state. Playwright `fullPage` alone is not full capture.
+
+Fixtures are grouped by hub then capability:
+`fixtures/<hub>/<capability>/<state>-chromium-linux.png`, hub and
+capability derived from the merged nav-config route record
+(hub/product/feature/capability, #9154) in the generated manifest —
+never a flat picture pile, never hand-sorted. Denominator re-derived
+from merged nav-config: 241 canonical states, 551 mentions (48 routes
+
+- 8 menus + 117 sub-menus + 8 deep-links + 185 sub-tabs + 185
+  actions), 25 hub/capability groups; the stale 519-mention manifest is
+  regenerated, never reused. One nav-config orphan
+  (`submenu:sandbox:sandbox-checkout`, parent not a route) is
+  dispositioned in config `ci.playwright.baseline.orphanOwners`
+  (finhub/suprapay, checkout-route owner) until SupraExp records its
+  hub/capability in nav-config.
+
+Selection and time budget are config only, never UX:
+`ci.playwright.baseline.selection` is all/some/none with per-hub and
+per-capability overrides (capability wins over hub wins over
+default; some = only `someStates` ids; unknown hub/capability/mode/
+state fails closed; excluded states named in proof).
+`ci.playwright.baseline.timeBudget` {totalMs, perStateMs,
+failOnExceed} fails the run by name
+(`BASELINE_TIME_BUDGET_EXCEEDED`) when exceeded.
+
+Fixture generation is owed, not claimed: reviewed fixtures for every
+selected state are generated by an explicit `--update-snapshots` run
+against the running app (Codespace/CI, Node from `.nvmrc`), reviewed,
+then a fail-closed rerun without update must pass before this
+baseline is called done. Until then every missing fixture fails
+`BASELINE_FIXTURE_MISSING` by name.

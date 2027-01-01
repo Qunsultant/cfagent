@@ -72,7 +72,9 @@ export function routeUniverse(root = REPO_ROOT, cfg = loadPlaywrightConfig(root)
   const exclusions = new Map();
   for (const ex of cfg.explicitExclusions ?? []) {
     if (!ex?.id || !ex?.reason || !ex?.owner) {
-      throw new Error("ci.playwright.explicitExclusions: every exclusion needs id, reason and owner");
+      throw new Error(
+        "ci.playwright.explicitExclusions: every exclusion needs id, reason and owner",
+      );
     }
     exclusions.set(ex.id, ex);
   }
@@ -82,7 +84,9 @@ export function routeUniverse(root = REPO_ROOT, cfg = loadPlaywrightConfig(root)
     seen.add(r.id);
     const state = r.surface;
     if (!cfg.states.includes(state) || !cfg.profiles[state]) {
-      throw new Error(`route "${r.id}": undispositioned state "${state}" (expected ${cfg.states.join("/")})`);
+      throw new Error(
+        `route "${r.id}": undispositioned state "${state}" (expected ${cfg.states.join("/")})`,
+      );
     }
     const exception = cfg.exceptions?.[r.id];
     const reason = exception?.reason ?? r.surfaceReason;
@@ -157,11 +161,25 @@ export function selectRoutes({ event, changedPaths = [], universe, cfg }) {
   const mode = cfg.modes[event]?.selection ?? "related+smoke";
   const all = universe.map((r) => r.id);
   if (mode === "all") {
-    return { mode, needed: true, routes: all, related: [], smoke: [], reason: `${event}: all configured routes` };
+    return {
+      mode,
+      needed: true,
+      routes: all,
+      related: [],
+      smoke: [],
+      reason: `${event}: all configured routes`,
+    };
   }
   const needed = changedPaths.some((p) => matchesAny(cfg.neededPathPatterns, p));
   if (!needed) {
-    return { mode, needed: false, routes: [], related: [], smoke: [], reason: "no Playwright-relevant path changed" };
+    return {
+      mode,
+      needed: false,
+      routes: [],
+      related: [],
+      smoke: [],
+      reason: "no Playwright-relevant path changed",
+    };
   }
   const related = relatedRoutes(changedPaths, universe, cfg);
   const global = changedPaths.some((p) => matchesAny(cfg.globalPathPatterns, p));
@@ -215,4 +233,234 @@ export function durationBudget({ selectedCount, cfg, jobTimeoutMinutes }) {
       worstCaseShardMs <= cfg.durationBudget.shardBudgetMs &&
       worstCaseJobMs <= jobTimeoutMinutes * 60_000,
   };
+}
+
+function canonicalStateUrl(raw) {
+  if (typeof raw !== "string" || raw.trim() === "") return null;
+  const url = new URL(raw.startsWith("/") ? raw : `/${raw}`, "http://baseline.invalid");
+  const params = [...url.searchParams.entries()]
+    .filter(([key]) => key !== "nav" && key !== "action")
+    .sort(([a, av], [b, bv]) => (a === b ? (av < bv ? -1 : av > bv ? 1 : 0) : a < b ? -1 : 1));
+  const query = new URLSearchParams(params).toString();
+  return `${url.pathname}${query ? `?${query}` : ""}`;
+}
+
+function stateId(url) {
+  const parsed = new URL(url, "http://baseline.invalid");
+  const parts = [parsed.pathname.replace(/^\/+|\/+$/g, "") || "root"];
+  for (const [key, value] of parsed.searchParams.entries()) parts.push(`${key}-${value}`);
+  return parts
+    .join("__")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Generated baseline state universe: every menu, sub-menu, tab,
+ * sub-tab and generated action address in the one nav registry,
+ * deduplicated by canonical rendered state. Aliases are retained as
+ * mentions so coverage proof can show every registry entry was
+ * dispositioned, while one screenshot fixture serves one state.
+ * Throws on any entry without an address: no silent omission.
+ */
+export function stateUniverse(root = REPO_ROOT, cfg = loadPlaywrightConfig(root)) {
+  const catalogue = JSON.parse(readFileSync(join(root, cfg.routeSource), "utf8"));
+  const mentions = [];
+  const routeById = new Map((catalogue.routes ?? []).map((r) => [r.id, r]));
+  const slug = (value, fallback) =>
+    String(value ?? fallback)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || fallback;
+  // Hub/capability come from the merged nav-config route record
+  // (hub/product/feature/capability, #9154); children inherit the
+  // owning route's hub/capability. No category grouping, no hand map.
+  const ownerOf = (route) => ({
+    hub: slug(route?.hub, "unassigned"),
+    capability: slug(route?.capability, "unassigned"),
+  });
+  const add = (kind, id, rawUrl, audience = null, owner = null) => {
+    const url = canonicalStateUrl(rawUrl);
+    if (!id || !url) throw new Error(`baseline universe: ${kind} "${id}" has no address`);
+    let { hub, capability } = owner ?? ownerOf(null);
+    if (hub === "unassigned" || capability === "unassigned") {
+      // Named orphan disposition in config only: nav-config entry whose
+      // parent is not a route carries no hub/capability; the config
+      // names the owning hub/capability + reason, never a silent guess.
+      const orphan = cfg.baseline?.orphanOwners?.[`${kind}:${id}`];
+      if (!orphan?.hub || !orphan?.capability || !orphan?.reason) {
+        throw new Error(
+          `baseline universe: ${kind} "${id}" has no hub/capability in nav-config and no ci.playwright.baseline.orphanOwners disposition`,
+        );
+      }
+      hub = slug(orphan.hub, "unassigned");
+      capability = slug(orphan.capability, "unassigned");
+    }
+    mentions.push({ kind, id: String(id), url, audience, hub, capability });
+  };
+
+  for (const route of catalogue.routes ?? [])
+    add("route", route.id, route.url ?? `?tab=${route.id}`, route.audience, ownerOf(route));
+  for (const item of catalogue.syntheticNavItems ?? []) {
+    if (item.url || item.id)
+      add("menu", item.id, item.url ?? `?tab=${item.id}`, item.audience, ownerOf(item));
+  }
+  for (const [parent, items] of Object.entries(catalogue.subMenus ?? {})) {
+    for (const item of items ?? [])
+      add(
+        "submenu",
+        `${parent}:${item.id}`,
+        item.url ?? `?tab=${parent}&view=${item.id}`,
+        item.audience,
+        ownerOf(routeById.get(parent)),
+      );
+  }
+  for (const section of catalogue.platformAdminSections ?? []) {
+    for (const item of section.items ?? [])
+      add(
+        "submenu",
+        `platform-admin:${item.id}`,
+        item.url ?? `?tab=platform-admin&view=${item.id}`,
+        "admin",
+        ownerOf(routeById.get("platform-admin")),
+      );
+  }
+  for (const [id, target] of Object.entries(catalogue.deepLinks ?? {})) {
+    const params = new URLSearchParams({
+      tab: target.tab,
+      ...(target.view ? { view: target.view } : {}),
+      ...(target.params ?? {}),
+    });
+    add("deeplink", id, `/?${params.toString()}`, null, ownerOf(routeById.get(target.tab)));
+  }
+  for (const surface of catalogue.deepLinkSurfaces ?? []) {
+    for (const value of surface.values ?? []) {
+      const params = new URLSearchParams({
+        tab: surface.page ?? surface.surface,
+      });
+      if (surface.pageView) params.set("view", surface.pageView);
+      params.set(surface.param, value);
+      add(
+        "subtab",
+        `${surface.surface}:${value}`,
+        `/?${params.toString()}`,
+        surface.audience,
+        ownerOf(routeById.get(surface.page ?? surface.surface)),
+      );
+      add(
+        "action",
+        `${surface.surface}:${value}`,
+        `/?${params.toString()}&action=${encodeURIComponent(`${surface.surface}:${value}`)}`,
+        surface.audience,
+        ownerOf(routeById.get(surface.page ?? surface.surface)),
+      );
+    }
+  }
+
+  const byUrl = new Map();
+  for (const mention of mentions) {
+    const existing = byUrl.get(mention.url);
+    if (existing) {
+      existing.mentions.push(mention);
+      if (mention.audience && !existing.audiences.includes(mention.audience))
+        existing.audiences.push(mention.audience);
+    } else {
+      byUrl.set(mention.url, {
+        id: stateId(mention.url),
+        url: mention.url,
+        audiences: mention.audience ? [mention.audience] : [],
+        mentions: [mention],
+      });
+    }
+  }
+  const states = [...byUrl.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const ids = new Set();
+  for (const state of states) {
+    if (ids.has(state.id)) throw new Error(`baseline universe: duplicate state id "${state.id}"`);
+    ids.add(state.id);
+    state.kinds = [...new Set(state.mentions.map((m) => m.kind))].sort();
+    const owner =
+      state.mentions.find((m) => m.kind === "route" || m.kind === "menu") ?? state.mentions[0];
+    state.hub = owner.hub;
+    state.capability = owner.capability;
+  }
+  return { states, mentions };
+}
+
+export function baselineManifest(root = REPO_ROOT, cfg = loadPlaywrightConfig(root)) {
+  const universe = stateUniverse(root, cfg);
+  return {
+    schema: "supraivv-playwright-baseline-manifest/1",
+    generatedFrom: cfg.baseline.generatedFrom,
+    counts: {
+      states: universe.states.length,
+      mentions: universe.mentions.length,
+    },
+    states: universe.states.map((state) => ({
+      id: state.id,
+      url: state.url,
+      hub: state.hub,
+      capability: state.capability,
+      fixture: `${state.hub}/${state.capability}/${state.id}-${cfg.projectName}-linux.png`,
+      kinds: state.kinds,
+      audiences: state.audiences,
+      mentions: state.mentions.map((m) => `${m.kind}:${m.id}`),
+    })),
+  };
+}
+
+/**
+ * Baseline selection from config only (ci.playwright.baseline.selection,
+ * never UX): default all|some|none, per-hub and per-capability
+ * overrides all|some|none (capability wins over hub wins over
+ * default). "some" selects only state ids listed in selection.someStates.
+ * Unknown hub/capability/mode/state id fails closed; excluded states
+ * are returned named, never silently dropped.
+ */
+export function baselineSelection(states, cfg = loadPlaywrightConfig()) {
+  const sel = cfg.baseline?.selection;
+  if (!sel)
+    throw new Error("ci.playwright.baseline.selection missing (config only, all/some/none)");
+  const modes = ["all", "some", "none"];
+  const checkMode = (where, mode) => {
+    if (!modes.includes(mode))
+      throw new Error(`baseline selection ${where}: mode "${mode}" not all/some/none`);
+  };
+  checkMode("default", sel.default);
+  const hubs = new Set(states.map((s) => s.hub));
+  const capabilities = new Set(states.map((s) => s.capability));
+  for (const [hub, mode] of Object.entries(sel.hubs ?? {})) {
+    if (!hubs.has(hub)) throw new Error(`baseline selection: unknown hub "${hub}"`);
+    checkMode(`hubs.${hub}`, mode);
+  }
+  for (const [capability, mode] of Object.entries(sel.capabilities ?? {})) {
+    if (!capabilities.has(capability))
+      throw new Error(`baseline selection: unknown capability "${capability}"`);
+    checkMode(`capabilities.${capability}`, mode);
+  }
+  const someStates = new Set(sel.someStates ?? []);
+  const ids = new Set(states.map((s) => s.id));
+  for (const id of someStates) {
+    if (!ids.has(id)) throw new Error(`baseline selection: unknown someStates id "${id}"`);
+  }
+  const selected = [];
+  const excluded = [];
+  for (const state of states) {
+    const mode = sel.capabilities?.[state.capability] ?? sel.hubs?.[state.hub] ?? sel.default;
+    const take = mode === "all" || (mode === "some" && someStates.has(state.id));
+    (take ? selected : excluded).push(state);
+  }
+  if (selected.length === 0)
+    throw new Error("baseline selection selects zero states (fail-closed)");
+  return { selected, excluded };
+}
+
+/** Baseline time budget from config only; throws when absent/invalid. */
+export function baselineTimeBudget(cfg = loadPlaywrightConfig()) {
+  const budget = cfg.baseline?.timeBudget;
+  if (!budget || !(budget.totalMs > 0) || !(budget.perStateMs > 0)) {
+    throw new Error("ci.playwright.baseline.timeBudget {totalMs, perStateMs} missing/invalid");
+  }
+  return budget;
 }
