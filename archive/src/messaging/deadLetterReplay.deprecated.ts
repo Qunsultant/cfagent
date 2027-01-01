@@ -48,8 +48,7 @@ export type ReplayRefusalCode =
   | "send_failed";
 
 export type ReplayResult =
-  | { ok: true; record: DeadLetterStoreRecord }
-  | { ok: false; code: ReplayRefusalCode };
+  { ok: true; record: DeadLetterStoreRecord } | { ok: false; code: ReplayRefusalCode };
 
 export interface ReplayDeps {
   store: DeadLetterStore;

@@ -149,9 +149,7 @@ export const ALL_FEATURE_FLAGS: readonly FeatureFlag[] = [
  * Stock screener products need no new flag: the stock screener and
  * the strategy scanner are already gated by "screener".
  */
-export const OPTIONS_PRODUCT_FLAG_PARENTS: Readonly<
-  Record<string, FeatureFlag>
-> = {
+export const OPTIONS_PRODUCT_FLAG_PARENTS: Readonly<Record<string, FeatureFlag>> = {
   options_screener: "options_research",
   options_contract_screen: "options_screener",
   options_strategy_panel: "options_screener",
@@ -165,9 +163,7 @@ export const OPTIONS_PRODUCT_FLAG_PARENTS: Readonly<
   options_iv_history: "options_screener",
 } as const;
 
-export function getOptionsProductParentFlag(
-  flag: string
-): FeatureFlag | null {
+export function getOptionsProductParentFlag(flag: string): FeatureFlag | null {
   return OPTIONS_PRODUCT_FLAG_PARENTS[flag] ?? null;
 }
 
@@ -213,8 +209,7 @@ export interface FeatureEvaluationContext {
 export type FeatureFlagWriteCode = "FLAG_WRITE_UNSUPPORTED" | "UNKNOWN_FLAG";
 
 export type FeatureFlagWriteResult =
-  | { ok: true }
-  | { ok: false; code: FeatureFlagWriteCode; message: string };
+  { ok: true } | { ok: false; code: FeatureFlagWriteCode; message: string };
 
 /**
  * Port interface for feature flag evaluation.

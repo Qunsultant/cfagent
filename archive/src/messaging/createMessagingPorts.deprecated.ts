@@ -25,10 +25,7 @@
  * The optional shared seen set lets a host dedup across batches
  * within one isolate (module-level state in the worker).
  */
-import {
-  CfQueueMessagingAdapter,
-  type QueueSendBinding,
-} from "./cfQueueMessagingAdapter";
+import { CfQueueMessagingAdapter, type QueueSendBinding } from "./cfQueueMessagingAdapter";
 import type { MessagingPorts } from "./messagingPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -63,7 +60,7 @@ function asSendBinding(value: unknown): QueueSendBinding | null {
  */
 export function createMessagingPorts(
   env: MessagingEnv,
-  opts?: { seenIds?: Set<string> }
+  opts?: { seenIds?: Set<string> },
 ): MessagingPorts | null {
   const workQueue = asSendBinding(env.SCREENER_EVENTS);
   if (!workQueue) {

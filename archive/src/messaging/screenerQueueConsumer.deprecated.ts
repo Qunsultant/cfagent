@@ -17,10 +17,7 @@
  * registers the real publishers on it.
  */
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import {
-  ScreenerEventBus,
-  type ScreenerEvent,
-} from "../events/screenerEvents";
+import { ScreenerEventBus, type ScreenerEvent } from "../events/screenerEvents";
 import { registerScreenerPublishers } from "@supra/pub/delivery";
 import type { Env } from "../types";
 import { fromScreenerEnvelope } from "./screenerEventEnvelope";
@@ -39,11 +36,8 @@ export interface ScreenerQueueHandlerDeps {
   deliver?: (event: ScreenerEvent, userLogin: string) => Promise<void>;
 }
 
-export function createScreenerQueueHandler(
-  deps: ScreenerQueueHandlerDeps
-): MessageHandler {
-  const resolveUserLogin =
-    deps.resolveUserLogin ?? ((env: Env) => getServiceUserLogin(env));
+export function createScreenerQueueHandler(deps: ScreenerQueueHandlerDeps): MessageHandler {
+  const resolveUserLogin = deps.resolveUserLogin ?? ((env: Env) => getServiceUserLogin(env));
   const deliver =
     deps.deliver ??
     (async (event: ScreenerEvent, userLogin: string) => {

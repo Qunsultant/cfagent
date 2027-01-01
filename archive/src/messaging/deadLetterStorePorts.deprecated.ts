@@ -75,7 +75,12 @@ export interface DeadLetterStore {
    * race-safe without relying on affected-row counts, which are
    * not portable across the D1 client and the test stand-in.
    */
-  markReplayed(input: { id: string; outcome: string; atMs: number; token: string }): Promise<boolean>;
+  markReplayed(input: {
+    id: string;
+    outcome: string;
+    atMs: number;
+    token: string;
+  }): Promise<boolean>;
   unreplayedCount(): Promise<number>;
   /**
    * Guarded depth-incident claim: true iff this call opened

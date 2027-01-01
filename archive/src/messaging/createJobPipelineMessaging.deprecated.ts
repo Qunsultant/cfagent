@@ -23,10 +23,7 @@
  * production — tests construct InMemoryMessagingAdapter
  * explicitly.
  */
-import {
-  CfQueueMessagingAdapter,
-  type QueueSendBinding,
-} from "./cfQueueMessagingAdapter";
+import { CfQueueMessagingAdapter, type QueueSendBinding } from "./cfQueueMessagingAdapter";
 import type { MessagingPorts } from "./messagingPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

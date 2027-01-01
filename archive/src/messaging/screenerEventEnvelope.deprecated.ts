@@ -19,10 +19,7 @@
  * omitted otherwise. The stage extension marks these as
  * deliver-stage events.
  */
-import type {
-  ScreenerEvent,
-  ScreenerEventType,
-} from "../events/screenerEvents";
+import type { ScreenerEvent, ScreenerEventType } from "../events/screenerEvents";
 import type { MessageEnvelope } from "./messagingPorts";
 
 const SCREENER_EVENT_TYPES: readonly ScreenerEventType[] = [
@@ -44,16 +41,13 @@ export function toScreenerEnvelope(
   // Trigger source for audit (trigger-agnostic execution: UX and
   // scheduled triggers produce the same envelope and path; the
   // consumer never branches on this value).
-  source = "scheduled-tasks"
+  source = "scheduled-tasks",
 ): MessageEnvelope {
   // deliveryId exists only on the screener.* variants (optional
   // there); options.* events anchor on their timestamp.
-  const deliveryId =
-    "deliveryId" in event ? event.deliveryId : undefined;
+  const deliveryId = "deliveryId" in event ? event.deliveryId : undefined;
   const anchor = deliveryId ?? event.timestamp;
-  const data: ScreenerEnvelopePayload = ownerLogin
-    ? { event, ownerLogin }
-    : { event };
+  const data: ScreenerEnvelopePayload = ownerLogin ? { event, ownerLogin } : { event };
   const envelope: MessageEnvelope = {
     specversion: "1.0",
     id: `screener-event:${event.type}:${anchor}`,
@@ -75,7 +69,7 @@ export function toScreenerEnvelope(
  * become a delivery, so the consumer must not retry it.
  */
 export function fromScreenerEnvelope(
-  envelope: MessageEnvelope
+  envelope: MessageEnvelope,
 ): { event: ScreenerEvent; ownerLogin?: string } | null {
   const data = envelope.data as Partial<ScreenerEnvelopePayload> | null;
   if (!data || typeof data !== "object") return null;

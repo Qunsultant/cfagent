@@ -14,11 +14,7 @@
 
 import { CfFlagshipAdapter, type FlagshipBindingLike } from "./cfFlagshipAdapter";
 import { EnvFeatureFlagAdapter, isProductionFlagRuntime } from "./envFeatureFlagAdapter";
-import {
-  ALL_FEATURE_FLAGS,
-  type FeatureFlag,
-  type FeatureFlagPort,
-} from "./featureFlagPorts";
+import { ALL_FEATURE_FLAGS, type FeatureFlag, type FeatureFlagPort } from "./featureFlagPorts";
 import { InMemoryFeatureFlagAdapter } from "./inMemoryFeatureFlagAdapter";
 
 class FailClosedProductionFlagPort implements FeatureFlagPort {
@@ -27,9 +23,10 @@ class FailClosedProductionFlagPort implements FeatureFlagPort {
   }
 
   async getAllFlags(): Promise<Record<FeatureFlag, boolean>> {
-    return Object.fromEntries(
-      ALL_FEATURE_FLAGS.map((flag) => [flag, false]),
-    ) as Record<FeatureFlag, boolean>;
+    return Object.fromEntries(ALL_FEATURE_FLAGS.map((flag) => [flag, false])) as Record<
+      FeatureFlag,
+      boolean
+    >;
   }
 }
 
@@ -45,7 +42,7 @@ export interface CreateFeatureFlagPortOptions {
  */
 export function createFeatureFlagPort(
   envOrRuntime?: unknown,
-  options?: CreateFeatureFlagPortOptions
+  options?: CreateFeatureFlagPortOptions,
 ): FeatureFlagPort {
   // 1. Explicit in-memory runtime
   if (options?.runtime === "in-memory" || envOrRuntime === "in-memory") {

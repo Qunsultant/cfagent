@@ -47,8 +47,10 @@ export function isProductionFlagRuntime(env?: unknown): boolean {
     typeof globalThis !== "undefined" &&
     (globalThis as { process?: { env?: Record<string, unknown> } }).process?.env;
   if (procEnv) {
-    const procNodeEnv = typeof procEnv.NODE_ENV === "string" ? procEnv.NODE_ENV.trim().toLowerCase() : "";
-    const procAppEnv = typeof procEnv.ENVIRONMENT === "string" ? procEnv.ENVIRONMENT.trim().toLowerCase() : "";
+    const procNodeEnv =
+      typeof procEnv.NODE_ENV === "string" ? procEnv.NODE_ENV.trim().toLowerCase() : "";
+    const procAppEnv =
+      typeof procEnv.ENVIRONMENT === "string" ? procEnv.ENVIRONMENT.trim().toLowerCase() : "";
     if (PRODUCTION_ENV_NAMES.has(procNodeEnv) || PRODUCTION_ENV_NAMES.has(procAppEnv)) {
       return true;
     }
@@ -89,7 +91,11 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
       if (bulkVar) {
         try {
           const parsed = typeof bulkVar === "string" ? JSON.parse(bulkVar) : bulkVar;
-          if (parsed && typeof parsed === "object" && typeof (parsed as Record<string, unknown>)[parent] === "boolean") {
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            typeof (parsed as Record<string, unknown>)[parent] === "boolean"
+          ) {
             return (parsed as Record<string, boolean>)[parent];
           }
         } catch {
@@ -182,10 +188,7 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
     // fileBackedEnvValue is env-wins; env was already consulted
     // above, so a defined value here is the file value.
     const parsedFileDirect = parseOnOffFlagValue(
-      fileBackedEnvValue(
-        this.env as unknown as Partial<Env> | undefined,
-        envKey,
-      ),
+      fileBackedEnvValue(this.env as unknown as Partial<Env> | undefined, envKey),
     );
     if (parsedFileDirect !== undefined) return parsedFileDirect;
 
@@ -228,7 +231,7 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
       ALL_FEATURE_FLAGS.map(async (flag) => {
         const enabled = await this.isEnabled(flag, context);
         return [flag, enabled] as const;
-      })
+      }),
     );
 
     return Object.fromEntries(entries) as Record<FeatureFlag, boolean>;

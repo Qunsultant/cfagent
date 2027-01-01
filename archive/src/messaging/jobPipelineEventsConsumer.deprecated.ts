@@ -34,11 +34,7 @@ import {
   type MessageHandler,
   type QueueConsumerConfig,
 } from "./messagingPorts";
-import {
-  consoleDeadLetterSink,
-  createDeadLetterRecord,
-  type DeadLetterSink,
-} from "./deadLetter";
+import { consoleDeadLetterSink, createDeadLetterRecord, type DeadLetterSink } from "./deadLetter";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import type { JobStageEventRecord } from "../data/jobStageEventPorts";
 import { stageEventFromEnvelope } from "../supra/supraflo/core/jobStageEvents";
@@ -81,11 +77,7 @@ export interface JobPipelineCompletion {
   at: string;
 }
 
-const TERMINAL_JOB_TYPES = new Set([
-  "job.completed",
-  "job.failed",
-  "job.cancelled",
-]);
+const TERMINAL_JOB_TYPES = new Set(["job.completed", "job.failed", "job.cancelled"]);
 
 /**
  * Extract a completion from an envelope, or null when the
@@ -101,8 +93,7 @@ export function extractJobPipelineCompletion(
     envelope.data && typeof envelope.data === "object"
       ? (envelope.data as Record<string, unknown>)
       : null;
-  const jobId =
-    typeof data?.jobId === "string" ? data.jobId : envelope.jobid ?? envelope.subject;
+  const jobId = typeof data?.jobId === "string" ? data.jobId : (envelope.jobid ?? envelope.subject);
   const runId = typeof data?.runId === "string" ? data.runId : null;
   if (!jobId || !runId) return null;
   const artifactKeys = Array.isArray(data?.artifactKeys)
@@ -111,10 +102,7 @@ export function extractJobPipelineCompletion(
   return {
     jobId,
     runId,
-    state:
-      typeof data?.state === "string"
-        ? data.state
-        : envelope.type.replace(/^job\./, ""),
+    state: typeof data?.state === "string" ? data.state : envelope.type.replace(/^job\./, ""),
     artifactKeys,
     at: envelope.time ?? new Date().toISOString(),
   };
@@ -152,9 +140,7 @@ export interface JobPipelineEventsHandlerDeps {
 }
 
 /** The QueuePort handler for job-pipeline-events envelopes. */
-export function createJobPipelineEventsHandler(
-  deps: JobPipelineEventsHandlerDeps,
-): MessageHandler {
+export function createJobPipelineEventsHandler(deps: JobPipelineEventsHandlerDeps): MessageHandler {
   const sink = deps.onDeadLetter ?? consoleDeadLetterSink;
   return async (envelope): Promise<ConsumeOutcome> => {
     // Issue #7156 — a managed webhook delivery routes to its
@@ -168,7 +154,8 @@ export function createJobPipelineEventsHandler(
           messageId: envelope.id,
           runId: envelope.subject ?? envelope.id,
           unitId: envelope.id,
-          detail: "Webhook envelope carries no receipt/endpoint/event identity — nothing to route, and redelivery would loop.",
+          detail:
+            "Webhook envelope carries no receipt/endpoint/event identity — nothing to route, and redelivery would loop.",
         });
         sink.record(record);
         await deps.persistDeadLetter?.(record, envelope);

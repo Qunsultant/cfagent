@@ -86,9 +86,7 @@ export interface DeadLetterInput {
 }
 
 /** Build a dead-letter record. Pure: no I/O, no store, no throwing. */
-export function createDeadLetterRecord(
-  input: DeadLetterInput
-): DeadLetterRecord {
+export function createDeadLetterRecord(input: DeadLetterInput): DeadLetterRecord {
   const record: DeadLetterRecord = {
     event: "queue.dead_letter",
     queue: input.queue,
