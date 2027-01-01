@@ -12,14 +12,8 @@
  * these tests pin the contract, not a fake producer.
  */
 import { describe, it, expect } from "vitest";
-import {
-  isMessageEnvelope,
-  type MessageEnvelope,
-} from "@supra/que";
-import {
-  envelopeWithTraceparent,
-  parseTraceparent,
-} from "../src/observability/observabilityPorts";
+import { isMessageEnvelope, type MessageEnvelope } from "@supra/que";
+import { envelopeWithTraceparent, parseTraceparent } from "../src/observability/observabilityPorts";
 import {
   assertWorkflowJobCommand,
   type WorkflowJobCommand,
@@ -29,8 +23,7 @@ import {
   type WorkflowBindingLike,
 } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 
-const TRACE =
-  "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+const TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 
 describe("envelope traceparent extension", () => {
   it("is a valid envelope field and survives validation", () => {
@@ -92,9 +85,7 @@ describe("workflow command traceparent", () => {
     expect(created).toHaveLength(1);
     // #6836 claim-check: the traceparent rides the D1 command
     // artifact + definition params, never the workflow payload.
-    expect(
-      (created[0].params as WorkflowJobCommand).traceparent,
-    ).toBeUndefined();
+    expect((created[0].params as WorkflowJobCommand).traceparent).toBeUndefined();
     expect((created[0].params as { jobId?: string }).jobId).toBe(command.jobId);
   });
 

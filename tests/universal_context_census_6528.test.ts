@@ -275,7 +275,12 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/client/trading/tradeOrderContext.ts", "TradeOrderContext", "client-data", "CANONICAL"],
   ["src/config/environment.ts", "UniversalEnvContext", "config-env", "CANONICAL"],
   ["src/config/platformContext.ts", "PlatformContextCacheLimits", "config-env", "CONFIG-ENTRY"],
-  ["src/supra/supraset/ports/featureFlagPorts.ts", "FeatureEvaluationContext", "config-env", "CONFIG-ENTRY"],
+  [
+    "src/supra/supraset/ports/featureFlagPorts.ts",
+    "FeatureEvaluationContext",
+    "config-env",
+    "CONFIG-ENTRY",
+  ],
   ["src/mcps/openaimp/handler.ts", "OpenaimpMcpHandlerContext", "mcp", "CANONICAL"],
   ["src/patterns/interfaces.ts", "McpToolContext", "mcp", "CANONICAL"],
   [

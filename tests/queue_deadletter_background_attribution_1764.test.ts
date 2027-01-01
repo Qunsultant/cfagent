@@ -19,21 +19,23 @@
  * item that is not a pass — never a silent "not provisioned".
  */
 import { describe, it, expect, vi } from "vitest";
-import { BACKGROUND_ACTOR_HEADER, backgroundDispatchHeaders, resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import {
-  createDeadLetterRecord,
-  deadLetterLogLine,
-  type DeadLetterRecord,
-} from "@supra/que";
+  BACKGROUND_ACTOR_HEADER,
+  backgroundDispatchHeaders,
+  resolveActorAttribution,
+} from "@supra/sec/identity/backgroundAttribution";
+import { createDeadLetterRecord, deadLetterLogLine, type DeadLetterRecord } from "@supra/que";
 import {
   createScreenerEventsWorkHandler,
-  type ScreenerEventsWorkHandlerDeps } from "@supra/que/consumers";
+  type ScreenerEventsWorkHandlerDeps,
+} from "@supra/que/consumers";
 import type { MessageEnvelope } from "@supra/que";
+import { handleServiceUserRoutes, type ServiceUserRouteDeps } from "@supra/sec/doors/serviceUser";
 import {
-  handleServiceUserRoutes,
-  type ServiceUserRouteDeps,
-} from "@supra/sec/doors/serviceUser";
-import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+  createMemoryMembershipStore,
+  type Membership,
+  type MembershipStore,
+} from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 
@@ -64,7 +66,7 @@ describe("background attribution (#1764)", () => {
   it("service login + background header resolves to background, header corroborated", () => {
     const attr = resolveActorAttribution(
       { "x-user-login": SERVICE_LOGIN, "x-actor-kind": "background" },
-      SERVICE_LOGIN
+      SERVICE_LOGIN,
     );
     expect(attr.actorKind).toBe("background");
     expect(attr.login).toBe(SERVICE_LOGIN);
@@ -73,10 +75,7 @@ describe("background attribution (#1764)", () => {
   });
 
   it("service login without the header still resolves to background by login equality", () => {
-    const attr = resolveActorAttribution(
-      { "x-user-login": SERVICE_LOGIN },
-      SERVICE_LOGIN
-    );
+    const attr = resolveActorAttribution({ "x-user-login": SERVICE_LOGIN }, SERVICE_LOGIN);
     expect(attr.actorKind).toBe("background");
     expect(attr.headerCorroborates).toBe(false);
   });
@@ -84,7 +83,7 @@ describe("background attribution (#1764)", () => {
   it("a user login resolves to user even with a spoofed background header, flagged as anomaly", () => {
     const attr = resolveActorAttribution(
       { "x-user-login": USER_LOGIN, "x-actor-kind": "background" },
-      SERVICE_LOGIN
+      SERVICE_LOGIN,
     );
     expect(attr.actorKind).toBe("user");
     expect(attr.anomaly).toMatch(/background claimed/i);
@@ -93,7 +92,7 @@ describe("background attribution (#1764)", () => {
   it("no service configured means no background attribution from the header alone", () => {
     const attr = resolveActorAttribution(
       { "x-user-login": USER_LOGIN, "x-actor-kind": "background" },
-      null
+      null,
     );
     expect(attr.actorKind).toBe("user");
     expect(attr.anomaly).toBeDefined();
@@ -124,7 +123,10 @@ describe("dead-letter records (#1764)", () => {
   });
 
   it("an undecodable message yields a record even with no ids at all", () => {
-    const record = createDeadLetterRecord({ reason: "undecodable", queue: "screener-events" });
+    const record = createDeadLetterRecord({
+      reason: "undecodable",
+      queue: "screener-events",
+    });
     expect(record.reason).toBe("undecodable");
     expect(record.messageId).toBeNull();
   });
@@ -224,7 +226,15 @@ async function callStatus(ctx: ServiceUserRouteDeps) {
     method: "GET",
     headers: { "x-user-login": ADMIN_LOGIN },
   });
-  const res = await handleServiceUserRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${STATUS}`), STATUS, "session-1");
+  const res = await handleServiceUserRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req,
+    new URL(`https://agent.test${STATUS}`),
+    STATUS,
+    "session-1",
+  );
   return { status: res!.status, body: (await res!.json()) as any };
 }
 
@@ -274,7 +284,14 @@ describe("service-identity provisioning checklist (#1764)", () => {
           membershipId: "m-svc-expired",
           internalUserId: SERVICE_ID,
           tenantId: "primary",
-          roleBindings: [{ role: "member", scope: "platform", grantedBy: ADMIN_ID, expiresAtMs: 1 }],
+          roleBindings: [
+            {
+              role: "member",
+              scope: "platform",
+              grantedBy: ADMIN_ID,
+              expiresAtMs: 1,
+            },
+          ],
           createdBy: ADMIN_ID,
           createdAtMs: 1,
         },
@@ -292,10 +309,21 @@ describe("service-identity provisioning checklist (#1764)", () => {
     // Provision platform first through the route, then read status.
     const provisionReq = new Request(`https://agent.test${PROVISION}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-user-login": ADMIN_LOGIN },
+      headers: {
+        "Content-Type": "application/json",
+        "x-user-login": ADMIN_LOGIN,
+      },
       body: JSON.stringify({ tier: "platform" }),
     });
-    await handleServiceUserRoutes(undefined, undefined, ctx, provisionReq, new URL(`https://agent.test${PROVISION}`), PROVISION, "session-1");
+    await handleServiceUserRoutes(
+      undefined,
+      undefined,
+      ctx,
+      provisionReq,
+      new URL(`https://agent.test${PROVISION}`),
+      PROVISION,
+      "session-1",
+    );
     const { body } = await callStatus(ctx);
     expect(body.serviceUser).toBe(SERVICE_LOGIN);
     expect(body.serviceInternalUserId).toBe(SERVICE_ID);

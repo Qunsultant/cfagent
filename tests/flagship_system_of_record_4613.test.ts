@@ -1,9 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { createFeatureFlagPort } from "@supra/set";
-import {
-  EnvFeatureFlagAdapter,
-  isProductionFlagRuntime,
-} from "@supra/set";
+import { EnvFeatureFlagAdapter, isProductionFlagRuntime } from "@supra/set";
 import { CfFlagshipAdapter } from "@supra/set";
 import { readConfiguredFeatureDefault } from "@supra/set";
 import { DEFAULT_MONETIZATION_FLAG_VALUE } from "@supra/set";
@@ -11,9 +8,21 @@ import { DEFAULT_MONETIZATION_FLAG_VALUE } from "@supra/set";
 describe("Flagship is the flag system of record (#4613)", () => {
   it("blocks EnvFeatureFlagAdapter from serving flags in production runtimes", async () => {
     for (const prodEnv of [
-      { ENVIRONMENT: "production", FEATURE_SCREENER: "1", FEATURE_MONETIZATION: "1", FEATURE_GOAL_WORKFLOW: "1" },
-      { ENVIRONMENT: "prod", FEATURE_SCREENER: "1", FEATURE_PAYMENT_ASSURANCE: "1" },
-      { NODE_ENV: "production", FEATURE_FLAGS: JSON.stringify({ screener: true, monetization: true }) },
+      {
+        ENVIRONMENT: "production",
+        FEATURE_SCREENER: "1",
+        FEATURE_MONETIZATION: "1",
+        FEATURE_GOAL_WORKFLOW: "1",
+      },
+      {
+        ENVIRONMENT: "prod",
+        FEATURE_SCREENER: "1",
+        FEATURE_PAYMENT_ASSURANCE: "1",
+      },
+      {
+        NODE_ENV: "production",
+        FEATURE_FLAGS: JSON.stringify({ screener: true, monetization: true }),
+      },
       { CF_ENV: "production", MONETIZATION_ENABLED: "true" },
     ]) {
       expect(isProductionFlagRuntime(prodEnv)).toBe(true);
@@ -32,21 +41,23 @@ describe("Flagship is the flag system of record (#4613)", () => {
   });
 
   it("uses CfFlagshipAdapter in production when FLAGS binding is present", async () => {
-    const getBooleanValue = vi.fn().mockImplementation(async (_flag: string, defaultValue: boolean) => defaultValue);
+    const getBooleanValue = vi
+      .fn()
+      .mockImplementation(async (_flag: string, defaultValue: boolean) => defaultValue);
     const port = createFeatureFlagPort({
       ENVIRONMENT: "production",
       FLAGS: { getBooleanValue },
     });
     expect(port).toBeInstanceOf(CfFlagshipAdapter);
-    expect(await port.isEnabled("monetization")).toBe(
-      readConfiguredFeatureDefault("monetization"),
-    );
+    expect(await port.isEnabled("monetization")).toBe(readConfiguredFeatureDefault("monetization"));
   });
 
   it("shares one single configured monetization default across CfFlagshipAdapter and local/test EnvFeatureFlagAdapter (#7476)", async () => {
     const envPort = new EnvFeatureFlagAdapter({ ENVIRONMENT: "local" });
     const flagshipPort = new CfFlagshipAdapter({
-      getBooleanValue: vi.fn().mockImplementation(async (_flag: string, defaultValue: boolean) => defaultValue),
+      getBooleanValue: vi
+        .fn()
+        .mockImplementation(async (_flag: string, defaultValue: boolean) => defaultValue),
     });
 
     const configuredDefault = readConfiguredFeatureDefault("monetization");

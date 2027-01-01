@@ -32,14 +32,11 @@ import {
   jobStageActionEvent,
   type JobStageActionInput,
 } from "../src/supra/supraflo/core/jobPipelineEvents";
-import type {
-  MessageEnvelope,
-  MessagePublisher,
-  PublishReport,
-} from "@supra/que";
+import type { MessageEnvelope, MessagePublisher, PublishReport } from "@supra/que";
 import {
   createJobPipelineEventsHandler,
-  type JobPipelineEventsHandlerDeps } from "@supra/que/consumers";
+  type JobPipelineEventsHandlerDeps,
+} from "@supra/que/consumers";
 import { stageEventFromEnvelope } from "../src/supra/supraflo/core/jobStageEvents";
 import { createInMemoryJobStageEventStore } from "../src/data/inMemoryJobStageEventAdapter";
 import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
@@ -78,7 +75,9 @@ function sixStageConfig(jobId: string) {
   return { jobId, name: `Screen ${jobId}`, root: node };
 }
 
-function recordingPublisher(): MessagePublisher & { envelopes: MessageEnvelope[] } {
+function recordingPublisher(): MessagePublisher & {
+  envelopes: MessageEnvelope[];
+} {
   const envelopes: MessageEnvelope[] = [];
   return {
     envelopes,
@@ -129,7 +128,10 @@ function handlerDeps(
 
 describe("4360-P01 the contract carries start and end stamps", () => {
   it("publishes job.stage.started with startedAt", () => {
-    const envelope = stageEvent({ action: "started", startedAt: "2026-11-13T12:00:01.000Z" });
+    const envelope = stageEvent({
+      action: "started",
+      startedAt: "2026-11-13T12:00:01.000Z",
+    });
     expect(envelope.type).toBe("job.stage.started");
     const data = envelope.data as Record<string, unknown>;
     expect(data.startedAt).toBe("2026-11-13T12:00:01.000Z");
@@ -191,7 +193,10 @@ describe("4360-P03 the consumer persists every stage event, once", () => {
   it("records a start and a terminal event, and ignores a re-delivery", async () => {
     const store = createInMemoryJobStageEventStore();
     const handler = createJobPipelineEventsHandler(handlerDeps({ recordStageEvent: store.record }));
-    const started = stageEvent({ action: "started", startedAt: "2026-11-13T12:00:01.000Z" });
+    const started = stageEvent({
+      action: "started",
+      startedAt: "2026-11-13T12:00:01.000Z",
+    });
     const completed = stageEvent({
       action: "completed",
       at: "2026-11-13T12:00:03.000Z",
@@ -282,7 +287,10 @@ describe("4360-P06 in-flight and failure visibility", () => {
     const store = createInMemoryJobStageEventStore();
     await store.record(
       stageEventFromEnvelope(
-        stageEvent({ action: "started", startedAt: "2026-11-13T12:00:01.000Z" }),
+        stageEvent({
+          action: "started",
+          startedAt: "2026-11-13T12:00:01.000Z",
+        }),
       )!,
     );
     const rows = await store.listByRun("run-1");
