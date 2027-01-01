@@ -10,15 +10,12 @@ import { AUTO_REFRESH_DEFAULT_INTERVAL_S } from "../../src/client/autoRefresh";
 
 describe("auto-refresh config externalization (#2513)", () => {
   it("derives the auto-refresh default from the polling config default", () => {
+    const config = POLLING_CONFIG_DEFAULTS;
     expect(AUTO_REFRESH_DEFAULT_INTERVAL_S).toBe(15);
-    expect(AUTO_REFRESH_DEFAULT_INTERVAL_S).toBe(
-      POLLING_CONFIG_DEFAULTS.autoRefreshDefaultS,
-    );
-    expect(POLLING_CONFIG_DEFAULTS.autoRefreshIntervalOptionsS).toEqual([
-      10, 15, 30, 60, 120, 300,
-    ]);
-    expect(POLLING_CONFIG_DEFAULTS.autoRefreshMinS).toBe(10);
-    expect(POLLING_CONFIG_DEFAULTS.autoRefreshMaxS).toBe(300);
+    expect(AUTO_REFRESH_DEFAULT_INTERVAL_S).toBe(config.autoRefreshDefaultS);
+    expect(config.autoRefreshIntervalOptionsS).toEqual([10, 15, 30, 60, 120, 300]);
+    expect(config.autoRefreshMinS).toBe(10);
+    expect(config.autoRefreshMaxS).toBe(300);
   });
 
   it("reads menu pill options from getPollingConfig, not a literal array", () => {
