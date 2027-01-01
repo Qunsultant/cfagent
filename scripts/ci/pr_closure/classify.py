@@ -8,19 +8,36 @@ CLI (python3 -m pr_closure classify): JSON stdin {path,patch,merge_texts,base_te
 delta_lines_covered} or {} when no clause covers every hunk (fail closed).
 
 Clauses:
- 2 import-only delta: added-import symbols absent from merge file
-   (obsolete-import) or imported there from any specifier
-   (import-rewire); used-but-not-imported FAILS.
+ 2 import-only delta: added-import exported names absent from merge
+   file (obsolete-import) or imported there under any local alias
+   from any specifier (import-rewire), old local usage absent or
+   renamed; used-but-not-imported FAILS. Multiline blocks are one
+   statement; side-effect/export-star specifiers are judged too.
+   A surviving relative specifier must resolve in the successor
+   tree path set when one is supplied (tree_paths); bare external
+   specifiers are allowed config-free.
  3 evolved v2: comment-only stripped, removed lines multiplicity-aware
-   vs old base, import hunks judged by symbol.
+   vs old base, import hunks judged by exported identity, long
+   lines covered by normalized token containment (rewrap/superset,
+   changed token FAILS).
  4 census: same key in merge tree, value may differ; key absent FAILS.
- 5 same-site: unique context anchor in merge tree + removed absent +
-   added shares an identifier with removed/context; no anchor FAILS.
+ 5 same-site: unique context anchor and evolved site in ONE merge
+   text + removed absent + added shares an identifier with
+   removed/context; no anchor/site in one text FAILS.
 """
-import json
+import posixpath
 import re
-import sys
-from collections import Counter
+
+from pr_closure.classify_statement import (
+    IDENT_RE, KEYWORDS, _BINDING_SPEC_RE, _IDENT, _STATEMENT_RE,
+    _brace_bindings, _clause_bindings, _statement_from_match,
+    blank_comments, module_statements, parse_binding_spec,
+    parse_module_statement, render_statement,
+)
+from pr_closure.classify_tokens import (
+    _TOKEN_RE, _extra_run_allowed, _normalized_tokens,
+    code_tokens, target_of, token_containment_count,
+)
 
 IMPORT_RE = re.compile(
     r"^\s*(?:import\s+(?:type\s+)?(?:[^'\"]+?\s+from\s+)?['\"][^'\"]+['\"]"
@@ -61,12 +78,6 @@ def census_key(line):
     match = CENSUS_RE.match(line)
     return match.group(1) if match else None
 
-IDENT_RE = re.compile(r"[A-Za-z_$][\w$]*")
-KEYWORDS = {
-    "import", "from", "export", "type", "as", "const", "let", "var",
-    "return", "function", "if", "else", "new", "await", "async",
-}
-
 
 def substantive(line):
     text = line.strip()
@@ -104,67 +115,103 @@ def parse_hunks(patch):
 
 
 def import_symbols(line):
-    """Symbols an import/export-from line binds or re-exports."""
-    symbols = []
-    brace = re.search(r"\{([^}]*)\}", line)
-    if brace:
-        for part in brace.group(1).split(","):
-            part = re.sub(r"^\s*type\s+", "", part.strip())
-            if not part:
-                continue
-            alias = re.split(r"\s+as\s+", part)
-            symbols.append(alias[-1].strip())
-    head = re.match(
-        r"^\s*import\s+(?:type\s+)?([A-Za-z_$][\w$]*)\s*(?:,|from\b)", line
-    )
-    if head:
-        symbols.append(head.group(1))
-    ns = re.search(r"\*\s+as\s+([A-Za-z_$][\w$]*)", line)
-    if ns:
-        symbols.append(ns.group(1))
-    req = re.match(r"^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=", line)
-    if req:
-        symbols.append(req.group(1))
-    return [s for s in symbols if s and s not in KEYWORDS]
+    """Local symbols an import/export-from line binds or re-exports.
+
+    Backward-compatible local-name view; identity judging uses
+    module_statements bindings (exported name) instead (#8843 E1)."""
+    statement = parse_module_statement(line)
+    if statement is None:
+        # Fragment lines (multiline block pieces) keep the old
+        # brace scan so callers never lose a symbol.
+        symbols = []
+        brace = re.search(r"\{([^}]*)\}", line)
+        if brace:
+            for part in brace.group(1).split(","):
+                binding = parse_binding_spec(part)
+                if binding:
+                    symbols.append(binding["local"])
+        return [s for s in symbols if s not in KEYWORDS]
+    if statement["kind"] == "export-list":
+        return [b["exported"] for b in statement["bindings"]]
+    return [
+        b["local"] for b in statement["bindings"]
+        if b["local"] not in KEYWORDS
+    ]
 
 
 def imported_symbols(text):
+    """Local names bound by import/require/export-from statements."""
     symbols = set()
-    for match in re.finditer(
-        r"(?ms)^\s*(?:import|export)\s+(?:type\s+)?(\{[^}]*\}|\*\s+as\s+\w+|[A-Za-z_$][\w$]*)"
-        r"(?:\s*,\s*\{[^}]*\})?\s+from\s+['\"][^'\"]+['\"]",
-        text,
-    ):
-        symbols.update(import_symbols(match.group(0).replace("\n", " ")))
-    for line in text.splitlines():
-        if IMPORT_RE.match(line.strip()):
-            symbols.update(import_symbols(line.strip()))
+    for statement in module_statements(text):
+        if statement["kind"] == "export-list":
+            continue
+        symbols.update(b["local"] for b in statement["bindings"])
     return symbols
 
 
-def target_of(line):
-    """Same-site target: assignment/property LHS or callee name."""
-    text = line.strip()
-    match = re.match(
-        r"^(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)"
-        r"\s*(?::[^=]+)?=(?!=)",
-        text,
-    )
-    if match:
-        return match.group(1)
-    match = re.match(r"^([A-Za-z_$][\w$]*)\s*:", text)
-    if match:
-        return match.group(1)
-    match = re.match(
-        r"^(?:return\s+|await\s+|yield\s+)?"
-        r"([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(",
-        text,
-    )
-    if match:
-        return match.group(1)
+_SPECIFIER_EXTENSIONS = (
+    ".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs",
+    ".json", ".css", ".scss", ".svg", ".md",
+)
+
+
+def is_relative_specifier(specifier):
+    return bool(specifier) and specifier.startswith(("./", "../"))
+
+
+def _specifier_base(path, specifier):
+    """Tree path a relative/absolute specifier points at, or None
+    for a bare external specifier."""
+    if is_relative_specifier(specifier):
+        joined = posixpath.join(posixpath.dirname(path or ""), specifier)
+        return posixpath.normpath(joined)
+    if specifier and specifier.startswith("/"):
+        return posixpath.normpath(specifier.lstrip("/"))
     return None
 
 
+def canonical_specifier(path, specifier):
+    """Specifier identity for equivalence: relative specifiers
+    canonicalize to their extension/index-free tree path, so
+    './foo', './foo.js' and './foo/index.ts' are one module;
+    bare specifiers are themselves."""
+    base = _specifier_base(path, specifier)
+    if base is None:
+        return specifier
+    for suffix in ("/index",):
+        if base.endswith(suffix):
+            base = base[: -len(suffix)]
+    for extension in _SPECIFIER_EXTENSIONS:
+        if base.endswith(extension):
+            base = base[: -len(extension)]
+            break
+    if base.endswith("/index"):
+        base = base[: -len("/index")]
+    return base
+
+
+def specifier_resolves(path, specifier, tree_paths):
+    """True/False/None resolution of a specifier (#8843 E3).
+
+    None means not judged: bare external specifiers are allowed
+    config-free, and tree_paths=None (caller has not supplied the
+    successor tree yet) keeps backward-compatible behaviour.
+    A relative specifier with a tree path set must resolve to a
+    file in it (extensionless, .js->.ts and /index forms count);
+    unresolved is dangling and fails closed at the caller."""
+    base = _specifier_base(path, specifier)
+    if base is None or tree_paths is None:
+        return None
+    candidates = {base}
+    for extension in _SPECIFIER_EXTENSIONS:
+        candidates.add(base + extension)
+        candidates.add(base + "/index" + extension)
+    stem, dot, extension = base.rpartition(".")
+    if dot and stem:
+        for replacement in _SPECIFIER_EXTENSIONS:
+            candidates.add(stem + replacement)
+            candidates.add(base + "/index" + replacement)
+    return bool(candidates & set(tree_paths))
 
 
 def archive_candidates(path):
@@ -184,22 +231,47 @@ def archive_candidates(path):
     return candidates
 
 
-def generated_obsolete_record(old_pr, path, facts):
+def generated_obsolete_record(
+    old_pr, path, facts, *, old_head_sha="", old_base_sha="",
+    kind="obsolete-generated", successor_prs=None, merge_commits=None,
+    moved_to="", delta_hash="",
+):
     """Deterministic generated evidence record for an unabsorbed file
-    (#8478): mechanical facts only, no hand claim. The record id binds
-    old PR + path + facts, so an Obsolete-Approval line approves exactly
-    this record; changed facts produce a different id and need a fresh
-    approval. Approval is the verifier's gate, never this record alone.
-    """
-    import hashlib
+    (#8478): mechanical facts only, no hand claim.
 
-    canonical = json.dumps(
-        {"old_pr": int(old_pr), "path": path, "facts": facts},
-        sort_keys=True,
+    Record identity is record_id v2 (#8843 R1), computed by
+    pr_closure.proof_absorption.record_id_v2 from old head/base,
+    path, kind, successor set, merge commits, moved_to and the
+    normalized delta hash. Volatile facts (present_on_main,
+    touched, patch counts) are retained in the record for the
+    verifier but excluded from the id, so main moving does not
+    mint a new record; a changed head or successor set does.
+    Identity fields may also ride in facts for callers that have
+    not moved to the keyword form yet. Approval is the verifier's
+    gate, never this record alone."""
+    from pr_closure.proof_absorption import record_id_v2
+
+    facts = facts or {}
+    record_id = record_id_v2(
+        old_pr=int(old_pr),
+        old_head_sha=old_head_sha or str(facts.get("old_head_sha") or ""),
+        old_base_sha=old_base_sha or str(facts.get("old_base_sha") or ""),
+        path=path,
+        kind=kind or str(facts.get("kind") or "obsolete-generated"),
+        successor_prs=(
+            successor_prs if successor_prs is not None
+            else facts.get("successor_prs") or []
+        ),
+        merge_commits=(
+            merge_commits if merge_commits is not None
+            else facts.get("merge_commits") or []
+        ),
+        moved_to=moved_to or str(facts.get("moved_to") or ""),
+        delta_hash=delta_hash or str(facts.get("delta_hash") or ""),
     )
-    record_id = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
     return {
         "record_id": record_id,
+        "record_id_v2": record_id,
         "old_pr": int(old_pr),
         "path": path,
         "facts": facts,
