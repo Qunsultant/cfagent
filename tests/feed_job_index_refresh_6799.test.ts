@@ -22,10 +22,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import {
-  executeIndexListRefreshJob,
-  INDEX_REFRESH_INDICES,
-} from "../src/services/indexListJob";
+import { executeIndexListRefreshJob, INDEX_REFRESH_INDICES } from "@supra/tap";
 import {
   buildHoldingsCsvUrl,
   createHoldingsCsvFetcher,

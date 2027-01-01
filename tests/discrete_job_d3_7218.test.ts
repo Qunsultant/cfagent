@@ -47,10 +47,7 @@ import {
   buildAllFeedPipelineJobDefinitions,
   resolveFeedJob,
 } from "@supra/tap";
-import {
-  INDEX_REFRESH_INDICES,
-  indicesForRefreshOperation,
-} from "../src/services/indexListJob";
+import { INDEX_REFRESH_INDICES, indicesForRefreshOperation } from "@supra/tap";
 
 const NOW_MS = Date.parse("2026-11-29T12:00:00.000Z");
 const PREVIOUS_DAY = "2026-11-28";

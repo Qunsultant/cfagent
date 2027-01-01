@@ -54,10 +54,7 @@ export interface AcquisitionJobDeps {
   now?: () => Date;
   /** Shards a prior attempt completed; never re-executed on retry. */
   completedShardKeys?: readonly string[];
-  onShardComplete?: (
-    shardKey: string,
-    rows: MergedSymbolRow[],
-  ) => Promise<void> | void;
+  onShardComplete?: (shardKey: string, rows: MergedSymbolRow[]) => Promise<void> | void;
   /** Rows carried from checkpointed shards, merged into the artifact. */
   checkpointRows?: readonly MergedSymbolRow[];
 }
@@ -83,11 +80,8 @@ async function resolveUniverse(
   deps: AcquisitionJobDeps,
   now: Date,
 ): Promise<UniverseArtifact> {
-  const fresh = (
-    artifact: UniverseArtifact | null,
-  ): artifact is UniverseArtifact =>
-    artifact !== null &&
-    now.getTime() - Date.parse(artifact.asOf) <= params.freshnessBudgetMs;
+  const fresh = (artifact: UniverseArtifact | null): artifact is UniverseArtifact =>
+    artifact !== null && now.getTime() - Date.parse(artifact.asOf) <= params.freshnessBudgetMs;
   let artifact = await deps.universeDependency.resolve(params.universe);
   if (!fresh(artifact) && params.universeDependency === "dispatch-and-wait") {
     await deps.universeDependency.dispatchHydration(params.universe);
@@ -203,9 +197,7 @@ async function runShards<T>(
       results[index] = await run(shards[index]);
     }
   };
-  await Promise.all(
-    Array.from({ length: Math.min(cap, shards.length) }, worker),
-  );
+  await Promise.all(Array.from({ length: Math.min(cap, shards.length) }, worker));
   return results;
 }
 
@@ -243,9 +235,7 @@ export async function runAcquisitionJob(
       },
   );
   const complete = rows.filter((row) => row.complete);
-  const delayedSymbols = rows
-    .filter((row) => row.delayed)
-    .map((row) => row.symbol);
+  const delayedSymbols = rows.filter((row) => row.delayed).map((row) => row.symbol);
   const staleSymbols = rows
     .filter((row) => Object.values(row.provenance).some((p) => p.stale))
     .map((row) => row.symbol);
@@ -262,24 +252,17 @@ export async function runAcquisitionJob(
     maxParallel: params.maxParallel,
     shards: shards.map((shard) => shard.shardKey),
     completedShards: pending.map((shard) => shard.shardKey),
-    skippedShards: shards
-      .filter((s) => done.has(s.shardKey))
-      .map((s) => s.shardKey),
+    skippedShards: shards.filter((s) => done.has(s.shardKey)).map((s) => s.shardKey),
     rows,
     completeness: {
       requested: rows.length,
-      primaryComplete: shardResults.reduce(
-        (sum, r) => sum + r.primaryComplete,
-        0,
-      ),
+      primaryComplete: shardResults.reduce((sum, r) => sum + r.primaryComplete, 0),
       gapFilled: rows.filter((row) =>
         Object.values(row.provenance).some((p) => p.role === "gapFill"),
       ).length,
       complete: complete.length,
       missing: rows.length - complete.length,
-      missingSymbols: rows
-        .filter((row) => !row.complete)
-        .map((row) => row.symbol),
+      missingSymbols: rows.filter((row) => !row.complete).map((row) => row.symbol),
       delayedSymbols,
       staleSymbols,
       verdict:

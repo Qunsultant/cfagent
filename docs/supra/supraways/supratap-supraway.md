@@ -113,3 +113,5 @@ adapter behind the acquisition ports. Gap-fill requests only
 missing symbols and fields, completed values carry source and
 live/delayed provenance, and a missing or stale universe refuses
 by name or dispatches hydration as its own job.
+
+Consume the job through the `feed.acquire` step on the composed pipeline registry; never call the runner through a parallel dispatch or embed universe hydration in a data run. A dataset without a bound adapter leg refuses by name — bind the leg, never substitute another dataset or source.

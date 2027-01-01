@@ -261,3 +261,5 @@ artifact shape, with delayed values labelled per field. The
 universe is a declared dependency — hydration is its own job,
 never embedded in a data run — and completeness, missing symbols,
 and freshness are accounted on the artifact consumers read.
+
+The job is executable through the pipeline step registry as `feed.acquire`: the composed SupraFlo registry reaches it through the feed step registry, binding the stored universe and the capture-wired provider for the declared source. Quotes is the bound dataset leg; other declared datasets refuse by name until their adapter leg lands.

@@ -19,14 +19,10 @@ export interface DatasetStrategy {
   isComplete(row: AcquisitionSourceRow | undefined): boolean;
 }
 
-function strategy(
-  dataset: string,
-  requiredFields: readonly string[],
-): DatasetStrategy {
+function strategy(dataset: string, requiredFields: readonly string[]): DatasetStrategy {
   const missingFields = (row: AcquisitionSourceRow | undefined): string[] =>
     requiredFields.filter(
-      (field) =>
-        !row || row.fields[field] === null || row.fields[field] === undefined,
+      (field) => !row || row.fields[field] === null || row.fields[field] === undefined,
     );
   return {
     dataset,
@@ -42,14 +38,13 @@ function strategy(
  * provider x dataset matrix (vocabulary) governs which sources may
  * serve each dataset, validated before any call.
  */
-export const DATASET_STRATEGIES: Readonly<Record<string, DatasetStrategy>> =
-  Object.freeze({
-    quotes: strategy("quotes", ["price", "asOf"]),
-    fundamentals: strategy("fundamentals", ["marketCap", "sector"]),
-    historicalBars: strategy("historicalBars", ["bars"]),
-    news: strategy("news", ["score", "headlineCount"]),
-    optionsChains: strategy("optionsChains", ["expirations", "contracts"]),
-  });
+export const DATASET_STRATEGIES: Readonly<Record<string, DatasetStrategy>> = Object.freeze({
+  quotes: strategy("quotes", ["price", "asOf"]),
+  fundamentals: strategy("fundamentals", ["marketCap", "sector"]),
+  historicalBars: strategy("historicalBars", ["bars"]),
+  news: strategy("news", ["score", "headlineCount"]),
+  optionsChains: strategy("optionsChains", ["expirations", "contracts"]),
+});
 
 /** Declared dataset spellings consumers submit, resolved to canonical. */
 const DATASET_ALIASES: Readonly<Record<string, string>> = Object.freeze({
@@ -58,8 +53,6 @@ const DATASET_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   "options-chains": "optionsChains",
 });
 
-export function datasetStrategyFor(
-  dataset: string,
-): DatasetStrategy | undefined {
+export function datasetStrategyFor(dataset: string): DatasetStrategy | undefined {
   return DATASET_STRATEGIES[DATASET_ALIASES[dataset] ?? dataset];
 }

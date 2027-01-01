@@ -1,4 +1,4 @@
-// @generated Generation: generated mirrored suite; retired equivalent manual test tests/feed_job_tools_3535.test.ts moved same PR (#8027, check (r)), titles/assertions preserved
+// @generated Generation: generated mirrored suite executed through scripts/supraops/generated-tests.mjs; retired equivalent manual test tests/feed_job_tools_3535.test.ts moved same PR (#8027, check (r)), titles/assertions preserved
 /**
  * Issue #3535 — the feed-job copilot tools.
  *
@@ -237,5 +237,19 @@ describe("feed-job copilot tools (#3535)", () => {
     await expect(runFeedJobOperation.run({ source: "yahoo" }, context)).rejects.toThrow(
       /requires the chat turn's acting identity/,
     );
+  });
+});
+
+describe("feed.acquire consumer composition (#7665 slice B)", () => {
+  it("composed feed step registry registers feed.acquire beside feed.pull and feed.universe", () => {
+    const steps = createFeedStepRegistry({
+      registry: buildFeedJobRegistry({}),
+      providerFor: () => undefined,
+      universeStore: null,
+      datasetStore: null,
+    });
+    expect(steps.has("feed.acquire")).toBe(true);
+    expect(steps.has("feed.pull")).toBe(true);
+    expect(steps.has("feed.universe")).toBe(true);
   });
 });

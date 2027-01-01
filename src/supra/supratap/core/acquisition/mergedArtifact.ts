@@ -4,14 +4,8 @@
  * field carries source, role, as-of, live/delayed, and stale
  * provenance. Silent substitution is impossible by construction.
  */
-import type {
-  AcquisitionSourceRow,
-  AcquisitionTimeliness,
-} from "../../ports/acquisitionPorts";
-import type {
-  AcquisitionConcurrency,
-  AcquisitionParameters,
-} from "./acquisitionDefinition";
+import type { AcquisitionSourceRow, AcquisitionTimeliness } from "../../ports/acquisitionPorts";
+import type { AcquisitionConcurrency, AcquisitionParameters } from "./acquisitionDefinition";
 import type { DatasetStrategy } from "./datasetStrategies";
 
 export interface MergedFieldProvenance {
@@ -101,9 +95,7 @@ export function mergeShardRows(args: {
           role: leg.role,
           asOf: leg.row!.asOf,
           timeliness: leg.row!.timeliness,
-          stale:
-            now.getTime() - Date.parse(leg.row!.asOf) >
-            params.freshnessBudgetMs,
+          stale: now.getTime() - Date.parse(leg.row!.asOf) > params.freshnessBudgetMs,
         };
         break;
       }
@@ -115,9 +107,7 @@ export function mergeShardRows(args: {
       provenance,
       missingFields,
       complete: missingFields.length === 0,
-      delayed: Object.values(provenance).some(
-        (p) => p.timeliness === "delayed",
-      ),
+      delayed: Object.values(provenance).some((p) => p.timeliness === "delayed"),
     };
   });
 }

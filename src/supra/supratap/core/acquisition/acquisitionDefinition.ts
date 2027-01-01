@@ -39,6 +39,9 @@ export const ACQUISITION_ERROR_CODES = {
   universeStale: "ACQUISITION_UNIVERSE_STALE",
   sourceIdentity: "ACQUISITION_SOURCE_IDENTITY_MISMATCH",
   emptyUniverse: "ACQUISITION_EMPTY_UNIVERSE",
+  datasetNotWired: "ACQUISITION_DATASET_NOT_WIRED",
+  sourceNotConfigured: "ACQUISITION_SOURCE_NOT_CONFIGURED",
+  universeNotConfigured: "ACQUISITION_UNIVERSE_NOT_CONFIGURED",
 } as const;
 
 export class AcquisitionJobError extends Error {
@@ -51,10 +54,7 @@ export class AcquisitionJobError extends Error {
 }
 
 function invalid(message: string): AcquisitionJobError {
-  return new AcquisitionJobError(
-    ACQUISITION_ERROR_CODES.invalidParameter,
-    message,
-  );
+  return new AcquisitionJobError(ACQUISITION_ERROR_CODES.invalidParameter, message);
 }
 
 export function positiveInt(value: number, name: string): void {
@@ -72,56 +72,38 @@ export function validateAcquisitionParameters(params: AcquisitionParameters): {
 } {
   for (const name of ["universe", "dataset", "primarySource"] as const) {
     if (typeof params[name] !== "string" || !params[name].trim()) {
-      throw invalid(
-        `Acquisition parameter "${name}" must be a non-empty string.`,
-      );
+      throw invalid(`Acquisition parameter "${name}" must be a non-empty string.`);
     }
   }
   if (params.gapFillSource !== null && !params.gapFillSource?.trim()) {
-    throw invalid(
-      'Acquisition parameter "gapFillSource" must be a source id or null.',
-    );
+    throw invalid('Acquisition parameter "gapFillSource" must be a source id or null.');
   }
   positiveInt(params.shardSize, "shardSize");
   positiveInt(params.maxParallel, "maxParallel");
-  if (
-    !Number.isFinite(params.freshnessBudgetMs) ||
-    params.freshnessBudgetMs <= 0
-  ) {
+  if (!Number.isFinite(params.freshnessBudgetMs) || params.freshnessBudgetMs <= 0) {
     throw invalid(
       `Acquisition parameter "freshnessBudgetMs" must be positive, got ${String(params.freshnessBudgetMs)}.`,
     );
   }
-  if (
-    params.concurrency !== "sequential" &&
-    params.concurrency !== "parallel"
-  ) {
+  if (params.concurrency !== "sequential" && params.concurrency !== "parallel") {
     throw invalid(
       `Acquisition parameter "concurrency" must be "sequential" or "parallel", got ${String(params.concurrency)}.`,
     );
   }
-  if (
-    params.universeDependency !== "refuse" &&
-    params.universeDependency !== "dispatch-and-wait"
-  ) {
+  if (params.universeDependency !== "refuse" && params.universeDependency !== "dispatch-and-wait") {
     throw invalid(
       `Acquisition parameter "universeDependency" must be "refuse" or "dispatch-and-wait".`,
     );
   }
   const strategy = datasetStrategyFor(params.dataset);
   if (!strategy) {
-    throw invalid(
-      `Dataset "${params.dataset}" has no declared dataset strategy.`,
-    );
+    throw invalid(`Dataset "${params.dataset}" has no declared dataset strategy.`);
   }
   for (const sourceId of [params.primarySource, params.gapFillSource]) {
     if (sourceId === null) continue;
     const pair = resolveProviderDataset(sourceId, params.dataset);
     if (!pair.ok) {
-      throw new AcquisitionJobError(
-        ACQUISITION_ERROR_CODES.unsupportedPair,
-        pair.message,
-      );
+      throw new AcquisitionJobError(ACQUISITION_ERROR_CODES.unsupportedPair, pair.message);
     }
   }
   return { strategy, canonicalDataset: strategy.dataset };
@@ -135,13 +117,9 @@ export function validateAcquisitionParameters(params: AcquisitionParameters): {
  * with the parallel cap on the node, and no schedule — cadence
  * belongs to the scheduling capability.
  */
-export function buildAcquisitionJobDefinition(
-  params: AcquisitionParameters,
-): unknown {
+export function buildAcquisitionJobDefinition(params: AcquisitionParameters): unknown {
   const { strategy } = validateAcquisitionParameters(params);
-  const sources = [
-    ...new Set([params.primarySource, params.gapFillSource].filter(Boolean)),
-  ];
+  const sources = [...new Set([params.primarySource, params.gapFillSource].filter(Boolean))];
   return {
     jobId: ACQUISITION_JOB_ID,
     name: `SupraTap acquisition — ${params.dataset} over ${params.universe}`,

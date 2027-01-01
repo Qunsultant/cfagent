@@ -34,9 +34,7 @@ export interface AcquisitionSourceRequest {
 
 /** A registered source adapter behind the one provider port family. */
 export interface AcquisitionSourcePort {
-  fetch(
-    request: AcquisitionSourceRequest,
-  ): Promise<readonly AcquisitionSourceRow[]>;
+  fetch(request: AcquisitionSourceRequest): Promise<readonly AcquisitionSourceRow[]>;
 }
 
 /** The stored universe artifact a run declares as its dependency. */

@@ -217,3 +217,5 @@ universe dependency in the step, the parallel cap on the node,
 and no schedule: cadence belongs to scheduling, freshness is the
 declared data-quality budget. There is no Yahoo or broker branch
 in the skeleton.
+
+Consumer realization: `feed/pipeline/acquisitionStep.ts` registers `feed.acquire` on the feed step registry (`createFeedStepRegistry`), which SupraFlo's composed registry consumes, so every pipeline residency executes the same skeleton. The adapter binds ports only — stored index-list universe with hydration dispatched to the index-refresh job, capture-wired batch provider for quotes with envelope identity verified, timeliness read from row provenance — and returns the merged artifact summary as step output. Non-quotes datasets refuse by name (`ACQUISITION_DATASET_NOT_WIRED`) until their adapter leg lands in plan Slice 5. The index-list delegate remainder outside the home is archived path-mirrored with importers repointed to the barrel.

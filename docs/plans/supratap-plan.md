@@ -52,3 +52,5 @@ equivalence with broker plus gap-fill. Remaining in the plan:
 generated interface and scheduling surface (Slice 4), platform
 capability leverage (Slice 5), and deployed live proof (Slice 6);
 merged is not live.
+
+Consumer evidence added on DEFECTS fix: `feed.acquire` registered on the feed step registry and reached by SupraFlo's composed registry, proven by the generated mirrored contract suite; flat manual curated-universe suite retired into the mirrored generated suite, index-list delegate remainder archived with importers repointed to the barrel, census baseline regenerated in-diff (nonResident and manualTest each shrink by one). Remaining: generated interface and scheduling surface (Slice 4), non-quotes dataset adapter legs and platform capability leverage (Slice 5), deployed live proof (Slice 6).
