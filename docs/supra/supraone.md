@@ -222,6 +222,18 @@ recorded here and in its one home (ADR per domain where cross-cutting):
 - **Rotation kept.** The existing 11-lane lead → co-lead 1 → co-lead 2
   chain, availability order and anchor are unchanged. What changes is
   what the chain proves: not assorted daily checks, but SupraOne.
+- **Daily review duty (owner 2026-12-31).** This section is the duty
+  roster home. Review duty rotates daily across the roster; the duty
+  reviewer of the day performs the exact pre-merge review work by the
+  shared checklist standard, so no single reviewer (including
+  CEO-aimp) is the bottleneck. Review process home:
+  `docs/agents/roles-and-review.md`; checklist home:
+  `docs/supra/supraops/verify.md` generated from the single criteria
+  registry. Proposer is never approver (own work routes to the next
+  roster reviewer, author excluded); no verdict within 15 minutes of
+  a ready exact head routes lead → co-lead 1 → co-lead 2, never
+  auto-PASS. Daily handover carries acknowledgement, open count,
+  next item, and blocker.
 - **Lead, morning:** generate the proof above for yesterday and today —
   gate results, census deltas, dispositions, archive-review convergence
   (94 successor-less baseline to zero by 2026-12-30), survivor

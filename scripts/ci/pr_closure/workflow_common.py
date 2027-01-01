@@ -9,8 +9,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
+from pr_closure.workflow_discovery import (
+    SuccessorResolution, _MARKER_RE, _MARKER_TOKEN_RE,
+    discover_trigger_old_prs, parse_proof_markers,
+    resolve_successor_resolution, resolve_successor_set,
+    stale_marker_reasons,
+)
 from shared.config import load_pr_closure_policy
 from shared.gh import gh_api, run_gh
 
@@ -119,3 +125,100 @@ def upsert_marker_comment(repo: str, pr: int, marker: str,
                     f"repos/{repo}/issues/comments/{record['id']}",
                     "-f", f"body={body}"])
     return run_gh(["pr", "comment", str(pr), "--body", body])
+
+
+# --- Declaration authority (C1, #8843) ---------------------------------
+# A successor/joint declaration counts as authoritative only from the
+# old PR author, a MEMBER/OWNER/COLLABORATOR, or the successor PR's
+# own text (its title/body and its author's comments). Bot/alert
+# comments (watchdog alerts, recorded proof markers) are
+# candidate-only: they may seed a candidate successor to re-verify,
+# never define the joint set. Every other commenter is ignored for
+# declaration purposes; the successor proof itself still gates any
+# seeded candidate, so seeding can never close anything alone.
+TRUSTED_ASSOCIATIONS = ("MEMBER", "OWNER", "COLLABORATOR")
+_BOT_LOGINS = ("github-actions", "dependabot", "renovate")
+_ALERT_MARKERS = (
+    "closure-enforcement:",
+    "Anti-Work-Loss Guardrail Alert",
+    "Superseded auto-close held",
+    "superseded-proof:",
+    "closure-proof-bound:",
+)
+# Bound fixed-point expansion so a pathological joint chain cannot
+# fan out into unbounded API reads; hitting the cap is a named
+# resolution error, never a silent truncation.
+MAX_SUCCESSOR_SET = 50
+
+
+def comment_authority(
+    comment: Dict[str, Any], old_author: str, own_author: str = ""
+) -> str:
+    """'authoritative' | 'candidate' | 'ignored' for one comment."""
+    author = str(comment.get("author") or "")
+    association = str(comment.get("author_association") or "").upper()
+    body = str(comment.get("body") or "")
+    if (
+        author.endswith("[bot]")
+        or author in _BOT_LOGINS
+        or any(marker in body for marker in _ALERT_MARKERS)
+    ):
+        return "candidate"
+    if author and (
+        author == old_author
+        or author == own_author
+        or association in TRUSTED_ASSOCIATIONS
+    ):
+        return "authoritative"
+    return "ignored"
+
+
+def split_comment_texts(
+    comments: List[Dict[str, Any]], old_author: str, own_author: str = ""
+) -> Tuple[str, str]:
+    """(authoritative text, candidate-only text) from comments."""
+    authoritative: List[str] = []
+    candidate: List[str] = []
+    for comment in comments or []:
+        if not isinstance(comment, dict):
+            continue
+        authority = comment_authority(comment, old_author, own_author)
+        if authority == "authoritative":
+            authoritative.append(str(comment.get("body") or ""))
+        elif authority == "candidate":
+            candidate.append(str(comment.get("body") or ""))
+    return "\n".join(authoritative), "\n".join(candidate)
+
+
+def _login(raw: Dict[str, Any]) -> str:
+    return str((raw.get("user") or {}).get("login") or "")
+
+
+def declaration_texts(
+    repo: str,
+    pr: int,
+    old_author: str = "",
+    raw: Optional[Dict[str, Any]] = None,
+) -> Tuple[Dict[str, Any], str, str]:
+    """(raw PR json, authoritative text, candidate-only text).
+
+    Authoritative text is the PR's own title/body plus comments
+    passing comment_authority; candidate-only text is bot/alert
+    comment bodies. Outsider comments appear in neither.
+    """
+    if raw is None:
+        raw = pr_json(repo, pr)
+    own_author = _login(raw)
+    authoritative_comments, candidate = split_comment_texts(
+        pr_comments(repo, pr), old_author, own_author
+    )
+    authoritative = "\n".join(
+        part
+        for part in (
+            str(raw.get("title") or ""),
+            str(raw.get("body") or ""),
+            authoritative_comments,
+        )
+        if part
+    )
+    return raw, authoritative, candidate
