@@ -15,16 +15,19 @@ import { resolveAlpacaTradingBase, AlpacaTradingPlatform } from "../src/trading/
 import { resolveEnvironmentConfig } from "../src/config/environment";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { DynamicOptionsScreener, platformChainSource } from "../src/trading";
-import { runOptionsScreenWorkflow } from "../src/workflows/optionsScreenWorkflow";
-import { createOptionsScreenPorts, optionsArtifactKey, type OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
+import { runOptionsScreenWorkflow } from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
+import {
+  createOptionsScreenPorts,
+  optionsArtifactKey,
+  type OptionsStageStorage,
+} from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import type { StageClaimStore } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import type { BrokerOptionChain } from "../src/types";
 
 // Issue #3460 slice 3: resolveEngineClient reads the broker through the
 // presence-aware seam (no default). This file's tenant broker is alpaca.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({

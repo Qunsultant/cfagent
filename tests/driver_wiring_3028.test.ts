@@ -32,7 +32,7 @@ import {
   collateShards,
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import {
   FANOUT_CAP_EXCEEDED,
   fanoutCapExceeded,

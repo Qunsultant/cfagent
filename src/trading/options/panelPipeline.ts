@@ -76,7 +76,7 @@ export interface PanelAgents {
  *
  * @deprecated Issue #4275 — retired by rename: the direct panel
  * bypass the scheduled firer called. Superseded by
- * src/workflows/optionsScreenEngine.ts
+ * src/supra/supraflo/workflows/optionsScreenEngine.ts
  * (runOptionsPanelViaEngineWithAgents), which runs the same panel
  * through the one engine-routed workflow over caller-owned agents.
  * This function is frozen: no production caller remains; tests that
@@ -137,7 +137,7 @@ export async function runPanelWithAgentsRetired4275(
  * screener, fresh risk + recommender agents).
  *
  * @deprecated Issue #4068 — retired by rename: the direct panel bypass.
- * Superseded by src/workflows/optionsScreenEngine.ts (runOptionsPanelViaEngine),
+ * Superseded by src/supra/supraflo/workflows/optionsScreenEngine.ts (runOptionsPanelViaEngine),
  * which runs the same panel through the one engine-routed workflow.
  * This function is frozen: no production caller remains; tests that pin the
  * panel decomposition keep calling it. Recorded in

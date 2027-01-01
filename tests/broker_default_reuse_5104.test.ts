@@ -15,7 +15,7 @@ import {
   resolveGoalLegHostDispatch,
 } from "../src/services/goalLegHostDispatch";
 import type { Env } from "../src/types";
-import type { UniverseDepsStageInput } from "../src/workflows/optionsStepPorts";
+import type { UniverseDepsStageInput } from "../src/supra/supraflo/workflows/optionsStepPorts";
 
 /**
  * Issue #5104 (DEFAULT part of B1) — the job paths reuse the EXISTING
