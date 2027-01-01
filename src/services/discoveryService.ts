@@ -85,7 +85,7 @@ import {
   optionsEngineStoresIfAvailable,
   runOptionsPanelViaEngine,
   type OptionsEngineStores,
-} from "../workflows/optionsScreenEngine";
+} from "../supra/supraflo/workflows/optionsScreenEngine";
 import { OptionsDataAgent, type OptionsDataSnapshot } from "../trading";
 import { DynamicOptionsScreener } from "../trading";
 import { computeIvStats, type IvStats } from "../trading";
@@ -107,7 +107,7 @@ import type { OptionChainSource } from "../trading";
 import { alpacaTradingSide } from "../trading";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
-import type { BrokerStageInput } from "../workflows/optionsStepPorts";
+import type { BrokerStageInput } from "../supra/supraflo/workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
@@ -115,7 +115,7 @@ import {
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
 } from "../supra/supraflo/adapters/optionsWorkflowHost";
-import { panelResultToPipelineResult } from "../workflows/strategyScreenPorts";
+import { panelResultToPipelineResult } from "../supra/supraflo/workflows/strategyScreenPorts";
 import type { PanelDiscoveryResult } from "./recommendationKernel";
 
 export interface DiscoveryServiceDeps {

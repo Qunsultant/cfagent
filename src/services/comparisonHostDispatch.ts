@@ -36,12 +36,12 @@ import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import { mintComparisonRunId } from "./comparisonRunId";
 import type { ProductionComparisonResult } from "./comparisonTypes";
-import type { BrokerStageInput } from "../workflows/optionsStepPorts";
+import type { BrokerStageInput } from "../supra/supraflo/workflows/optionsStepPorts";
 import {
   COMPARISON_RESULT_ARTIFACT,
   optionsArtifactKey,
   optionsStageStorageFromArtifacts,
-} from "../workflows/optionsScreenPorts";
+} from "../supra/supraflo/workflows/optionsScreenPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,

@@ -32,7 +32,7 @@ import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   readSagaAuditRowsFromD1,
   sagaWorkflowInstanceId,
-} from "../../../workflows/sagaJourneyGate";
+} from "../../../supra/supraflo/workflows/sagaJourneyGate";
 
 /** Minimal structural surface of the SAGA_WORKFLOW binding.
  * The runtime snapshot also carries an optional error (the

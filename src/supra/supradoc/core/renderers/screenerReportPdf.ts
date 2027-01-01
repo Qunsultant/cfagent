@@ -90,7 +90,7 @@ export function screenerProvenanceLines(result: {
    * plain-provider line would hide that the run ran the full dataset
    * as a test, and a broker line would be false.
    */
-  yahooDataMode?: import("../../../../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("../../../supraflo/workflows/stockScreenPlanner").YahooDataMode;
   technicalsCoverage?: { symbols: number; withMacd: number; withGap: number };
 }): { quotesLine: string; methodologyQuotes: string; technicalsNote?: string } {
   const yahoo = result.provider === "yahoo";
