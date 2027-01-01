@@ -75,3 +75,10 @@ describe("createGatewayPorts", () => {
     expect(() => requireGatewayPorts({} as never)).toThrow(/AI binding/i);
   });
 });
+
+describe("SupraVia consumes provider port types from the SupraTap barrel (#7665 slice A)", () => {
+  it("exposes buildDataProviderPorts through @supra/tap", async () => {
+    const tap = await import("@supra/tap");
+    expect(typeof tap.buildDataProviderPorts).toBe("function");
+  });
+});

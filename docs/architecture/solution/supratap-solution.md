@@ -200,7 +200,7 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 
 Moved whole-file, imports only: `contract.ts` →
 `core/providers/providerContract.ts`, `registry.ts` →
-`core/routing/providerRegistry.ts` (routing: primary plus
+`core/routing/providerRouting.ts` (routing: primary plus
 declared gap-fill, explicit failure, no silent fallback),
 `lifecycle.ts`/`conformance.ts`/`fetchOutcome.ts`/
 `providerHealth.ts` → `core/providers/`, `adapters.ts` →

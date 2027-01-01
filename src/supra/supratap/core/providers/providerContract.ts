@@ -50,14 +50,14 @@
  *   2. WHICH providers compose a run is capability ROUTING — a
  *      per-capability primary plus an optional declared gap-fill —
  *      stored in the config store (ports/providerConfigPorts.ts) and
- *      resolved by the registry (core/routing/providerRegistry.ts). The precedence order
+ *      resolved by the registry (core/routing/providerRouting.ts). The precedence order
  *      above remains only as the default where no route is declared
  *      and as the overlap-resolution order within routing.
  *
  * A provider declares the capabilities it serves; methods for
  * undeclared capabilities are absent (ISP, mirroring
  * IMarketDataProvider's optional getMarketSnapshot). The registry
- * (core/routing/providerRegistry.ts) resolves capabilities against the provider-config store
+ * (core/routing/providerRouting.ts) resolves capabilities against the provider-config store
  * (ports/providerConfigPorts.ts) — declared here, enforced there.
  */
 

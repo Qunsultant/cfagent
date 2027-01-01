@@ -12,3 +12,11 @@ describe("SupraDoc doors conformance (#7153)", () => {
     await expect(supraDocMcpDoor.dispatch({} as never, "u", "get_report_asset", {})).resolves.toMatchObject({ ok: false, code: "SUPRADOC_INPUT_INVALID" });
   });
 });
+
+describe("SupraDoc consumes provider failure scrubbing from the SupraTap barrel (#7665 slice A)", () => {
+  it("scrubs credential-shaped substrings through @supra/tap", async () => {
+    const tap = await import("@supra/tap");
+    expect(tap.scrubFailureMessage("failed api_key=supersecretvalue")).not.toContain("supersecretvalue");
+    expect(tap.scrubFailureMessage("plain failure")).toBe("plain failure");
+  });
+});

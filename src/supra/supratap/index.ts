@@ -77,7 +77,7 @@ export { QuoteTrace } from "./adapters/brokers/etrade/quoteTrace";
  * adapters/providers (source adapters). Provider identity is
  * SupraReg catalogue data; this barrel is the one consumer entry.
  */
-export * from "./core/routing/providerRegistry";
+export * from "./core/routing/providerRouting";
 export * from "./core/providers/providerLifecycle";
 export * from "./core/providers/providerConformance";
 export * from "./core/providers/fetchOutcome";
