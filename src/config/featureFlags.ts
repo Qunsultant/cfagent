@@ -16,8 +16,8 @@ import {
   isKnownFeatureFlag,
   OPTIONS_PRODUCT_FLAG_PARENTS,
   SURFACE_FLAG_PARENTS,
-} from "@supra/set";
-import { createFeatureFlagPort } from "@supra/set";
+} from "@supra/set/flags";
+import { createFeatureFlagPort } from "@supra/set/flags";
 
 export {
   ALL_FEATURE_FLAGS,
@@ -30,10 +30,10 @@ export {
   type FeatureFlagPort,
   isKnownFeatureFlag,
 };
-export { createFeatureFlagPort } from "@supra/set";
-export { CfFlagshipAdapter } from "@supra/set";
-export { EnvFeatureFlagAdapter } from "@supra/set";
-export { InMemoryFeatureFlagAdapter } from "@supra/set";
+export { createFeatureFlagPort } from "@supra/set/flags";
+export { CfFlagshipAdapter } from "@supra/set/flags";
+export { EnvFeatureFlagAdapter } from "@supra/set/flags";
+export { InMemoryFeatureFlagAdapter } from "@supra/set/flags";
 
 /**
  * Evaluates whether a feature flag is enabled using the FeatureFlagPort composition root.

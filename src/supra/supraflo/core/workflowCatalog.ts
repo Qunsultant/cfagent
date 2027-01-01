@@ -24,7 +24,7 @@
  * note below is stale history, kept only in the field doc.
  */
 
-import { STAGE_NAMES, type StageName } from "@supra/que";
+import { STAGE_NAMES, type StageName } from "@supra/que/client";
 import { chainId } from "../../../services/executionTreeIds";
 import {
   OPTIONS_PIPELINE_STAGES,
