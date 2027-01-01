@@ -443,7 +443,7 @@ Subtotal: 13 criteria.
 | 65 | duplicateExtra | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
 | 66 | archiveEqualsLive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
 | 67 | doubleArchive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 68 | handDoor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
+| 68 | doors residue ban, no handDoor category | `scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json` |
 | 69 | duplicateHome | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
 | 70 | nonResident | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
 | 71 | manualTest | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
@@ -527,7 +527,7 @@ Subtotal: 42 criteria.
 | 121 | hardcoded policy | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 122 | doc distinct content | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 123 | same-PR default | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 124 | sequence priority | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
+| 124 | mechanism priority, never merge blocker | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 125 | WIP 2-3/lane | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 126 | COBIT cascade | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 127 | benefit/risk/time/resource delta | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
@@ -554,8 +554,25 @@ Subtotal: 42 criteria.
 | 148 | exact head frozen | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 149 | head churn voids PASS | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 150 | proposer not approver | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 151 | PASS+green enroll serially | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
+| 151 | PASS+green merges first, no sequencing wait | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
 | 152 | (al) criteria registry drift | `scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json` |
+
+## 8. Target State — Future Architecture
+
+Subtotal: 10 criteria. Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition — API, MCP, UI, tests, documentation, all surfaces.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 153 | no NLQ surface | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
+| 154 | no intermediary layer | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
+| 155 | one gateway only, no doors | `scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json` |
+| 156 | deprecate/archive decided items same PR | `scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + check_z_archive_convergence.py + registry.py` |
+| 157 | API generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
+| 158 | MCP generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
+| 159 | UI generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
+| 160 | tests generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
+| 161 | documentation generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
+| 162 | all capability surfaces generated, no hand surface | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
 
 ## Automation summary
 
@@ -568,7 +585,8 @@ Subtotal: 42 criteria.
 | 5. Branch Ruleset — Automated | 13 | Automated/partial |
 | 6. Superseded Closure — Automated/Partial | 11 | Automated/partial |
 | 7. Reviewer Judgment — Not Automated | 42 | Judgment |
-| **Total** | **152** | |
+| 8. Target State — Future Architecture | 10 | Automated/partial |
+| **Total** | **162** | |
 
 ## Drift control
 

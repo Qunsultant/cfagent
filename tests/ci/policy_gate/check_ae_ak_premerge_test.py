@@ -335,5 +335,20 @@ class CriteriaRegistryDriftTest(unittest.TestCase):
             v.write_text(re.sub(r"(\| 1 \| \(a\) linked issue \| )`[^`]+`", r"\1`NO CODE`", v.read_text()))
         self.assertTrue(any("without mechanism" in f for f in self._validate(self._root(m))))
 
+    def test_target_state_criteria_registered(self):
+        d = json.loads(Path("config/ci/pr-approval-criteria.json").read_text())
+        names = {c["criterion"] for c in d["criteria"]}
+        for required in ["no NLQ surface", "no intermediary layer",
+                         "one gateway only, no doors",
+                         "deprecate/archive decided items same PR",
+                         "API generated from single capability definition",
+                         "MCP generated from single capability definition",
+                         "UI generated from single capability definition",
+                         "tests generated from single capability definition",
+                         "documentation generated from single capability definition",
+                         "all capability surfaces generated, no hand surface"]:
+            self.assertIn(required, names)
+        self.assertNotIn("handDoor", names)
+
 if __name__ == "__main__":
     unittest.main()

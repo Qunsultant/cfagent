@@ -540,8 +540,8 @@
     },
     {
       "id": 68,
-      "criterion": "handDoor",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "criterion": "doors residue ban, no handDoor category",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -988,7 +988,7 @@
     },
     {
       "id": 124,
-      "criterion": "sequence priority",
+      "criterion": "mechanism priority, never merge blocker",
       "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
@@ -1204,7 +1204,7 @@
     },
     {
       "id": 151,
-      "criterion": "PASS+green enroll serially",
+      "criterion": "PASS+green merges first, no sequencing wait",
       "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
       "kind": "judgment",
       "reviewer": "CEO/duty roster",
@@ -1214,6 +1214,86 @@
       "id": 152,
       "criterion": "(al) criteria registry drift",
       "mechanism": "scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 153,
+      "criterion": "no NLQ surface",
+      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "kind": "judgment",
+      "reviewer": "CEO/duty roster",
+      "blocking": true
+    },
+    {
+      "id": 154,
+      "criterion": "no intermediary layer",
+      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "kind": "judgment",
+      "reviewer": "CEO/duty roster",
+      "blocking": true
+    },
+    {
+      "id": 155,
+      "criterion": "one gateway only, no doors",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 156,
+      "criterion": "deprecate/archive decided items same PR",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + check_z_archive_convergence.py + registry.py",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 157,
+      "criterion": "API generated from single capability definition",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 158,
+      "criterion": "MCP generated from single capability definition",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 159,
+      "criterion": "UI generated from single capability definition",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 160,
+      "criterion": "tests generated from single capability definition",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 161,
+      "criterion": "documentation generated from single capability definition",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 162,
+      "criterion": "all capability surfaces generated, no hand surface",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
