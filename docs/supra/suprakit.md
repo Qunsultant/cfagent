@@ -4,25 +4,20 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.8.0 |
-| Date | 2026-12-29 |
-| Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Version | 1.11.0 |
+| Date | 2026-12-31 |
+| Status | v1.11.0 — fleet feedback, governance pointer, census denominator rule (§10), docs-only, serial after #9168; consumed #9172/#9170 generator-extraction subset (14/25, catalogue projection) named, residue 11 entrypoints/doors alias/handDoor 134 (OI-041) |
 | Owner | CTO-mbshr |
 | Home | `docs/supra/suprakit.md` |
 | Versioning | Semantic Versioning (SemVer): MAJOR breaking, MINOR additive, PATCH correction |
 | Documentation standard | SupraRef landing in progress — CLO-arsi lands `docs/supra/supraref.md` after #9053 merges, OrgHub/CEO owns, CLO integrates CTO documentation rules (OI-007); until landed this package follows the directed rules and does not cite SupraRef as existing on main |
-
-
-| Field | Value |
-|---|---|
-| Status | v1.7.1 document (v1.6.0 shipped) (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
-| Owner | CTO lane; CDO, CISO, CPO collaborate; ownership does not move to the builder |
-| Home | `docs/supra/suprakit.md` |
 | Solution | `docs/architecture/solution/suprakit-solution.md` |
 | Plan | `docs/plans/suprakit/suprakit-plan.md` |
 | SupraWay | `docs/supra/supraways/suprakit-supraway.md` |
 | Definition standard | `docs/architecture/standards/capability-definition-standard.md` (the one normative home; this document points, never restates) |
 | Parent programme | Generation programme #8116; enhancement issue #8883 |
+
+
 
 ## 1. Purpose
 
@@ -158,6 +153,15 @@ reference (solution §16.1). Folder structure
 `src/supra/suprakit/{definition,creator,generators,validator,projections/{api,mcp,a2a,catalogue,client},operator,tck,bindings/{hono,mcp,a2a,drizzle,react}}`
 with projection-vs-binding mapping and build-vs-runtime import model:
 solution §16.5–§16.6.
+
+Status (#9170, step 3 subset): generator contract/registry/runner,
+the three registered generators and the operations generator moved
+as-is into `src/supra/suprakit/generators/` (14 of 25 engine files),
+with the catalogue projection emitting the Stock Screener v2 entry
+from its definition, drift-checked in gen:check. Residue named:
+11 `scripts/generate/` entrypoints remain file doors for the
+follow-up extraction slice; extraction is not claimed complete and
+definitions stay 2/35.
 
 ## 3. Value
 
@@ -528,14 +532,58 @@ SupraGate capability must be located in-flight or ruled a new name by
 Venus before anything is built under it.
 
 
+## 10. Fleet feedback, governance, and census rules (2026-12-31)
+
+Fleet feedback incorporation is recorded once in solution §16.13; this
+capability document points there and restates no lane table. The
+binding capability-level rules are:
+
+1. **Governance.** Owner, builder, and collaborator roles are defined
+   in `docs/agents/roles-and-review.md`; this document points to that
+   home. SupraKit owner is the CTO lane; CDO, CISO, and CPO
+   collaborate; ownership does not move to the builder. A lane label is
+   a claim, not proof.
+2. **One generated denominator.** Capability counts (35/33/32 and
+   registry/directory variants) reconcile only through the one
+   generated census denominator. That denominator artifact did not land
+   in the merged #9172/#9170 subset (which landed the kit generators
+   and the Stock Screener v2 catalogue projection, drift-checked); it
+   remains residue for the successor slice under #8116. Until that
+   artifact exists, no hand-counted denominator is stated as fact here;
+   coverage is numerator over generated denominator, in-flight PRs
+   included as a named census category.
+3. **Generated or residue.** Operator, A2A, MCP, catalogue, client,
+   and shared-UI surfaces are generated projections of the one
+   definition or counted residue. The UX manual-custom exception is
+   only digest/charts/KPI/diagnostics/monetization (solution
+   §16.13.5); SupraTik scheduling is a port, never a kit engine
+   (§16.13.3); SupraFlo authoring stays in SupraFlo (#8814).
+4. **Fail-closed.** Ownership metadata, lineage, retention, tenant
+   override (default deny, never-widen), secrets-by-reference, and
+   agent-card expiry all fail closed (solution §16.13.4/§16.13.7).
+5. **Retirement.** Zero-caller proof both ways, path-mirrored archive
+   under repo-root `archive/`, deprecation record in
+   `docs/architecture/adr/deprecations/`. SupraRef (OI-007) is open
+   until landed and linked.
+6. **Deferred and owed.** CIO feedback is registered OI-040; doors
+   alias removal, the handDoor 134 census movement, and extraction of
+   the 11 remaining `scripts/generate/` entrypoints are code residue
+   after merged #9172/#9170, registered OI-041 for the successor slice
+   under #8116, not claimed by this docs change. Live proof is owed:
+   deploys paused, Docker-only, merged is not live.
+
+
 ## Decisions owed by Venus
 
-Open items OI-001–OI-038 in `docs/plans/suprakit/open-items.md` — the consolidated register. Decided 2026-12-30 22:51 EST (Venus): OI-001 foundation, OI-002 hybrid creator, OI-003 hey-api spike, OI-004 CopilotKit spike, OI-024 Stock Screener v2 reference, OI-035 ownership §2.6, OI-037 classification §2.8, OI-038 extraction mechanism only (solution §16). OI-006 decided 2026-12-29: documents now, code after pr-closure correction. Remaining items discussed one by one, closed only in register plus owning document.
+Open items OI-001–OI-041 in `docs/plans/suprakit/open-items.md` — the consolidated register. Decided 2026-12-30 22:51 EST (Venus): OI-001 foundation, OI-002 hybrid creator, OI-003 hey-api spike, OI-004 CopilotKit spike, OI-024 Stock Screener v2 reference, OI-035 ownership §2.6, OI-037 classification §2.8, OI-038 extraction mechanism only (solution §16). OI-006 decided 2026-12-29: documents now, code after pr-closure correction. Remaining items discussed one by one, closed only in register plus owning document.
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
+| 1.11.0 | 2026-12-31 | §10 fleet feedback/governance/census rules: roles pointer, one generated denominator, generated-or-residue, fail-closed, retirement, CIO OI-040 and doors-alias/handDoor/entrypoint residue OI-041 named; one document-control table; docs-only serial after #9168, consumed #9172/#9170 subset named. |
+| 1.10.0 | 2026-12-31 | Generator extraction subset (#9170): 14/25 engine files in `generators/`, catalogue projection proven for Stock Screener v2, 11 entrypoint residue named. |
+| 1.9.0 | 2026-12-30 | Code home created (#9162): `src/supra/suprakit/` definition/creator/validator behind `@supra/kit`, Stock Screener v2 reference definition validating in CI; generators/projections/bindings remain named residue in decided sequence. |
 | 1.8.0 | 2026-12-30 | A2A generated agent-card projection (§2.3) and decided direction Venus 2026-12-30 22:51 EST; boundary corrected: generation mechanism extracts to SupraKit, SupraOps/Policy Gate verify and generate nothing (solution §16). |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): capability document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 | 1.7.0 | 2026-12-29 | Venus direction: agentic SDLC best way — automatic verification default, manual approval only sensitive/human judgment, no cycle waste; AI SDLC standards census (NIST AI RMF/GenAI Profile, ISO/IEC 42001/23894/5338/12207/15288, IEEE 7000, OWASP LLM/Agentic, SLSA/OpenSSF, DORA; SAFe commercial rejected on cost, ISO/IEEE texts paid — cite/map only, no dependency); autonomous + adaptive SDLC architecture, autonomy levels A0-A4, adaptive feedback loops, verification gates, sensitive-approval list (solution §15); open items OI-032-OI-034; completeness rows 98-105. CISO proposal incorporated: CISO introduced owner-review check (ab) in #9007, CTO owns mechanism, CISO security invariants. |

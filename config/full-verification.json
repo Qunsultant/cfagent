@@ -103,10 +103,10 @@
       "command": [
         "bash",
         "-c",
-        "node tests/ci/enrollment/enrollment_replay_test.mjs && node tests/ci/qa/format_check_test.mjs && node tests/ci/qa/full_verification_test.mjs && python3 tests/ci/policy_gate/check_ad_pr_scope_test.py"
+        "node tests/ci/enrollment/enrollment_replay_test.mjs && node tests/ci/qa/format_check_test.mjs && node tests/ci/qa/full_verification_test.mjs && python3 tests/ci/policy_gate/check_ad_pr_scope_test.py && python3 tests/ci/policy_gate/check_ae_ak_premerge_test.py && python3 tests/ci/pr_closure/pr_closure_8843_test.py && python3 tests/ci/pr_closure/pr_closure_8843_differential_test.py && python3 tests/ci/pr_closure/pr_closure_8843_completion_test.py && python3 tests/ci/pr_closure/pr_closure_8843_discovery_test.py && python3 tests/ci/pr_closure/pr_closure_8843_bundle_test.py && python3 tests/ci/pr_closure/pr_closure_8843_classify_test.py && python3 tests/ci/pr_closure/pr_closure_8843_proof_test.py && python3 tests/ci/pr_closure/pr_closure_8843_mechanism_test.py && python3 tests/ci/pr_closure/pr_closure_8843_acceptance_test.py && python3 tests/ci/watchdog/watchdog_replay_test.py"
       ],
       "required": true,
-      "fix": "Fix the named planted case: enrollment pagination/advisory, line-scoped format baseline, full-verification annotation, or Policy Gate check (ad) scope census"
+      "fix": "Fix the named planted case: enrollment, format, full-verification, Policy Gate scope, pr-closure joint/evolved/generated/declaration/staged/disposition/identity proof, or watchdog replay"
     }
   ],
   "clientImports": {

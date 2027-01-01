@@ -11,7 +11,7 @@ scripts/metrics/startup/measure-startup.config.json
 config/infra/pulumi/package.json
 config/infra/pulumi/tsconfig.json
 archive/scripts/generate/generate-openapi-types.deprecated.mjs
-scripts/generate/operations/generate-operations.mjs
+src/supra/suprakit/generators/operations/generate-operations.mjs
 scripts/supraops/run-all.mjs
 src/client/v2/apiClient.ts
 src/client/v2/operationClient.generated.ts
@@ -369,3 +369,7 @@ archive/scripts/qa/wcag-audit.deprecated.mjs
 # Gate (ac). Remove in the slice that reformats each file.
 src/client/TradeHub.tsx
 src/client/MarketDataResearchHub.tsx
+# Archive copies kept header+identical to the deleted originals for
+# Policy Gate (i) rename pairing (#9170); whole-file reformat breaks it.
+archive/src/client/restCatalogGenerator.deprecated.ts
+archive/tests/rest_catalog_generated_7056.test.deprecated.ts
