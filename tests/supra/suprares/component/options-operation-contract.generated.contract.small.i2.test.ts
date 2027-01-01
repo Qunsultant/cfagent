@@ -10,7 +10,7 @@
  * Consumer of the one generation pipeline (#8612, pipeline #8163):
  * generated valid/invalid contract cases and the default-deny
  * permission matrix derive from the same definitions through
- * src/supra/supraops/generation — no private generator.
+ * src/supra/suprakit/generators — no private generator.
  *
  * Equivalence mapping for the retired manual test
  * tests/options_doors_8031.test.ts (deleted same PR on generated
@@ -59,7 +59,7 @@ import {
   generatedOperationInvariants,
   missingSecurityMetadata,
   type OperationDefinition,
-} from "../../../../src/supra/supraops/generation";
+} from "../../../../src/supra/suprakit/generators/index";
 
 const definitions: OperationDefinition[] = OPTIONS_OPERATIONS.map((op) => ({
   method: op.method.toUpperCase(),

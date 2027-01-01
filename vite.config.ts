@@ -223,6 +223,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/supraops/index.ts"),
       },
       {
+        find: "@supra/kit",
+        replacement: configPath("./src/supra/suprakit/index.ts"),
+      },
+      {
         find: "@supra/pub/doors",
         replacement: configPath("./src/supra/suprapub/doors/deliveryDoors.ts"),
       },
@@ -305,6 +309,10 @@ export default defineConfig({
       {
         find: "@supra/reg/catalogue",
         replacement: configPath("./src/supra/suprareg/catalogue/vocabulary.ts"),
+      },
+      {
+        find: "@supra/reg/providers",
+        replacement: configPath("./src/supra/suprareg/client/stockScreenProviders.ts"),
       },
       {
         find: "@supra/reg",
@@ -1121,10 +1129,12 @@ export default defineConfig({
       "@supra/ivv": configPath("./src/supra/supraivv/index.ts"),
       "@supra/srv": configPath("./src/supra/suprasrv/index.ts"),
       "@supra/ops": configPath("./src/supra/supraops/index.ts"),
+      "@supra/kit": configPath("./src/supra/suprakit/index.ts"),
       "@supra/reg/client": configPath("./src/supra/suprareg/client/index.ts"),
       "@supra/reg/seeding": configPath("./src/supra/suprareg/seeding/index.ts"),
       "@supra/reg/operations": configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts"),
       "@supra/reg/catalogue": configPath("./src/supra/suprareg/catalogue/vocabulary.ts"),
+      "@supra/reg/providers": configPath("./src/supra/suprareg/client/stockScreenProviders.ts"),
       "@supra/reg": configPath("./src/supra/suprareg/index.ts"),
       "@supra/set/client": configPath("./src/supra/supraset/client.ts"),
       "@supra/set": configPath("./src/supra/supraset/index.ts"),

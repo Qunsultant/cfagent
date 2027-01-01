@@ -7,7 +7,7 @@ import {
   generatedOperationInvariants,
   missingSecurityMetadata,
   type OperationDefinition,
-} from "../../../../src/supra/supraops/generation";
+} from "../../../../src/supra/suprakit/generators/index";
 import {
   SUPRATIK_CATALOGUE,
   SUPRATIK_DOOR_CATALOGUE,
