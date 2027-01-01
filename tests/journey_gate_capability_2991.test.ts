@@ -12,13 +12,13 @@ import {
   runJourneyGateCapability,
   type JourneyGateCapabilityDeps,
   type JourneyGateStep,
-} from "../src/workflows/journeyGateCapability";
-import type { SagaAuditEvent } from "../src/workflows/sagaWorkflowFlow";
+} from "../src/supra/supraflo/workflows/journeyGateCapability";
+import type { SagaAuditEvent } from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
 import type {
   JourneyGatePrompt,
   JourneyPromptReceipts,
   JourneyWithdrawResult,
-} from "../src/workflows/sagaJourneyGate";
+} from "../src/supra/supraflo/workflows/sagaJourneyGate";
 
 function fakeStep(opts: {
   script: Array<{ payload: unknown } | { throws: Error }>;

@@ -34,7 +34,7 @@ import type { DataProvider, DataResult, QuoteResult } from "../src/trading";
 import {
   linkageFromStageOutputs,
   shardOutcomeFromStageOutputs,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 
 const SYMBOLS = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH"];
 

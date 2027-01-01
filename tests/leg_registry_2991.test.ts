@@ -18,7 +18,7 @@ import {
 import {
   sagaLegInstanceId,
   type SagaLegBinding,
-} from "../src/workflows/sagaLegPort";
+} from "../src/supra/supraflo/workflows/sagaLegPort";
 import type { WorkflowBindingLike } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 
 function entry(over: Partial<LegRegistryEntry> = {}): LegRegistryEntry {

@@ -82,21 +82,21 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 import type { NasdaqStockListing } from "@supra/tap";
 import type { NasdaqUniverseDeps } from "../src/trading/screenerPipeline";
-import { optionsStageStorageFromArtifacts } from "../src/workflows/optionsScreenEngine";
+import { optionsStageStorageFromArtifacts } from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   optionsArtifactKey,
   type OptionsStageStorage,
-} from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import type {
   BrokerStageInput,
   UniverseDepsStageInput,
-} from "../src/workflows/optionsStepPorts";
+} from "../src/supra/supraflo/workflows/optionsStepPorts";
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
 } from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
-import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
+import { createGoalOptionsLegDelivery } from "../src/supra/supraflo/workflows/goalOptionsLeg";
 
 const USER = "owner@example.com";
 const NOW = new Date("2026-11-04T23:30:00.000Z");

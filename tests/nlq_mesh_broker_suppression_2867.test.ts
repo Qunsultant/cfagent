@@ -14,8 +14,8 @@
  *   releases its claim so a retry may send.
  */
 import { describe, expect, it } from "vitest";
-import { shardsForUniverse } from "../src/workflows/screenExecutionBroker";
-import { planStockScreenRun } from "../src/workflows/stockScreenPlanner";
+import { shardsForUniverse } from "../src/supra/supraflo/workflows/screenExecutionBroker";
+import { planStockScreenRun } from "../src/supra/supraflo/workflows/stockScreenPlanner";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
