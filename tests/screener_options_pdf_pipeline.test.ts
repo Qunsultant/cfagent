@@ -54,7 +54,8 @@ vi.mock("@cloudflare/think", () => ({
   Think: class {},
 }));
 
-vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   getCfpayConfig: vi.fn((env: any) =>
     env?.CFPAY_A2A_TOKEN ? { token: env.CFPAY_A2A_TOKEN } : null,
   ),

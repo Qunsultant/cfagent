@@ -60,11 +60,7 @@ import {
   PROPOSED_SEED_OFFER_RULES,
   type BillingPolicy,
 } from "@supra/sub";
-import {
-  isPlanPriceApproved,
-  resolveEffectiveTier,
-  type SubscriptionStore,
-} from "@supra/sub";
+import { isPlanPriceApproved, resolveEffectiveTier, type SubscriptionStore } from "@supra/sub";
 import { changeBillingPlanPrice } from "@supra/sub";
 import { recordBillingSubscription } from "@supra/sub";
 import type { DatabaseORM } from "../src/orm";

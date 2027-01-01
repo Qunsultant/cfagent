@@ -74,7 +74,7 @@ import { MockD1Database } from "./mock-d1";
 import { D1AuditEventStore, createD1AuditEventDb } from "@supra/aud";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
-import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
+import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 import {
   buildLedgerLinkage,
   isDue as consolidatedIsDue,

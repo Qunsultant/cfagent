@@ -25,18 +25,9 @@ import {
   D1CommercialAdapter,
   ensureCommercialSchema,
 } from "../src/data/d1CommercialAdapter";
-import {
-  createD1TopUpDb,
-  D1TopUpAdapter,
-} from "../src/data/d1TopUpAdapter";
-import {
-  createD1SubscriptionDb,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
-import {
-  createD1BillingPolicyDb,
-  ensureBillingPolicySchema,
-} from "@supra/sub";
+import { createD1TopUpDb, D1TopUpAdapter } from "../src/data/d1TopUpAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
+import { createD1BillingPolicyDb, ensureBillingPolicySchema } from "@supra/sub";
 import {
   createD1JournalDb,
   D1JournalAdapter,
@@ -161,7 +152,15 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -173,7 +172,9 @@ const bodyOf = async (res: Response | null) => (await res?.json()) as any;
  * amount-matched + reference-matched + a payment intent, unless
  * the test overrides fields via setEvidence.
  */
-function stubPayments(opts: { evidence?: Record<string, unknown>; facilitatorValid?: boolean } = {}) {
+function stubPayments(
+  opts: { evidence?: Record<string, unknown>; facilitatorValid?: boolean } = {},
+) {
   const sessions = new Map<string, { draft: string; amount: number }>();
   let counter = 0;
   let evidenceOverrides: Record<string, unknown> = { ...(opts.evidence ?? {}) };
@@ -192,12 +193,21 @@ function stubPayments(opts: { evidence?: Record<string, unknown>; facilitatorVal
         counter += 1;
         const id = `cs_test_${counter}`;
         sessions.set(id, { draft, amount });
-        return { ok: true, status: 200, json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }),
+        };
       }
       const m = href.match(/^https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\/([^/]+)$/);
       if (m && init?.method === "GET") {
         const session = sessions.get(decodeURIComponent(m[1]));
-        if (!session) return { ok: false, status: 404, json: async () => ({ error: { message: "not found" } }) };
+        if (!session)
+          return {
+            ok: false,
+            status: 404,
+            json: async () => ({ error: { message: "not found" } }),
+          };
         const evidence = {
           id: decodeURIComponent(m[1]),
           status: "complete",
@@ -232,7 +242,9 @@ async function createAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tena
 }
 
 async function accountCredits(ctx: AgenticPaymentsRouteDeps, userId: string): Promise<number> {
-  const res = await bodyOf(await call(ctx, "GET", `/payments/agentic/commercial/account?userId=${userId}`, userId));
+  const res = await bodyOf(
+    await call(ctx, "GET", `/payments/agentic/commercial/account?userId=${userId}`, userId),
+  );
   return res.record.creditsUSD as number;
 }
 
@@ -304,11 +316,17 @@ describe("top-up checkout (mint)", () => {
   it("x402 mint returns a challenge bound to the draft amount; unknown rail refused", async () => {
     const { ctx } = await setup({ monetization: true, x402: true });
     stubPayments();
-    const { res, body } = await call(ctx, "POST", "/payments/agentic/commercial/top-up/checkout", "u1", {
-      amountUSD: 10,
-      rail: "x402",
-      email: "u1@example.com",
-    }).then(async (r) => ({ res: r, body: await bodyOf(r) }));
+    const { res, body } = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/top-up/checkout",
+      "u1",
+      {
+        amountUSD: 10,
+        rail: "x402",
+        email: "u1@example.com",
+      },
+    ).then(async (r) => ({ res: r, body: await bodyOf(r) }));
     expect(res?.status).toBe(200);
     expect(body.topUpRequestId).toMatch(/^topup-/);
     expect(body.rail).toBe("x402");
@@ -575,7 +593,9 @@ describe("pricing top-up limits", () => {
   it("pricing serves the seeded limits; an operator edit is reflected and enforced at mint", async () => {
     const { ctx } = await setup({ monetization: true, stripe: true });
     stubPayments();
-    const first = await bodyOf(await call(ctx, "GET", "/payments/agentic/commercial/pricing", "u1"));
+    const first = await bodyOf(
+      await call(ctx, "GET", "/payments/agentic/commercial/pricing", "u1"),
+    );
     expect(first.topUpLimits).toEqual({ minUSD: 1, maxUSD: 500 });
     const updated = await bodyOf(
       await call(ctx, "POST", "/payments/agentic/commercial/billing-policy", "op1", {
@@ -585,7 +605,9 @@ describe("pricing top-up limits", () => {
     );
     expect(updated.policy.topUpMinUSD).toBe(5);
     expect(updated.policy.topUpMaxUSD).toBe(100);
-    const second = await bodyOf(await call(ctx, "GET", "/payments/agentic/commercial/pricing", "u1"));
+    const second = await bodyOf(
+      await call(ctx, "GET", "/payments/agentic/commercial/pricing", "u1"),
+    );
     expect(second.topUpLimits).toEqual({ minUSD: 5, maxUSD: 100 });
     expect((await mintCard(ctx, 3)).res?.status).toBe(400);
     expect((await mintCard(ctx, 50)).res?.status).toBe(200);
@@ -593,7 +615,11 @@ describe("pricing top-up limits", () => {
 });
 
 describe("top-up claim-before-credit (#3572)", () => {
-  const confirmCard = (ctx: AgenticPaymentsRouteDeps, topUpRequestId: string, checkoutSessionId: string) =>
+  const confirmCard = (
+    ctx: AgenticPaymentsRouteDeps,
+    topUpRequestId: string,
+    checkoutSessionId: string,
+  ) =>
     call(ctx, "POST", "/payments/agentic/commercial/top-up/confirm", "u1", {
       topUpRequestId,
       checkoutSessionId,
@@ -650,7 +676,8 @@ describe("top-up claim-before-credit (#3572)", () => {
     mock.prepare = (sql: string) => {
       const stmt = origPrepare(sql);
       const isCreditsUpdate =
-        sql.trimStart().toLowerCase().startsWith("update") && sql.includes("agent_commercial_accounts");
+        sql.trimStart().toLowerCase().startsWith("update") &&
+        sql.includes("agent_commercial_accounts");
       return {
         bind(...params: unknown[]) {
           const bound = stmt.bind(...params);
@@ -691,7 +718,8 @@ describe("top-up claim-before-credit (#3572)", () => {
     mock.prepare = (sql: string) => {
       const stmt = origPrepare(sql);
       const lower = sql.trimStart().toLowerCase();
-      const isCreditsUpdate = lower.startsWith("update") && sql.includes("agent_commercial_accounts");
+      const isCreditsUpdate =
+        lower.startsWith("update") && sql.includes("agent_commercial_accounts");
       const isDraftUpdate = lower.startsWith("update") && sql.includes("agent_top_up_drafts");
       return {
         bind(...params: unknown[]) {

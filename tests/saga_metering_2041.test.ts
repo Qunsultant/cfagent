@@ -29,14 +29,8 @@ import {
   D1UsageEventMirrorAdapter,
   ensureUsageEventMirrorSchema,
 } from "../src/data/d1UsageEventMirrorAdapter";
-import {
-  createD1CommercialDb,
-  ensureCommercialSchema,
-} from "../src/data/d1CommercialAdapter";
-import {
-  createD1SubscriptionDb,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
+import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import { MockD1Database } from "./mock-d1";
 
 /* ------------------------------------------------------------------ */
@@ -151,7 +145,13 @@ describe("payment flow meterUsage (issue #2041 G-METERING)", () => {
     expect(outcome.status).toBe("started");
     expect(capture.startScreenerCalls).toBe(1);
     expect(capture.recordUsageCalls).toEqual([
-      { receiptId: "cs_test_1", protocol: "stripe", userLogin: "u1login", priceUSD: 0.1, tenantId: "t1" },
+      {
+        receiptId: "cs_test_1",
+        protocol: "stripe",
+        userLogin: "u1login",
+        priceUSD: 0.1,
+        tenantId: "t1",
+      },
     ]);
   });
 
@@ -164,7 +164,13 @@ describe("payment flow meterUsage (issue #2041 G-METERING)", () => {
     );
     expect(outcome.status).toBe("started");
     expect(capture.recordUsageCalls).toEqual([
-      { receiptId: "proof-abc", protocol: "x402", userLogin: "u1login", priceUSD: 0.1, tenantId: "t1" },
+      {
+        receiptId: "proof-abc",
+        protocol: "x402",
+        userLogin: "u1login",
+        priceUSD: 0.1,
+        tenantId: "t1",
+      },
     ]);
   });
 
@@ -200,7 +206,13 @@ describe("payment flow meterUsage (issue #2041 G-METERING)", () => {
       paidParams(),
       flowDeps(
         fakeGate(
-          { allowed: true, status: "covered", runRequestId: "run-1", priceUSD: 0.1, paidVia: "subscription_included" },
+          {
+            allowed: true,
+            status: "covered",
+            runRequestId: "run-1",
+            priceUSD: 0.1,
+            paidVia: "subscription_included",
+          },
           CONFIRM_PAID_STRIPE,
         ),
         capture,
@@ -286,9 +298,7 @@ const METER_URL = new URL("https://agent.internal/api/meter/event");
  * exercise the unbound (fail-closed) leg. */
 async function makeD1World() {
   const mockD1 = new MockD1Database();
-  const adapter = new D1UsageEventMirrorAdapter(
-    createD1UsageEventMirrorDb(mockD1 as never),
-  );
+  const adapter = new D1UsageEventMirrorAdapter(createD1UsageEventMirrorDb(mockD1 as never));
   await ensureUsageEventMirrorSchema(adapter.db);
   // The meter route resolves the tier from the D1 commercial store
   // when AGENT_DB is bound, so the world ensures that schema too
@@ -311,24 +321,36 @@ async function postMeter(
   } = {},
 ) {
   const world = opts.world ?? (opts.env ? undefined : await makeD1World());
-  return handleMeterRoutes(undefined, undefined, {
-    sql: sql as unknown as CanonicalReportStoreSqlExecutor,
-    env: (opts.env ?? world!.env) as never,
-    ...(opts.resolveTier ? { resolveTier: opts.resolveTier } : {}),
-  }, meterRequest(body), METER_URL, "/api/meter/event", "test-session");
+  return handleMeterRoutes(
+    undefined,
+    undefined,
+    {
+      sql: sql as unknown as CanonicalReportStoreSqlExecutor,
+      env: (opts.env ?? world!.env) as never,
+      ...(opts.resolveTier ? { resolveTier: opts.resolveTier } : {}),
+    },
+    meterRequest(body),
+    METER_URL,
+    "/api/meter/event",
+    "test-session",
+  );
 }
 
 describe("meter route (issue #2041 G-METERING)", () => {
   it("stripe happy path writes one saga row, tier Free when no tier store", async () => {
     const sql = new FakeSql();
     const world = await makeD1World();
-    const res = await postMeter(sql, {
-      receiptId: "cs_test_1",
-      protocol: "stripe",
-      userLogin: "u1login",
-      priceUSD: 0.1,
-      category: "saga",
-    }, { world });
+    const res = await postMeter(
+      sql,
+      {
+        receiptId: "cs_test_1",
+        protocol: "stripe",
+        userLogin: "u1login",
+        priceUSD: 0.1,
+        category: "saga",
+      },
+      { world },
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(201);
     expect(await res!.json()).toEqual({ id: "use_cs_test_1", duplicate: false });
@@ -356,14 +378,18 @@ describe("meter route (issue #2041 G-METERING)", () => {
   it("stamps the body's tenantId on the row (issue #3185)", async () => {
     const sql = new FakeSql();
     const world = await makeD1World();
-    const res = await postMeter(sql, {
-      receiptId: "cs_test_1",
-      protocol: "stripe",
-      userLogin: "u1login",
-      priceUSD: 0.1,
-      category: "saga",
-      tenantId: "t1",
-    }, { world });
+    const res = await postMeter(
+      sql,
+      {
+        receiptId: "cs_test_1",
+        protocol: "stripe",
+        userLogin: "u1login",
+        priceUSD: 0.1,
+        category: "saga",
+        tenantId: "t1",
+      },
+      { world },
+    );
     expect(res!.status).toBe(201);
     expect((await world.adapter.listAll())[0].tenantId).toBe("t1");
   });
@@ -385,13 +411,17 @@ describe("meter route (issue #2041 G-METERING)", () => {
   it("x402 happy path records protocol x402 with the proof as receipt", async () => {
     const sql = new FakeSql();
     const world = await makeD1World();
-    const res = await postMeter(sql, {
-      receiptId: "proof-abc",
-      protocol: "x402",
-      userLogin: "u1login",
-      priceUSD: 0.1,
-      category: "saga",
-    }, { world });
+    const res = await postMeter(
+      sql,
+      {
+        receiptId: "proof-abc",
+        protocol: "x402",
+        userLogin: "u1login",
+        priceUSD: 0.1,
+        category: "saga",
+      },
+      { world },
+    );
     expect(res!.status).toBe(201);
     const row = (await world.adapter.listAll())[0];
     expect(JSON.parse(row.detailJson as string)).toEqual({
@@ -447,13 +477,17 @@ describe("meter route (issue #2041 G-METERING)", () => {
 
   it("unbound D1 store fails closed with 500, never a silent swallow", async () => {
     const sql = new FakeSql();
-    const res = await postMeter(sql, {
-      receiptId: "cs_test_1",
-      protocol: "stripe",
-      userLogin: "u1login",
-      priceUSD: 0.1,
-      category: "saga",
-    }, { env: {} });
+    const res = await postMeter(
+      sql,
+      {
+        receiptId: "cs_test_1",
+        protocol: "stripe",
+        userLogin: "u1login",
+        priceUSD: 0.1,
+        category: "saga",
+      },
+      { env: {} },
+    );
     expect(res!.status).toBe(500);
     expect(sql.rows.size).toBe(0);
   });
@@ -462,13 +496,17 @@ describe("meter route (issue #2041 G-METERING)", () => {
     const sql = new FakeSql();
     sql.throwOnInsert = new Error("database is locked");
     const world = await makeD1World();
-    const res = await postMeter(sql, {
-      receiptId: "cs_test_1",
-      protocol: "stripe",
-      userLogin: "u1login",
-      priceUSD: 0.1,
-      category: "saga",
-    }, { world });
+    const res = await postMeter(
+      sql,
+      {
+        receiptId: "cs_test_1",
+        protocol: "stripe",
+        userLogin: "u1login",
+        priceUSD: 0.1,
+        category: "saga",
+      },
+      { world },
+    );
     expect(res!.status).toBe(201);
     expect(await res!.json()).toEqual({ id: "use_cs_test_1", duplicate: false });
     expect(sql.rows.size).toBe(0);

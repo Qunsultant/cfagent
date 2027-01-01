@@ -24,14 +24,8 @@ import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
-import {
-  createD1CommercialDb,
-  ensureCommercialSchema,
-} from "../src/data/d1CommercialAdapter";
-import {
-  createD1SubscriptionDb,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
+import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import { codedMessage } from "../src/outcomes/outcomeAspects";
 import type { DatabaseORM } from "../src/orm";
 
@@ -102,10 +96,11 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
-async function setup(opts: { throwOnCommercialSelect?: boolean; throwOnSchemaEnsure?: boolean } = {}) {
+async function setup(
+  opts: { throwOnCommercialSelect?: boolean; throwOnSchemaEnsure?: boolean } = {},
+) {
   const mock = new MockD1Database();
   await ensureCommercialSchema(createD1CommercialDb(mock as unknown as D1Database));
   await ensureSubscriptionSchema(createD1SubscriptionDb(mock as unknown as D1Database));
@@ -143,15 +138,21 @@ const callIdentity = (
   const env = opts.unbound
     ? { ...((ctx.env as unknown as Record<string, unknown>) ?? {}), AGENT_DB: undefined }
     : ctx.env;
-  const useCtx = opts.unbound
-    ? ({ ...ctx, env } as unknown as AgenticPaymentsRouteDeps)
-    : ctx;
+  const useCtx = opts.unbound ? ({ ...ctx, env } as unknown as AgenticPaymentsRouteDeps) : ctx;
   const url = new URL("https://agent.internal/api/payments/agentic/commercial/identity");
   const req = new Request(url, {
     method: "GET",
     headers: login ? { "x-user-login": login } : {},
   });
-  return handleAgenticPaymentsRoutes(undefined, undefined, useCtx, req, url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    useCtx,
+    req,
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;

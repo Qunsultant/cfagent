@@ -22,18 +22,9 @@ import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
-import {
-  createD1CommercialDb,
-  ensureCommercialSchema,
-} from "../src/data/d1CommercialAdapter";
-import {
-  createD1SubscriptionDb,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
-import {
-  NO_ACCOUNT_PAID_MESSAGE,
-  resolvePlatformIdentity,
-} from "../src/services/platformIdentity";
+import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
+import { NO_ACCOUNT_PAID_MESSAGE, resolvePlatformIdentity } from "../src/services/platformIdentity";
 import type { DatabaseORM } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
@@ -146,7 +137,15 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -161,7 +160,12 @@ const screenerCommand = {
   role: "parent",
 };
 
-async function upsertAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tenantId: string, tier = "Free") {
+async function upsertAccount(
+  ctx: AgenticPaymentsRouteDeps,
+  userId: string,
+  tenantId: string,
+  tier = "Free",
+) {
   const res = await call(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
     userId,
     tenantId,
@@ -189,7 +193,11 @@ function stubStripe() {
       counter += 1;
       const id = `cs_test_${counter}`;
       sessions.set(id, { draft, amount });
-      return { ok: true, status: 200, json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }) };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }),
+      };
     }
     const m = href.match(/^https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\/([^/]+)$/);
     if (m && init?.method === "GET") {
@@ -232,12 +240,16 @@ describe("platform identity endpoint (#2219)", () => {
     expect(body.creditsUSD).toBe(5);
     expect(body.includedRunsRemaining).toBe(2);
     expect(body).not.toHaveProperty("stored");
-    expect((await call(ctx, "GET", "/payments/agentic/commercial/identity", null))?.status).toBe(401);
+    expect((await call(ctx, "GET", "/payments/agentic/commercial/identity", null))?.status).toBe(
+      401,
+    );
     const noDbCtx = {
       ...ctx,
       env: { ...(ctx.env as Record<string, unknown>), AGENT_DB: undefined },
     } as unknown as AgenticPaymentsRouteDeps;
-    expect((await call(noDbCtx, "GET", "/payments/agentic/commercial/identity", "u1"))?.status).toBe(503);
+    expect(
+      (await call(noDbCtx, "GET", "/payments/agentic/commercial/identity", "u1"))?.status,
+    ).toBe(503);
   });
 
   it("is self-only by construction: a userId query param cannot fetch another user's identity", async () => {
@@ -253,7 +265,9 @@ describe("platform identity endpoint (#2219)", () => {
 
   it("a missing row resolves to hasAccount false with a null tenant, not an error", async () => {
     const { ctx } = await setup();
-    const body = await bodyOf(await call(ctx, "GET", "/payments/agentic/commercial/identity", "u1"));
+    const body = await bodyOf(
+      await call(ctx, "GET", "/payments/agentic/commercial/identity", "u1"),
+    );
     expect(body.hasAccount).toBe(false);
     expect(body.tenantId).toBeNull();
     expect(body.tier).toBe("Free");
@@ -265,7 +279,10 @@ describe("platform identity endpoint (#2219)", () => {
 describe("platform identity resolution unit (#2219)", () => {
   it("fails closed on an unbound store and on a subscription-read failure", async () => {
     await expect(
-      resolvePlatformIdentity({ commercial: null, subscriptions: null }, { userId: "u1", nowMs: 0 }),
+      resolvePlatformIdentity(
+        { commercial: null, subscriptions: null },
+        { userId: "u1", nowMs: 0 },
+      ),
     ).rejects.toThrow(/unavailable/);
     const commercial = { getAccount: async () => null } as any;
     const subscriptions = {
@@ -359,18 +376,28 @@ describe("subscription tenant derivation (#2219, native card checkout)", () => {
       )
     ).plan;
     // Issue #3357: new plans land PROPOSED — approve before charging (the gate working as designed).
-    const approved = await call(ctx, "POST", "/payments/agentic/commercial/plans/approve", "op1", { planId: plan.id });
-    expect(approved?.status).toBe(200);
-    const checkout = await call(ctx, "POST", "/payments/agentic/commercial/subscription/checkout", "u1", {
+    const approved = await call(ctx, "POST", "/payments/agentic/commercial/plans/approve", "op1", {
       planId: plan.id,
-      tenantId: "t2",
-      email: "u1@example.com",
     });
+    expect(approved?.status).toBe(200);
+    const checkout = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/checkout",
+      "u1",
+      {
+        planId: plan.id,
+        tenantId: "t2",
+        email: "u1@example.com",
+      },
+    );
     expect(checkout?.status).toBe(200);
     const body = await bodyOf(checkout);
     expect(body.checkoutRequestId).toMatch(/^sub-/);
     expect(body.checkoutUrl).toMatch(/^https:\/\/checkout\.stripe\.com\//);
-    const auditCalls = (ctx.audit as unknown as { mock: { calls: Array<[string, string, Record<string, unknown>]> } }).mock.calls;
+    const auditCalls = (
+      ctx.audit as unknown as { mock: { calls: Array<[string, string, Record<string, unknown>]> } }
+    ).mock.calls;
     const created = auditCalls.find(([t]) => t === "commercial.subscription.checkout_created");
     expect(created?.[2].tenantId).toBe("t1");
   });
@@ -389,20 +416,34 @@ describe("subscription tenant derivation (#2219, native card checkout)", () => {
       )
     ).plan;
     // Issue #3357: new plans land PROPOSED — approve before charging (the gate working as designed).
-    const approved = await call(ctx, "POST", "/payments/agentic/commercial/plans/approve", "op1", { planId: plan.id });
-    expect(approved?.status).toBe(200);
-    const checkout = await call(ctx, "POST", "/payments/agentic/commercial/subscription/checkout", "u1", {
+    const approved = await call(ctx, "POST", "/payments/agentic/commercial/plans/approve", "op1", {
       planId: plan.id,
-      tenantId: "attacker-tenant",
-      email: "u1@example.com",
     });
+    expect(approved?.status).toBe(200);
+    const checkout = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/checkout",
+      "u1",
+      {
+        planId: plan.id,
+        tenantId: "attacker-tenant",
+        email: "u1@example.com",
+      },
+    );
     expect(checkout?.status).toBe(200);
-    expect(((await bodyOf(checkout)) as { checkoutRequestId: string }).checkoutRequestId).toMatch(/^sub-/);
-    const auditCalls = (ctx.audit as unknown as { mock: { calls: Array<[string, string, Record<string, unknown>]> } }).mock.calls;
+    expect(((await bodyOf(checkout)) as { checkoutRequestId: string }).checkoutRequestId).toMatch(
+      /^sub-/,
+    );
+    const auditCalls = (
+      ctx.audit as unknown as { mock: { calls: Array<[string, string, Record<string, unknown>]> } }
+    ).mock.calls;
     const created = auditCalls.find(([t]) => t === "commercial.subscription.checkout_created");
     expect(created?.[2].tenantId).toBe("login:u1");
     // No row was created by checkout: identity still reports no account.
-    const identity = await bodyOf(await call(ctx, "GET", "/payments/agentic/commercial/identity", "u1"));
+    const identity = await bodyOf(
+      await call(ctx, "GET", "/payments/agentic/commercial/identity", "u1"),
+    );
     expect(identity.hasAccount).toBe(false);
     expect(identity.tenantId).toBeNull();
   });
@@ -421,7 +462,9 @@ describe("subscription tenant derivation (#2219, native card checkout)", () => {
       )
     ).plan;
     // Issue #3357: new plans land PROPOSED — approve before charging (the gate working as designed).
-    const approved = await call(ctx, "POST", "/payments/agentic/commercial/plans/approve", "op1", { planId: plan.id });
+    const approved = await call(ctx, "POST", "/payments/agentic/commercial/plans/approve", "op1", {
+      planId: plan.id,
+    });
     expect(approved?.status).toBe(200);
     const checkout = await bodyOf(
       await call(ctx, "POST", "/payments/agentic/commercial/subscription/checkout", "u1", {
@@ -430,18 +473,26 @@ describe("subscription tenant derivation (#2219, native card checkout)", () => {
       }),
     );
     expect(checkout.checkoutRequestId).toMatch(/^sub-/);
-    const purchase = await call(ctx, "POST", "/payments/agentic/commercial/subscription/purchase", "u1", {
-      planId: plan.id,
-      tenantId: "attacker-tenant",
-      checkoutRequestId: checkout.checkoutRequestId,
-      checkoutSessionId: checkout.checkoutSessionId,
-    });
+    const purchase = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/purchase",
+      "u1",
+      {
+        planId: plan.id,
+        tenantId: "attacker-tenant",
+        checkoutRequestId: checkout.checkoutRequestId,
+        checkoutSessionId: checkout.checkoutSessionId,
+      },
+    );
     expect(purchase?.status).toBe(200);
     const purchased = await bodyOf(purchase);
     expect(purchased.account.tenantId).toBe("login:u1");
     expect(purchased.subscription.tenantId).toBe("login:u1");
     expect(purchased.effectiveTier).toBe("Subscribed");
-    const identity = await bodyOf(await call(ctx, "GET", "/payments/agentic/commercial/identity", "u1"));
+    const identity = await bodyOf(
+      await call(ctx, "GET", "/payments/agentic/commercial/identity", "u1"),
+    );
     expect(identity.hasAccount).toBe(true);
     expect(identity.tenantId).toBe("login:u1");
     expect(identity.tier).toBe("Subscribed");

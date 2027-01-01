@@ -29,7 +29,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Stand-in for on-chain claim verification (same mock shape as the
 // agentic-payments suites; the refusal path never reaches verification).
-vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,
@@ -113,7 +114,13 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
 
   it("paid_scan (async) refuses: nothing executed, nothing recorded, refusal names the premium endpoint", async () => {
     seedChainsFixture();
-    const result = await executeNLQQueryAsync(orm, "session_trader", paidPlan("paid_scan"), mockEnv, "session_trader");
+    const result = await executeNLQQueryAsync(
+      orm,
+      "session_trader",
+      paidPlan("paid_scan"),
+      mockEnv,
+      "session_trader",
+    );
 
     expect(result.domain).toBe("agentic_payments");
     expect(result.status).toBe("error");
@@ -132,7 +139,13 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
   });
 
   it("paid_research (async) refuses: nothing executed, nothing recorded, refusal names the premium endpoint", async () => {
-    const result = await executeNLQQueryAsync(orm, "session_trader", paidPlan("paid_research"), mockEnv, "session_trader");
+    const result = await executeNLQQueryAsync(
+      orm,
+      "session_trader",
+      paidPlan("paid_research"),
+      mockEnv,
+      "session_trader",
+    );
 
     expect(result.domain).toBe("agentic_payments");
     expect(result.status).toBe("error");
@@ -146,11 +159,21 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
   });
 
   it("paid_scan without a verified payer identity still refuses on identity grounds first (#1185)", async () => {
-    const result = await executeNLQQueryAsync(orm, "session_trader", paidPlan("paid_scan"), mockEnv, undefined);
+    const result = await executeNLQQueryAsync(
+      orm,
+      "session_trader",
+      paidPlan("paid_scan"),
+      mockEnv,
+      undefined,
+    );
 
     expect(result.status).toBe("error");
     expect(result.summary).toContain("a verified payer identity is required");
-    expect((await orm.transactions.findMany()).filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
+    expect(
+      (await orm.transactions.findMany()).filter(
+        (t) => t.gateway === "x402" || t.gateway === "mpp",
+      ),
+    ).toHaveLength(0);
   });
 
   it("paid actions on the SYNC executor refuse explicitly instead of falling through to conversation history", async () => {
@@ -160,7 +183,11 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
     expect(result.status).toBe("error");
     expect(result.summary).toContain("requires a verified x402 payment");
     expect(result.summary).toContain("/api/premium/options-scan");
-    expect((await orm.transactions.findMany()).filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
+    expect(
+      (await orm.transactions.findMany()).filter(
+        (t) => t.gateway === "x402" || t.gateway === "mpp",
+      ),
+    ).toHaveLength(0);
   });
 
   it("already-recorded simulated rows stay labelled in the ledger but no longer count as wallet earnings/spend", async () => {
@@ -178,16 +205,34 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
 
     // Historical rows as the retired leg recorded them.
     await service.recordPaymentTransaction(
-      { ...base, receiptId: "rcpt_hist_sim_earn", amount: 0.05, status: "simulated", simulated: true },
+      {
+        ...base,
+        receiptId: "rcpt_hist_sim_earn",
+        amount: 0.05,
+        status: "simulated",
+        simulated: true,
+      },
       "inbound",
     );
     await service.recordPaymentTransaction(
-      { ...base, receiptId: "rcpt_hist_sim_spend", amount: 0.03, status: "simulated", simulated: true },
+      {
+        ...base,
+        receiptId: "rcpt_hist_sim_spend",
+        amount: 0.03,
+        status: "simulated",
+        simulated: true,
+      },
       "outbound",
     );
     // A genuinely verified row (premium-route shape).
     await service.recordPaymentTransaction(
-      { ...base, receiptId: "rcpt_verified_earn", amount: 0.05, status: "verified", txHash: "0x_hash_verified" },
+      {
+        ...base,
+        receiptId: "rcpt_verified_earn",
+        amount: 0.05,
+        status: "verified",
+        txHash: "0x_hash_verified",
+      },
       "inbound",
     );
 

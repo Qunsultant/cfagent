@@ -15,17 +15,15 @@
 import { describe, expect, it } from "vitest";
 import { handlePaymentAssuranceLiveRoutes } from "../src/server/routes/handlers/paymentAssuranceLive";
 import { codedMessage } from "../src/outcomes/outcomeAspects";
-import type {
-  CardSessionEvidence,
-  CheckoutPort,
-  CheckoutPorts,
-} from "@supra/pay";
+import type { CardSessionEvidence, CheckoutPort, CheckoutPorts } from "@supra/pay";
 
 type Binding = {
   events: Array<{ id: string; event: unknown }>;
   binding: {
     create: (options: { id: string; params: unknown }) => Promise<{ id: string }>;
-    get: (id: string) => Promise<{ sendEvent: (event: unknown) => Promise<void>; status: () => Promise<string> }>;
+    get: (
+      id: string,
+    ) => Promise<{ sendEvent: (event: unknown) => Promise<void>; status: () => Promise<string> }>;
   };
 };
 
@@ -121,16 +119,20 @@ function request(path: string, method: string, body?: unknown, login = "tester")
   });
 }
 
-async function call(
-  req: Request,
-  env: unknown,
-  checkoutPorts?: CheckoutPorts | null,
-) {
+async function call(req: Request, env: unknown, checkoutPorts?: CheckoutPorts | null) {
   const url = new URL(req.url);
-  return handlePaymentAssuranceLiveRoutes(undefined, undefined, {
-    env,
-    ...(checkoutPorts !== undefined ? { checkoutPorts } : {}),
-  }, req, url, url.pathname, undefined);
+  return handlePaymentAssuranceLiveRoutes(
+    undefined,
+    undefined,
+    {
+      env,
+      ...(checkoutPorts !== undefined ? { checkoutPorts } : {}),
+    },
+    req,
+    url,
+    url.pathname,
+    undefined,
+  );
 }
 
 describe("payment assurance live routes, native rework (issue #2197)", () => {
@@ -170,7 +172,11 @@ describe("payment assurance live routes, native rework (issue #2197)", () => {
   it("coverage mode still starts when native Stripe is unconfigured", async () => {
     const b = makeBinding();
     const res = await call(
-      request("/api/assurance/payment-workflow/start", "POST", { mode: "coverage", scheduleKind: "one_off", authorizedAtSubmission: false }),
+      request("/api/assurance/payment-workflow/start", "POST", {
+        mode: "coverage",
+        scheduleKind: "one_off",
+        authorizedAtSubmission: false,
+      }),
       envWith({}, b.binding),
       null,
     );
@@ -194,7 +200,11 @@ describe("payment assurance live routes, native rework (issue #2197)", () => {
 
     // No env var at all, Flagship says ON, card port present -> starts.
     const started = await call(
-      request("/api/assurance/payment-workflow/start", "POST", { mode: "checkout", scheduleKind: "one_off", authorizedAtSubmission: false }),
+      request("/api/assurance/payment-workflow/start", "POST", {
+        mode: "checkout",
+        scheduleKind: "one_off",
+        authorizedAtSubmission: false,
+      }),
       flagshipEnv({}, b.binding, true),
       cardPorts({}),
     );
@@ -230,7 +240,9 @@ describe("payment assurance live routes, native rework (issue #2197)", () => {
   it("check-payment delivers payment_verified for a fulfilled native session", async () => {
     const b = makeBinding();
     const res = await call(
-      request("/api/assurance/payment-workflow/check-payment", "POST", { workflowId: "live-test-2" }),
+      request("/api/assurance/payment-workflow/check-payment", "POST", {
+        workflowId: "live-test-2",
+      }),
       envWith({}, b.binding),
       cardPorts({ "live-test-2": paidEvidence("live-test-2", "live-test-2") }),
     );
@@ -246,7 +258,9 @@ describe("payment assurance live routes, native rework (issue #2197)", () => {
   it("check-payment delivers nothing for a non-fulfilled session, and refuses without a card port", async () => {
     const b = makeBinding();
     const unfulfilled = await call(
-      request("/api/assurance/payment-workflow/check-payment", "POST", { workflowId: "live-test-3" }),
+      request("/api/assurance/payment-workflow/check-payment", "POST", {
+        workflowId: "live-test-3",
+      }),
       envWith({}, b.binding),
       cardPorts({ "live-test-3": unpaidEvidence("live-test-3", "live-test-3") }),
     );
@@ -255,7 +269,9 @@ describe("payment assurance live routes, native rework (issue #2197)", () => {
     expect(b.events).toHaveLength(0);
 
     const misbound = await call(
-      request("/api/assurance/payment-workflow/check-payment", "POST", { workflowId: "live-test-4" }),
+      request("/api/assurance/payment-workflow/check-payment", "POST", {
+        workflowId: "live-test-4",
+      }),
       envWith({}, b.binding),
       cardPorts({ "live-test-4": paidEvidence("live-test-4", "some-other-run") }),
     );
@@ -263,7 +279,9 @@ describe("payment assurance live routes, native rework (issue #2197)", () => {
     expect(b.events).toHaveLength(0);
 
     const noCard = await call(
-      request("/api/assurance/payment-workflow/check-payment", "POST", { workflowId: "live-test-5" }),
+      request("/api/assurance/payment-workflow/check-payment", "POST", {
+        workflowId: "live-test-5",
+      }),
       envWith({}, b.binding),
       null,
     );
@@ -274,7 +292,10 @@ describe("payment assurance live routes, native rework (issue #2197)", () => {
   it("check-payment accepts an explicit Stripe session id and still binds it to the run", async () => {
     const b = makeBinding();
     const res = await call(
-      request("/api/assurance/payment-workflow/check-payment", "POST", { workflowId: "live-test-6", sessionId: "cs_test_abc" }),
+      request("/api/assurance/payment-workflow/check-payment", "POST", {
+        workflowId: "live-test-6",
+        sessionId: "cs_test_abc",
+      }),
       envWith({}, b.binding),
       cardPorts({ cs_test_abc: paidEvidence("cs_test_abc", "live-test-6") }),
     );

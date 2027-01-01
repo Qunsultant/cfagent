@@ -43,13 +43,13 @@
 import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
 import { describe, it, expect, vi } from "vitest";
-import {
-  ETradeAgenticPaymentService,
-  TRADING_PAID_SERVICES,
-} from "@supra/pay";
+import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES } from "@supra/pay";
 import type { MeteredGateOptions } from "@supra/pay";
 import { buildCoveredCallEvent } from "@supra/pay";
-import { premiumMeteredGateOptions, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
+import {
+  premiumMeteredGateOptions,
+  type PremiumRouteDeps,
+} from "../src/server/routes/handlers/premium";
 import type { X402ClaimVerifier } from "@supra/pay";
 import type { UsageEventPort, InsertUsageEventRow } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
@@ -102,13 +102,27 @@ class CapturingMeter implements UsageEventPort {
     return this.rows
       .filter((r) => r.userLogin === userLogin)
       .slice(-limit)
-      .map(({ id, userLogin: u, runId, category, createdAt, tenantId }) => ({ id, userLogin: u, runId, category, createdAt, tenantId }));
+      .map(({ id, userLogin: u, runId, category, createdAt, tenantId }) => ({
+        id,
+        userLogin: u,
+        runId,
+        category,
+        createdAt,
+        tenantId,
+      }));
   }
   listByTenant(tenantId: string, limit: number) {
     return this.rows
       .filter((r) => r.tenantId === tenantId)
       .slice(-limit)
-      .map(({ id, userLogin, runId, category, createdAt, tenantId: t }) => ({ id, userLogin, runId, category, createdAt, tenantId: t }));
+      .map(({ id, userLogin, runId, category, createdAt, tenantId: t }) => ({
+        id,
+        userLogin,
+        runId,
+        category,
+        createdAt,
+        tenantId: t,
+      }));
   }
 }
 
@@ -124,7 +138,10 @@ class FailOnceMeter extends CapturingMeter {
   }
 }
 
-function makeService(claimVerifier: X402ClaimVerifier = verifyingClaim, opts: { unboundD1?: boolean } = {}) {
+function makeService(
+  claimVerifier: X402ClaimVerifier = verifyingClaim,
+  opts: { unboundD1?: boolean } = {},
+) {
   const sql = new FakeD1Database();
   const orm = new DatabaseORM(sql as never);
   // Issue #6935 (slice 6, D9): the gates are D1-primary — a served
@@ -153,7 +170,11 @@ function sessionRequest(resource: string, extraHeaders: Record<string, string> =
   });
 }
 
-function paidSessionRequest(service: ETradeAgenticPaymentService, tier: { resource: string; priceUSD: number }, txHash: string) {
+function paidSessionRequest(
+  service: ETradeAgenticPaymentService,
+  tier: { resource: string; priceUSD: number },
+  txHash: string,
+) {
   const challenge = service.createX402Challenge(tier.resource, tier.priceUSD);
   const proof: X402PaymentProof = {
     payer: PAYER,
@@ -462,7 +483,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 async function setupStores() {
@@ -504,10 +524,20 @@ describe("premium wiring: consumePremiumIncludedRun (#5222)", () => {
 
   it("consumes one included run for a Subscribed caller and decrements the balance", async () => {
     const { mock, store, subs } = await setupStores();
-    await store.upsertAccount({ userId: LOGIN, tenantId: "t1", tier: "Subscribed", tierSource: "subscription", creditsUSD: 0, includedRuns: 2 });
+    await store.upsertAccount({
+      userId: LOGIN,
+      tenantId: "t1",
+      tier: "Subscribed",
+      tierSource: "subscription",
+      creditsUSD: 0,
+      includedRuns: 2,
+    });
     await seedSubscription(subs, LOGIN, now - 86_400_000, now + 86_400_000);
     const env = { AGENT_DB: mock } as unknown as Env;
-    const options = premiumOptions(env, sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource));
+    const options = premiumOptions(
+      env,
+      sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource),
+    );
 
     expect(options.consumeIncludedRun).toBeDefined();
     await expect(options.consumeIncludedRun!(LOGIN)).resolves.toBe(true);
@@ -517,10 +547,20 @@ describe("premium wiring: consumePremiumIncludedRun (#5222)", () => {
 
   it("does not cover a caller whose subscription lapsed (effective tier at read time)", async () => {
     const { mock, store, subs } = await setupStores();
-    await store.upsertAccount({ userId: LOGIN, tenantId: "t1", tier: "Subscribed", tierSource: "subscription", creditsUSD: 0, includedRuns: 2 });
+    await store.upsertAccount({
+      userId: LOGIN,
+      tenantId: "t1",
+      tier: "Subscribed",
+      tierSource: "subscription",
+      creditsUSD: 0,
+      includedRuns: 2,
+    });
     await seedSubscription(subs, LOGIN, now - 2 * 86_400_000, now - 86_400_000);
     const env = { AGENT_DB: mock } as unknown as Env;
-    const options = premiumOptions(env, sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource));
+    const options = premiumOptions(
+      env,
+      sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource),
+    );
 
     await expect(options.consumeIncludedRun!(LOGIN)).resolves.toBe(false);
     const after = await store.getAccount(LOGIN);
@@ -529,9 +569,18 @@ describe("premium wiring: consumePremiumIncludedRun (#5222)", () => {
 
   it("does not cover a PayPerUse caller even with included runs on the row", async () => {
     const { mock, store } = await setupStores();
-    await store.upsertAccount({ userId: LOGIN, tenantId: "t1", tier: "PayPerUse", creditsUSD: 0, includedRuns: 2 });
+    await store.upsertAccount({
+      userId: LOGIN,
+      tenantId: "t1",
+      tier: "PayPerUse",
+      creditsUSD: 0,
+      includedRuns: 2,
+    });
     const env = { AGENT_DB: mock } as unknown as Env;
-    const options = premiumOptions(env, sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource));
+    const options = premiumOptions(
+      env,
+      sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource),
+    );
 
     await expect(options.consumeIncludedRun!(LOGIN)).resolves.toBe(false);
     const after = await store.getAccount(LOGIN);
@@ -540,10 +589,20 @@ describe("premium wiring: consumePremiumIncludedRun (#5222)", () => {
 
   it("does not cover a Subscribed caller with zero included runs", async () => {
     const { mock, store, subs } = await setupStores();
-    await store.upsertAccount({ userId: LOGIN, tenantId: "t1", tier: "Subscribed", tierSource: "subscription", creditsUSD: 0, includedRuns: 0 });
+    await store.upsertAccount({
+      userId: LOGIN,
+      tenantId: "t1",
+      tier: "Subscribed",
+      tierSource: "subscription",
+      creditsUSD: 0,
+      includedRuns: 0,
+    });
     await seedSubscription(subs, LOGIN, now - 86_400_000, now + 86_400_000);
     const env = { AGENT_DB: mock } as unknown as Env;
-    const options = premiumOptions(env, sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource));
+    const options = premiumOptions(
+      env,
+      sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource),
+    );
 
     await expect(options.consumeIncludedRun!(LOGIN)).resolves.toBe(false);
   });
@@ -551,7 +610,10 @@ describe("premium wiring: consumePremiumIncludedRun (#5222)", () => {
   it("does not cover a caller with no account row", async () => {
     const { mock } = await setupStores();
     const env = { AGENT_DB: mock } as unknown as Env;
-    const options = premiumOptions(env, sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource));
+    const options = premiumOptions(
+      env,
+      sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource),
+    );
 
     await expect(options.consumeIncludedRun!(LOGIN)).resolves.toBe(false);
   });
@@ -569,7 +631,10 @@ describe("premium wiring: consumePremiumIncludedRun (#5222)", () => {
     });
     await seedSubscription(subs, LOGIN, now - 86_400_000, now + 86_400_000);
     const env = { AGENT_DB: mock } as unknown as Env;
-    const options = premiumOptions(env, sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource));
+    const options = premiumOptions(
+      env,
+      sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource),
+    );
 
     await expect(options.consumeIncludedRun!(LOGIN)).resolves.toBe(false);
     const after = await store.getAccount(LOGIN);
@@ -578,7 +643,10 @@ describe("premium wiring: consumePremiumIncludedRun (#5222)", () => {
 
   it("is not covered when the commercial store is unbound", async () => {
     const env = {} as unknown as Env;
-    const options = premiumOptions(env, sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource));
+    const options = premiumOptions(
+      env,
+      sessionRequest(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource),
+    );
 
     await expect(options.consumeIncludedRun!(LOGIN)).resolves.toBe(false);
   });

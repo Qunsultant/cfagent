@@ -119,7 +119,8 @@ vi.mock("../src/data/createFreeRunCounterPorts", () => ({
   ensureFreeRunCounterSchema: async () => {},
 }));
 
-vi.mock("@supra/sub", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/sub", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   createSubscriptionAdapter: () =>
     storeState.subscriptionsBound
       ? { db: {}, listSubscriptions: async () => storeState.subscriptions }

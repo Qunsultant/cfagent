@@ -46,15 +46,19 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import { createMembership } from "@supra/sec/authz/authorization";
 import { createD1MembershipDb, D1MembershipStore } from "@supra/sec";
-import {
-  createD1ApiKeyKv,
-  createD1BrokerKv,
-  createD1CredentialDb,
-} from "@supra/sec";
+import { createD1ApiKeyKv, createD1BrokerKv, createD1CredentialDb } from "@supra/sec";
 import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import type { Env } from "../src/types";
-import { createD1LifecycleDb, D1LifecycleAdapter, ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
-import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "@supra/sub";
+import {
+  createD1LifecycleDb,
+  D1LifecycleAdapter,
+  ensureLifecycleSchema,
+} from "../src/data/d1LifecycleAdapter";
+import {
+  createD1SubscriptionDb,
+  D1SubscriptionAdapter,
+  ensureSubscriptionSchema,
+} from "@supra/sub";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import type { D1Database } from "@cloudflare/workers-types";
 
@@ -111,7 +115,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 const TARGET_SESSION_1 = "0d9a3120-1c2b-4e3f-8a5b-3120000000b1";
@@ -195,8 +198,16 @@ async function makeEnv(withAgentDb: boolean, ensureSubs = true) {
     subs = new D1SubscriptionAdapter(subsDb);
     // #6989: sessions live on D1 now — seed both session ids into
     // the same MockD1 the env binds.
-    await seedD1Session(mock as unknown as D1Database, TARGET_SESSION_1, session("target-user", TARGET_ID, true));
-    await seedD1Session(mock as unknown as D1Database, TARGET_SESSION_2, session("target-user", TARGET_ID, true));
+    await seedD1Session(
+      mock as unknown as D1Database,
+      TARGET_SESSION_1,
+      session("target-user", TARGET_ID, true),
+    );
+    await seedD1Session(
+      mock as unknown as D1Database,
+      TARGET_SESSION_2,
+      session("target-user", TARGET_ID, true),
+    );
   } else {
     env = {} as unknown as Env;
   }
@@ -208,7 +219,12 @@ function req(method: string, path: string, body?: unknown, cookie?: string) {
     method,
     headers: {
       // Q5 slice: cookie-authenticated test requests carry the CSRF token a real client sends.
-      ...(cookie ? { Cookie: `session_id=${cookie}; csrf_token=csrf-test-token`, "X-CSRF-Token": "csrf-test-token" } : {}),
+      ...(cookie
+        ? {
+            Cookie: `session_id=${cookie}; csrf_token=csrf-test-token`,
+            "X-CSRF-Token": "csrf-test-token",
+          }
+        : {}),
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -294,7 +310,10 @@ describe("deactivation subscription gate (#2660)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       ok?: boolean;
-      subscriptionGate?: { checked?: boolean; unverified?: Array<{ login?: string; reason?: string }> };
+      subscriptionGate?: {
+        checked?: boolean;
+        unverified?: Array<{ login?: string; reason?: string }>;
+      };
     };
     expect(body.ok).toBe(true);
     expect(body.subscriptionGate?.checked).toBe(false);

@@ -27,26 +27,11 @@ import {
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
 import { codedMessage, resolveOutcome } from "../src/outcomes/outcomeAspects";
-import {
-  createD1CommercialDb,
-  ensureCommercialSchema,
-} from "../src/data/d1CommercialAdapter";
-import {
-  createD1SubscriptionDb,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
-import {
-  createD1BillingPolicyDb,
-  ensureBillingPolicySchema,
-} from "@supra/sub";
-import {
-  createD1JournalDb,
-  ensureJournalSchema,
-} from "../src/data/d1JournalAdapter";
-import {
-  createD1TopUpDb,
-  D1TopUpAdapter,
-} from "../src/data/d1TopUpAdapter";
+import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
+import { createD1BillingPolicyDb, ensureBillingPolicySchema } from "@supra/sub";
+import { createD1JournalDb, ensureJournalSchema } from "../src/data/d1JournalAdapter";
+import { createD1TopUpDb, D1TopUpAdapter } from "../src/data/d1TopUpAdapter";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
@@ -101,7 +86,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 type SqlOp = "run" | "all" | "first" | "raw";
@@ -152,12 +136,14 @@ class FailingMockD1Database extends MockD1Database {
   }
 }
 
-async function setup(opts: {
-  monetization?: boolean;
-  stripe?: boolean;
-  x402?: boolean;
-  db?: MockD1Database;
-} = {}) {
+async function setup(
+  opts: {
+    monetization?: boolean;
+    stripe?: boolean;
+    x402?: boolean;
+    db?: MockD1Database;
+  } = {},
+) {
   const mock = opts.db ?? new MockD1Database();
   const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
   await ensureCommercialSchema(commercialDb);
@@ -216,7 +202,15 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -225,7 +219,9 @@ const bodyOf = async (res: Response | null) => (await res?.json()) as any;
  * Stub fetch as the Stripe REST API plus the x402 facilitator
  * verify endpoint (same shape as tests/top_up_3262.test.ts).
  */
-function stubPayments(opts: { evidence?: Record<string, unknown>; facilitatorValid?: boolean } = {}) {
+function stubPayments(
+  opts: { evidence?: Record<string, unknown>; facilitatorValid?: boolean } = {},
+) {
   const sessions = new Map<string, { draft: string; amount: number }>();
   let counter = 0;
   let evidenceOverrides: Record<string, unknown> = { ...(opts.evidence ?? {}) };
@@ -244,12 +240,21 @@ function stubPayments(opts: { evidence?: Record<string, unknown>; facilitatorVal
         counter += 1;
         const id = `cs_test_${counter}`;
         sessions.set(id, { draft, amount });
-        return { ok: true, status: 200, json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }),
+        };
       }
       const m = href.match(/^https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\/([^/]+)$/);
       if (m && init?.method === "GET") {
         const session = sessions.get(decodeURIComponent(m[1]));
-        if (!session) return { ok: false, status: 404, json: async () => ({ error: { message: "not found" } }) };
+        if (!session)
+          return {
+            ok: false,
+            status: 404,
+            json: async () => ({ error: { message: "not found" } }),
+          };
         const evidence = {
           id: decodeURIComponent(m[1]),
           status: "complete",
@@ -285,7 +290,9 @@ async function createAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tena
 }
 
 async function accountCredits(ctx: AgenticPaymentsRouteDeps, userId: string): Promise<number> {
-  const res = await bodyOf(await call(ctx, "GET", `/payments/agentic/commercial/account?userId=${userId}`, userId));
+  const res = await bodyOf(
+    await call(ctx, "GET", `/payments/agentic/commercial/account?userId=${userId}`, userId),
+  );
   return res.record.creditsUSD as number;
 }
 
@@ -410,11 +417,19 @@ describe("top-up mint failures are catalog-coded (#3571)", () => {
     const { ctx } = await setup({ monetization: true, stripe: true });
     stubPayments();
     const noEmail = await bodyOf(
-      await call(ctx, "POST", "/payments/agentic/commercial/top-up/checkout", "u1", { amountUSD: 25 }),
+      await call(ctx, "POST", "/payments/agentic/commercial/top-up/checkout", "u1", {
+        amountUSD: 25,
+      }),
     );
-    const noEmailRes = await call(ctx, "POST", "/payments/agentic/commercial/top-up/checkout", "u1", {
-      amountUSD: 25,
-    });
+    const noEmailRes = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/top-up/checkout",
+      "u1",
+      {
+        amountUSD: 25,
+      },
+    );
     expectCoded(noEmail, noEmailRes, 400, "FAILURE_TOP_UP_VALIDATION");
     const badRail = await bodyOf(
       await call(ctx, "POST", "/payments/agentic/commercial/top-up/checkout", "u1", {
@@ -423,11 +438,17 @@ describe("top-up mint failures are catalog-coded (#3571)", () => {
         email: "u1@example.com",
       }),
     );
-    const badRailRes = await call(ctx, "POST", "/payments/agentic/commercial/top-up/checkout", "u1", {
-      amountUSD: 10,
-      rail: "bogus",
-      email: "u1@example.com",
-    });
+    const badRailRes = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/top-up/checkout",
+      "u1",
+      {
+        amountUSD: 10,
+        rail: "bogus",
+        email: "u1@example.com",
+      },
+    );
     expectCoded(badRail, badRailRes, 400, "FAILURE_TOP_UP_VALIDATION");
   });
 
@@ -478,7 +499,10 @@ describe("top-up mint failures are catalog-coded (#3571)", () => {
     // runtime adapters perform zero D1 DDL, so mintCard fails cleanly
     // at draft insert with FAILURE_TOP_UP_DRAFT_RECORD_FAILED (never CREATE TABLE).
     await db.prepare("DROP TABLE IF EXISTS agent_top_up_drafts").bind().run();
-    await db.prepare("DELETE FROM __drizzle_migrations WHERE hash = '0000_initial_schema'").bind().run();
+    await db
+      .prepare("DELETE FROM __drizzle_migrations WHERE hash = '0000_initial_schema'")
+      .bind()
+      .run();
     db.arm();
     stubPayments();
     const { res, body } = await mintCard(ctx, 25);
@@ -510,7 +534,13 @@ describe("top-up confirm failures are catalog-coded (#3571)", () => {
   it("missing topUpRequestId and missing paymentProof -> 400 FAILURE_TOP_UP_VALIDATION", async () => {
     const { ctx } = await setup({ monetization: true, stripe: true });
     stubPayments();
-    const missingId = await call(ctx, "POST", "/payments/agentic/commercial/top-up/confirm", "u1", {});
+    const missingId = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/top-up/confirm",
+      "u1",
+      {},
+    );
     expectCoded(await bodyOf(missingId), missingId, 400, "FAILURE_TOP_UP_VALIDATION");
     const { ctx: x402Ctx } = await setup({ monetization: true, x402: true });
     stubPayments();
@@ -521,9 +551,15 @@ describe("top-up confirm failures are catalog-coded (#3571)", () => {
         email: "u1@example.com",
       }),
     );
-    const missingProof = await call(x402Ctx, "POST", "/payments/agentic/commercial/top-up/confirm", "u1", {
-      topUpRequestId: minted.topUpRequestId,
-    });
+    const missingProof = await call(
+      x402Ctx,
+      "POST",
+      "/payments/agentic/commercial/top-up/confirm",
+      "u1",
+      {
+        topUpRequestId: minted.topUpRequestId,
+      },
+    );
     expectCoded(await bodyOf(missingProof), missingProof, 400, "FAILURE_TOP_UP_VALIDATION");
   });
 
@@ -589,10 +625,16 @@ describe("top-up confirm failures are catalog-coded (#3571)", () => {
     delete envNoStripe.STRIPE_SECRET_KEY;
     const ctxNoStripe = { ...ctx, env: envNoStripe } as unknown as AgenticPaymentsRouteDeps;
     void mock;
-    const res = await call(ctxNoStripe, "POST", "/payments/agentic/commercial/top-up/confirm", "u1", {
-      topUpRequestId: body.topUpRequestId,
-      checkoutSessionId: body.checkoutSessionId,
-    });
+    const res = await call(
+      ctxNoStripe,
+      "POST",
+      "/payments/agentic/commercial/top-up/confirm",
+      "u1",
+      {
+        topUpRequestId: body.topUpRequestId,
+        checkoutSessionId: body.checkoutSessionId,
+      },
+    );
     expectCoded(await bodyOf(res), res, 503, "FAILURE_TOP_UP_CHECKOUT_UNAVAILABLE");
   });
 
@@ -658,7 +700,9 @@ describe("top-up confirm failures are catalog-coded (#3571)", () => {
     let armed = false;
     const db = new FailingMockD1Database(
       (sql, op) =>
-        armed && op === "run" && sql.toLowerCase().includes("agent_commercial_accounts") &&
+        armed &&
+        op === "run" &&
+        sql.toLowerCase().includes("agent_commercial_accounts") &&
         (/update/i.test(sql) || /on conflict/i.test(sql)),
     );
     const { ctx } = await setup({ monetization: true, stripe: true, db });
@@ -743,7 +787,9 @@ describe("top-up aspect logging fires with the code (#3571)", () => {
     const lines = spyConsoleInfo();
     const { ctx } = await setup({ monetization: true, stripe: true });
     stubPayments();
-    await call(ctx, "POST", "/payments/agentic/commercial/top-up/checkout", "u1", { amountUSD: 25 });
+    await call(ctx, "POST", "/payments/agentic/commercial/top-up/checkout", "u1", {
+      amountUSD: 25,
+    });
     expect(aspectLines(lines, "FAILURE_TOP_UP_VALIDATION").length).toBeGreaterThan(0);
   });
 

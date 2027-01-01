@@ -35,11 +35,7 @@
  * is NOT executed by this suite — see #2408 (explicit limitation).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  ETradeAgenticPaymentService,
-  TRADING_PAID_SERVICES,
-  payerScopeId,
-} from "@supra/pay";
+import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES, payerScopeId } from "@supra/pay";
 import {
   buildMeteredCallEvent,
   meteredGateRefusal,
@@ -134,13 +130,27 @@ class CapturingMeter implements UsageEventPort {
     return this.rows
       .filter((r) => r.userLogin === userLogin)
       .slice(-limit)
-      .map(({ id, userLogin: u, runId, category, createdAt, tenantId }) => ({ id, userLogin: u, runId, category, createdAt, tenantId }));
+      .map(({ id, userLogin: u, runId, category, createdAt, tenantId }) => ({
+        id,
+        userLogin: u,
+        runId,
+        category,
+        createdAt,
+        tenantId,
+      }));
   }
   listByTenant(tenantId: string, limit: number) {
     return this.rows
       .filter((r) => r.tenantId === tenantId)
       .slice(-limit)
-      .map(({ id, userLogin, runId, category, createdAt, tenantId: t }) => ({ id, userLogin, runId, category, createdAt, tenantId: t }));
+      .map(({ id, userLogin, runId, category, createdAt, tenantId: t }) => ({
+        id,
+        userLogin,
+        runId,
+        category,
+        createdAt,
+        tenantId: t,
+      }));
   }
 }
 
@@ -185,7 +195,11 @@ async function makeService(
   return { orm, service, adapter };
 }
 
-function paidRequest(service: ETradeAgenticPaymentService, tier: { resource: string; priceUSD: number }, txHash: string) {
+function paidRequest(
+  service: ETradeAgenticPaymentService,
+  tier: { resource: string; priceUSD: number },
+  txHash: string,
+) {
   const challenge = service.createX402Challenge(tier.resource, tier.priceUSD);
   const proof: X402PaymentProof = {
     payer: PAYER,
@@ -202,7 +216,11 @@ function paidRequest(service: ETradeAgenticPaymentService, tier: { resource: str
   });
 }
 
-function meteredOptions(meter: UsageEventPort, category: string, resolveTier?: MeteredGateOptions["resolveTier"]): MeteredGateOptions {
+function meteredOptions(
+  meter: UsageEventPort,
+  category: string,
+  resolveTier?: MeteredGateOptions["resolveTier"],
+): MeteredGateOptions {
   return { meter, category, ...(resolveTier ? { resolveTier } : {}) };
 }
 
@@ -237,17 +255,28 @@ describe("metered-gate pure helpers (#2408)", () => {
   });
 
   it("passes a resolved tier through unchanged", async () => {
-    await expect(resolveMeteredTier(async () => "Subscribed", "someone")).resolves.toBe("Subscribed");
+    await expect(resolveMeteredTier(async () => "Subscribed", "someone")).resolves.toBe(
+      "Subscribed",
+    );
     await expect(resolveMeteredTier(async () => "PayPerUse", "someone")).resolves.toBe("PayPerUse");
   });
 
   it("rejects an invalid tier value instead of defaulting it away", async () => {
-    await expect(resolveMeteredTier(async () => "Gold" as unknown as StoreTier, "someone")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+    await expect(
+      resolveMeteredTier(async () => "Gold" as unknown as StoreTier, "someone"),
+    ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
   });
 
   it("builds the meter row from the receipt: runId = receipt id, category = service id", () => {
     const receipt = sampleReceipt();
-    const row = buildMeteredCallEvent({ receipt, userLogin: payerScopeId(PAYER), category: "options_screener", priceUSD: OPTIONS_SCAN_PRICE, tier: "Free", tenantId: null });
+    const row = buildMeteredCallEvent({
+      receipt,
+      userLogin: payerScopeId(PAYER),
+      category: "options_screener",
+      priceUSD: OPTIONS_SCAN_PRICE,
+      tier: "Free",
+      tenantId: null,
+    });
     expect(row.id).toBe(`use_${receipt.receiptId}`);
     expect(row.runId).toBe(receipt.receiptId);
     expect(row.category).toBe("options_screener");
@@ -346,9 +375,23 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
     const meter = new CapturingMeter();
     const fulfill = vi.fn().mockResolvedValue({ served: true });
     const txHash = nextTxHash();
-    const first = await service.handleGatedEndpoint(paidRequest(service, def, txHash), def.resource, def.priceUSD, def.description, fulfill, meteredOptions(meter, def.id));
+    const first = await service.handleGatedEndpoint(
+      paidRequest(service, def, txHash),
+      def.resource,
+      def.priceUSD,
+      def.description,
+      fulfill,
+      meteredOptions(meter, def.id),
+    );
     expect(first.status).toBe(200);
-    const second = await service.handleGatedEndpoint(paidRequest(service, def, txHash), def.resource, def.priceUSD, def.description, fulfill, meteredOptions(meter, def.id));
+    const second = await service.handleGatedEndpoint(
+      paidRequest(service, def, txHash),
+      def.resource,
+      def.priceUSD,
+      def.description,
+      fulfill,
+      meteredOptions(meter, def.id),
+    );
     expect(second.status).toBe(402);
     expect(fulfill).toHaveBeenCalledTimes(1);
     expect(meter.rows).toHaveLength(1);
@@ -502,9 +545,7 @@ describe("MPP branch: served calls are metered the same way (#2408)", () => {
     const orm = new DatabaseORM(sql as never);
     // Issue #6935 (slice 6, D9) — the MPP gate is D1-primary too.
     const mockD1 = new MockD1Database();
-    const adapter = new D1UsageEventMirrorAdapter(
-      createD1UsageEventMirrorDb(mockD1 as never),
-    );
+    const adapter = new D1UsageEventMirrorAdapter(createD1UsageEventMirrorDb(mockD1 as never));
     await ensureUsageEventMirrorSchema(adapter.db);
     const env = {
       X402_NETWORK: "base-sepolia",
@@ -514,7 +555,9 @@ describe("MPP branch: served calls are metered the same way (#2408)", () => {
       AGENT_DB: mockD1,
     } as unknown as Env;
     return {
-      service: new ETradeAgenticPaymentService(orm, env, "gateway-instance-id", undefined, { payerBound: true }),
+      service: new ETradeAgenticPaymentService(orm, env, "gateway-instance-id", undefined, {
+        payerBound: true,
+      }),
       adapter,
     };
   }
@@ -525,7 +568,10 @@ describe("MPP branch: served calls are metered the same way (#2408)", () => {
     const meter = new CapturingMeter();
     const fulfill = vi.fn().mockResolvedValue({ data: "paid" });
     const res = await service.handleGatedEndpoint(
-      new Request(`https://agent.test${def.resource}`, { method: "GET", headers: { Authorization: 'Payment id="cred-700"' } }),
+      new Request(`https://agent.test${def.resource}`, {
+        method: "GET",
+        headers: { Authorization: 'Payment id="cred-700"' },
+      }),
       def.resource,
       def.priceUSD,
       def.description,
@@ -546,7 +592,10 @@ describe("MPP branch: served calls are metered the same way (#2408)", () => {
     const { service } = await mppService();
     const fulfill = vi.fn().mockResolvedValue({ data: "paid" });
     const res = await service.handleGatedEndpoint(
-      new Request(`https://agent.test${def.resource}`, { method: "GET", headers: { Authorization: 'Payment id="cred-700"' } }),
+      new Request(`https://agent.test${def.resource}`, {
+        method: "GET",
+        headers: { Authorization: 'Payment id="cred-700"' },
+      }),
       def.resource,
       def.priceUSD,
       def.description,
@@ -603,7 +652,12 @@ describe("premium-route wiring (#2408)", () => {
       runId: "rcpt_x402_roundtrip",
       category: "options_screener",
       createdAt: new Date().toISOString(),
-      detailJson: JSON.stringify({ receiptId: "rcpt_x402_roundtrip", priceUSD: OPTIONS_SCAN_PRICE, tier: "Free", protocol: "x402" }),
+      detailJson: JSON.stringify({
+        receiptId: "rcpt_x402_roundtrip",
+        priceUSD: OPTIONS_SCAN_PRICE,
+        tier: "Free",
+        protocol: "x402",
+      }),
       tenantId: "tenant-roundtrip",
     });
     const rows = await opts.meter!.listByUser("owner-login", 10);
@@ -613,7 +667,9 @@ describe("premium-route wiring (#2408)", () => {
     // Issue #3185: the stamp round-trips on the login read…
     expect(rows[0].tenantId).toBe("tenant-roundtrip");
     // …and the tenant read finds the same row.
-    expect((await opts.meter!.listByTenant("tenant-roundtrip", 10)).map((r) => r.id)).toEqual(["use_roundtrip_1"]);
+    expect((await opts.meter!.listByTenant("tenant-roundtrip", 10)).map((r) => r.id)).toEqual([
+      "use_roundtrip_1",
+    ]);
     expect(await opts.meter!.listByTenant("other-tenant", 10)).toEqual([]);
   });
 });

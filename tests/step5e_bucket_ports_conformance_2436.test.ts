@@ -30,18 +30,20 @@
 import { describe, it, expect, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import {
-  claimPortFromEnv,
-  d1ClaimPortFromEnv,
-} from "../src/data/d1ClaimAdapter";
+import { claimPortFromEnv, d1ClaimPortFromEnv } from "../src/data/d1ClaimAdapter";
 import type { ClaimPort } from "../src/data/bucketPorts";
 import { listApiKeys, mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";
-import { mintServiceToken, serviceTokenStore, verifyServiceToken } from "@supra/sec/identity/serviceTokens";
-import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import {
-  registerDraftOwner,
-  resolveDraftOwner,
-} from "@supra/pay";
+  mintServiceToken,
+  serviceTokenStore,
+  verifyServiceToken,
+} from "@supra/sec/identity/serviceTokens";
+import {
+  createMemoryMembershipStore,
+  type Membership,
+  type MembershipStore,
+} from "@supra/sec/authz/authorization";
+import { registerDraftOwner, resolveDraftOwner } from "@supra/pay";
 import { slackPrincipalLinkStoreFromEnv } from "../src/trading/channels/intake";
 import { ETradeAgenticPaymentService } from "@supra/pay";
 import { renewETradeAccessToken, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
@@ -52,7 +54,8 @@ import type { Env } from "../src/types";
 // On-chain verification is covered in x402_verifier.test.ts;
 // here the verifier accepts any claim except a known-bad payer
 // (the tests/agentic_payments.test.ts stub).
-vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) =>
     proof.payer === "0xBadPayer"
       ? { ok: false, reason: "No matching USDC transfer" }
@@ -67,10 +70,7 @@ const fx = (label: string) => `fixture-${label}-${crypto.randomUUID()}`;
  * shared one a cross-env test passes in so both envs read the
  * same tables (one store, two compositions of the same code).
  */
-function facadeEnv(
-  sharedD1?: MockD1Database,
-  extra: Record<string, unknown> = {},
-): Env {
+function facadeEnv(sharedD1?: MockD1Database, extra: Record<string, unknown> = {}): Env {
   return {
     AGENT_DB: (sharedD1 ?? new MockD1Database()) as unknown as D1Database,
     IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
@@ -91,94 +91,65 @@ const compositions: Array<[string, () => ClaimPort]> = [
   ["D1 ClaimPort (#7195/#7385)", () => d1Claims()],
 ];
 
-describe.each(compositions)(
-  "ClaimPort conformance — %s",
-  (_name, make) => {
-    it("consume: first claim consumed, second duplicate (§9 claims row)", async () => {
-      const ports = make();
-      const key = fx("claim");
-      await expect(ports.consume("payments", key, "v1")).resolves.toBe(
-        "consumed",
-      );
-      await expect(ports.consume("payments", key, "v2")).resolves.toBe(
-        "duplicate",
-      );
-    });
+describe.each(compositions)("ClaimPort conformance — %s", (_name, make) => {
+  it("consume: first claim consumed, second duplicate (§9 claims row)", async () => {
+    const ports = make();
+    const key = fx("claim");
+    await expect(ports.consume("payments", key, "v1")).resolves.toBe("consumed");
+    await expect(ports.consume("payments", key, "v2")).resolves.toBe("duplicate");
+  });
 
-    it("concurrent claims: exactly one winner (§9 claim-race row)", async () => {
-      const ports = make();
-      const key = fx("race");
-      const outcomes = await Promise.all([
-        ports.consume("payments", key, "a"),
-        ports.consume("payments", key, "b"),
-      ]);
-      expect([...outcomes].sort()).toEqual(["consumed", "duplicate"]);
-    });
+  it("concurrent claims: exactly one winner (§9 claim-race row)", async () => {
+    const ports = make();
+    const key = fx("race");
+    const outcomes = await Promise.all([
+      ports.consume("payments", key, "a"),
+      ports.consume("payments", key, "b"),
+    ]);
+    expect([...outcomes].sort()).toEqual(["consumed", "duplicate"]);
+  });
 
-    it("release deletes the claim: a released key claims again (x402 path)", async () => {
-      const ports = make();
-      const key = fx("release");
-      await expect(ports.consume("payments", key, "v")).resolves.toBe(
-        "consumed",
-      );
-      await ports.release("payments", key);
-      await expect(ports.consume("payments", key, "v")).resolves.toBe(
-        "consumed",
-      );
-    });
+  it("release deletes the claim: a released key claims again (x402 path)", async () => {
+    const ports = make();
+    const key = fx("release");
+    await expect(ports.consume("payments", key, "v")).resolves.toBe("consumed");
+    await ports.release("payments", key);
+    await expect(ports.consume("payments", key, "v")).resolves.toBe("consumed");
+  });
 
-    it("buckets are separate key spaces: the same key claims once per bucket", async () => {
-      const ports = make();
-      const key = fx("shared-key");
-      await expect(
-        ports.consume("payments", key, "v"),
-      ).resolves.toBe("consumed");
-      await expect(
-        ports.consume("slack_principal_links", key, "v"),
-      ).resolves.toBe("consumed");
-      await expect(ports.consume("etrade", key, "v")).resolves.toBe(
-        "consumed",
-      );
-    });
+  it("buckets are separate key spaces: the same key claims once per bucket", async () => {
+    const ports = make();
+    const key = fx("shared-key");
+    await expect(ports.consume("payments", key, "v")).resolves.toBe("consumed");
+    await expect(ports.consume("slack_principal_links", key, "v")).resolves.toBe("consumed");
+    await expect(ports.consume("etrade", key, "v")).resolves.toBe("consumed");
+  });
 
-    it("a TTL'd claim stays duplicate inside its TTL (renewal lock shape)", async () => {
-      const ports = make();
-      const key = fx("lock");
-      await expect(ports.consume("etrade", key, "1", 120)).resolves.toBe(
-        "consumed",
-      );
-      await expect(ports.consume("etrade", key, "1", 120)).resolves.toBe(
-        "duplicate",
-      );
-    });
+  it("a TTL'd claim stays duplicate inside its TTL (renewal lock shape)", async () => {
+    const ports = make();
+    const key = fx("lock");
+    await expect(ports.consume("etrade", key, "1", 120)).resolves.toBe("consumed");
+    await expect(ports.consume("etrade", key, "1", 120)).resolves.toBe("duplicate");
+  });
 
-    it("an unregistered claim bucket is refused loud, never silently routed", async () => {
-      const ports = make();
-      await expect(
-        ports.consume("sessions" as never, fx("nope"), "v"),
-      ).rejects.toThrow();
-    });
-  },
-);
+  it("an unregistered claim bucket is refused loud, never silently routed", async () => {
+    const ports = make();
+    await expect(ports.consume("sessions" as never, fx("nope"), "v")).rejects.toThrow();
+  });
+});
 
 describe("unavailable composition — AGENT_DB unbound", () => {
   it("consume is unavailable — never duplicate (§9 namespace-absent row)", async () => {
     const env = {} as Env;
     expect(d1ClaimPortFromEnv(env)).toBeNull();
     const claims = claimPortFromEnv(env);
-    await expect(claims.consume("payments", fx("k"), "v")).resolves.toBe(
-      "unavailable",
-    );
-    await expect(claims.consume("payments", fx("k"), "v")).resolves.toBe(
-      "unavailable",
-    );
+    await expect(claims.consume("payments", fx("k"), "v")).resolves.toBe("unavailable");
+    await expect(claims.consume("payments", fx("k"), "v")).resolves.toBe("unavailable");
   });
 
   it("release is a no-op when no claim store exists", async () => {
     const claims = claimPortFromEnv({} as Env);
-    await expect(
-      claims.release("payments", "x402tx:anything"),
-    ).resolves.toBeUndefined();
+    await expect(claims.release("payments", "x402tx:anything")).resolves.toBeUndefined();
   });
 });
 
@@ -198,13 +169,8 @@ describe("API keys", () => {
     // (node:sqlite).
     const d1 = env.AGENT_DB as unknown as MockD1Database;
     const apiKeyRow = (sql: string, id: string) =>
-      d1.sqlite.prepare(sql).get(id) as
-        | { key_hash: string; record_json: string }
-        | undefined;
-    const raw = apiKeyRow(
-      "SELECT key_hash, record_json FROM iaaa_api_keys WHERE id = ?",
-      key.id,
-    );
+      d1.sqlite.prepare(sql).get(id) as { key_hash: string; record_json: string } | undefined;
+    const raw = apiKeyRow("SELECT key_hash, record_json FROM iaaa_api_keys WHERE id = ?", key.id);
     expect(raw).not.toBeUndefined();
     expect(raw!.record_json).not.toContain(secret);
     expect(JSON.parse(raw!.record_json).hash).toMatch(/^[0-9a-f]{64}$/);
@@ -226,10 +192,7 @@ describe("API keys", () => {
     await expect(revokeApiKey(env, API_LOGIN, key.id)).resolves.toBe(true);
     await expect(verifyApiKey(env, secret)).resolves.toBeNull();
     expect(
-      apiKeyRow(
-        "SELECT key_hash, record_json FROM iaaa_api_keys WHERE id = ?",
-        key.id,
-      ),
+      apiKeyRow("SELECT key_hash, record_json FROM iaaa_api_keys WHERE id = ?", key.id),
     ).toBeUndefined();
     await expect(revokeApiKey(env, API_LOGIN, key.id)).resolves.toBe(false);
   });
@@ -281,9 +244,7 @@ function platformAdminMembership(userId: string): Membership {
     membershipId: `m-platform-admin-${userId}`,
     internalUserId: userId,
     tenantId: "primary",
-    roleBindings: [
-      { role: "platform-admin", scope: "platform", grantedBy: "bootstrap" },
-    ],
+    roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "bootstrap" }],
     createdBy: "bootstrap",
     createdAtMs: 1,
   };
@@ -322,23 +283,13 @@ it("service tokens: mint through one env verifies through a second env over the 
   // — read it straight from the shared MockD1Database
   // (node:sqlite).
   const svcRow = sharedD1.sqlite
-    .prepare(
-      "SELECT token_hash, record_json FROM iaaa_service_tokens WHERE id = ?",
-    )
-    .get(mintedOff.token.id) as
-    | { token_hash: string; record_json: string }
-    | undefined;
+    .prepare("SELECT token_hash, record_json FROM iaaa_service_tokens WHERE id = ?")
+    .get(mintedOff.token.id) as { token_hash: string; record_json: string } | undefined;
   expect(svcRow).not.toBeUndefined();
   expect(svcRow!.record_json).not.toContain(mintedOff.secret);
   expect(svcRow!.token_hash).toMatch(/^[0-9a-f]{64}$/);
   await expect(
-    verifyServiceToken(
-      serviceTokenStore(on),
-      memberships,
-      mintedOff.secret,
-      "primary",
-      SVC_NOW,
-    ),
+    verifyServiceToken(serviceTokenStore(on), memberships, mintedOff.secret, "primary", SVC_NOW),
   ).resolves.toMatchObject({ serviceLogin: SVC_LOGIN, tier: "platform" });
 
   const mintedOn = await mintServiceToken(
@@ -356,13 +307,7 @@ it("service tokens: mint through one env verifies through a second env over the 
     SVC_NOW,
   );
   await expect(
-    verifyServiceToken(
-      serviceTokenStore(off),
-      memberships,
-      mintedOn.secret,
-      "primary",
-      SVC_NOW,
-    ),
+    verifyServiceToken(serviceTokenStore(off), memberships, mintedOn.secret, "primary", SVC_NOW),
   ).resolves.toMatchObject({ serviceLogin: SVC_LOGIN, tier: "platform" });
 });
 
@@ -371,21 +316,15 @@ it("service tokens: mint through one env verifies through a second env over the 
 describe("draft-owner registry", () => {
   it("register → resolve round-trip; unknown draft → null, never throws (§9 draft-owners row)", async () => {
     const env = facadeEnv();
-    await expect(registerDraftOwner(env, "pay_5e_a", "sess-alice")).resolves.toBe(
-      "registered",
-    );
+    await expect(registerDraftOwner(env, "pay_5e_a", "sess-alice")).resolves.toBe("registered");
     await expect(resolveDraftOwner(env, "pay_5e_a")).resolves.toBe("sess-alice");
     await expect(resolveDraftOwner(env, "pay_5e_unknown")).resolves.toBeNull();
   });
 
   it("first owner stands: a collision registration is duplicate and routing is unchanged", async () => {
     const env = facadeEnv();
-    await expect(registerDraftOwner(env, "pay_5e_b", "sess-alice")).resolves.toBe(
-      "registered",
-    );
-    await expect(registerDraftOwner(env, "pay_5e_b", "sess-bob")).resolves.toBe(
-      "duplicate",
-    );
+    await expect(registerDraftOwner(env, "pay_5e_b", "sess-alice")).resolves.toBe("registered");
+    await expect(registerDraftOwner(env, "pay_5e_b", "sess-bob")).resolves.toBe("duplicate");
     await expect(resolveDraftOwner(env, "pay_5e_b")).resolves.toBe("sess-alice");
   });
 });
@@ -397,21 +336,15 @@ it("draft owners: two envs over the same D1 share one claim store; first owner s
   // #7385: one D1 ClaimPort mechanism — a registration through
   // one env is the same claim the other env resolves, and a
   // colliding registration through either is duplicate.
-  await expect(registerDraftOwner(first, "pay_5e_c", "sess-alice")).resolves.toBe(
-    "registered",
-  );
+  await expect(registerDraftOwner(first, "pay_5e_c", "sess-alice")).resolves.toBe("registered");
   await expect(resolveDraftOwner(second, "pay_5e_c")).resolves.toBe("sess-alice");
-  await expect(registerDraftOwner(second, "pay_5e_c", "sess-bob")).resolves.toBe(
-    "duplicate",
-  );
+  await expect(registerDraftOwner(second, "pay_5e_c", "sess-bob")).resolves.toBe("duplicate");
   await expect(resolveDraftOwner(first, "pay_5e_c")).resolves.toBe("sess-alice");
 });
 
 it("draft owners: store unreachable → registration unavailable (never duplicate), resolve null", async () => {
   const env = {} as Env; // no AGENT_DB binding at all
-  await expect(registerDraftOwner(env, "pay_5e_d", "sess-alice")).resolves.toBe(
-    "unavailable",
-  );
+  await expect(registerDraftOwner(env, "pay_5e_d", "sess-alice")).resolves.toBe("unavailable");
   await expect(resolveDraftOwner(env, "pay_5e_d")).resolves.toBeNull();
 });
 
@@ -444,10 +377,7 @@ describe("Slack principal links", () => {
   it("concurrent code consumption: exactly one winner (§9 claim-race row)", async () => {
     const store = slackPrincipalLinkStoreFromEnv(facadeEnv());
     const { code } = await store.issueLinkCode("T5E", "U5E");
-    const results = await Promise.all([
-      store.consumeLinkCode(code),
-      store.consumeLinkCode(code),
-    ]);
+    const results = await Promise.all([store.consumeLinkCode(code), store.consumeLinkCode(code)]);
     expect(results.filter((r) => r !== null)).toHaveLength(1);
   });
 });
@@ -484,10 +414,7 @@ describe("x402 replay guard", () => {
   it("a verified payment claims its tx hash in the store; a replay is refused as already used", async () => {
     const env = paymentsEnv();
     const service = new ETradeAgenticPaymentService(goodOrm(), env, "sess-5e");
-    const challenge = service.createX402Challenge(
-      "/api/premium/stock-signals",
-      0.02,
-    );
+    const challenge = service.createX402Challenge("/api/premium/stock-signals", 0.02);
     const txHash = `0x5e${crypto.randomUUID().replace(/-/g, "")}`;
     const header = {
       "PAYMENT-SIGNATURE": JSON.stringify({
@@ -519,10 +446,7 @@ describe("x402 replay guard", () => {
     const sharedD1 = new MockD1Database();
     const env = paymentsEnv(sharedD1);
     const service = new ETradeAgenticPaymentService(goodOrm(), env, "sess-5e");
-    const challenge = service.createX402Challenge(
-      "/api/premium/stock-signals",
-      0.02,
-    );
+    const challenge = service.createX402Challenge("/api/premium/stock-signals", 0.02);
     const txHash = `0x5e${crypto.randomUUID().replace(/-/g, "")}`;
     // Seed the D1 claim directly: the store, not the caller,
     // decides the replay.
@@ -548,15 +472,8 @@ describe("x402 replay guard", () => {
 
   it("replay across the release path: a downstream failure releases the claim, and the retry succeeds", async () => {
     const env = paymentsEnv();
-    const challengeSvc = new ETradeAgenticPaymentService(
-      goodOrm(),
-      env,
-      "sess-5e",
-    );
-    const challenge = challengeSvc.createX402Challenge(
-      "/api/premium/stock-signals",
-      0.02,
-    );
+    const challengeSvc = new ETradeAgenticPaymentService(goodOrm(), env, "sess-5e");
+    const challenge = challengeSvc.createX402Challenge("/api/premium/stock-signals", 0.02);
     const txHash = `0x5e${crypto.randomUUID().replace(/-/g, "")}`;
     const header = {
       "PAYMENT-SIGNATURE": JSON.stringify({
@@ -588,10 +505,7 @@ describe("x402 replay guard", () => {
     const failed = await broken.verifyPayment(header, challenge);
     expect(failed.valid).toBe(false);
     await expect(
-      d1ClaimPortFromEnv(env)?.getClaim(
-        "payments",
-        `x402tx:${txHash.toLowerCase()}`,
-      ),
+      d1ClaimPortFromEnv(env)?.getClaim("payments", `x402tx:${txHash.toLowerCase()}`),
     ).resolves.toBeNull();
 
     // The same payment, retried against a healthy service, succeeds:
@@ -645,20 +559,18 @@ describe("E*TRADE renewal single-flight claim", () => {
     await storeAccessTokens(env, RENEW_LOGIN, fx("access"), fx("secret"));
 
     let releaseFetch: (() => void) | undefined;
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(
-        () =>
-          new Promise<Response>((resolve) => {
-            releaseFetch = () =>
-              resolve(
-                new Response(
-                  "oauth_token=renewed-fixture&oauth_token_secret=renewed-secret-fixture",
-                  { status: 200 },
-                ),
-              );
-          }),
-      );
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          releaseFetch = () =>
+            resolve(
+              new Response(
+                "oauth_token=renewed-fixture&oauth_token_secret=renewed-secret-fixture",
+                { status: 200 },
+              ),
+            );
+        }),
+    );
     try {
       const first = renewETradeAccessToken(env, RENEW_LOGIN);
       // Wait until the first renewal is provably parked inside
@@ -695,14 +607,11 @@ describe("E*TRADE renewal single-flight claim", () => {
     // on the same D1 still works, so the renewal can proceed).
     const env = etradeEnv(new FailingClaimsD1());
     await storeAccessTokens(env, RENEW_LOGIN, fx("access"), fx("secret"));
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(
-        new Response(
-          "oauth_token=renewed-fixture&oauth_token_secret=renewed-secret-fixture",
-          { status: 200 },
-        ),
-      );
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("oauth_token=renewed-fixture&oauth_token_secret=renewed-secret-fixture", {
+        status: 200,
+      }),
+    );
     try {
       const renewed = await renewETradeAccessToken(env, RENEW_LOGIN);
       expect(renewed).not.toBeNull();

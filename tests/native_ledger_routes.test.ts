@@ -17,7 +17,8 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   ETradeAgenticPaymentService: class {
     constructor(..._args: unknown[]) {}
   },
@@ -33,10 +34,7 @@ import {
   ensureNativeLedgerSchema,
 } from "../src/data/d1NativeLedgerAdapter";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 
 const baseCtx = (overrides: Partial<AgenticPaymentsRouteDeps> = {}): AgenticPaymentsRouteDeps =>
   ({
@@ -48,19 +46,23 @@ const baseCtx = (overrides: Partial<AgenticPaymentsRouteDeps> = {}): AgenticPaym
     ...overrides,
   }) as unknown as AgenticPaymentsRouteDeps;
 
-const postRecordNative = (
-  ctx: AgenticPaymentsRouteDeps,
-  body: unknown,
-  login?: string,
-) =>
-  handleAgenticPaymentsRoutes(undefined, undefined, ctx, new Request("https://agent.internal/payments/agentic/ledger/record-native", {
+const postRecordNative = (ctx: AgenticPaymentsRouteDeps, body: unknown, login?: string) =>
+  handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    new Request("https://agent.internal/payments/agentic/ledger/record-native", {
       method: "POST",
       headers: {
         "content-type": "application/json",
         ...(login === undefined ? {} : { "x-user-login": login }),
       },
       body: JSON.stringify(body),
-    }), new URL("https://agent.internal/payments/agentic/ledger/record-native"), "/payments/agentic/ledger/record-native", "sess-test");
+    }),
+    new URL("https://agent.internal/payments/agentic/ledger/record-native"),
+    "/payments/agentic/ledger/record-native",
+    "sess-test",
+  );
 
 const chargeBody = (overrides: Record<string, unknown> = {}) => ({
   kind: "charge",
@@ -346,14 +348,23 @@ describe("POST /payments/webhook native branch (#2192)", () => {
     expect(Array.from(sql.exec("SELECT * FROM mas_transactions"))).toHaveLength(0);
     const settled = await pollAuditEvents(d1Store, "payment.settled_webhook");
     expect(settled).toHaveLength(1);
-    expect(JSON.parse(settled[0].payload as unknown as string)).toMatchObject({ draftId: "run-1", native: true });
+    expect(JSON.parse(settled[0].payload as unknown as string)).toMatchObject({
+      draftId: "run-1",
+      native: true,
+    });
   });
 
   it("replays a native webhook as a duplicate, never a second row", async () => {
     await postWebhook(nativeSession());
     const res = await postWebhook(nativeSession());
     const json = (await res.json()) as any;
-    expect(json).toMatchObject({ received: true, settled: true, native: true, recorded: true, duplicate: true });
+    expect(json).toMatchObject({
+      received: true,
+      settled: true,
+      native: true,
+      recorded: true,
+      duplicate: true,
+    });
     expect(await nativeRows()).toHaveLength(1);
   });
 
@@ -372,7 +383,10 @@ describe("POST /payments/webhook native branch (#2192)", () => {
     expect(await nativeRows()).toHaveLength(0);
     const settled = await pollAuditEvents(d1Store, "payment.settled_webhook");
     expect(settled).toHaveLength(1);
-    expect(JSON.parse(settled[0].payload as unknown as string)).toMatchObject({ kind: "subscription", native: true });
+    expect(JSON.parse(settled[0].payload as unknown as string)).toMatchObject({
+      kind: "subscription",
+      native: true,
+    });
   });
 
   it("an unmarked event keeps the existing loud-unmatched behavior", async () => {

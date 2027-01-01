@@ -19,10 +19,7 @@ import {
 } from "../src/data/d1PriceCatalogueAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import type { PriceCatalogue } from "../src/data/priceCataloguePorts";
-import {
-  NativeMonetizationGate,
-  type NativeMonetizationConfig,
-} from "@supra/rev";
+import { NativeMonetizationGate, type NativeMonetizationConfig } from "@supra/rev";
 import {
   CfPayMonetizationGate,
   type CfPayCheckoutClient,
@@ -41,7 +38,11 @@ class MockD1Database {
         return {
           async run() {
             const info = db.prepare(sql).run(...(params as any[]));
-            return { success: true, meta: { changes: info.changes, last_row_id: info.lastInsertRowid }, results: [] };
+            return {
+              success: true,
+              meta: { changes: info.changes, last_row_id: info.lastInsertRowid },
+              results: [],
+            };
           },
           async all() {
             return { results: db.prepare(sql).all(...(params as any[])) };
@@ -50,7 +51,10 @@ class MockD1Database {
             return db.prepare(sql).get(...(params as any[])) ?? null;
           },
           async raw() {
-            return db.prepare(sql).all(...(params as any[])).map((row: any) => Object.values(row));
+            return db
+              .prepare(sql)
+              .all(...(params as any[]))
+              .map((row: any) => Object.values(row));
           },
         };
       },
@@ -74,7 +78,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 async function catalogues(): Promise<Array<{ name: string; catalogue: PriceCatalogue }>> {
@@ -88,7 +91,14 @@ async function catalogues(): Promise<Array<{ name: string; catalogue: PriceCatal
 }
 
 function account(): CommercialAccount {
-  return { userId: "u1", email: "u1@example.com", tenantId: "t1", tier: "Free", creditsUSD: 0, includedRunsRemaining: 0 };
+  return {
+    userId: "u1",
+    email: "u1@example.com",
+    tenantId: "t1",
+    tier: "Free",
+    creditsUSD: 0,
+    includedRunsRemaining: 0,
+  };
 }
 
 function cfpayClient(): CfPayCheckoutClient {
@@ -108,7 +118,15 @@ describe("price approval state (#2547)", () => {
       // explicit operator action, never implied by seeding.
       expect(entries.length).toBe(7);
       expect(entries.map((e) => e.family).sort()).toEqual(
-        ["goal", "market-research", "options", "options-scan", "stock", "stock-signals", "strategy"].sort(),
+        [
+          "goal",
+          "market-research",
+          "options",
+          "options-scan",
+          "stock",
+          "stock-signals",
+          "strategy",
+        ].sort(),
       );
       for (const entry of entries) {
         expect(entry.approvalStatus).toBe("proposed");
@@ -135,11 +153,17 @@ describe("price approval state (#2547)", () => {
 
   it("approvePrice refuses an unknown family, a blank approver, and a family with no stored price", async () => {
     for (const { catalogue } of await catalogues()) {
-      await expect(catalogue.approvePrice({ family: "nope", approverId: "op" })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-      await expect(catalogue.approvePrice({ family: "stock", approverId: "  " })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      await expect(
+        catalogue.approvePrice({ family: "nope", approverId: "op" }),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      await expect(
+        catalogue.approvePrice({ family: "stock", approverId: "  " }),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
     }
     const empty = new InMemoryPriceCatalogueAdapter({});
-    await expect(empty.approvePrice({ family: "stock", approverId: "op" })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" }); // #5606 (G-3) N9
+    await expect(empty.approvePrice({ family: "stock", approverId: "op" })).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_NOT_FOUND",
+    }); // #5606 (G-3) N9
   });
 
   it("setPrice returns the entry to PROPOSED and clears the approval record", async () => {
@@ -175,8 +199,19 @@ describe("price approval state (#2547)", () => {
         network: "base-sepolia",
         priceCatalogue: catalogue,
       });
-      const decision = await gate.check({ id: "run-free", family: "goal", trigger: "manual", tenantId: "t1", account: account() });
-      expect(decision).toEqual({ allowed: true, status: "free_flag_off", runRequestId: "run-free", priceUSD: 0 });
+      const decision = await gate.check({
+        id: "run-free",
+        family: "goal",
+        trigger: "manual",
+        tenantId: "t1",
+        account: account(),
+      });
+      expect(decision).toEqual({
+        allowed: true,
+        status: "free_flag_off",
+        runRequestId: "run-free",
+        priceUSD: 0,
+      });
     }
   });
 
@@ -190,7 +225,13 @@ describe("price approval state (#2547)", () => {
       await expect(gate.priceFor("goal")).rejects.toThrow(/not approved|No approved/);
       await catalogue.approvePrice({ family: "goal", approverId: "cpo-operator" });
       await expect(gate.priceFor("goal")).resolves.toBe(0.1);
-      const decision = await gate.check({ id: "run-approved", family: "goal", trigger: "manual", tenantId: "t1", account: account() });
+      const decision = await gate.check({
+        id: "run-approved",
+        family: "goal",
+        trigger: "manual",
+        tenantId: "t1",
+        account: account(),
+      });
       expect(decision.allowed).toBe(false);
       if (!decision.allowed) expect(decision.priceUSD).toBe(0.1);
     }

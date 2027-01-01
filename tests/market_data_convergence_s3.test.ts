@@ -96,7 +96,8 @@ import type { Env, MarketDataResearchQuote, X402PaymentProof } from "../src/type
 // the verifier accepts any claim (same stub as
 // agentic_payments_identity_binding.test.ts), so the premium pin
 // exercises the route's fulfillment, not the chain.
-vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,

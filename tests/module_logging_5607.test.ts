@@ -31,11 +31,7 @@ import type {
   PlatformAccountRouteDeps,
 } from "../src/server/routes/handlers/platformAccounts";
 import { handlePaymentAssuranceLiveRoutes } from "../src/server/routes/handlers/paymentAssuranceLive";
-import type {
-  CardSessionEvidence,
-  CheckoutPort,
-  CheckoutPorts,
-} from "@supra/pay";
+import type { CardSessionEvidence, CheckoutPort, CheckoutPorts } from "@supra/pay";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";

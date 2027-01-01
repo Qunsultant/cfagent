@@ -45,11 +45,7 @@ import {
   resolveEffectiveTier,
   type SubscriptionStore,
 } from "@supra/sub";
-import {
-  activateTrialSubscription,
-  trialEndedMessage,
-  trialStartedMessage,
-} from "@supra/sub";
+import { activateTrialSubscription, trialEndedMessage, trialStartedMessage } from "@supra/sub";
 import type { DatabaseORM } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */

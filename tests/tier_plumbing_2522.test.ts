@@ -32,22 +32,12 @@ import {
   sendWelcomeBestEffort,
 } from "@supra/pub";
 import { LIFECYCLE_DEFAULTS } from "../src/config/lifecycleDefaults";
-import {
-  resolveEffectiveTier,
-  resolveTierTransition,
-} from "@supra/sub";
+import { resolveEffectiveTier, resolveTierTransition } from "@supra/sub";
 import type { StoreTier } from "../src/data/commercialPorts";
 import type { LifecycleStore } from "../src/data/lifecyclePorts";
-import {
-  ETradeAgenticPaymentService,
-  payerScopeId,
-  TRADING_PAID_SERVICES,
-} from "@supra/pay";
+import { ETradeAgenticPaymentService, payerScopeId, TRADING_PAID_SERVICES } from "@supra/pay";
 import type { MeteredGateOptions } from "@supra/pay";
-import type {
-  InsertUsageEventRow,
-  UsageEventPort,
-} from "@supra/doc/storage";
+import type { InsertUsageEventRow, UsageEventPort } from "@supra/doc/storage";
 import type { X402ClaimVerifier } from "@supra/pay";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
@@ -55,10 +45,7 @@ import { FakeD1Database } from "./helpers/fakeD1";
 // mock is imported under an alias — this file already defines a
 // local MockD1Database (used by the email-route harness below).
 import { MockD1Database as SharedMockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { APPROVED_PREMIUM_PRICES } from "./premiumPriceCatalogueFixture";
 
 // #5609 (G-7): the gate takes its price as an argument — the caller
@@ -70,14 +57,8 @@ import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
-import {
-  createD1CommercialDb,
-  ensureCommercialSchema,
-} from "../src/data/d1CommercialAdapter";
-import {
-  createD1SubscriptionDb,
-  ensureSubscriptionSchema,
-} from "@supra/sub";
+import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import { createLifecycleAdapter } from "../src/data/createLifecyclePorts";
 import { ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
 
@@ -148,7 +129,13 @@ class CapturingMeter implements UsageEventPort {
     return this.rows
       .filter((r) => r.userLogin === userLogin)
       .slice(-limit)
-      .map(({ id, userLogin: u, runId, category, createdAt }) => ({ id, userLogin: u, runId, category, createdAt }));
+      .map(({ id, userLogin: u, runId, category, createdAt }) => ({
+        id,
+        userLogin: u,
+        runId,
+        category,
+        createdAt,
+      }));
   }
 }
 
@@ -202,7 +189,11 @@ class AuditFailingD1Database extends SharedMockD1Database {
   }
 }
 
-function paidRequest(service: ETradeAgenticPaymentService, tier: { resource: string; priceUSD: number }, txHash: string) {
+function paidRequest(
+  service: ETradeAgenticPaymentService,
+  tier: { resource: string; priceUSD: number },
+  txHash: string,
+) {
   const challenge = service.createX402Challenge(tier.resource, tier.priceUSD);
   const proof: X402PaymentProof = {
     payer: PAYER,
@@ -219,7 +210,11 @@ function paidRequest(service: ETradeAgenticPaymentService, tier: { resource: str
   });
 }
 
-function meteredOptions(meter: UsageEventPort, category: string, resolveTier?: MeteredGateOptions["resolveTier"]): MeteredGateOptions {
+function meteredOptions(
+  meter: UsageEventPort,
+  category: string,
+  resolveTier?: MeteredGateOptions["resolveTier"],
+): MeteredGateOptions {
   return { meter, category, ...(resolveTier ? { resolveTier } : {}) };
 }
 
@@ -244,7 +239,9 @@ describe("welcome email states the tier (#2522)", () => {
   });
 
   it("states Subscribed and PayPerUse tiers", () => {
-    expect(buildWelcomeEmail("u1", "Subscribed").body).toContain("Your current tier is Subscribed.");
+    expect(buildWelcomeEmail("u1", "Subscribed").body).toContain(
+      "Your current tier is Subscribed.",
+    );
     expect(buildWelcomeEmail("u1", "PayPerUse").body).toContain("Your current tier is PayPerUse.");
   });
 
@@ -293,7 +290,9 @@ describe("digest email capped by tier (#2522)", () => {
     const { body } = buildDigestEmail("u1", items, undefined, "https://example.test/unsub?token=x");
     expect(body).not.toContain("- d");
     expect(body).toContain("Showing 3 of 5 digest items for your current tier.");
-    expect(body).toContain("To stop digest mail only, use this link: https://example.test/unsub?token=x");
+    expect(body).toContain(
+      "To stop digest mail only, use this link: https://example.test/unsub?token=x",
+    );
     expect(body).toContain("Security mail about your account is unaffected by that link.");
   });
 });
@@ -301,11 +300,13 @@ describe("digest email capped by tier (#2522)", () => {
 // ---------------------------------------------------------------------------
 // 3. Sender tier pass-through + preference interplay
 // ---------------------------------------------------------------------------
-function stubLifecycleStore(overrides: Partial<{
-  digestEnabled: boolean;
-  welcomeEnabled: boolean;
-  sentToday: boolean;
-}> = {}) {
+function stubLifecycleStore(
+  overrides: Partial<{
+    digestEnabled: boolean;
+    welcomeEnabled: boolean;
+    sentToday: boolean;
+  }> = {},
+) {
   let sent = overrides.sentToday ?? false;
   return {
     store: {
@@ -330,10 +331,12 @@ describe("lifecycle senders pass the tier through (#2522)", () => {
   it("welcome send carries the Subscribed tier line", async () => {
     const sent: any[] = [];
     const result = await sendWelcomeBestEffort({
-      sender: { send: async (input) => {
-        sent.push(input);
-        return { ok: true };
-      } },
+      sender: {
+        send: async (input) => {
+          sent.push(input);
+          return { ok: true };
+        },
+      },
       email: "u1@example.com",
       userId: "u1",
       tier: "Subscribed",
@@ -347,10 +350,12 @@ describe("lifecycle senders pass the tier through (#2522)", () => {
     const prefs = await store.getPreferences("u1", "t1");
     const sent: any[] = [];
     const result = await sendWelcomeBestEffort({
-      sender: { send: async (input) => {
-        sent.push(input);
-        return { ok: true };
-      } },
+      sender: {
+        send: async (input) => {
+          sent.push(input);
+          return { ok: true };
+        },
+      },
       email: "u1@example.com",
       userId: "u1",
       preferences: prefs,
@@ -365,10 +370,12 @@ describe("lifecycle senders pass the tier through (#2522)", () => {
     const sent: any[] = [];
     const result = await sendDailyDigest({
       store,
-      sender: { send: async (input) => {
-        sent.push(input);
-        return { ok: true };
-      } },
+      sender: {
+        send: async (input) => {
+          sent.push(input);
+          return { ok: true };
+        },
+      },
       userId: "u1",
       tenantId: "t1",
       email: "u1@example.com",
@@ -383,28 +390,43 @@ describe("lifecycle senders pass the tier through (#2522)", () => {
 
   it("digest opt-out, already-sent, and empty still take precedence over tier", async () => {
     const optedOut = stubLifecycleStore({ digestEnabled: false });
-    await expect(sendDailyDigest({
-      store: optedOut.store,
-      sender: { send: async () => ({ ok: true }) },
-      userId: "u1", tenantId: "t1", email: "u1@example.com",
-      items: ["a"], tier: "Subscribed",
-    })).resolves.toEqual({ sent: false, reason: "digest-opted-out" });
+    await expect(
+      sendDailyDigest({
+        store: optedOut.store,
+        sender: { send: async () => ({ ok: true }) },
+        userId: "u1",
+        tenantId: "t1",
+        email: "u1@example.com",
+        items: ["a"],
+        tier: "Subscribed",
+      }),
+    ).resolves.toEqual({ sent: false, reason: "digest-opted-out" });
 
     const already = stubLifecycleStore({ sentToday: true });
-    await expect(sendDailyDigest({
-      store: already.store,
-      sender: { send: async () => ({ ok: true }) },
-      userId: "u1", tenantId: "t1", email: "u1@example.com",
-      items: ["a"], tier: "Subscribed",
-    })).resolves.toEqual({ sent: false, reason: "already-sent-today" });
+    await expect(
+      sendDailyDigest({
+        store: already.store,
+        sender: { send: async () => ({ ok: true }) },
+        userId: "u1",
+        tenantId: "t1",
+        email: "u1@example.com",
+        items: ["a"],
+        tier: "Subscribed",
+      }),
+    ).resolves.toEqual({ sent: false, reason: "already-sent-today" });
 
     const { store } = stubLifecycleStore({});
-    await expect(sendDailyDigest({
-      store,
-      sender: { send: async () => ({ ok: true }) },
-      userId: "u1", tenantId: "t1", email: "u1@example.com",
-      items: [], tier: "Subscribed",
-    })).resolves.toEqual({ sent: false, reason: "empty-skipped" });
+    await expect(
+      sendDailyDigest({
+        store,
+        sender: { send: async () => ({ ok: true }) },
+        userId: "u1",
+        tenantId: "t1",
+        email: "u1@example.com",
+        items: [],
+        tier: "Subscribed",
+      }),
+    ).resolves.toEqual({ sent: false, reason: "empty-skipped" });
   });
 });
 
@@ -417,19 +439,33 @@ describe("resolveTierTransition (#2522)", () => {
   const past = now - 86_400_000;
 
   it("activation: Free → Subscribed via a new unexpired row", () => {
-    const t = resolveTierTransition({ tier: "Free" }, [], { tier: "Free", tierSource: "subscription" }, [{ periodEndMs: future }], now);
+    const t = resolveTierTransition(
+      { tier: "Free" },
+      [],
+      { tier: "Free", tierSource: "subscription" },
+      [{ periodEndMs: future }],
+      now,
+    );
     expect(t).toEqual({ previousEffectiveTier: "Free", newEffectiveTier: "Subscribed" });
   });
 
   it("operator grant: Free → PayPerUse", () => {
-    const t = resolveTierTransition(null, [], { tier: "PayPerUse", tierSource: "operator" }, [], now);
+    const t = resolveTierTransition(
+      null,
+      [],
+      { tier: "PayPerUse", tierSource: "operator" },
+      [],
+      now,
+    );
     expect(t).toEqual({ previousEffectiveTier: "Free", newEffectiveTier: "PayPerUse" });
   });
 
   it("cancel-at-period-end: Subscribed → Subscribed (access continues to periodEnd)", () => {
     const t = resolveTierTransition(
-      { tier: "Free", tierSource: "subscription" }, [{ periodEndMs: future }],
-      { tier: "Free", tierSource: "subscription" }, [{ periodEndMs: future }],
+      { tier: "Free", tierSource: "subscription" },
+      [{ periodEndMs: future }],
+      { tier: "Free", tierSource: "subscription" },
+      [{ periodEndMs: future }],
       now,
     );
     expect(t).toEqual({ previousEffectiveTier: "Subscribed", newEffectiveTier: "Subscribed" });
@@ -437,24 +473,34 @@ describe("resolveTierTransition (#2522)", () => {
 
   it("revoke: Subscribed → Free when the only unexpired row is revoked", () => {
     const t = resolveTierTransition(
-      { tier: "Free", tierSource: "subscription" }, [{ periodEndMs: future }],
-      { tier: "Free", tierSource: "subscription" }, [{ periodEndMs: now }],
+      { tier: "Free", tierSource: "subscription" },
+      [{ periodEndMs: future }],
+      { tier: "Free", tierSource: "subscription" },
+      [{ periodEndMs: now }],
       now,
     );
     expect(t).toEqual({ previousEffectiveTier: "Subscribed", newEffectiveTier: "Free" });
   });
 
   it("lapsed subscription-granted tier falls back to Free; operator grants survive", () => {
-    expect(resolveTierTransition(
-      { tier: "Subscribed", tierSource: "subscription" }, [{ periodEndMs: past }],
-      { tier: "Subscribed", tierSource: "subscription" }, [{ periodEndMs: past }],
-      now,
-    ).newEffectiveTier).toBe("Free");
-    expect(resolveTierTransition(
-      { tier: "Subscribed", tierSource: "operator" }, [{ periodEndMs: past }],
-      { tier: "Subscribed", tierSource: "operator" }, [{ periodEndMs: past }],
-      now,
-    ).newEffectiveTier).toBe("Subscribed");
+    expect(
+      resolveTierTransition(
+        { tier: "Subscribed", tierSource: "subscription" },
+        [{ periodEndMs: past }],
+        { tier: "Subscribed", tierSource: "subscription" },
+        [{ periodEndMs: past }],
+        now,
+      ).newEffectiveTier,
+    ).toBe("Free");
+    expect(
+      resolveTierTransition(
+        { tier: "Subscribed", tierSource: "operator" },
+        [{ periodEndMs: past }],
+        { tier: "Subscribed", tierSource: "operator" },
+        [{ periodEndMs: past }],
+        now,
+      ).newEffectiveTier,
+    ).toBe("Subscribed");
   });
 
   it("is consistent with resolveEffectiveTier on both sides", () => {
@@ -549,7 +595,12 @@ describe("gate tier-decision audit, x402 branch (#2522)", () => {
       X402_RECIPIENT_ADDRESS: RECIPIENT,
       X402_FACILITATOR_URL: "https://x402.org/facilitator",
     } as unknown as Env;
-    const service = new ETradeAgenticPaymentService({} as DatabaseORM, env, "trader_session_1", verifyingClaim);
+    const service = new ETradeAgenticPaymentService(
+      {} as DatabaseORM,
+      env,
+      "trader_session_1",
+      verifyingClaim,
+    );
     const meter = new CapturingMeter();
     const res = await service.handleGatedEndpoint(
       paidRequest(service, def, nextTxHash()),
@@ -581,7 +632,9 @@ describe("gate tier-decision audit, MPP branch (#2522)", () => {
       X402_FACILITATOR_URL: "https://x402.org/facilitator",
       MPP_SECRET_KEY: "test-mpp-secret-700",
     } as unknown as Env;
-    const service = new ETradeAgenticPaymentService(orm, env, "gateway-instance-id", undefined, { payerBound: true });
+    const service = new ETradeAgenticPaymentService(orm, env, "gateway-instance-id", undefined, {
+      payerBound: true,
+    });
     return { orm, service, d1Store };
   }
 
@@ -590,7 +643,10 @@ describe("gate tier-decision audit, MPP branch (#2522)", () => {
     const { service, d1Store } = mppService();
     const meter = new CapturingMeter();
     const res = await service.handleGatedEndpoint(
-      new Request(`https://agent.test${def.resource}`, { method: "GET", headers: { Authorization: 'Payment id="cred-700"' } }),
+      new Request(`https://agent.test${def.resource}`, {
+        method: "GET",
+        headers: { Authorization: 'Payment id="cred-700"' },
+      }),
       def.resource,
       def.priceUSD,
       def.description,
@@ -637,7 +693,10 @@ class MockD1Database {
             return db.prepare(sql).get(...(params as any[])) ?? null;
           },
           async raw() {
-            return db.prepare(sql).all(...(params as any[])).map((row: any) => Object.values(row));
+            return db
+              .prepare(sql)
+              .all(...(params as any[]))
+              .map((row: any) => Object.values(row));
           },
         };
       },
@@ -661,7 +720,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 /** A MockD1Database whose subscription SELECTs fail (present-but-failing tier store). */
@@ -737,7 +795,15 @@ const callRoute = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, routeReq(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    routeReq(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -746,11 +812,21 @@ describe("email send routes resolve the tier (#2522)", () => {
   it("welcome send states the Subscribed tier for a Subscribed user", async () => {
     const { ctx, sent } = await setupEmailRoutes();
     await callRoute(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
-      userId: "u1", tenantId: "t1", tier: "Subscribed",
+      userId: "u1",
+      tenantId: "t1",
+      tier: "Subscribed",
     });
-    const res = await callRoute(ctx, "POST", "/payments/agentic/commercial/lifecycle/welcome", "u1", {
-      userId: "u1", email: "u1@example.com", tenantId: "t1",
-    });
+    const res = await callRoute(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/lifecycle/welcome",
+      "u1",
+      {
+        userId: "u1",
+        email: "u1@example.com",
+        tenantId: "t1",
+      },
+    );
     expect((await bodyOf(res)).sent).toBe(true);
     expect(sent).toHaveLength(1);
     expect(sent[0].text).toContain("Your current tier is Subscribed.");
@@ -759,12 +835,23 @@ describe("email send routes resolve the tier (#2522)", () => {
   it("digest send caps for a Free user", async () => {
     const { ctx, sent } = await setupEmailRoutes();
     await callRoute(ctx, "POST", "/payments/agentic/commercial/lifecycle/preferences", "u1", {
-      userId: "u1", tenantId: "t1", digestEnabled: true,
+      userId: "u1",
+      tenantId: "t1",
+      digestEnabled: true,
     });
     const items = ["a", "b", "c", "d", "e"];
-    const freeRes = await callRoute(ctx, "POST", "/payments/agentic/commercial/lifecycle/digest/send", "u1", {
-      userId: "u1", tenantId: "t1", email: "u1@example.com", items,
-    });
+    const freeRes = await callRoute(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/lifecycle/digest/send",
+      "u1",
+      {
+        userId: "u1",
+        tenantId: "t1",
+        email: "u1@example.com",
+        items,
+      },
+    );
     expect((await bodyOf(freeRes)).sent).toBe(true);
     expect(sent[0].text).not.toContain("- d");
     expect(sent[0].text).toContain("Showing 3 of 5 digest items for your current tier.");
@@ -773,14 +860,27 @@ describe("email send routes resolve the tier (#2522)", () => {
   it("digest send goes full for a Subscribed user on a fresh setup", async () => {
     const { ctx, sent } = await setupEmailRoutes();
     await callRoute(ctx, "POST", "/payments/agentic/commercial/account", "op1", {
-      userId: "u1", tenantId: "t1", tier: "Subscribed",
+      userId: "u1",
+      tenantId: "t1",
+      tier: "Subscribed",
     });
     await callRoute(ctx, "POST", "/payments/agentic/commercial/lifecycle/preferences", "u1", {
-      userId: "u1", tenantId: "t1", digestEnabled: true,
+      userId: "u1",
+      tenantId: "t1",
+      digestEnabled: true,
     });
-    const res = await callRoute(ctx, "POST", "/payments/agentic/commercial/lifecycle/digest/send", "u1", {
-      userId: "u1", tenantId: "t1", email: "u1@example.com", items: ["a", "b", "c", "d", "e"],
-    });
+    const res = await callRoute(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/lifecycle/digest/send",
+      "u1",
+      {
+        userId: "u1",
+        tenantId: "t1",
+        email: "u1@example.com",
+        items: ["a", "b", "c", "d", "e"],
+      },
+    );
     expect((await bodyOf(res)).sent).toBe(true);
     expect(sent[0].text).toContain("- e");
     expect(sent[0].text).not.toMatch(/Showing \d+ of \d+/);
@@ -791,9 +891,17 @@ describe("email send routes resolve the tier (#2522)", () => {
     const failing = new FailingSubsD1Database();
     (failing as any).sqlite = (mock as any).sqlite;
     (env as Record<string, unknown>).AGENT_DB = failing;
-    const res = await callRoute(ctx, "POST", "/payments/agentic/commercial/lifecycle/welcome", "u1", {
-      userId: "u1", email: "u1@example.com", tenantId: "t1",
-    });
+    const res = await callRoute(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/lifecycle/welcome",
+      "u1",
+      {
+        userId: "u1",
+        email: "u1@example.com",
+        tenantId: "t1",
+      },
+    );
     expect(res?.status).toBe(503);
     expect((await bodyOf(res)).error).toMatch(/TierUnavailable|tier/i);
   });
@@ -812,9 +920,16 @@ describe("email send routes resolve the tier (#2522)", () => {
       getOrm: () => ({}) as DatabaseORM,
       audit: vi.fn(),
     } as unknown as AgenticPaymentsRouteDeps;
-    const res = await callRoute(ctx, "POST", "/payments/agentic/commercial/lifecycle/welcome", "u1", {
-      userId: "u1", email: "u1@example.com",
-    });
+    const res = await callRoute(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/lifecycle/welcome",
+      "u1",
+      {
+        userId: "u1",
+        email: "u1@example.com",
+      },
+    );
     expect((await bodyOf(res)).sent).toBe(true);
     expect(sent[0].text).toContain("Your current tier is Free.");
   });

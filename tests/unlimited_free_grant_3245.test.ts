@@ -33,10 +33,7 @@ import {
 } from "../src/data/d1CommercialAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "@supra/sub";
-import {
-  NativeMonetizationGate,
-  type NativeCommercialAccount,
-} from "@supra/rev";
+import { NativeMonetizationGate, type NativeCommercialAccount } from "@supra/rev";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import {
   coverageForAccount,

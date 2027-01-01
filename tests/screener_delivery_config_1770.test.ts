@@ -17,11 +17,12 @@ vi.mock("agents", () => ({
 const mockCfpaySendEmail = vi.fn(async () => ({ ok: true, messageId: "msg_1" }));
 const mockCfpaySendEmailWithAttachments = vi.fn(async () => ({ ok: true, messageId: "msg_2" }));
 
-vi.mock("@supra/pay", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   getCfpayConfig: vi.fn((env: any) =>
     env?.DASHBOARD_API_KEY_IS_A2A_TOKEN || env?.CFPAY_A2A_TOKEN
       ? { token: "test-token", baseUrl: "https://example.invalid" }
-      : null
+      : null,
   ),
   cfpaySendEmail: (...args: any[]) => mockCfpaySendEmail(...args),
   cfpaySendEmailWithAttachments: (...args: any[]) => mockCfpaySendEmailWithAttachments(...args),
@@ -130,14 +131,23 @@ describe("bus publishers surface missing email transport (#1770 slice B)", () =>
     vi.spyOn(console, "info").mockImplementation(() => {});
   });
 
-  const completedEvent = (overrides: Partial<ScreenerCompletedEvent> = {}): ScreenerCompletedEvent => ({
+  const completedEvent = (
+    overrides: Partial<ScreenerCompletedEvent> = {},
+  ): ScreenerCompletedEvent => ({
     type: "screener.completed",
     timestamp: "2026-11-02T00:00:00.000Z",
     sector: "ALL",
     totalScanned: 10,
     matchedCount: 1,
     opportunities: [
-      { symbol: "NVDA", companyName: "NVIDIA Corp", signal: "BULLISH_MOMENTUM", momentumScore: 80, lastPrice: 200, changePercent: 1.5 },
+      {
+        symbol: "NVDA",
+        companyName: "NVIDIA Corp",
+        signal: "BULLISH_MOMENTUM",
+        momentumScore: 80,
+        lastPrice: 200,
+        changePercent: 1.5,
+      },
     ],
     emailTo: "trader@example.invalid",
     ...overrides,
@@ -159,13 +169,11 @@ describe("bus publishers surface missing email transport (#1770 slice B)", () =>
     expect(mockCfpaySendEmailWithAttachments).not.toHaveBeenCalled();
     // The missing-transport skip must surface as a named structured event.
     const skip = structuredEvents().filter(
-      (e) => e.operation === "screenerPublishers.email_delivery_skipped"
+      (e) => e.operation === "screenerPublishers.email_delivery_skipped",
     );
     expect(skip).toHaveLength(1);
     expect(skip[0]?.level).toBe("warn");
-    expect(String(skip[0]?.fields?.message ?? "")).toContain(
-      "No email transport is configured"
-    );
+    expect(String(skip[0]?.fields?.message ?? "")).toContain("No email transport is configured");
   });
 
   it("failed: skips email with a named warning and issues no send when unconfigured", async () => {
@@ -173,13 +181,11 @@ describe("bus publishers surface missing email transport (#1770 slice B)", () =>
     await publishScreenerFailed({ env, userLogin: "trader1" }, failedEvent());
     expect(mockCfpaySendEmail).not.toHaveBeenCalled();
     const skip = structuredEvents().filter(
-      (e) => e.operation === "screenerPublishers.email_failure_notify_skipped"
+      (e) => e.operation === "screenerPublishers.email_failure_notify_skipped",
     );
     expect(skip).toHaveLength(1);
     expect(skip[0]?.level).toBe("warn");
-    expect(String(skip[0]?.fields?.message ?? "")).toContain(
-      "No email transport is configured"
-    );
+    expect(String(skip[0]?.fields?.message ?? "")).toContain("No email transport is configured");
   });
 
   it("completed: still sends via cfpay when configured (no skip warning)", async () => {
@@ -196,7 +202,7 @@ describe("bus publishers surface missing email transport (#1770 slice B)", () =>
     // The cfpay transport is configured, so no missing-transport
     // skip event is emitted for the completed publish.
     const skip = structuredEvents().filter(
-      (e) => e.operation === "screenerPublishers.email_delivery_skipped"
+      (e) => e.operation === "screenerPublishers.email_delivery_skipped",
     );
     expect(skip).toHaveLength(0);
   });

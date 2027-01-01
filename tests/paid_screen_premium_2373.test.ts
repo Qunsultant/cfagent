@@ -36,15 +36,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import {
-  handlePremiumRoutes,
-  type PremiumRouteDeps,
-} from "../src/server/routes/handlers/premium";
-import {
-  ETradeAgenticPaymentService,
-  TRADING_PAID_SERVICES,
-  payerScopeId,
-} from "@supra/pay";
+import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
+import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES, payerScopeId } from "@supra/pay";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { createCanonicalReportStorePorts } from "@supra/doc/storage";
 import type { UsageEventPort, InsertUsageEventRow } from "@supra/doc/storage";
@@ -63,8 +56,7 @@ import { APPROVED_PREMIUM_PRICES, approvedPremiumCatalogue } from "./premiumPric
 const STOCK_SIGNALS_PRICE = APPROVED_PREMIUM_PRICES["stock-signals"];
 
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
+  const actual = await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
   const { approvedPremiumCatalogue } = await import("./premiumPriceCatalogueFixture");
   return {
     ...actual,
@@ -75,7 +67,8 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
 
 // On-chain verification is covered in x402_verifier.test.ts; here the
 // verifier accepts any claim except from a known-bad payer.
-vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({ ...(await importOriginal() as object),
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) =>
     proof.payer === "0xBadPayer"
       ? { ok: false, reason: "No matching USDC transfer" }
@@ -165,13 +158,27 @@ class CapturingMeter implements UsageEventPort {
     return this.rows
       .filter((r) => r.userLogin === userLogin)
       .slice(-limit)
-      .map(({ id, userLogin: u, runId, category, createdAt, tenantId }) => ({ id, userLogin: u, runId, category, createdAt, tenantId }));
+      .map(({ id, userLogin: u, runId, category, createdAt, tenantId }) => ({
+        id,
+        userLogin: u,
+        runId,
+        category,
+        createdAt,
+        tenantId,
+      }));
   }
   listByTenant(tenantId: string, limit: number) {
     return this.rows
       .filter((r) => r.tenantId === tenantId)
       .slice(-limit)
-      .map(({ id, userLogin, runId, category, createdAt, tenantId: t }) => ({ id, userLogin, runId, category, createdAt, tenantId: t }));
+      .map(({ id, userLogin, runId, category, createdAt, tenantId: t }) => ({
+        id,
+        userLogin,
+        runId,
+        category,
+        createdAt,
+        tenantId: t,
+      }));
   }
 }
 
@@ -198,7 +205,11 @@ interface Harness {
   runStockScreenViaEngine: ReturnType<typeof vi.fn>;
   persist: ReturnType<typeof vi.fn>;
   meterSql: MockD1Database;
-  meterRows: (userLogin: string) => Promise<Array<{ id: string; userLogin: string; runId: string; category: string; createdAt: string }>>;
+  meterRows: (
+    userLogin: string,
+  ) => Promise<
+    Array<{ id: string; userLogin: string; runId: string; category: string; createdAt: string }>
+  >;
 }
 
 async function createPaymentD1(): Promise<MockD1Database> {
@@ -211,7 +222,10 @@ async function createPaymentD1(): Promise<MockD1Database> {
   return d1;
 }
 
-async function makeHarness(flagOn: boolean, opts: { tenantDataProviderId?: string } = {}): Promise<Harness> {
+async function makeHarness(
+  flagOn: boolean,
+  opts: { tenantDataProviderId?: string } = {},
+): Promise<Harness> {
   const meterSql = await createPaymentD1();
   const ormSql = new FakeD1Database();
   const orm = new DatabaseORM(ormSql as never);
@@ -295,7 +309,15 @@ async function callStockSignals(
   sessionId: string,
 ): Promise<Response | null> {
   const path = new URL(req.url).pathname;
-  return handlePremiumRoutes(undefined, undefined, h.ctx, req, urlOf(path + new URL(req.url).search), path, sessionId);
+  return handlePremiumRoutes(
+    undefined,
+    undefined,
+    h.ctx,
+    req,
+    urlOf(path + new URL(req.url).search),
+    path,
+    sessionId,
+  );
 }
 
 beforeEach(() => {
@@ -330,8 +352,12 @@ describe("stock-signals paid shape on current main (#2373 Slice B)", () => {
     // close the handleGatedEndpoint call.
     expect(block.indexOf("tryStartScreenerWorkflow")).toBeGreaterThan(-1);
     expect(block.indexOf("runStockScreenViaEngine")).toBeGreaterThan(-1);
-    expect(block.indexOf("tryStartScreenerWorkflow")).toBeLessThan(block.indexOf("premiumMeteredGateOptions"));
-    expect(block.indexOf("runStockScreenViaEngine")).toBeLessThan(block.indexOf("premiumMeteredGateOptions"));
+    expect(block.indexOf("tryStartScreenerWorkflow")).toBeLessThan(
+      block.indexOf("premiumMeteredGateOptions"),
+    );
+    expect(block.indexOf("runStockScreenViaEngine")).toBeLessThan(
+      block.indexOf("premiumMeteredGateOptions"),
+    );
   });
 
   it("the sibling premium families are separate entries, untouched by this slice", () => {
@@ -347,7 +373,8 @@ describe("stock-signals paid shape on current main (#2373 Slice B)", () => {
     // forward moved from src/server.ts to src/server/routes/platform.ts;
     // the entry surface is server.ts + routes/*.ts, so the pin reads
     // both files (assertions unchanged).
-    const serverSrc = readFileSync("src/server.ts", "utf8") + readFileSync("src/server/routes/platform.ts", "utf8");
+    const serverSrc =
+      readFileSync("src/server.ts", "utf8") + readFileSync("src/server/routes/platform.ts", "utf8");
     expect(serverSrc).toContain('path.startsWith("/api/premium/")');
     expect(serverSrc).toContain('forwardReq.headers.delete("x-user-login")');
   });
@@ -428,7 +455,11 @@ for (const flagOn of [true, false]) {
     });
 
     it("verified x402 session traffic, async branch -> workflow handle served, sync engine not run", async () => {
-      workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
+      workflowFake.handle = {
+        jobId: "job_symbols_test",
+        workflowId: "wf_test",
+        statusUrl: "/api/jobs/job_symbols_test",
+      };
       const h = await makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
       const req = stockSignalsRequest({
         method: "POST",
@@ -466,7 +497,11 @@ for (const flagOn of [true, false]) {
     });
 
     it("verified x402 anonymous traffic (no login), async branch -> workflow handle served via the payer scope", async () => {
-      workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
+      workflowFake.handle = {
+        jobId: "job_symbols_test",
+        workflowId: "wf_test",
+        statusUrl: "/api/jobs/job_symbols_test",
+      };
       const h = await makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
       const req = stockSignalsRequest({
         method: "POST",
@@ -517,7 +552,11 @@ describe("stock-signals gate: tier never waives payment (#2373 Slice B)", () => 
     return new ETradeAgenticPaymentService(orm, env, "trader_session_1", verifyingClaim);
   }
 
-  function gatePaidRequest(service: ETradeAgenticPaymentService, txHash: string, login?: string): Request {
+  function gatePaidRequest(
+    service: ETradeAgenticPaymentService,
+    txHash: string,
+    login?: string,
+  ): Request {
     const challenge = service.createX402Challenge(STOCK.resource, STOCK_SIGNALS_PRICE);
     const proof: X402PaymentProof = {
       payer: PAYER,
@@ -608,8 +647,7 @@ describe("stock-signals gate: tier never waives payment (#2373 Slice B)", () => 
 describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
   function syncedSpec(h: Harness) {
     const call = h.runStockScreenViaEngine.mock.calls[0]?.[0] as
-      | { spec?: { provider?: string } }
-      | undefined;
+      { spec?: { provider?: string } } | undefined;
     return call?.spec;
   }
 
@@ -627,7 +665,11 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
   });
 
   it("stored provider yahoo + async → workflow command carries provider yahoo", async () => {
-    workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
+    workflowFake.handle = {
+      jobId: "job_symbols_test",
+      workflowId: "wf_test",
+      statusUrl: "/api/jobs/job_symbols_test",
+    };
     const h = await makeHarness(true, { tenantDataProviderId: "yahoo" });
     const req = stockSignalsRequest({
       method: "POST",
@@ -654,7 +696,11 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
   });
 
   it("stored provider etrade + async → workflow command omits the provider", async () => {
-    workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
+    workflowFake.handle = {
+      jobId: "job_symbols_test",
+      workflowId: "wf_test",
+      statusUrl: "/api/jobs/job_symbols_test",
+    };
     const h = await makeHarness(true, { tenantDataProviderId: "etrade" });
     const req = stockSignalsRequest({
       method: "POST",
@@ -699,7 +745,11 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
   });
 
   it("stored provider public + async → plain refusal, no workflow started", async () => {
-    workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
+    workflowFake.handle = {
+      jobId: "job_symbols_test",
+      workflowId: "wf_test",
+      statusUrl: "/api/jobs/job_symbols_test",
+    };
     const h = await makeHarness(true, { tenantDataProviderId: "public" });
     const req = stockSignalsRequest({
       method: "POST",
