@@ -128,12 +128,295 @@
       }
     },
     {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "maxParallel": 9,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "gapFillSource": "generated",
+        "freshnessBudgetMs": 69,
+        "shardSize": 16,
+        "concurrency": "sequential",
+        "maxParallel": 24,
+        "universeDependency": "dispatch-and-wait"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 9,
+        "shardSize": 19,
+        "concurrency": "sequential",
+        "maxParallel": 30,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "gapFillSource": "generated",
+        "freshnessBudgetMs": 8,
+        "shardSize": 13,
+        "concurrency": "sequential",
+        "maxParallel": 60,
+        "universeDependency": "dispatch-and-wait"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "gapFillSource": null,
+        "freshnessBudgetMs": 33,
+        "shardSize": 14,
+        "concurrency": "sequential",
+        "maxParallel": 36,
+        "universeDependency": "dispatch-and-wait"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 47,
+        "shardSize": 56,
+        "concurrency": "parallel",
+        "maxParallel": 10,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "gapFillSource": "generated",
+        "freshnessBudgetMs": 29,
+        "shardSize": 55,
+        "concurrency": "parallel",
+        "maxParallel": 14,
+        "universeDependency": "dispatch-and-wait"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "gapFillSource": null,
+        "freshnessBudgetMs": 85,
+        "shardSize": 30,
+        "concurrency": "parallel",
+        "maxParallel": 27,
+        "universeDependency": "dispatch-and-wait"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "missing required universe",
+      "input": {
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "maxParallel": 9,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "missing required dataset",
+      "input": {
+        "universe": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "maxParallel": 9,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "missing required primarySource",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "maxParallel": 9,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "missing required freshnessBudgetMs",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "maxParallel": 9,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "missing required shardSize",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "concurrency": "sequential",
+        "maxParallel": 9,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "missing required concurrency",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "maxParallel": 9,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "missing required maxParallel",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "missing required universeDependency",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "maxParallel": 9
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "maxParallel": 9,
+        "universeDependency": "refuse",
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "concurrency outside declared enum",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "__outside_enum__",
+        "maxParallel": 9,
+        "universeDependency": "refuse"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "kind": "invalid",
+      "name": "universeDependency outside declared enum",
+      "input": {
+        "universe": "generated",
+        "dataset": "generated",
+        "primarySource": "generated",
+        "freshnessBudgetMs": 20,
+        "shardSize": 86,
+        "concurrency": "sequential",
+        "maxParallel": 9,
+        "universeDependency": "__outside_enum__"
+      }
+    },
+    {
       "operationKey": "get /api/v2/tap/api_tap_universes_list",
       "kind": "valid",
       "name": "generated valid case 0",
       "input": {
-        "source": "listings",
-        "screenerOnly": true
+        "source": "holdings",
+        "screenerOnly": false
       }
     },
     {
@@ -141,9 +424,7 @@
       "kind": "valid",
       "name": "generated valid case 1",
       "input": {
-        "kind": "sector",
-        "source": "listings",
-        "screenerOnly": true
+        "screenerOnly": false
       }
     },
     {
@@ -151,8 +432,8 @@
       "kind": "valid",
       "name": "generated valid case 2",
       "input": {
-        "kind": "listings-derived",
-        "screenerOnly": true
+        "source": "listings",
+        "screenerOnly": false
       }
     },
     {
@@ -160,9 +441,8 @@
       "kind": "valid",
       "name": "generated valid case 3",
       "input": {
-        "kind": "sector",
-        "source": "wikipedia",
-        "screenerOnly": true
+        "kind": "index",
+        "screenerOnly": false
       }
     },
     {
@@ -170,7 +450,8 @@
       "kind": "valid",
       "name": "generated valid case 4",
       "input": {
-        "kind": "index"
+        "kind": "sector",
+        "source": "holdings"
       }
     },
     {
@@ -178,9 +459,9 @@
       "kind": "valid",
       "name": "generated valid case 5",
       "input": {
-        "kind": "sector",
+        "kind": "listings-derived",
         "source": "wikipedia",
-        "screenerOnly": false
+        "screenerOnly": true
       }
     },
     {
@@ -188,7 +469,8 @@
       "kind": "valid",
       "name": "generated valid case 6",
       "input": {
-        "screenerOnly": false
+        "kind": "index",
+        "source": "wikipedia"
       }
     },
     {
@@ -196,8 +478,7 @@
       "kind": "valid",
       "name": "generated valid case 7",
       "input": {
-        "source": "holdings",
-        "screenerOnly": true
+        "source": "holdings"
       }
     },
     {
@@ -205,8 +486,8 @@
       "kind": "invalid",
       "name": "undeclared property refused (strict definition)",
       "input": {
-        "source": "listings",
-        "screenerOnly": true,
+        "source": "holdings",
+        "screenerOnly": false,
         "__undeclared": true
       }
     },
@@ -215,8 +496,8 @@
       "kind": "invalid",
       "name": "kind outside declared enum",
       "input": {
-        "source": "listings",
-        "screenerOnly": true,
+        "source": "holdings",
+        "screenerOnly": false,
         "kind": "__outside_enum__"
       }
     },
@@ -226,7 +507,7 @@
       "name": "source outside declared enum",
       "input": {
         "source": "__outside_enum__",
-        "screenerOnly": true
+        "screenerOnly": false
       }
     },
     {
@@ -240,22 +521,22 @@
       "kind": "valid",
       "name": "generated valid case 1",
       "input": {
-        "mode": "yahoo-only"
-      }
-    },
-    {
-      "operationKey": "get /api/v2/tap/api_tap_data_modes_list",
-      "kind": "valid",
-      "name": "generated valid case 2",
-      "input": {
         "mode": "broker-yahoo"
       }
     },
     {
       "operationKey": "get /api/v2/tap/api_tap_data_modes_list",
       "kind": "valid",
-      "name": "generated valid case 3",
+      "name": "generated valid case 2",
       "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/tap/api_tap_data_modes_list",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "mode": "yahoo-only"
+      }
     },
     {
       "operationKey": "get /api/v2/tap/api_tap_data_modes_list",
@@ -267,9 +548,7 @@
       "operationKey": "get /api/v2/tap/api_tap_data_modes_list",
       "kind": "valid",
       "name": "generated valid case 5",
-      "input": {
-        "mode": "broker-yahoo"
-      }
+      "input": {}
     },
     {
       "operationKey": "get /api/v2/tap/api_tap_data_modes_list",
@@ -312,7 +591,7 @@
       "kind": "valid",
       "name": "generated valid case 1",
       "input": {
-        "kind": "pure"
+        "kind": "broker"
       }
     },
     {
@@ -333,13 +612,17 @@
       "operationKey": "get /api/v2/tap/api_tap_providers_list",
       "kind": "valid",
       "name": "generated valid case 4",
-      "input": {}
+      "input": {
+        "kind": "pure"
+      }
     },
     {
       "operationKey": "get /api/v2/tap/api_tap_providers_list",
       "kind": "valid",
       "name": "generated valid case 5",
-      "input": {}
+      "input": {
+        "kind": "broker"
+      }
     },
     {
       "operationKey": "get /api/v2/tap/api_tap_providers_list",
@@ -351,9 +634,7 @@
       "operationKey": "get /api/v2/tap/api_tap_providers_list",
       "kind": "valid",
       "name": "generated valid case 7",
-      "input": {
-        "kind": "pure"
-      }
+      "input": {}
     },
     {
       "operationKey": "get /api/v2/tap/api_tap_providers_list",
@@ -376,6 +657,7 @@
       "kind": "valid",
       "name": "generated valid case 0",
       "input": {
+        "sourceId": "generated",
         "dataset": "generated"
       }
     },
@@ -384,7 +666,8 @@
       "kind": "valid",
       "name": "generated valid case 1",
       "input": {
-        "sourceId": "generated"
+        "sourceId": "generated",
+        "dataset": "generated"
       }
     },
     {
@@ -392,7 +675,6 @@
       "kind": "valid",
       "name": "generated valid case 2",
       "input": {
-        "sourceId": "generated",
         "dataset": "generated"
       }
     },
@@ -400,30 +682,28 @@
       "operationKey": "get /api/v2/tap/api_tap_feed_jobs_list",
       "kind": "valid",
       "name": "generated valid case 3",
-      "input": {
-        "sourceId": "generated"
-      }
+      "input": {}
     },
     {
       "operationKey": "get /api/v2/tap/api_tap_feed_jobs_list",
       "kind": "valid",
       "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/tap/api_tap_feed_jobs_list",
+      "kind": "valid",
+      "name": "generated valid case 5",
       "input": {
-        "sourceId": "generated",
         "dataset": "generated"
       }
     },
     {
       "operationKey": "get /api/v2/tap/api_tap_feed_jobs_list",
       "kind": "valid",
-      "name": "generated valid case 5",
-      "input": {}
-    },
-    {
-      "operationKey": "get /api/v2/tap/api_tap_feed_jobs_list",
-      "kind": "valid",
       "name": "generated valid case 6",
       "input": {
+        "sourceId": "generated",
         "dataset": "generated"
       }
     },
@@ -441,6 +721,7 @@
       "kind": "invalid",
       "name": "undeclared property refused (strict definition)",
       "input": {
+        "sourceId": "generated",
         "dataset": "generated",
         "__undeclared": true
       }
@@ -452,7 +733,7 @@
       "input": {
         "sourceId": "generated",
         "dataset": "generated",
-        "limit": 7
+        "limit": 9
       }
     },
     {
@@ -461,8 +742,7 @@
       "name": "generated valid case 1",
       "input": {
         "sourceId": "generated",
-        "dataset": "generated",
-        "limit": 22
+        "dataset": "generated"
       }
     },
     {
@@ -471,7 +751,8 @@
       "name": "generated valid case 2",
       "input": {
         "sourceId": "generated",
-        "dataset": "generated"
+        "dataset": "generated",
+        "limit": 42
       }
     },
     {
@@ -481,7 +762,7 @@
       "input": {
         "sourceId": "generated",
         "dataset": "generated",
-        "limit": 47
+        "limit": 29
       }
     },
     {
@@ -490,7 +771,8 @@
       "name": "generated valid case 4",
       "input": {
         "sourceId": "generated",
-        "dataset": "generated"
+        "dataset": "generated",
+        "limit": 43
       }
     },
     {
@@ -517,7 +799,8 @@
       "name": "generated valid case 7",
       "input": {
         "sourceId": "generated",
-        "dataset": "generated"
+        "dataset": "generated",
+        "limit": 13
       }
     },
     {
@@ -526,7 +809,7 @@
       "name": "missing required sourceId",
       "input": {
         "dataset": "generated",
-        "limit": 7
+        "limit": 9
       }
     },
     {
@@ -535,7 +818,7 @@
       "name": "missing required dataset",
       "input": {
         "sourceId": "generated",
-        "limit": 7
+        "limit": 9
       }
     },
     {
@@ -545,7 +828,7 @@
       "input": {
         "sourceId": "generated",
         "dataset": "generated",
-        "limit": 7,
+        "limit": 9,
         "__undeclared": true
       }
     }
@@ -573,6 +856,31 @@
     },
     {
       "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/tap/api_tap_acquisition_run",
       "persona": "expired-credential",
       "expected": "deny"
     },
@@ -710,6 +1018,12 @@
     "post /api/v2/tap/api_tap_index_list_refresh: missing hitl",
     "post /api/v2/tap/api_tap_index_list_refresh: missing audit",
     "post /api/v2/tap/api_tap_index_list_refresh: missing operationId",
+    "post /api/v2/tap/api_tap_acquisition_run: missing persona",
+    "post /api/v2/tap/api_tap_acquisition_run: missing audience",
+    "post /api/v2/tap/api_tap_acquisition_run: missing tenantBound",
+    "post /api/v2/tap/api_tap_acquisition_run: missing hitl",
+    "post /api/v2/tap/api_tap_acquisition_run: missing audit",
+    "post /api/v2/tap/api_tap_acquisition_run: missing operationId",
     "get /api/v2/tap/api_tap_universes_list: missing persona",
     "get /api/v2/tap/api_tap_universes_list: missing audience",
     "get /api/v2/tap/api_tap_universes_list: missing tenantBound",

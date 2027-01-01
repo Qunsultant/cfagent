@@ -3,7 +3,9 @@
  * the ONE definition list generating API + MCP + SupraReg catalogue
  * + typed client + contract tests + ExpHub generated UI/docs from
  * each defineOperation. Index-list refresh (#8045) plus the manual
- * tabs (Universes, Yahoo-only, Broker + gap-fill, Runs provenance).
+ * tabs (Universes, Yahoo-only, Broker + gap-fill, Runs provenance)
+ * plus the one parameterized acquisition run the manual tabs invoke
+ * and SupraTik schedules under the identical operation name.
  * No scheduling operation or UI here: SupraTik owns when under the
  * identical operation name, SupraFlo executes, ExpHub renders.
  * The legacy doors/ barrel re-exports this registry for existing
@@ -21,13 +23,16 @@ import {
 import type { Env } from "../../types";
 import { INDEX_LIST_REFRESH_OPERATION } from "./operations/indexListOperation";
 import { MANUAL_SURFACE_OPERATION_DEFINITIONS } from "./operations/manualSurfaceOperations";
+import { ACQUISITION_RUN_OPERATION } from "./operations/acquisitionRunOperation";
 
 export * from "./operations/operationIdentity";
 export * from "./operations/indexListOperation";
 export * from "./operations/manualSurfaceOperations";
+export * from "./operations/acquisitionRunOperation";
 
 export const SUPRATAP_OPERATIONS: AnyOperationDeclaration[] = [
   INDEX_LIST_REFRESH_OPERATION,
+  ACQUISITION_RUN_OPERATION,
   ...MANUAL_SURFACE_OPERATION_DEFINITIONS,
 ];
 

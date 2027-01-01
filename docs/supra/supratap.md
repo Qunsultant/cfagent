@@ -258,9 +258,15 @@ field-level Zod schema, identical
 `api_tap_<operation>` / `mcp_tap_<operation>` remainder:
 `universes_list`, `data_modes_list` (Yahoo-only full-dataset with
 no broker, and Broker + Yahoo gap-fill), `providers_list`,
-`feed_jobs_list`, and `runs_list` (run provenance from stored
+`feed_jobs_list`, `runs_list` (run provenance from stored
 artifacts; dataset rows never served, unbound store refused by
-name). Rendering the manual tabs Universes / Yahoo-only /
+name), and `acquisition_run` — the one parameterized run
+(universe, dataset, primary and gap-fill source, freshness
+budget, shard size, sequential/parallel shards, parallel cap,
+universe dependency) the manual tabs invoke and SupraTik
+schedules under the identical operation name; Yahoo-only is the
+same operation with no gap-fill source. Unbound execution is
+refused by name, never a silent inline substitute. Rendering the manual tabs Universes / Yahoo-only /
 Broker + gap-fill / Runs provenance in DataHub is ExpHub/CPO-owned
 follow-up work consuming these generated operations; this slice
 ships no SupraExp or client hand surface. No scheduling operation or UI is
