@@ -37,14 +37,16 @@ import type { CircuitBreaker } from "../../../../breakers/breakerPorts";
 import type {
   CaptureBlobStorage,
   ProviderCaptureStore,
-} from "../../../../data/providerCapturePorts";
+} from "../../ports/providerCapturePorts";
 import {
   createAlpacaDataProvider,
   createPublicDataProviderFromEnv,
   createYahooDataProvider,
+} from "../../adapters/providers/providerAdapters";
+import {
   type DataProvider,
   type DataProviderId,
-} from "../../../../trading";
+} from "../../core/providers/providerContract";
 import { createETradeDataProviderFromEnv } from "../../adapters/brokers/etrade/etradeDataProvider";
 import { createETradeService } from "../../../../services/etrade";
 import { resolveProviderDataset } from "@supra/flo/vocabulary";

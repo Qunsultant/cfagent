@@ -312,10 +312,10 @@ import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 // Issue #359-01: reports + HITL routes live in src/server/routes/handlers/reports.ts;
 // routeRequest delegates to handleReportsRoutes at the original position.
 
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { createEnsuredAuditPolicyAdapter, type AuditPolicyPort } from "@supra/aud";
-import type { D1ProviderConfigAdapter } from "../../../data/d1ProviderConfigAdapter";
-import type { D1ProviderCaptureAdapter } from "../../../data/d1ProviderCaptureAdapter";
+import type { D1ProviderConfigAdapter } from "@supra/tap";
+import type { D1ProviderCaptureAdapter } from "@supra/tap";
 
 // Issue #359-08: premium routes live in src/server/routes/handlers/premium.ts;
 // routeRequest delegates to handlePremiumRoutes at the original position.

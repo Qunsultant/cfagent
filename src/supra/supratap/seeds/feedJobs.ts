@@ -24,7 +24,8 @@
  * Runtime reads are DB-first with file fallback to this list
  * (read-only in-memory composition, never a DB write).
  */
-import type { DataProviderId, IndexId } from "../../../trading";
+import type { DataProviderId } from "../core/providers/providerContract";
+import type { IndexId } from "../../../trading/client";
 import { INDEX_REFRESH_INDICES } from "../core/indexListJob";
 import type { IndexListAdapterKind } from "../ports/indexListStrategy";
 
@@ -56,8 +57,6 @@ export interface FeedJobSeed {
   parameterizedUniverse?: boolean;
   /** Universe jobs only: the stored index lists this job refreshes. */
   indices?: readonly IndexId[];
-  /** Universe jobs only: the refresh cadence in minutes. */
-  cadenceMinutes?: number;
   /** Universe jobs only (#8045): provider strategy identity the factory resolves. */
   adapterKind?: IndexListAdapterKind;
   /** Universe jobs only (#8045): freshness budget in days for stored lists. */
@@ -187,9 +186,9 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     label: "Wikipedia index universes (stored index lists)",
     aliases: ["wikipedia", "wikipedia universe", "index universe"],
     // #6799 — the Wikipedia refresh group (dow, sp500, sp100,
-    // nasdaq100, sp400 + 11 sectors). No cadenceMinutes: the
-    // monthly default applies (owner 2026-12-10, no default
-    // shorter than monthly for any job); freshness caps +
+    // nasdaq100, sp400 + 11 sectors). No cadence in the
+    // definition: SupraTik owns the schedule (monthly declared
+    // there); the freshness budget below is the definition's +
     // stale-triggered hydration keep runs unblocked. sourceId stays
     // "nasdaq": the catalog's sourceId is the closed 5-provider
     // taxonomy (DataProviderId) and the universe step's lineage
@@ -207,8 +206,8 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     label: "iShares holdings universes (stored index lists)",
     aliases: ["ishares", "holdings", "holdings universe"],
     // #6799 — the ETF holdings refresh group (russell2000,
-    // russell1000, russell3000). Monthly default (owner
-    // 2026-12-10); stale holdings hydrate inline on a run.
+    // russell1000, russell3000). Schedule owned by SupraTik;
+    // stale holdings hydrate inline on a run.
     // The holdings fetcher
     // (§4) is the source; the job is the schedule.
     indices: INDEX_REFRESH_INDICES.holdings,
@@ -224,7 +223,7 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     label: "Listings universes (stored index lists)",
     aliases: ["listings", "listings universe"],
     // #6799 — the listings-derived refresh group (tech, etf,
-    // lev_etf). Monthly default (owner 2026-12-10).
+    // lev_etf). Schedule owned by SupraTik.
     indices: INDEX_REFRESH_INDICES.listings,
     adapterKind: "nasdaq-listings",
     freshnessDays: 10,

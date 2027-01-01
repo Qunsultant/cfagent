@@ -17,6 +17,10 @@
  * (`resolveFeedJobConfigFromStore` with null), the snapshot is env + file
  * defaults — today's behavior.
  */
+import {
+  SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES,
+  resolveFeedScheduleIntervalMinutes,
+} from "../../../supratik/config/feedScheduleDeclaration";
 import { createFeedJobConfigAdapter } from "../ports/createFeedJobConfigPorts";
 import type { Env } from "../../../../types";
 import {
@@ -44,7 +48,6 @@ import {
   FEED_JOB_DEFAULTS,
   FEED_JOB_OPTIONS_CHAINS_KNOBS,
   feedJobKnobKey,
-  resolveFeedJobCadenceMinutes,
   feedJobOptionsChainsShardsValue,
   resolveFeedJobCount,
   resolveFeedJobStaleMinutes,
@@ -342,10 +345,10 @@ export function resolveFeedJobConfig(
     keepPerIndex,
     etfExcludeSymbols,
     cadenceMinutes(jobId: string): number {
-      return resolveFeedJobCadenceMinutes(
+      return resolveFeedScheduleIntervalMinutes(
         env,
         jobId,
-        cadenceByJob.get(jobId) ?? FEED_JOB_DEFAULTS.cadenceMinutes,
+        cadenceByJob.get(jobId) ?? SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES,
       );
     },
     staleAfterMinutes(jobId: string): number {

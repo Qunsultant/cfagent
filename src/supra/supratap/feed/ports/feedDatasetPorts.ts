@@ -32,13 +32,13 @@
  * carries the record types, the pure read resolver, and the port
  * interface ONLY (ADR 0002 R1/R2).
  */
-import type {
+import type { IndexId } from "../../../../trading";
+import {
   DataProviderId,
   FundamentalsResult,
   HistoricalBarsResult,
-  IndexId,
   QuoteResult,
-} from "../../../../trading";
+} from "../../core/providers/providerContract";
 import type {
   BrokerOptionChain,
   BrokerOptionExpireDate,
