@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - name: Reconform, fix, regenerate, verify, push same branch
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           git config user.name github-actions[bot]
@@ -34,7 +36,7 @@ jobs:
             echo '--- conflicts ---'; git diff --name-only --diff-filter=U
             for f in $(git diff --name-only --diff-filter=U); do
               case "$f" in
-                .github/workflows/ci.yml|*classify_delta.py|docs/supra/supraops.md|docs/architecture/solution/solution.md|docs/plans/supraops-plan.md|config/archive-census-baseline.json) echo "resolve main then regenerate/fix: $f"; git checkout --theirs -- "$f" || git rm -f -- "$f" ;;
+                .github/workflows/ci.yml|*classify_delta.py|docs/*|config/archive-census-baseline.json|config/pin-registry.json|config/prettierignore) echo "resolve main: $f"; git checkout --theirs -- "$f" || git rm -f -- "$f" ;;
                 *) if grep -qF "$f" /tmp/pr-files.txt; then echo "resolve branch: $f"; git checkout --ours -- "$f" || git rm -f -- "$f"; else echo "resolve main(non-PR): $f"; git checkout --theirs -- "$f" || git rm -f -- "$f"; fi ;;
               esac
               git add -A -- "$f" 2>/dev/null || true
@@ -43,10 +45,13 @@ jobs:
             git commit --no-edit
           fi
           echo "MERGED_HEAD $(git rev-parse HEAD)"
-          git checkout origin/main -- .github/workflows/ci.yml 2>/dev/null || true
+          git checkout origin/main -- .github/workflows/ci.yml config/pin-registry.json config/prettierignore 2>/dev/null || true
           for f in $(git diff --name-only origin/main...HEAD | grep classify_delta.py || true); do git checkout origin/main -- "$f"; done
+          echo '--- revert non-owning docs to main (named no-change) ---'
+          for f in $(git diff --name-only origin/main...HEAD -- docs); do if [ "$f" != docs/supra/supraops.md ]; then echo "revert doc $f"; git checkout origin/main -- "$f" || git rm -f -- "$f"; fi; done
+          git checkout origin/main -- docs/supra/supraops.md 2>/dev/null || true
           python3 - <<'PY'
-          import pathlib
+          import pathlib,re
           p=pathlib.Path('src/supra/supraops/generation/supraOneProof.ts')
           if p.exists():
               s=p.read_text()
@@ -54,15 +59,20 @@ jobs:
               p.write_text(s)
           d=pathlib.Path('docs/supra/supraops.md')
           if d.exists():
-              s=d.read_text()
-              s=s.replace('`verdict: PASS` means proof integrity + no archive-count rise vs baseline in the generate script','`verdict: PASS` only at zero failures/gaps (fail-on-unnamed-gap); any failure, gap, or archive-count rise vs baseline is `verdict: FAIL`, and gen:check passes on that honest FAIL artifact when there is no ratchet rise and no drift')
-              d.write_text(s)
+              lines=d.read_text().splitlines()
+              out=[]
+              for ln in lines:
+                  if 'proof integrity' in ln and 'PASS' in ln:
+                      indent=ln[:len(ln)-len(ln.lstrip())]
+                      out.append(indent+'- Proof contract: `verdict: PASS` only at zero failures/gaps (fail-on-unnamed-gap); any failure, gap, or archive-count rise vs baseline is `verdict: FAIL`, and gen:check passes on that honest FAIL artifact when there is no ratchet rise and no drift.')
+                  else: out.append(ln)
+              d.write_text('\n'.join(out)+'\n')
+              print('supraops.md verdict lines:',[l for l in out if 'verdict:' in l])
           PY
-          echo '--- suiteTemplates.ts ---'; cat src/supra/supraops/generation/suiteTemplates.ts 2>/dev/null || true
-          echo '--- suiteTemplates consumers ---'; grep -RIn --exclude-dir=node_modules --exclude-dir=.git 'suiteTemplates' src scripts tests | head -n 50 || true
-          echo '--- sectorIds callers ---'; grep -RIn --exclude-dir=node_modules --exclude-dir=.git 'sectorIds' src scripts tests || echo 'zero callers'
-          echo '--- scope diffs ---'; git diff origin/main -- scripts/ci/apply-baseline.mjs src/supra/supraops/qa/investigate.ts src/trading/sectorIds.ts archive | head -n 300
-          echo '--- diff vs main after merge ---'; git diff --stat origin/main...HEAD; git diff --name-status origin/main...HEAD
+          echo '--- docs diff ---'; git diff origin/main -- docs
+          echo '--- scope diffs ---'; git diff origin/main -- scripts/data/apply-baseline.mjs src/supra/supraops/qa/investigate.ts src/trading/sectorIds.ts archive
+          echo '--- sectorIds callers ---'; grep -RIn 'sectorIds' src scripts tests || echo 'zero callers in src/scripts/tests'
+          echo '--- diff vs main after merge ---'; git diff --stat origin/main; git diff --name-status origin/main
           npm ci --no-audit --no-fund
           fail=0; run(){ echo "=== $* ==="; "$@" || { echo "FAILED: $*"; fail=1; }; }
           run npm run gen
@@ -96,10 +106,10 @@ jobs:
           run node scripts/ci/archive-census.mjs
           run npm run typecheck
           run npm run qa:format
-          run npm run preflight -- --base origin/main
+          run npm run preflight -- --base origin/main --pr 8948
           run npm run qa:supraops
           echo '--- targeted tests ---'
-          git ls-files 'tests/**' | grep -E 'supraops.*(supraone-proof|vocabulary|qa-investigate)|did_proof_honesty' | grep -E '\\.test\\.ts$' | tee /tmp/targeted.txt || true
+          { ls tests/supra/supraops/component/supraone-proof*.test.ts tests/supra/supraops/component/*vocabulary*.test.ts 2>/dev/null; find tests -name '*qa-investigate*.test.ts' -o -name '*did_proof_honesty*.test.ts'; } | sort -u | tee /tmp/targeted.txt
           compare_main(){ label=$1; log=$2; grep -oE 'tests/[^ ]+\\.test\\.ts' "$log" | sort -u > /tmp/branch-failed-files.txt || true; echo "$label branch failing files:"; cat /tmp/branch-failed-files.txt; if [ ! -s /tmp/branch-failed-files.txt ]; then return 1; fi; if [ ! -d /tmp/mainwt ]; then git worktree add --detach /tmp/mainwt origin/main; ln -s "$PWD/node_modules" /tmp/mainwt/node_modules; fi; (cd /tmp/mainwt && npx vitest run $(cat /tmp/branch-failed-files.txt) > /tmp/main-compare.log 2>&1; echo "main compare exit $?"; tail -n 60 /tmp/main-compare.log); grep -oE 'tests/[^ ]+\\.test\\.ts' /tmp/main-compare.log | sort -u > /tmp/main-failed-files.txt || true; echo "$label main failing files:"; cat /tmp/main-failed-files.txt; comm -23 /tmp/branch-failed-files.txt /tmp/main-failed-files.txt > /tmp/only-branch.txt; if [ -s /tmp/only-branch.txt ]; then echo "$label NEW failures vs main:"; cat /tmp/only-branch.txt; return 1; else echo "$label failures pre-existing on main subset proof"; return 0; fi; }
           if [ -s /tmp/targeted.txt ]; then echo '=== targeted vitest ==='; if npx vitest run $(cat /tmp/targeted.txt) > /tmp/targeted.log 2>&1; then tail -n 40 /tmp/targeted.log; else tail -n 120 /tmp/targeted.log; compare_main targeted /tmp/targeted.log || fail=1; fi; fi
           echo '=== test:pins ==='; if npm run test:pins > /tmp/pins.log 2>&1; then tail -n 40 /tmp/pins.log; else tail -n 120 /tmp/pins.log; compare_main pins /tmp/pins.log || fail=1; fi
