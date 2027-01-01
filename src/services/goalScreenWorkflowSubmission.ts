@@ -84,7 +84,7 @@ export interface GoalScreenSubmissionInput {
    * mode; "gap-fill" keeps the configured provider with its gaps
    * filled from the same provider.
    */
-  yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("../supra/supraflo/workflows/stockScreenPlanner").YahooDataMode;
   /** Issue #4279 ([One engine] #3550 S4): caller base filters, carried onto the goal command (see GoalScreenCommand). */
   baseStockFilter?: import("../types").StockScreenerFilter;
   baseOptionsFilter?: import("../types").OptionScreenerFilter;
