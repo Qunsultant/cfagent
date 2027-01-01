@@ -292,7 +292,11 @@ itself.
 ## 5. The sole agentic duty — prove SupraOne today
 
 **SupraOne proof is the sole agentic duty.** Each duty run proves
-SupraOne today from mechanically generated evidence, not prose:
+SupraOne today from mechanically generated evidence, not prose.
+Duty review process — director, assigned batches, exactly one
+CEO-aimp review, directing succession lead to co-lead 1 to
+co-lead 2 — is defined in `docs/agents/roles-and-review.md`;
+this section is the roster home and points there:
 
 1. Gate results for the day: archive renames, deprecations and duplicate
    creations that passed or failed, with their evidence records.

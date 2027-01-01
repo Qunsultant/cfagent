@@ -13,7 +13,8 @@ from ..context import PolicyContext
 from .check_r_helpers import _MIRRORED_GRAMMAR_RE, _TEST_FILE_RE, _generated_capability, _is_classified_playwright_test, _is_flat_manual_test, _is_generated_test, _is_test_file, _manual_census, _mirrored_capability
 
 def _test_structure_failures(
-    merge_base: str, head: str, touched: List[str], body: str = ""
+    merge_base: str, head: str, touched: List[str], body: str = "",
+    policy: Optional[Dict[str, Any]] = None
 ) -> List[str]:
     """Check (r): generated mirrored tests + manual retirement (#8621)."""
     failures: List[str] = []
@@ -40,6 +41,45 @@ def _test_structure_failures(
         elif code == "M":
             modified.append(fields[1])
 
+    # (0) Naming standard: no issue/PR number in a test filename,
+    # generated segment only with @generated header naming source.
+    block = (policy or {}).get("premerge") or {}
+    issue_pattern = block.get("testIssueNumberPattern")
+    if not issue_pattern:
+        failures.append(
+            "(r) naming: premerge.testIssueNumberPattern missing "
+            "in config/ci/policy-gate.json — fail closed")
+    else:
+        for path in added + [new for _old, new in renamed]:
+            if not _is_test_file(path):
+                continue
+            filename = path.rsplit("/", 1)[-1]
+            if re.search(issue_pattern, filename):
+                failures.append(
+                    f"(r) naming: test filename {path} contains an "
+                    "issue/PR number — subject is the kebab-case "
+                    "operation/code subject; issue/PR reference "
+                    "only as a code comment if needed")
+            if "/generated/" in path or "generated" in filename:
+                content = subprocess.run(
+                    ["git", "show", f"{head}:{path}"],
+                    capture_output=True, text=True, encoding="utf-8",
+                    errors="replace").stdout[:4000]
+                if "@generated" not in content:
+                    failures.append(
+                        f"(r) naming: generated test {path} has no "
+                        "@generated header naming its definition "
+                        "source — generated segment only on truly "
+                        "generated tests")
+    for path in added + [new for _old, new in renamed]:
+        if any(path.startswith(p)
+               for p in block.get("topLevelClassHomes", [])):
+            failures.append(
+                f"(r) naming: {path} uses a top-level class home "
+                "— generated/custom/hybrid homes are per "
+                "capability: src/supra/<capability>/generated|"
+                "custom|hybrid mirrored by tests/supra/"
+                "<capability>/generated|custom|hybrid/<level>/")
     # (1) No new flat manual tests / flat generated artifacts.
     for path in added:
         if _is_flat_manual_test(path) or path.startswith("tests/generated/"):
@@ -237,7 +277,7 @@ def check(ctx: PolicyContext) -> List[str]:
     failures: List[str] = []
     if not is_pure_docs:
         try:
-            failures.extend(_test_structure_failures(merge_base, head, touched_files, body))
+            failures.extend(_test_structure_failures(merge_base, head, touched_files, body, ctx.policy))
         except Exception as e:
             failures.append(f"(r) generated mirrored tests verification error: {e}")
     return failures

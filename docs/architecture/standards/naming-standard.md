@@ -28,7 +28,10 @@ One convention, one definition, generated surfaces, mechanical gate. Today mixed
 |12|Generated API|api_<slug>_<operation>|`api_supratap_list_datasets`|
 |13|Generated MCP|mcp_<slug>_<operation>|`mcp_supratap_list_datasets`|
 |14|Generated client|<Slug>Client|`SupraTapClient`|
-|15|Generated test|grammar|`supratap-dataset-list.generated.unit.test.ts`|
+|15|Generated test|tests/supra/<capability>/generated/<level>/<subject>.<type>.<size>.<integrity>.test.ts mirroring src/supra/<capability>/generated/, @generated header naming generator + definition source, DO NOT EDIT|`tests/supra/supratap/generated/component/dataset-list.contract.small.i2.test.ts`|
+|15a|Custom test|tests/supra/<capability>/custom/<level>/<subject>.<type>.<size>.<integrity>.test.ts mirroring src/supra/<capability>/custom/, resident in exactly one owning capability, header rationale/owner/migration|`tests/supra/supratap/custom/component/dataset-list.contract.small.i2.test.ts`|
+|15b|Hybrid test|tests/supra/<capability>/hybrid/<level>/ generated base + custom extension pair sharing subject/grammar through named seam, never mixed in one file; class homes per capability, never top-level generated/custom/hybrid|`tests/supra/supratap/hybrid/component/dataset-list.contract.small.i2.test.ts` pair|
+|15c|Test subject|kebab operation/code subject; no issue/PR number in any test filename, reference only as code comment|`dataset-list`, never `dataset-list-9219`|
 
 ## Planning/delivery
 

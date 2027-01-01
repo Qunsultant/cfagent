@@ -64,6 +64,22 @@ for (const scanRoot of scanRoots) {
     }
   }
 }
+// Test provenance census: generated/custom/hybrid per capability,
+// unclassified target zero (reported daily, ratchet successor).
+const provenance = { generated: 0, custom: 0, hybrid: 0, unclassified: 0 };
+try {
+  for (const file of walk(path.join(root, "tests"), [])) {
+    const rel = path.relative(root, file);
+    if (!/\.(test|spec)\./.test(rel)) continue;
+    const klass = ["generated", "custom", "hybrid"].find((k) =>
+      rel.includes(`/supra/`) && rel.split("/")[3] === k);
+    provenance[klass ?? "unclassified"] += 1;
+  }
+} catch {}
+console.log(
+  "TEST_PROVENANCE_CENSUS " +
+    Object.entries(provenance).map(([k, n]) => `${k}=${n}`).join(" "),
+);
 const baseline = block.noopManualBaselineCount;
 console.log(
   `NOOP_MANUAL_CENSUS count=${count} baseline=${baseline} ` +

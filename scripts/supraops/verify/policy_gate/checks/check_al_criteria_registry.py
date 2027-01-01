@@ -16,6 +16,12 @@ from typing import List
 from ..context import PolicyContext
 
 ROW = re.compile(r"^\| (\d+) \| ([^|]+) \| `([^`]+)` \|", re.M)
+CATEGORIES = {
+    "keep-mechanical": ("mechanical", True),
+    "convert-to-mechanical": ("judgment", True),
+    "keep-judgment-blocking": ("judgment", True),
+    "demote-tracked": ("judgment", False),
+}
 
 
 def validate(root: Path) -> List[str]:
@@ -40,6 +46,16 @@ def validate(root: Path) -> List[str]:
     ids = [c["id"] for c in criteria]
     if ids != list(range(1, len(ids) + 1)):
         failures.append("(al) criteria ids must be sequential from 1")
+    valid_check_categories = {
+        "conformance", "convergence", "generation",
+        "optimization", "maturity", "other"}
+    for c in criteria:
+        if c.get("checkCategory") not in valid_check_categories:
+            failures.append(
+                f"(al) criteria classification: criterion "
+                f"{c.get('id')} checkCategory "
+                f"{c.get('checkCategory')!r} not in conformance/"
+                "convergence/generation/optimization/maturity/other")
     for c in criteria:
         if c["kind"] == "mechanical" and (
                 not c["mechanism"] or "NO CODE" in c["mechanism"]):
@@ -48,6 +64,16 @@ def validate(root: Path) -> List[str]:
         if c["kind"] == "judgment" and not c.get("reviewer"):
             failures.append(
                 f"(al) criterion {c['id']} judgment without reviewer")
+        category = c.get("category")
+        if category not in CATEGORIES:
+            failures.append(
+                f"(al) criterion {c['id']} category {category!r} "
+                "not a declared classification")
+        elif CATEGORIES[category] != (c["kind"], c["blocking"]):
+            failures.append(
+                f"(al) criterion {c['id']} category {category} "
+                "inconsistent with kind/blocking — classification "
+                "drift, demotion or conversion must be explicit")
     mechanisms = " ".join(c["mechanism"] for c in criteria)
     checks_dir = root / "scripts/supraops/verify/policy_gate/checks"
     for module in sorted(checks_dir.glob("check_*.py")):

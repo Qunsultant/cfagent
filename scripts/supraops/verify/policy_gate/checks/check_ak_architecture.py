@@ -14,8 +14,8 @@ import re
 from typing import List
 
 from ..context import PolicyContext
-from .premerge_helpers import (added_lines, is_archive, is_exempt,
-                               name_status, require)
+from .premerge_helpers import (added_lines, body_field, is_archive,
+                               is_exempt, name_status, require)
 
 
 def check(ctx: PolicyContext) -> List[str]:
@@ -23,7 +23,9 @@ def check(ctx: PolicyContext) -> List[str]:
         ctx, "ak", "durableObjectPattern", "supraresAdapterPrefix",
         "providersPrefix", "brokersPrefix", "brokerNames",
         "providerNames", "archivePrefix", "deprecatedMarker",
-        "exemptPathPrefixes", "exemptPathContains")
+        "exemptPathPrefixes", "exemptPathContains",
+        "capabilityClassHomes", "classHomeField",
+        "classHomePattern", "capabilityPrefix")
     if failures:
         return failures
     do_pattern = block["durableObjectPattern"]
@@ -68,4 +70,36 @@ def check(ctx: PolicyContext) -> List[str]:
                 "SOURCE; providers live under "
                 "supratap/adapters/providers/"
             )
+    # Per-capability generated/custom/hybrid residency: new code
+    # outside src/supra/<capability>/generated|custom|hybrid
+    # fails; touched code outside class home requires moved or
+    # named dedicated conversion slice/dispensation declaration.
+    prefix = block["capabilityPrefix"]
+    homes = block["capabilityClassHomes"]
+    declared = body_field(ctx.body, block["classHomeField"]) \
+        if ctx.body else ""
+    declared_ok = bool(declared and re.search(
+        block["classHomePattern"], declared))
+    for status, _old, new in name_status(ctx):
+        if status == "D" or is_archive(new, block):
+            continue
+        if not new.startswith(prefix):
+            continue
+        parts = new[len(prefix):].split("/")
+        if len(parts) < 2 or parts[1] in homes:
+            continue
+        if status in ("A", "C"):
+            failures.append(
+                f"(ak) class home: new code {new} is outside "
+                "src/supra/<capability>/generated|custom|hybrid "
+                "— every capability file is classified generated, "
+                "custom, or hybrid in its capability home")
+        elif status in ("M", "R") and ctx.body and not declared_ok:
+            failures.append(
+                f"(ak) class home: touched code {new} is outside "
+                "its capability generated/custom/hybrid home "
+                "with no 'Class home conversion:' declaration — "
+                "move whole touched code consumer-wired and "
+                "archive the original, or name the dedicated "
+                "conversion slice/dispensation")
     return failures

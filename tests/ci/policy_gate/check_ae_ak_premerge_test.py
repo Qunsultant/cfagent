@@ -28,6 +28,9 @@ from scripts.supraops.verify.policy_gate.checks import (  # noqa: E402
     check_aj_consumer_proof as aj,
     check_ak_architecture as ak,
     check_am_noop_manual as am,
+    check_r_mirrored_tests as r_check,
+    check_ai_generated_proof as ai_check,
+    check_ak_architecture as ak_check,
 )
 from scripts.supraops.verify.policy_gate.context import PolicyContext  # noqa: E402
 from scripts.supraops.verify.policy_gate.policy_config import (  # noqa: E402
@@ -62,7 +65,7 @@ class RepoCase(unittest.TestCase):
         git(self.repo, "config", "user.name", "gate")
         self.write("config/archive-census-baseline.json",
                    json.dumps({"handDoor": 134, "manualTest": 100}))
-        self.write("src/supra/supraops/core.ts", "export const x = 1;\n")
+        self.write("src/supra/examplecap/core.ts", "export const x = 1;\n")
         self.write("tests/ci/policy_gate/check_ae_ak_premerge_test.py",
                    "# consumer\n")
         self.write("scripts/generate/example.mjs", "// generator\n")
@@ -133,7 +136,7 @@ class CensusClaimTest(RepoCase):
         self.assertTrue(any("raised" in f for f in failures))
 
     def test_planted_false_census_claim_fails(self):
-        self.write("src/supra/supraops/core.ts", "export const x = 2;\n")
+        self.write("src/supra/examplecap/core.ts", "export const x = 2;\n")
         self.commit()
         failures = af.check(self.ctx(body=BODY + "Census: handDoor 134->0\n"))
         self.assertTrue(any("recomputed" in f for f in failures))
@@ -153,7 +156,7 @@ class DoorsBanTest(RepoCase):
         self.assertTrue(any("(ag)" in f for f in ag.check(self.ctx())))
 
     def test_planted_doors_alias_fails(self):
-        self.write("src/supra/supraops/core.ts",
+        self.write("src/supra/examplecap/core.ts",
                    'import { x } from "@supra/sub/doors/x";\n')
         self.commit()
         self.assertTrue(any("alias" in f for f in ag.check(self.ctx())))
@@ -322,6 +325,15 @@ class CriteriaRegistryDriftTest(unittest.TestCase):
             p = tmp / "docs/supra/supraops/verify.md"
             p.write_text(p.read_text().replace("(a) linked issue", "(a) renamed"))
         self.assertTrue(any("drift" in f for f in self._validate(self._root(m))))
+    def test_planted_category_drift_fails(self):
+        def m(tmp):
+            p = tmp / "config/ci/pr-approval-criteria.json"
+            d = json.loads(p.read_text())
+            d["criteria"][0]["category"] = "demote-tracked"
+            p.write_text(json.dumps(d))
+        self.assertTrue(any("category" in f
+                            for f in self._validate(self._root(m))))
+
     def test_planted_unregistered_check_fails(self):
         def m(tmp):
             (tmp / "scripts/supraops/verify/policy_gate/checks/check_zz_new.py").write_text("")
@@ -362,15 +374,15 @@ class CriteriaRegistryDriftTest(unittest.TestCase):
                                   "never force-close FAIL"]:
             self.assertTrue(by_name[blocking_required]["blocking"],
                             blocking_required)
-        self.assertEqual(len(d["criteria"]), 161)
+        self.assertEqual(len(d["criteria"]), 165)
         self.assertEqual(
-            sum(1 for c in d["criteria"] if c["blocking"]), 137)
+            sum(1 for c in d["criteria"] if c["blocking"]), 141)
         self.assertEqual(
             sum(1 for c in d["criteria"] if not c["blocking"]), 24)
         self.assertEqual(len(d["sections"]), 8)
 
 class NoopManualTest(RepoCase):
-    CLEAN = BODY + "Manual steps: none\n"
+    CLEAN = BODY + "Manual steps: none\nManual test conversion: none manual tests in touched capability\n"
 
     def _failures(self, path, content, body=None):
         self.write(path, content)
@@ -379,25 +391,25 @@ class NoopManualTest(RepoCase):
 
     def test_clean_passes(self):
         failures = self._failures(
-            "src/supra/supraops/core.ts",
+            "src/supra/examplecap/core.ts",
             "export const x = 2;\nexport function run() { return x; }\n")
         self.assertEqual(failures, [])
 
     def test_planted_noop_identifier_fails(self):
         failures = self._failures(
-            "src/supra/supraops/core.ts",
+            "src/supra/examplecap/core.ts",
             "export const onEvent = noop;\n")
         self.assertTrue(any("noop-identifier" in f for f in failures))
 
     def test_planted_empty_handler_fails(self):
         failures = self._failures(
-            "src/supra/supraops/core.ts",
+            "src/supra/examplecap/core.ts",
             "export const onEvent = () => {};\n")
         self.assertTrue(any("empty-handler" in f for f in failures))
 
     def test_planted_swallowed_catch_fails(self):
         failures = self._failures(
-            "src/supra/supraops/core.ts",
+            "src/supra/examplecap/core.ts",
             "export function run() { try { go(); } catch {} }\n")
         self.assertTrue(any("swallowed-catch" in f for f in failures))
 
@@ -427,16 +439,122 @@ class NoopManualTest(RepoCase):
 
     def test_planted_missing_manual_steps_declaration_fails(self):
         failures = self._failures(
-            "src/supra/supraops/core.ts",
+            "src/supra/examplecap/core.ts",
             "export const x = 2;\n", body=BODY)
         self.assertTrue(any("Manual steps" in f for f in failures))
 
+    def test_planted_added_manual_test_fails(self):
+        failures = self._failures(
+            "tests/supra/supraops/manual_example.test.ts",
+            "import { it } from 'vitest';\nit('x', () => {});\n",
+            body=self.CLEAN + "Manual test conversion: converted\n")
+        self.assertTrue(any("manual test:" in f for f in failures))
+
+    def test_planted_touched_capability_without_conversion_fails(self):
+        failures = self._failures(
+            "src/supra/examplecap/core.ts",
+            "export const x = 3;\n",
+            body=BODY + "Manual steps: none\n")
+        self.assertTrue(any("manual test conversion" in f
+                            for f in failures))
+
+    def test_conversion_declaration_passes(self):
+        failures = self._failures(
+            "src/supra/examplecap/core.ts",
+            "export const x = 3;\n",
+            body=self.CLEAN + "Manual test conversion: dedicated "
+            "conversion slice named in owning plan\n")
+        self.assertEqual(failures, [])
+
     def test_planted_remaining_manual_step_fails(self):
         failures = self._failures(
-            "src/supra/supraops/core.ts",
+            "src/supra/examplecap/core.ts",
             "export const x = 2;\n",
             body=BODY + "Manual steps: owner clicks merge when ready\n")
         self.assertTrue(any("manual step remains" in f for f in failures))
+
+
+class TestNamingTest(RepoCase):
+    def _failures(self, path, content):
+        self.write(path, content)
+        self.commit()
+        return r_check.check(self.ctx())
+
+    def test_planted_issue_number_filename_fails(self):
+        failures = self._failures(
+            "tests/supra/supraops/component/example-9219.contract.small.i2.test.ts",
+            "import { it } from 'vitest';\n")
+        self.assertTrue(any("issue/PR number" in f for f in failures))
+
+    def test_planted_generated_without_header_fails(self):
+        failures = self._failures(
+            "tests/supra/supraops/generated/component/example.contract.small.i2.test.ts",
+            "import { it } from 'vitest';\n")
+        self.assertTrue(any("@generated header" in f for f in failures))
+
+    def test_planted_top_level_class_home_fails(self):
+        failures = self._failures(
+            "tests/generated/component/example.contract.small.i2.test.ts",
+            "import { it } from 'vitest';\n")
+        self.assertTrue(any("top-level class home" in f
+                            for f in failures))
+
+    def test_planted_flat_root_test_fails(self):
+        failures = self._failures(
+            "tests/example.test.ts",
+            "import { it } from 'vitest';\n")
+        self.assertTrue(any("flat manual" in f for f in failures))
+
+
+class ThreeTestClassesTest(RepoCase):
+    def _failures(self, files):
+        for path, content in files.items():
+            self.write(path, content)
+        self.commit()
+        return ai_check.check(self.ctx())
+
+    def test_planted_generated_no_do_not_edit_fails(self):
+        failures = self._failures({
+            "tests/supra/supraops/generated/component/example.contract.small.i2.test.ts":
+            "// @generated by scripts/generate/x.mjs from definition\n"})
+        self.assertTrue(any("DO NOT EDIT" in f for f in failures))
+
+    def test_planted_custom_in_generated_fails(self):
+        failures = self._failures({
+            "tests/supra/supraops/generated/component/example.contract.small.i2.test.ts":
+            "// @generated scripts/generate/x.mjs DO NOT EDIT\n"
+            "// @custom hand edit\n"})
+        self.assertTrue(any("custom content inside" in f
+                            for f in failures))
+
+    def test_planted_custom_no_header_fields_fails(self):
+        failures = self._failures({
+            "tests/supra/supraops/custom/component/example.contract.small.i2.test.ts":
+            "import { it } from 'vitest';\n"})
+        self.assertTrue(any("rationale, owner, and migration" in f
+                            for f in failures))
+
+    def test_planted_hybrid_no_seam_fails(self):
+        failures = self._failures({
+            "tests/supra/supraops/hybrid/component/example.contract.small.i2.test.ts":
+            "// @generated scripts/generate/x.mjs DO NOT EDIT\n",
+            "tests/supra/supraops/hybrid/component/example-extension.contract.small.i2.test.ts":
+            "// rationale: judgment owner: lane migration: generated\n"})
+        self.assertTrue(any("names no seam" in f for f in failures))
+
+
+class ClassHomeResidencyTest(RepoCase):
+    def test_planted_new_code_outside_class_home_fails(self):
+        self.write("src/supra/examplecap/core.ts", "export const x = 2;\n")
+        self.commit()
+        failures = ak_check.check(self.ctx())
+        self.assertTrue(any("class home" in f for f in failures))
+
+    def test_new_code_in_class_home_passes(self):
+        self.write("src/supra/examplecap/custom/core.ts",
+                   "export const x = 1;\n")
+        self.commit()
+        self.assertEqual(ak_check.check(self.ctx()), [])
 
 
 class PolicyGateTriggerTest(unittest.TestCase):

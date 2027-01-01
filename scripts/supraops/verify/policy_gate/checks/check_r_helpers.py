@@ -39,6 +39,7 @@ def _is_flat_manual_test(path: str) -> bool:
 
 _MIRRORED_GRAMMAR_RE = re.compile(
     r"^tests/supra/(?P<cap>[^/]+)/"
+    r"((generated|custom|hybrid)/)?"
     r"(component|component-integration|system|system-integration|"
     r"acceptance|static)/[^/]+\.[a-z][a-z-]*\.(small|medium|large)"
     r"\.(i1|i2|i3)\.test\.(ts|tsx)$"

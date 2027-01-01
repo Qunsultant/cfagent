@@ -1,62 +1,61 @@
 {
-  "_comment": "One registry for PR approval criteria (owner 2026-12-31). Single source: scripts/generate/generate-approval-criteria.mjs generates the verify.md criteria table from this file (gen:check drift fails); Policy check (al) fails unregistered policy check/full-verification step or registry entry without mechanism/judgment reviewer.",
+  "_generated": "Generated from docs/supra/supraops/verify.md by scripts/generate/generate-approval-criteria.mjs; markdown is the requirements source, never hand-edit this JSON as documentation.",
   "document": "docs/supra/supraops/verify.md",
-  "generator": "scripts/generate/generate-approval-criteria.mjs",
   "sections": [
     {
-      "title": "1. Policy Gate \u2014 Mechanical Blocking",
+      "title": "1. Policy Gate — Mechanical Blocking",
       "automation": "Mechanical blocking",
       "from": 1,
       "to": 43,
       "note": "Duplicate/platform rows deleted in criteria reduction; every remaining row maps to a Policy Gate mechanism, including (al) registry drift."
     },
     {
-      "title": "2. SupraOps QA, Census and Enrollment \u2014 Mechanical Blocking",
+      "title": "2. SupraOps QA, Census and Enrollment — Mechanical Blocking",
       "automation": "Mechanical blocking",
       "from": 44,
       "to": 75,
       "note": "Full-verification steps, census ratchet and enrollment verdict; branch-ruleset platform rows deleted as GitHub-native duplicates."
     },
     {
-      "title": "3. Superseded Closure \u2014 Mechanical Blocking",
+      "title": "3. Superseded Closure — Mechanical Blocking",
       "automation": "Mechanical blocking",
       "from": 76,
       "to": 86,
       "note": "Closure proof remains blocking; no closure criterion demoted or deleted."
     },
     {
-      "title": "4. Reviewer Judgment \u2014 Blocking, Conversion Owed",
+      "title": "4. Reviewer Judgment — Blocking, Conversion Owed",
       "automation": "Judgment blocking",
       "from": 87,
       "to": 124,
       "note": "Conversion candidates: kept blocking judgment where no mechanical check with planted bypass exists yet; conversion owed named per row, never falsely marked mechanical."
     },
     {
-      "title": "5. Tracked \u2014 Non-Blocking",
+      "title": "5. Tracked — Non-Blocking",
       "automation": "Tracked non-blocking",
       "from": 125,
       "to": 148,
       "note": "Demoted to tracked non-blocking: recorded and reported, never merge-blocking, never waiving census, generation, security or closure."
     },
     {
-      "title": "6. Target State and Documentation \u2014 Blocking",
+      "title": "6. Target State and Documentation — Blocking",
       "automation": "Automated/partial blocking",
       "from": 149,
       "to": 155,
       "note": "Generated surfaces and documentation-first target state."
     },
     {
-      "title": "7. Duty Review and PASS-Ready \u2014 Blocking",
+      "title": "7. Duty Review and PASS-Ready — Blocking",
       "automation": "Automated/partial blocking",
       "from": 156,
       "to": 156,
       "note": "Shared checklist, duty rotation and submitter PASS-ready declaration."
     },
     {
-      "title": "8. Ownership and Contribution \u2014 Nobody Waits on an Owner",
+      "title": "8. Ownership and Contribution — Nobody Waits on an Owner",
       "automation": "Judgment blocking",
       "from": 157,
-      "to": 161,
+      "to": 165,
       "note": "Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes; deflection without action is a defect; scored merge priority and independent slices."
     }
   ],
@@ -64,1288 +63,1552 @@
     {
       "id": 1,
       "criterion": "(a) linked issue",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_a_linked_issue.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_a_linked_issue.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 2,
       "criterion": "(b) lane label",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_b_lane_label.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_b_lane_label.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 3,
       "criterion": "(c) agent hashtag",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_c_agent_hashtag.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_c_agent_hashtag.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 4,
       "criterion": "(x) Product SupraHub",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_x_product_name.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_x_product_name.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 5,
       "criterion": "(h) process documentation",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_h_process_documentation.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_h_process_documentation.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: maturity",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity"
     },
     {
       "id": 6,
       "criterion": "(k) out-of-scope sub-issues",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_k_out_of_scope.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_k_out_of_scope.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 7,
       "criterion": "(l) reuse/dependencies",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_l_reuse_dependencies.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_l_reuse_dependencies.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 8,
       "criterion": "(o) doc-sync owner",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: maturity",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity"
     },
     {
       "id": 9,
       "criterion": "(o) duplicate stamp",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 10,
       "criterion": "(q) generation declaration",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_q_generation.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_q_generation.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 11,
       "criterion": "(d) changelog fragment",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_d_changelog.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_d_changelog.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 12,
       "criterion": "(e) docs scope",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_e_docs_scope.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_e_docs_scope.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 13,
       "criterion": "(f) stale base",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_f_stale_base.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_f_stale_base.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 14,
       "criterion": "(g) superseded no-op",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_g_superseded.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_g_superseded.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 15,
       "criterion": "(i) no deletion without archive/successor",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_i_no_deletion.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_i_no_deletion.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 16,
       "criterion": "(j) deprecation rename",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 17,
       "criterion": "(j) archive path-mirror",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 18,
       "criterion": "(m) AOP",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_m_aop.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_m_aop.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 19,
       "criterion": "(n) pin discipline",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_n_pin_discipline.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_n_pin_discipline.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 20,
       "criterion": "(p) client boundary",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_p_client_boundary.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_p_client_boundary.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 21,
       "criterion": "(r) mirrored tests",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 22,
       "criterion": "(s) DO growth",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_s_do_growth.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_s_do_growth.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 23,
       "criterion": "(t) root layout",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_t_root_layout.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_t_root_layout.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 24,
       "criterion": "(u) manual surface",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 25,
       "criterion": "(u) definition validator",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 26,
       "criterion": "(v) register-tool",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_v_register_tool.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_v_register_tool.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 27,
       "criterion": "(w) residency",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_w_residency.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_w_residency.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 28,
       "criterion": "(z) archive convergence",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_z_archive_convergence.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_z_archive_convergence.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 29,
       "criterion": "(aa) duplicate home",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_aa_duplicate_home.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_aa_duplicate_home.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 30,
       "criterion": "(ab) owner reviews",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 31,
       "criterion": "(ac) standards allow/block",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ac_standards.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ac_standards.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: maturity",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity"
     },
     {
       "id": 32,
       "criterion": "(ad) PR scope boundary",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ad_pr_scope.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ad_pr_scope.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 33,
       "criterion": "(ae) identity/title",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 34,
       "criterion": "(af) census claim recomputed",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 35,
       "criterion": "(af) census shrink-only",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 36,
       "criterion": "(ag) doors ban",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 37,
       "criterion": "(ah) near-duplicate diff",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ah_duplicate_diff.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ah_duplicate_diff.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 38,
       "criterion": "(ai) generated generator proof",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ai_generated_proof.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ai_generated_proof.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 39,
       "criterion": "(aj) consumer proof",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_aj_consumer_proof.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_aj_consumer_proof.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: maturity",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity"
     },
     {
       "id": 40,
       "criterion": "(ak) no new DO",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 41,
       "criterion": "(ak) no SupraRes adapter",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 42,
       "criterion": "(ak) provider/broker home",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 43,
       "criterion": "(al) criteria registry drift",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json + scripts/generate/generate-approval-criteria.mjs (gen:check)",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json + scripts/generate/generate-approval-criteria.mjs (gen:check); category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 44,
       "criterion": "policy",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: conformance",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance"
     },
     {
       "id": 45,
       "criterion": "format",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "other"
     },
     {
       "id": 46,
       "criterion": "typecheck",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "other"
     },
     {
       "id": 47,
       "criterion": "related-tests",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "other"
     },
     {
       "id": 48,
       "criterion": "client-graph",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "other"
     },
     {
       "id": 49,
       "criterion": "gen-check",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "other"
     },
     {
       "id": 50,
       "criterion": "validator",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "other"
     },
     {
       "id": 51,
       "criterion": "archive-census",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 52,
       "criterion": "pr-preflight",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "other"
     },
     {
       "id": 53,
       "criterion": "journeys-dry",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: maturity",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity"
     },
     {
       "id": 54,
       "criterion": "journeys-docker",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: maturity",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity"
     },
     {
       "id": 55,
       "criterion": "enrollment-sim",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 56,
       "criterion": "ci-planted fixtures",
-      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs",
+      "mechanism": "config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "other"
     },
     {
       "id": 57,
       "criterion": "successorLess",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 58,
       "criterion": "unmarked",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 59,
       "criterion": "missingSuccessor",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 60,
       "criterion": "deprecatedSuccessor",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 61,
       "criterion": "duplicateExtra",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 62,
       "criterion": "archiveEqualsLive",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 63,
       "criterion": "doubleArchive",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 64,
       "criterion": "duplicateHome",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 65,
       "criterion": "nonResident",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 66,
       "criterion": "manualTest",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 67,
       "criterion": "baseline regenerated same PR",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 68,
       "criterion": "counts only fall target zero",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 69,
       "criterion": "missing required fails closed",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 70,
       "criterion": "author excluded",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 71,
       "criterion": "changes-requested blocks",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 72,
       "criterion": "draft flip same verdict",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 73,
       "criterion": "Dependabot excluded",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 74,
       "criterion": "conflict label confirmed",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 75,
       "criterion": "label alone never merges",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 76,
       "criterion": "successor merged first",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 77,
       "criterion": "fresh main exact inputs",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 78,
       "criterion": "Harvested complete",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 79,
       "criterion": "Residue complete",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 80,
       "criterion": "joint successors",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 81,
       "criterion": "verifier PASS",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 82,
       "criterion": "watchdog PASS",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 83,
       "criterion": "stayed-closed twice",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 84,
       "criterion": "superseded label predecessor only",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 85,
       "criterion": "Closes keyword",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 86,
       "criterion": "never force-close FAIL",
-      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py",
+      "mechanism": "scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 87,
       "criterion": "acceptance semantics",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 88,
       "criterion": "consumer actually used",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 89,
       "criterion": "blast-radius completeness",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 90,
       "criterion": "journey coverage",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 91,
       "criterion": "security semantics",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 92,
       "criterion": "permission expansion",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 93,
       "criterion": "deterministic authority",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 94,
       "criterion": "correct owning home",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 95,
       "criterion": "semantic duplicate",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: convergence",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 96,
       "criterion": "fake generation base64",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: generation",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "generation",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 97,
       "criterion": "claim truth beyond census",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: convergence",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 98,
       "criterion": "hardcoded policy",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 99,
       "criterion": "doors architecture law",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 100,
       "criterion": "SupraTap provider/broker law",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 101,
       "criterion": "residency law",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 102,
       "criterion": "dual-mode deterministic/agentic",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 103,
       "criterion": "externalized",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 104,
       "criterion": "Docker clean+upgrade",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 105,
       "criterion": ".dockerignore move/rename",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 106,
       "criterion": "seeds one engine",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 107,
       "criterion": "archive never delete outright",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: convergence",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 108,
       "criterion": "exact head frozen",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 109,
       "criterion": "head churn voids PASS",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 110,
       "criterion": "proposer not approver",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 111,
       "criterion": "no NLQ surface",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 112,
       "criterion": "no intermediary layer",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 113,
       "criterion": "plan is tracker: done over time, capability evolution, functions/features added",
-      "mechanism": "check_o_doc_sync.py doc-sync fields; tracker completeness reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_o_doc_sync.py doc-sync fields; tracker completeness reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 114,
       "criterion": "definition/design/verify zero issue/PR refs; issues only in plan sequencing",
-      "mechanism": "check_o_doc_sync.py + reviewer grep proof in PR body; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_o_doc_sync.py + reviewer grep proof in PR body; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: generation",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "generation",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 115,
       "criterion": "professional docs: changelog, index, table of contents, numbered headings/subheadings",
-      "mechanism": "check_h_process_documentation.py + reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_h_process_documentation.py + reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 116,
       "criterion": "documentation is overarching document defining and directing the solution; documentation updated FIRST, code in sync with documentation",
-      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; ordering reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; ordering reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 117,
       "criterion": "documentation defines integration with other capabilities and hubs over API/MCP",
-      "mechanism": "check_o_doc_sync.py; integration reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_o_doc_sync.py; integration reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 118,
       "criterion": "each hub individually deployable; integration API/MCP only, no direct references",
-      "mechanism": "check_u_manual_surface.py + check_ak_escape.py; deployability reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_u_manual_surface.py + check_ak_escape.py; deployability reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 119,
       "criterion": "technical improvement leveraging capabilities in code is API-driven, not direct references",
-      "mechanism": "check_u_manual_surface.py + check_ak_escape.py; reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_u_manual_surface.py + check_ak_escape.py; reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 120,
       "criterion": "stale documentation corrected in same PR when code changed without documentation in the past",
-      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 121,
       "criterion": "documentation created/updated to reflect enablement before implementation; plan tracker records evolution",
-      "mechanism": "check_o_doc_sync.py doc-sync fields; tracker reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_o_doc_sync.py doc-sync fields; tracker reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 122,
       "criterion": "submitter PASS-ready declaration in PR body or comment names exact head and states submitter has done everything required for review",
-      "mechanism": "docs/agents/roles-and-review.md PASS-ready declaration; declaration reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "docs/agents/roles-and-review.md PASS-ready declaration; declaration reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 123,
       "criterion": "PASS-ready consumer wired and acceptance proven, blast-radius tests and Docker/branch journey evidence supplied by submitter",
-      "mechanism": "check_aj_consumer.py + SupraOps QA related-tests/journeys-docker; consumer reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "check_aj_consumer.py + SupraOps QA related-tests/journeys-docker; consumer reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 124,
       "criterion": "PASS-ready proof plan supplied: post-merge live proof before issue closure, rollback/recovery, and remaining tracked items named",
-      "mechanism": "docs/agents/roles-and-review.md PASS-ready declaration; proof-plan reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists",
+      "mechanism": "docs/agents/roles-and-review.md PASS-ready declaration; proof-plan reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: convergence",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "convert-to-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 125,
       "criterion": "doc distinct content",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 126,
       "criterion": "same-PR default",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 127,
       "criterion": "mechanism priority, never merge blocker",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: optimization",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "optimization",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 128,
       "criterion": "WIP 2-3/lane",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: optimization",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "optimization",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 129,
       "criterion": "COBIT cascade",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 130,
       "criterion": "benefit/risk/time/resource delta",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 131,
       "criterion": "quality attributes",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 132,
       "criterion": "grandfather/migration",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 133,
       "criterion": "rollback quality",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 134,
       "criterion": "reuse/build-vs-adopt",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 135,
       "criterion": "gate escape handling",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 136,
       "criterion": "post-merge live proof",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: maturity",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 137,
-      "criterion": "\u00a715 issue close",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "criterion": "§15 issue close",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 138,
       "criterion": "modularized",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 139,
       "criterion": "parameterized",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 140,
       "criterion": "ADD.md intact",
-      "mechanism": "NO CODE \u2014 reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md",
+      "mechanism": "NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other",
       "kind": "judgment",
-      "reviewer": "CEO/duty roster",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "other",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 141,
       "criterion": "documentation reflects what the issue enables: capability improved and new product features",
-      "mechanism": "check_o_doc_sync.py doc-sync fields; enablement reviewer judgment",
+      "mechanism": "check_o_doc_sync.py doc-sync fields; enablement reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 142,
       "criterion": "checklist is the shared standard: every duty-roster reviewer gives PASS/DEFECTS by the same criteria; CEO-aimp is not the sole reviewer or bottleneck",
-      "mechanism": "docs/agents/roles-and-review.md shared checklist standard + config/ci/pr-approval-criteria.json; duty reviewer judgment",
+      "mechanism": "docs/agents/roles-and-review.md shared checklist standard + config/ci/pr-approval-criteria.json; duty reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 143,
-      "criterion": "daily rotation: the duty reviewer of the day performs the exact CEO review work \u2014 ready exact heads, helpful simple fixes with comment, DEFECTS assigned same PR with ACK, PASS plus green native merge, gate-escape record",
-      "mechanism": "docs/agents/roles-and-review.md review process + docs/supra/supraone.md section 5 duty roster; handover reviewer judgment",
+      "criterion": "daily rotation: the duty reviewer of the day performs the exact CEO review work — ready exact heads, helpful simple fixes with comment, DEFECTS assigned same PR with ACK, PASS plus green native merge, gate-escape record",
+      "mechanism": "docs/agents/roles-and-review.md review process + docs/supra/supraone.md section 5 duty roster; handover reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: conformance",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 144,
       "criterion": "judgment review activities that are not machine-checkable are documented in the shared verify standard with a named duty reviewer, never held in chat or memory only",
-      "mechanism": "docs/agents/roles-and-review.md judgment activities + docs/supra/supraops/verify.md checklist; duty reviewer judgment",
+      "mechanism": "docs/agents/roles-and-review.md judgment activities + docs/supra/supraops/verify.md checklist; duty reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: maturity",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "maturity",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 145,
       "criterion": "rotation handover with ACK, count, next, and blocker; roster roles externalized in config; fleet self-checks against the shared registry and verify document before ready",
-      "mechanism": "docs/supra/supraone.md section 5 roster/handover + config/ci/policy-gate.json premerge.process; handover reviewer judgment",
+      "mechanism": "docs/supra/supraone.md section 5 roster/handover + config/ci/policy-gate.json premerge.process; handover reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: conformance",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 146,
       "criterion": "submitter self-checked every checklist criterion before PASS-ready, with evidence for each item or named not-applicable reason",
-      "mechanism": "config/ci/pr-approval-criteria.json + docs/supra/supraops/verify.md; self-check evidence reviewer judgment",
+      "mechanism": "config/ci/pr-approval-criteria.json + docs/supra/supraops/verify.md; self-check evidence reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: conformance",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 147,
       "criterion": "PASS-ready only after relevant documentation updated first: capability definition/design/plan tracker reflect enablement/evolution, code in sync, issues only in plan",
-      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; documentation-first reviewer judgment",
+      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; documentation-first reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: generation",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "generation",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 148,
       "criterion": "reviewer verifies PASS-ready declaration and evidence and does not do submitter work beyond helpful simple fixes; missing or false PASS-ready declaration is DEFECTS returned to submitter, no PASS",
-      "mechanism": "docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment",
+      "mechanism": "docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: conformance",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": false
+      "category": "demote-tracked",
+      "blocking": false,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 149,
       "criterion": "deprecate/archive decided items same PR",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + check_z_archive_convergence.py + registry.py",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + check_z_archive_convergence.py + registry.py; category: keep-mechanical, blocking; check: convergence",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "convergence"
     },
     {
       "id": 150,
       "criterion": "API generated from single capability definition",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 151,
       "criterion": "MCP generated from single capability definition",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 152,
       "criterion": "UI generated from single capability definition",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 153,
       "criterion": "tests generated from single capability definition",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 154,
       "criterion": "documentation generated from single capability definition",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     },
     {
       "id": 155,
       "criterion": "every PR updates relevant documentation mandatory; no PR without documentation update",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_scope.py",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_scope.py; category: keep-mechanical, blocking; check: maturity",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "maturity"
     },
     {
       "id": 156,
       "criterion": "PASS only as APPROVED review on exact head plus required checks green; DEFECTS names exact blockers, tracked items do not block, any new commit voids PASS",
-      "mechanism": "scripts/ci/enrollment/verdict.mjs + protectmain stale-approval dismissal and required checks",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + protectmain stale-approval dismissal and required checks; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "reviewer": null,
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 157,
       "criterion": "no deflection without action: no 'belongs to <lane/role/person>' statement in PR, review or assignment without a fix, a verdict, or a dated next action; deflection is DEFECTS assigned to the deflecting lane, not the lane named",
-      "mechanism": "docs/supra/supraone.md section 1A ownership and contribution; deflection reviewer judgment",
+      "mechanism": "docs/supra/supraone.md section 1A ownership and contribution; deflection reviewer judgment; reviewer: CEO/duty roster; category: keep-judgment-blocking, blocking; check: conformance",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "keep-judgment-blocking",
+      "blocking": true,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 158,
       "criterion": "contribution over waiting: blocked or ready work waiting on an owner over 15 minutes routes to the next duty-roster contributor, author excluded; simple defects fixed helpfully on the same PR with comment; one builder per unit, no duplication or parallel work",
-      "mechanism": "docs/supra/supraone.md section 1A + section 5 duty roster; waiting/routing reviewer judgment",
+      "mechanism": "docs/supra/supraone.md section 1A + section 5 duty roster; waiting/routing reviewer judgment; reviewer: CEO/duty roster; category: keep-judgment-blocking, blocking; check: conformance",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "keep-judgment-blocking",
+      "blocking": true,
+      "checkCategory": "conformance",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 159,
       "criterion": "scored merge priority and independent slices: enrollment order is (1) PASS-ready green mechanism-unblocking exact head, one named builder, (2) any PASS-ready green exact head smallest and most file-disjoint first, (3) closeness-to-zero tiebreaker only, inside owner-directed completion order; slices file-disjoint, one builder per requirement, shared surfaces generated in CI not hand-edited, census delta gate-computed vs current main, dependencies declared, WIP 2-3 per lane",
-      "mechanism": "docs/supra/supraone.md section 1A rules 9-10; merge-order and slice reviewer judgment",
+      "mechanism": "docs/supra/supraone.md section 1A rules 9-10; merge-order and slice reviewer judgment; reviewer: CEO/duty roster; category: keep-judgment-blocking, blocking; check: generation",
       "kind": "judgment",
-      "reviewer": "duty reviewer (CEO-aimp or roster)",
-      "blocking": true
+      "category": "keep-judgment-blocking",
+      "blocking": true,
+      "checkCategory": "generation",
+      "reviewer": "CEO/duty roster"
     },
     {
       "id": 160,
       "criterion": "(am) no noop anywhere in diff: no noop identifier, empty handler, swallowed catch, notice-only success or workflow step succeeding without acting; legitimate default callback/test stub/gate detection only via externalized allowlist",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: optimization",
       "kind": "mechanical",
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     },
     {
       "id": 161,
       "criterion": "(am) no manual CI/CD step introduced: Manual steps declaration none/none in scope/removed, no hand-edited generated/baseline without generator in diff, no manual claim; every PR removes a manual step or gate verifies none in scope",
-      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: generation",
       "kind": "mechanical",
-      "blocking": true
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
+    },
+    {
+      "id": 162,
+      "criterion": "(am) manual tests in touched capability converted to automated generated/mirrored tests mapped to exactly one owning capability folder residency, manual archived same PR and census falls, or named dedicated conversion slice; no added manual test, no unmapped/duplicate/non-resident manual test without conversion or dispensation",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge manualTestConversionField; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: generation",
+      "kind": "mechanical",
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
+    },
+    {
+      "id": 163,
+      "criterion": "(r) test naming standard: tests/supra/<capability>/generated/custom/hybrid/<level>/<subject>.<type>.<size>.<integrity>.test.ts mirroring src/supra/<capability>/generated/custom/hybrid, subject kebab operation/code subject, no issue/PR number in test filename (comment only), no flat root, top-level class home, or unclassified test, generated only truly generated with @generated header naming definition source",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + config/ci/policy-gate.json premerge testIssueNumberPattern; standard home docs/architecture/standards/quality-assurance-standard.md; planted fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: generation",
+      "kind": "mechanical",
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
+    },
+    {
+      "id": 164,
+      "criterion": "(r)/(ai) three test classes same generated/custom/hybrid model in per-capability homes: generated header generator+definition DO NOT EDIT drift-checked, custom resident one capability rationale/owner/migration, hybrid generated base plus custom extension pair seam never mixed; catalogue provenance census split, unclassified zero",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ai_generated_proof.py + check_r_mirrored_tests.py + scripts/supraops/noop-manual-census.mjs provenance counts; standards quality-assurance, naming, generation, capability-definition 2.8.4; planted fixtures; category: keep-mechanical, blocking; check: generation",
+      "kind": "mechanical",
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
+    },
+    {
+      "id": 165,
+      "criterion": "(ak) per-capability generated/custom/hybrid residency: new code only in src/supra/<capability>/generated/custom/hybrid, touched code outside class home moves whole consumer-wired with original archived on successor proof or named dedicated conversion slice/dispensation; unclassified/non-resident census ratchet gate-computed daily",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + config/ci/policy-gate.json premerge capabilityClassHomes; census scripts/supraops/noop-manual-census.mjs provenance; planted fixtures; category: keep-mechanical, blocking; check: generation",
+      "kind": "mechanical",
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "generation"
     }
   ]
 }

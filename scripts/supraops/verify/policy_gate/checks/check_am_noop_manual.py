@@ -29,7 +29,10 @@ def check(ctx: PolicyContext) -> List[str]:
         ctx, "am", "noopManualPatterns", "noopManualAllowlistPrefixes",
         "noopManualAllowlistContains", "noopManualCodeExtensions",
         "manualStepsField", "manualStepsNonePattern",
-        "generatedPathPatterns", "generatorPathPatterns")
+        "generatedPathPatterns", "generatorPathPatterns",
+        "manualTestConversionField", "manualTestConversionPattern",
+        "manualTestPathPattern", "generatedTestMarker",
+        "capabilityPrefix")
     if failures:
         return failures
     allow_prefixes = block["noopManualAllowlistPrefixes"]
@@ -82,4 +85,40 @@ def check(ctx: PolicyContext) -> List[str]:
                 f"(am) manual step: declared manual step remains "
                 f"{declared[:80]!r} — automate it in this PR or "
                 "remove it; no manual CI/CD step is introduced")
+    # Manual tests in touched capability convert to automated
+    # generated/mirrored tests mapped to exactly one owning
+    # capability folder, manual archived same PR, census falls,
+    # or a named dedicated conversion slice (owner 2027-01-01).
+    touched_caps = sorted({
+        path[len(block["capabilityPrefix"]):].split("/")[0]
+        for path in changed
+        if path.startswith(block["capabilityPrefix"])
+        and "/" in path[len(block["capabilityPrefix"]):]
+    })
+    manual_test = re.compile(block["manualTestPathPattern"])
+    for status, _old, new in name_status(ctx):
+        if status == "A" and manual_test.search(new) and \
+                block["generatedTestMarker"] not in new:
+            failures.append(
+                f"(am) manual test: {new} adds a manual test — "
+                "convert to automated generated/mirrored test in "
+                "exactly one owning capability folder, archive "
+                "the manual test same PR, census falls")
+    if touched_caps and ctx.body:
+        declared = body_field(
+            ctx.body, block["manualTestConversionField"])
+        if not declared:
+            failures.append(
+                "(am) manual test conversion: touched capability "
+                f"{', '.join(touched_caps)} has no 'Manual test "
+                "conversion:' declaration — converted/archived "
+                "with census fall, none manual tests, or named "
+                "dedicated conversion slice")
+        elif not re.search(
+                block["manualTestConversionPattern"], declared):
+            failures.append(
+                "(am) manual test conversion: declaration "
+                f"{declared[:80]!r} is not converted, archived, "
+                "none manual tests, or a named dedicated "
+                "conversion slice")
     return failures

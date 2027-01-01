@@ -169,6 +169,62 @@ documents point here and do not restate the rotation.
   open count, next item, and blocker, tracked in the owning
   capability plan.
 
+## Duty process — director, assigned batches, one CEO review
+
+Owner direction 2027-01-01: process changes are documented in
+the document itself. This section is the one home for the duty
+review process; the roster home is `docs/supra/supraone.md` §5
+and the checklist home is `docs/supra/supraops/verify.md`
+generated from `config/ci/pr-approval-criteria.json`. Other
+documents point here and do not restate the process.
+
+1. **Once on duty, the job is reviewing pull requests.** The duty
+   lead, co-lead 1, and co-lead 2 on the roster (§5 home) review
+   assigned batches against the full checklist on exact heads.
+   Duty is not acknowledgement, routing messages, or waiting:
+   each assigned batch ends in PASS or DEFECTS verdicts with
+   evidence, acknowledgement, count, next step, and blocker.
+2. **CEO-aimp is sole director.** CEO-aimp directs the lead and
+   co-leads: assigns batches, sets scored merge priority inside
+   the owner-directed completion order, and owns the gate
+   mechanism. Reviewers take ownership of their assigned batch
+   verdicts; a verdict is the reviewer's own, given by the
+   checklist, never a relay of the director's opinion.
+3. **CEO-aimp reviews exactly one pull request.** The director
+   does not become the bottleneck by reviewing the queue: one
+   exact-head review by CEO-aimp, the rest by the duty roster
+   under direction. CEO-aimp's own pull request routes to a duty
+   reviewer; proposer is never approver.
+4. **Directing succession.** If CEO-aimp is not directing, the
+   lead takes routing and directing; if the lead is not
+   directing, co-lead 1; then co-lead 2. Author is always
+   excluded from reviewing or directing their own pull request.
+   No new alternate mechanism is created.
+5. **Fifteen-minute verdict.** A ready PASS-ready exact head
+   receives a verdict within 15 minutes or routes lead, then
+   co-lead 1, then co-lead 2, author excluded. Timeout never
+   auto-passes and never blocks indefinitely. Any new commit
+   voids PASS and the declaration; the new exact head is
+   re-declared and re-reviewed.
+6. **PASS-ready is an automated checklist submission.** The
+   submitter self-checks every registry criterion with evidence
+   or a named not-applicable reason, required checks green by
+   name, mergeable, documentation first, census shrink computed
+   against current main, consumer wired, no noop and no manual
+   step. Missing, stale, or false declaration is DEFECTS.
+7. **PASS enrolls simultaneously.** PASS is an APPROVED review on
+   the exact frozen head plus required checks green; enrollment
+   through native Merge when ready into the merge queue follows
+   immediately in scored priority order, never a label alone and
+   never a manual click.
+8. **DEFECTS stays on the same pull request.** Simple defects are
+   fixed helpfully by the reviewer with a comment naming what
+   was fixed; architecture, security, fake-generation, and
+   consumer defects are assigned to the owning lane on the same
+   pull request, acknowledgement required, and any lane may
+   contribute the fix. Nobody waits on an owner
+   (`docs/supra/supraone.md` §1A).
+
 ## Submitter PASS-ready declaration — reviewer verifies
 
 Owner direction 2026-12-31: a submitter sending a PR for review
