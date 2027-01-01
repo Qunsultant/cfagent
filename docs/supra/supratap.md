@@ -1,6 +1,34 @@
+---
+type: capability
+hub: WisHub
+owner: CDO lane
+status: active
+version: 1.1.0
+standards: [TOGAF-10, C4, ArchiMate-3.2, UML-2.5, BPMN-2.0]
+links:
+  solution: ../architecture/solution/supratap-solution.md
+  operating-way: supraways/supratap-supraway.md
+  plan: ../plans/supratap-plan.md
+  platform: suprahub.md
+  master-index: ../index.md
+---
+
 # SupraTap — Data Ingestion Capability
 
-## Purpose
+## Contents
+
+- [1. Purpose](#1-purpose)
+- [2. What the capability owns](#2-what-the-capability-owns)
+- [3. What the capability does not own](#3-what-the-capability-does-not-own)
+- [4. Business model](#4-business-model)
+- [5. Operating principles](#5-operating-principles)
+- [6. Measures of success](#6-measures-of-success)
+- [7. Document index](#7-document-index)
+- [Change log](#change-log)
+
+## 1. Purpose
+
+This document states **what** the business capability is and why it exists. The linked solution states how it is technically realized; the linked plan states when and in what order implementation converges.
 
 SupraTap is the platform's one data-ingestion capability. It acquires data
 from external sources, normalizes it into platform shapes, stores an auditable
@@ -12,7 +40,7 @@ dataset over a declared universe, knows exactly which source supplied every
 symbol and field, knows how fresh each value is, and can measure what is
 missing instead of discovering it downstream.
 
-## What the capability owns
+## 2. What the capability owns
 
 - Source adapters for brokers and data providers, behind provider ports.
 - Universe acquisition: index membership and listings stored as
@@ -27,7 +55,7 @@ missing instead of discovering it downstream.
 - The one capability definition from which its operations, catalogue entries,
   interface, schedules surface, tests, and documentation stubs are generated.
 
-## What the capability does not own
+## 3. What the capability does not own
 
 - Research, screening, sizing, or strategy evaluation over the data.
 - Order placement or any execution against a broker account.
@@ -39,7 +67,7 @@ missing instead of discovering it downstream.
   delivery to people. Each belongs to its owning capability and is consumed
   through its contract.
 
-## Business model
+## 4. Business model
 
 Three acquisition patterns cover the need, and they are parameterizations of
 one job, not three implementations:
@@ -62,7 +90,7 @@ one job, not three implementations:
    declared, labelled with its source and delay, and recorded in provenance
    so a consumer that requires live-only data can reject completed rows.
 
-## Operating principles
+## 5. Operating principles
 
 - **One implementation, parameterized.** Universe, dataset, primary source,
   gap-fill source, freshness budget, shard size, concurrency, and execution
@@ -83,7 +111,7 @@ one job, not three implementations:
   the same generated operations a person uses; they never decide data
   outcomes.
 
-## Measures of success
+## 6. Measures of success
 
 - Coverage: percentage of requested symbols and fields delivered, by source,
   dataset, and universe.
@@ -95,10 +123,21 @@ one job, not three implementations:
   surfaces covering the full operation set, zero direct source access
   outside the home.
 
-## Related documents
+## 7. Document index
 
-- Solution and design: `docs/architecture/solution/supratap-solution.md`
-- Operating way: `docs/supra/supraways/supratap-supraway.md`
-- Improvement plan: `docs/plans/supratap-plan.md`
-- Platform definition: `docs/supra/suprahub.md`
-- Enterprise architecture: `docs/architecture/enterprise/ADD.md`
+| Document | Purpose |
+|---|---|
+| [Solution and design](../architecture/solution/supratap-solution.md) | Technical realization of this capability |
+| [Operating way](supraways/supratap-supraway.md) | Day-to-day operating discipline |
+| [Improvement plan](../plans/supratap-plan.md) | Implementation sequence and evidence |
+| [Platform definition](suprahub.md) | Hub and capability ownership |
+| [Enterprise architecture](../architecture/enterprise/ADD.md) | Governing architecture |
+| [Documentation standard](../architecture/standards/documentation-standard.md) | Interim documentation authority |
+| [Master document index](../index.md) | One listing place for platform documents |
+
+## Change log
+
+| Version | Date | Change |
+|---|---|---|
+| 1.1.0 | 2026-12-31 | Professional structure, metadata, contents, document index, and explicit what/realization/plan separation. |
+| 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |

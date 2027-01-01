@@ -1,10 +1,30 @@
+---
+type: operating-way
+hub: WisHub
+owner: CDO lane
+status: active
+version: 1.1.0
+standards: [TOGAF-10, C4, ArchiMate-3.2, UML-2.5, BPMN-2.0]
+links:
+  capability: ../supratap.md
+  solution: ../../architecture/solution/supratap-solution.md
+  plan: ../../plans/supratap-plan.md
+  master-index: ../../index.md
+---
+
 # SupraTap — Operating Way
+
+## Contents
+
+- [1. Ways of working](#1-ways-of-working)
+- [2. Document index](#2-document-index)
+- [Change log](#change-log)
 
 How the capability is operated day to day. What the capability is lives in
 the capability document; what must exist lives in the solution design; the
 order of improvement lives in the plan.
 
-## Ways of working
+## 1. Ways of working
 
 1. **Acquire through the job, never around it.** Every universe hydration
    and dataset acquisition is a run of the one parameterized job, started
@@ -40,6 +60,26 @@ order of improvement lives in the plan.
 9. **Change by definition.** New sources, datasets, and universes enter by
    definition change and regeneration. Interface dropdowns, catalogue,
    operations, and tests follow automatically.
-10. **Prove live.** A change is done when the deployed system demonstrates
+10. **Cross hubs by protocol only.** Another hub is reached through
+    generated API or MCP operations, published events, or artifacts under
+    contract. Platform context travels as validated claims; no shared
+    in-process context or direct import crosses a hub boundary.
+11. **Prove live.** A change is done when the deployed system demonstrates
     it end to end — hydration, acquisition, merge, schedule, consumption —
     with measures recorded. Merged is not live.
+
+## 2. Document index
+
+| Document | Purpose |
+|---|---|
+| [Capability](../supratap.md) | Business purpose, ownership, model, and measures |
+| [Solution and design](../../architecture/solution/supratap-solution.md) | Technical realization |
+| [Improvement plan](../../plans/supratap-plan.md) | Implementation sequence and evidence |
+| [Master document index](../../index.md) | One listing place for platform documents |
+
+## Change log
+
+| Version | Date | Change |
+|---|---|---|
+| 1.1.0 | 2026-12-31 | Professional structure and protocol-only cross-hub operating rule. |
+| 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |

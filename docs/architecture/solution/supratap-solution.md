@@ -1,4 +1,35 @@
+---
+type: solution
+hub: WisHub
+owner: CDO lane
+status: active
+version: 1.1.0
+standards: [TOGAF-10, C4, ArchiMate-3.2, UML-2.5, BPMN-2.0]
+links:
+  capability: ../../supra/supratap.md
+  operating-way: ../../supra/supraways/supratap-supraway.md
+  plan: ../../plans/supratap-plan.md
+  architecture: ../enterprise/ADD.md
+  master-index: ../../index.md
+---
+
 # SupraTap — Solution and Design
+
+## Contents
+
+- [1. Architecture position](#1-architecture-position)
+- [2. Hub boundaries and protocol-only communication](#2-hub-boundaries-and-protocol-only-communication)
+- [3. One definition, generated surfaces](#3-one-definition-generated-surfaces)
+- [4. The one acquisition job](#4-the-one-acquisition-job)
+- [5. Sources and adapters](#5-sources-and-adapters)
+- [6. Configuration: one declaration, one resolution](#6-configuration-one-declaration-one-resolution)
+- [7. Execution and scheduling](#7-execution-and-scheduling)
+- [8. Generated manual interface](#8-generated-manual-interface)
+- [9. Capability utilization](#9-capability-utilization)
+- [10. Data design](#10-data-design)
+- [11. Quality attributes](#11-quality-attributes)
+- [12. Document index](#12-document-index)
+- [Change log](#change-log)
 
 This document states what must exist. Code conforms to this design; the
 design does not describe or mimic any current code shape. Sequencing lives in
@@ -14,14 +45,84 @@ in the home; consumers reach the capability only through generated
 operations and persisted artifacts.
 
 The design conforms to the enterprise architecture document
-(`docs/architecture/enterprise/ADD.md`): one authority per concern, data
+([enterprise architecture document](../enterprise/ADD.md)): one authority per concern, data
 architecture and placement rules, the capability-to-runtime crosswalk, the
 fifteen-factor profile, and the SOLID, GRASP, and GoF application standard.
 It conforms to the platform standards for capability definition, generation,
 data, identity and security, observability, quality assurance, naming,
 organization layout, documentation, performance, privacy, and operations.
 
-## 2. One definition, generated surfaces
+## 2. Hub boundaries and protocol-only communication
+
+### 2.1 Independently deployable hubs
+
+WisHub is independently deployable from SecHub, TekHub, OpsHub, and every
+other hub. SupraTap therefore has no compile-time or in-process dependency on
+another hub. A capability in another hub is consumed only through its
+generated API or MCP operations, published events, or persisted artifacts
+exchanged under a versioned contract.
+
+### 2.2 Communication rule
+
+- Cross-hub communication is API-driven through the one gateway, or
+  event-driven through published signals where asynchronous delivery is the
+  declared contract.
+- Direct imports, shared mutable objects, private tables, and in-process
+  composition across hub boundaries are prohibited.
+- Within WisHub, capabilities likewise consume one another through generated
+  operations and artifacts, so a capability can be extracted without changing
+  its consumers.
+- Contracts are generated from the one capability definition, versioned, and
+  carry identical operation names across API, MCP, interface, and agent
+  surfaces.
+- Gateway middleware applies identity, authorization, configuration and flag
+  resolution, breaker admission, rate and quota limits, audit, and error
+  shaping once for every operation.
+
+### 2.3 Platform context as validated claims
+
+Platform context is not a shared in-process object passed between hubs. It is
+a versioned set of validated claims carried with each API or MCP call:
+
+- tenant, workspace, principal, persona, acting login, delegation, service
+  identity, policy version, and session;
+- environment and operating modes;
+- broker selection, including broker identity, live or paper mode, asset
+  type, account type, and account reference;
+- data-provider selection and delivery-channel selection.
+
+The identity and security capabilities resolve and sign or otherwise validate
+these claims at the entry boundary. The receiving gateway validates them,
+and authorization is revalidated at the point of use. Run state — run, job,
+chain, schedule, trigger, and trace identifiers — is not platform context; it
+is carried as operation parameters and recorded in run records.
+
+There is one platform-context schema and one entry-boundary resolver.
+Capability-specific context types and duplicate resolvers converge into
+sections of that schema, operation parameters, or run records. SupraSec is
+therefore leveraged through generated identity, authorization, and
+credential-reference operations, never through imported types, composer
+functions, or shared process state.
+
+### 2.4 Capability consumption by protocol
+
+| Concern | Owning capability | Consumption contract |
+|---|---|---|
+| Identity and acting login | SupraWho | Generated identity operations; validated claims per call |
+| Authorization, secrets, credentials | SupraSec | Generated authorization and credential-reference operations |
+| Configuration values | SupraSet | Generated configuration resolution operations |
+| Identity and catalogue | SupraReg | Generated catalogue and resolution operations |
+| Job execution | SupraFlo | Generated job submission and status operations |
+| Scheduling | SupraTik | Generated schedule operations invoking the same acquisition operation |
+| Gateway transport | SupraVia | Generated API and MCP operations behind the one gateway |
+| Admission and resilience | SupraBrk | Gateway middleware decision per source operation |
+| Observability | SupraObs | Telemetry contract and service-level reporting |
+| Events | SupraQue | Published ingest and change signals |
+| Ledger and lineage | SupraRec and SupraLin | Run-record and lineage operations |
+| Risk refusal | SupraPre | Pre-execution decision operation |
+| Audit and verification | SupraAud and SupraIVV | Verdict and generated conformance-proof contracts |
+
+## 3. One definition, generated surfaces
 
 SupraTap is authored once as one full-stack capability definition declaring:
 
@@ -40,7 +141,7 @@ interface, the scheduling surface, contract tests, and documentation stubs.
 No hand-authored parallel surface is permitted where generation covers it.
 Operation names are identical across API, MCP, interface, and agent tools.
 
-## 3. The one acquisition job
+## 4. The one acquisition job
 
 Universe hydration, single-source acquisition, and primary plus gap-fill
 acquisition are parameterizations of one job implementation:
@@ -85,7 +186,7 @@ Design rules:
   dataset. The definition declares valid source–dataset combinations;
   invalid combinations refuse by name at validation, before any call.
 
-## 4. Sources and adapters
+## 5. Sources and adapters
 
 - Brokers and providers are interchangeable source strategies behind one
   provider port family. Broker identity and data-provider identity are
@@ -98,7 +199,7 @@ Design rules:
   rows in the definition. The job, interface dropdowns, catalogue, and
   tests regenerate; no job code changes.
 
-## 5. Configuration: one declaration, one resolution
+## 6. Configuration: one declaration, one resolution
 
 - SupraTap declares its parameters in its definition and configuration
   declarations. It owns no configuration system of its own.
@@ -113,7 +214,7 @@ Design rules:
   schedules in the scheduling capability. No default schedule is embedded
   in any definition.
 
-## 6. Execution and scheduling
+## 7. Execution and scheduling
 
 - Jobs execute on the workflow capability under its execution-mode axes:
   concurrency, pacing, delivery, shape, and durability, overridable per
@@ -125,7 +226,7 @@ Design rules:
 - Retry, timeout, checkpointing, and parallel caps are externalized policy
   parameters with declared bounds; invalid values refuse by name.
 
-## 7. Generated manual interface
+## 8. Generated manual interface
 
 One generated interface, presented in the experience shell, with tabs
 derived from the definition:
@@ -143,7 +244,7 @@ Every dropdown is generated from the definition and catalogue. Adding a
 source, dataset, or universe changes the interface by regeneration, not by
 interface code.
 
-## 8. Capability utilization
+## 9. Capability utilization
 
 Every platform capability is leveraged by contract, or explicitly not
 consumed with the boundary stated:
@@ -187,7 +288,7 @@ consumed with the boundary stated:
 | SupraSyn | Synthesis of new adapter or strategy code under the same definition and gates |
 | SupraRSI | Agentic management of the capability through generated operations; deterministic core unchanged |
 
-## 9. Data design
+## 10. Data design
 
 - Canonical structured records in the relational store; raw and large
   artifacts in object storage; queues decouple ingest from consumption.
@@ -198,7 +299,7 @@ consumed with the boundary stated:
 - Retention, erasure, and export follow the privacy capability's contracts;
   provenance survives as long as the artifact it describes.
 
-## 10. Quality attributes
+## 11. Quality attributes
 
 - **Correctness:** source identity verified, completeness accounted,
   provenance complete, invalid combinations refused by name.
@@ -215,3 +316,21 @@ consumed with the boundary stated:
   mechanical file splits.
 - **Assurance:** generated contract tests, independent verification,
   audit verdicts, live end-to-end proof. Merged is not live.
+
+## 12. Document index
+
+| Document | Purpose |
+|---|---|
+| [Capability](../../supra/supratap.md) | Business purpose, ownership, model, and measures |
+| [Operating way](../../supra/supraways/supratap-supraway.md) | Day-to-day operating discipline |
+| [Improvement plan](../../plans/supratap-plan.md) | Implementation sequence and evidence |
+| [Enterprise architecture](../enterprise/ADD.md) | Governing architecture |
+| [Documentation standard](../standards/documentation-standard.md) | Interim documentation authority |
+| [Master document index](../../index.md) | One listing place for platform documents |
+
+## Change log
+
+| Version | Date | Change |
+|---|---|---|
+| 1.1.0 | 2026-12-31 | Added protocol-only cross-hub communication, independent hub deployment, and platform context as validated claims. |
+| 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
