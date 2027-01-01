@@ -48,6 +48,7 @@ from .checks import (
     check_ai_generated_proof,
     check_aj_consumer_proof,
     check_ak_architecture,
+    check_al_criteria_registry,
 )
 from .context import build_context
 
@@ -98,6 +99,7 @@ DIFF_CHECKS = [
     check_ai_generated_proof.check,
     check_aj_consumer_proof.check,
     check_ak_architecture.check,
+    check_al_criteria_registry.check,
 ]
 
 

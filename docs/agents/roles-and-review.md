@@ -126,6 +126,105 @@ to `reviewOwners.ts`.
   the roster chain above governs the manual approvals that remain
   (branch protection, sensitive closure, genuine human judgment).
 
+## Shared checklist, daily duty rotation — no bottleneck
+
+Owner direction 2026-12-31: the checklist is the standard and
+everybody on the duty roster uses it to give PASS. CEO-aimp must
+not become the bottleneck. This document is the review-process
+home; the duty roster home is `docs/supra/supraone.md` §5; the
+checklist home is `docs/supra/supraops/verify.md`, generated from
+the single registry `config/ci/pr-approval-criteria.json`. Other
+documents point here and do not restate the rotation.
+
+- **Shared with the fleet.** The machine-checkable part is the
+  registry plus automated Policy Gate/QA checks (`gen:check`
+  drift-fails registry/document mismatch), in the repository for
+  every lane to self-check before marking work ready. Judgment
+  review activities that are not machine-checkable are documented
+  here and in the checklist's reviewer-judgment criteria, with a
+  named duty reviewer — never held in chat or memory only.
+- **Daily rotation.** Review duty rotates daily across the roster
+  (§5 home). The duty reviewer of the day performs the exact
+  review work CEO-aimp performs: review every ready exact head
+  against the full checklist (conformance, convergence,
+  generation, optimization, maturity, documentation first);
+  helpful-reviewer simple fixes directly with a comment naming
+  what was fixed; DEFECTS assigned to the owning lane on the same
+  PR, acknowledgement required; PASS only as an APPROVED review
+  on the exact head plus required checks green, then native Merge
+  when ready through the merge queue; gate escapes recorded with
+  reason. If CEO-aimp is unavailable, the duty reviewer does this
+  work identically — the standard is the checklist, not the person.
+- **Proposer never approver.** Including the duty reviewer: their
+  own PR routes to the next roster reviewer, author excluded.
+- **15-minute timeout.** No verdict within 15 minutes of a ready
+  exact head routes lead → co-lead 1 → co-lead 2, author excluded
+  (`premerge.process` in `config/ci/policy-gate.json`). Timeout
+  never auto-PASSes; the gate never blocks a PR indefinitely.
+  Any new commit voids PASS; the new exact head is re-reviewed.
+- **Handover.** Daily rotation handover carries acknowledgement,
+  open count, next item, and blocker, tracked in the owning
+  capability plan.
+
+## Submitter PASS-ready declaration — reviewer verifies
+
+Owner direction 2026-12-31: a submitter sending a PR for review
+must declare it **PASS-ready**, meaning the submitter has done
+everything required to ensure the PR is ready for review. The
+reviewer verifies the declaration and its evidence; the reviewer
+does not perform the submitter's work. Helpful-reviewer simple
+fixes (label, title, body text, census claim, format, changelog)
+remain permitted with a PR comment naming what was fixed; every
+other gap returns to the submitter on the same PR.
+
+A PASS-ready declaration is required in the PR body or a PR
+comment before review is requested, and must state all of the
+following for the exact head under review:
+
+1. **Exact head.** The full head SHA declared PASS-ready. Any new
+   commit voids the declaration and PASS; the submitter re-declares
+   on the new exact head.
+2. **Self-checked checklist.** Every criterion in
+   `docs/supra/supraops/verify.md` (registry
+   `config/ci/pr-approval-criteria.json`) self-checked by the
+   submitter, with evidence for each item or a named
+   not-applicable reason. Unchecked items are not PASS-ready.
+3. **Required green.** Every required check green by name on the
+   exact head — no failing, cancelled, or in-progress required
+   check — and the PR mergeable, not dirty or conflicted.
+4. **Documentation first.** Relevant documentation updated first
+   and code in sync with it: owning capability definition,
+   solution design, and plan tracker reflect enablement and
+   evolution; issue references only in the plan.
+5. **Census shrink.** Census baseline regenerated in the diff,
+   shrink proven, every census claim recomputed and truthful, no
+   census increase.
+6. **Consumer and acceptance.** Consumer wired and actually using
+   the change, acceptance proven, blast-radius tests run, and
+   Docker/branch journey evidence supplied where applicable.
+7. **Proof plan.** Post-merge live proof before issue closure,
+   rollback/recovery, and any remaining tracked non-blocking
+   items named.
+
+Declaration template (PR body or comment):
+
+```text
+PASS-ready: <full exact head SHA>
+Self-checked: every verify.md criterion, evidence in PR body/diff; N/A items named with reason.
+Required green: <each required check name = success on exact head>; mergeable, not dirty.
+Documentation first: <definition/design/plan paths updated>; code in sync; issues only in plan.
+Census: <category before->after, baseline in diff>; claims recomputed.
+Consumer/acceptance: <consumer path and use>; blast tests <result>; Docker/journey <result>.
+Proof plan: live proof after merge before issue closure; rollback <plan>; tracked items <named or none>.
+```
+
+Missing PASS-ready declaration, a declaration for a stale head,
+or a false PASS-ready declaration (any declared item untrue on
+the exact head) is **DEFECTS**: no PASS, exact blockers named,
+work returned to the submitter on the same PR, acknowledgement
+required. The submitter fixes, freezes the new exact head, and
+re-declares PASS-ready before re-review.
+
 ## Domain census (from the registry on main)
 
 | Domain | Lane | Owner account |
