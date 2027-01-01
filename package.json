@@ -17,7 +17,7 @@
     "strategy-pages": "node scripts/generate/generate-strategy-pages.mjs",
     "new-page": "node scripts/scaffold/new-page.mjs",
     "typecheck": "tsc --noEmit",
-    "pretest": "node scripts/generate/generate-ctrlk-index.mjs --check",
+    "pretest": "npm run gen:config-contract-tests:check && node scripts/generate/generate-ctrlk-index.mjs --check",
     "test": "vitest run",
     "test:ci": "vitest run --reporter=verbose",
     "test:e2e": "playwright test --config config/playwright.config.ts",
@@ -66,7 +66,12 @@
     "qa:db-evolution": "node scripts/ci/db-evolution.mjs --proof",
     "qa:baseline-idempotent": "node scripts/ci/baseline-idempotent.mjs --check",
     "proof:journeys:dry": "node scripts/ci/deploy/live-proof.mjs --dry-run --suites docker,api,mcp,ux,journeys",
-    "proof:journeys": "node scripts/ci/deploy/live-proof.mjs --suites docker,journeys"
+    "proof:journeys": "node scripts/ci/deploy/live-proof.mjs --suites docker,journeys",
+    "gen:config-contract-tests": "node scripts/generate/generate-ad-display-config-test.ts && node scripts/generate/generate-genesis-config-test.ts",
+    "gen:config-contract-tests:check": "node scripts/generate/generate-ad-display-config-test.ts --check && node scripts/generate/generate-genesis-config-test.ts --check",
+    "pregen": "npm run gen:config-contract-tests",
+    "pregen:all": "npm run gen:config-contract-tests",
+    "pregen:check": "npm run gen:config-contract-tests:check"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",
