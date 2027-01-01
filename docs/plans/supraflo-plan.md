@@ -365,7 +365,7 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before the seeding programme closes.
 
-SupraSoc tenant administration is synchronous as `mcp_soc_manage_tenants`; the legacy `manage_tenants` name is retired from the synchronous classification.
+SupraSoc tenant-administration synchronous classification is defined once in the solution document (§1.8) and linked, not restated, in this plan record.
 
 Plan progress: catalogue operation landed first in the SupraFlo-first sequence; workflows, schema and doors follow in serial PRs to 100% resident.
 
@@ -378,7 +378,7 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before the seeding programme closes.
 
-SupraSoc tenant administration is synchronous as `mcp_soc_manage_tenants`; the legacy `manage_tenants` name is retired from the synchronous classification.
+For the SupraSoc tenant-administration synchronous classification, see the one home in the solution document (§1.8); this successor-slice record does not restate it.
 
 ## 6. Status tracking carried from the capability document
 
@@ -488,5 +488,6 @@ One entry per change to this document, newest first.
 
 | Date | Change |
 |---|---|
+| 2027-01-01 | One-home fix: SupraSoc tenant-administration synchronous classification held once in the solution document (§1.8); both restatements in this plan replaced with pointers |
 | 2026-12-31 | Interim-template defects fixed: §7 Purpose, §8 Scope and §9 Risks added, document history and changelog renumbered §§10–11; inline programme-item references removed throughout (152 to 0) — items are named descriptively, slice and gap identifiers retained |
 | 2026-12-30 | Plan established as the programme/status home: competitor-parity priorities, R2 parity programme, open rulings and gaps, MOVE census, seeding delta and status tracking moved losslessly from the capability document |

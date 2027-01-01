@@ -479,9 +479,9 @@ legs (Orchestrator, ScheduledAgent and ResearchAgent evacuated). Nothing recover
 empty. Each recovery leg is best-effort inside the sweep; the next
 scheduled tick retries.
 
-### 3.4 Direct generated doors (2026-12-17)
+### 3.4 Direct generated gateway operations (2026-12-17)
 
-Caller -> generated door -> service, per suprahub-SW-22. The screener
+Caller -> generated gateway operation -> service, per suprahub-SW-22. The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
 `mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
@@ -653,5 +653,6 @@ change or a deployed build is not proof.
 
 | Date | Change |
 |---|---|
+| 2027-01-01 | §3.4 renamed to direct generated gateway operations (doors abolished; generated gateway operations are the surface); SupraSoc tenant-administration synchronous classification (§1.8) is the one home, plan restatements replaced with pointers |
 | 2026-12-31 | Interim-template defects fixed: §5 Context and constraints, §6 Alternatives and §7 Verification added, changelog renumbered §8; inline programme-item references removed throughout (90 to 0); stale §14.x cross-references corrected to §2.x; execution model defined once here (§2), capability document links to it |
 | 2026-12-30 | Execution-model design, operational design record and composition notes moved losslessly from the capability document; existing design record numbered as §1 |
