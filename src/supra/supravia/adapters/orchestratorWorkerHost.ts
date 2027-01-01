@@ -271,7 +271,7 @@ import {
 import { ChatTurnContext, type PendingChatTurn } from "../../supravia/core/chatTurnContext";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../httpEntry";
 import { executeResearchScheduleRun } from "@supra/res/research-schedule";
-import { dispatchResearchEngineRun } from "../../../workflows/researchScreenEngine";
+import { dispatchResearchEngineRun } from "../../supraflo/workflows/researchScreenEngine";
 import {
   runWithResearchRunId,
   storedResearchLimitsFor,

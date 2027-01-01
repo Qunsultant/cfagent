@@ -68,7 +68,7 @@ import {
   optionsScreenJobId,
   strategyScreenJobDefinition,
   strategyScreenJobId,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   BROKER_STAGE_INPUT_KEY,
   decodeBrokerStageInput,
@@ -77,7 +77,7 @@ import {
   stampBrokerStageInput,
   validateBrokerStageInput,
   type BrokerStageInput,
-} from "../src/workflows/optionsStepPorts";
+} from "../src/supra/supraflo/workflows/optionsStepPorts";
 import {
   readOptionsWorkflowRun,
   startComparisonWorkflow,
@@ -87,7 +87,7 @@ import {
 } from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { optionsStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
-import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
+import { resolveChainSourceForRequest } from "../src/supra/supraflo/workflows/brokerChainSourceResidency";
 import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { ETradeRestClient } from "../src/trading";
