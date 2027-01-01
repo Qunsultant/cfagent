@@ -463,4 +463,5 @@ recorded in the plan document (§14).
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | Merged pointer stubs archived path-mirrored with successor markers; capability, plan, design and decision record are the only live SupraFlo documents beside the governed way document |
 | 2026-12-30 | Capability document cleaned to a professional business account: purpose, boundary, concepts, residency, definitions and records, operations, delivery, configuration, security and control, execution-model invariants, coverage, structure and status. Programme tracking moved to the plan, design detail to the design document, decisions to the decision record; no inline programme, design or decision history remains, links only |
