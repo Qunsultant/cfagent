@@ -11,22 +11,33 @@ const target = join(
   repo,
   "tests/supra/supraops/component/ad-display-config.generated.contract.small.i2.test.ts",
 );
-const requiredDisabledTabs = ["trading", "research", "endpoints", "options-flows", "workflows"];
+const requiredDisabledTabs = [
+  "trading",
+  "research",
+  "endpoints",
+  "options-flows",
+  "workflows",
+];
 
 function isAdDisplayConfig(value: unknown): value is AdDisplayConfig {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return false;
   return Object.values(value).every((enabled) => typeof enabled === "boolean");
 }
 
 function readAdDisplayConfig(): AdDisplayConfig {
   const value: unknown = JSON.parse(readFileSync(source, "utf8"));
   if (!isAdDisplayConfig(value)) {
-    throw new Error(`${source} must contain a JSON object of boolean ad-display flags.`);
+    throw new Error(
+      `${source} must contain a JSON object of boolean ad-display flags.`,
+    );
   }
   return value;
 }
 
-export async function renderAdDisplayConfigTest(config: AdDisplayConfig): Promise<string> {
+export async function renderAdDisplayConfigTest(
+  config: AdDisplayConfig,
+): Promise<string> {
   for (const key of requiredDisabledTabs) {
     if (config[key] !== false) {
       throw new Error(`Ad display source must keep ${key} disabled.`);
@@ -34,9 +45,21 @@ export async function renderAdDisplayConfigTest(config: AdDisplayConfig): Promis
   }
 
   const expectedConfig = JSON.stringify(config, null, 2);
-  const expectedKeys = JSON.stringify(Object.keys(config).sort(), null, 2);
+  const expectedKeys = Object.keys(config)
+    .sort()
+    .map((key) =>
+      key === "marketing-hub"
+        ? `      // Issue 4682: the Marketing Hub tab itself carries no ad strip.\n      ${JSON.stringify(key)},`
+        : `      ${JSON.stringify(key)},`,
+    )
+    .join("\n");
   const disabledAssertions = requiredDisabledTabs
-    .map((key) => `expect(adDisplayConfig[${JSON.stringify(key)}]).toBe(false);`)
+    .map((key) => {
+      const access = /^[A-Za-z_$][\w$]*$/.test(key)
+        ? `.${key}`
+        : `[${JSON.stringify(key)}]`;
+      return `expect(adDisplayConfig${access}).toBe(false);`;
+    })
     .join("\n    ");
 
   return prettier.format(
@@ -55,11 +78,15 @@ describe("per-tab ad display configuration", () => {
 
   it("disables ad banners across all tabs through externalized configuration", () => {
     expect(adDisplayConfig).toEqual(SOURCE_AD_DISPLAY_CONFIG);
-    expect(Object.values(adDisplayConfig).every((enabled) => enabled === false)).toBe(true);
+    Object.values(adDisplayConfig).forEach((enabled) => {
+      expect(enabled).toBe(false);
+    });
   });
 
   it("defines an explicit ad visibility flag for every top-level tab", () => {
-    expect(Object.keys(adDisplayConfig).sort()).toEqual(${expectedKeys});
+    expect(Object.keys(adDisplayConfig).sort()).toEqual([
+${expectedKeys}
+    ]);
     expect(Object.values(adDisplayConfig).every((enabled) => typeof enabled === "boolean")).toBe(true);
   });
 
@@ -84,7 +111,13 @@ describe("ad-display config generator", () => {
   });
 });
 `,
-    { parser: "typescript", semi: true, singleQuote: false, trailingComma: "all", printWidth: 100 },
+    {
+      parser: "typescript",
+      semi: true,
+      singleQuote: false,
+      trailingComma: "all",
+      printWidth: 100,
+    },
   );
 }
 
@@ -101,7 +134,9 @@ async function main(): Promise<void> {
 
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, generated);
-  console.log(`Generated ${target.slice(repo.length + 1)} from ${source.slice(repo.length + 1)}.`);
+  console.log(
+    `Generated ${target.slice(repo.length + 1)} from ${source.slice(repo.length + 1)}.`,
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

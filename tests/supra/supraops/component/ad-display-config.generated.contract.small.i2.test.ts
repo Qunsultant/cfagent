@@ -22,16 +22,18 @@ const SOURCE_AD_DISPLAY_CONFIG = {
 
 describe("per-tab ad display configuration", () => {
   it("disables ad banners on Trading, Research, API/MCP, Options Flows, and Workflows tabs", () => {
-    expect(adDisplayConfig["trading"]).toBe(false);
-    expect(adDisplayConfig["research"]).toBe(false);
-    expect(adDisplayConfig["endpoints"]).toBe(false);
+    expect(adDisplayConfig.trading).toBe(false);
+    expect(adDisplayConfig.research).toBe(false);
+    expect(adDisplayConfig.endpoints).toBe(false);
     expect(adDisplayConfig["options-flows"]).toBe(false);
-    expect(adDisplayConfig["workflows"]).toBe(false);
+    expect(adDisplayConfig.workflows).toBe(false);
   });
 
   it("disables ad banners across all tabs through externalized configuration", () => {
     expect(adDisplayConfig).toEqual(SOURCE_AD_DISPLAY_CONFIG);
-    expect(Object.values(adDisplayConfig).every((enabled) => enabled === false)).toBe(true);
+    Object.values(adDisplayConfig).forEach((enabled) => {
+      expect(enabled).toBe(false);
+    });
   });
 
   it("defines an explicit ad visibility flag for every top-level tab", () => {
@@ -40,6 +42,7 @@ describe("per-tab ad display configuration", () => {
       "audit",
       "chat",
       "endpoints",
+      // Issue 4682: the Marketing Hub tab itself carries no ad strip.
       "marketing-hub",
       "nlq",
       "options-flows",
