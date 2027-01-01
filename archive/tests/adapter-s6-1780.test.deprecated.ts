@@ -8,7 +8,9 @@ describe("ApprovalWorkflow port retired (#8470)", () => {
   it("port+adapter archived path-mirrored, zero src copies", () => {
     for (const f of ["approvalWorkflowPorts", "cloudflareApprovalWorkflow"]) {
       expect(fs.existsSync(path.join(__dirname, `../src/services/${f}.ts`))).toBe(false);
-      expect(fs.existsSync(path.join(__dirname, `../archive/src/services/${f}.deprecated.ts`))).toBe(true);
+      expect(
+        fs.existsSync(path.join(__dirname, `../archive/src/services/${f}.deprecated.ts`)),
+      ).toBe(true);
     }
   });
   it("trading executor routes start/decide through workflowInstanceSeam, not SDK doors", () => {
