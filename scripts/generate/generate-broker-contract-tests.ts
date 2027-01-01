@@ -158,7 +158,9 @@ for (const artifact of artifacts) {
   if (check) {
     const current = existsSync(target) ? readFileSync(target, "utf8") : null;
     if (!generatedOutputMatches(current, artifact.content)) {
-      console.error(`${artifact.path}: drift from generator — regenerate the generated contract test`);
+      console.error(
+        `${artifact.path}: drift from generator — regenerate the generated contract test`,
+      );
       drift = true;
     } else {
       console.log(`${artifact.path} is up to date.`);
