@@ -9,6 +9,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseFlagArgs } from "../../supraops/shared/parse-args.mjs";
 
 export const LIVE_PROOF_SUITES = ["docker", "api", "mcp", "ux", "journeys", "counts"];
 /** Evidence legs (#9061 P0): same proof, existing volume and wipe volume. */
@@ -132,13 +133,7 @@ export function dryRunPlan({ suites = [], root = process.cwd() } = {}) {
 }
 
 export function parseArgs(argv) {
-  const args = {};
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg.startsWith("--"))
-      args[arg.slice(2)] = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[(i += 1)] : "true";
-  }
-  return args;
+  return parseFlagArgs(argv, { allowUnknown: true });
 }
 
 export function formatFailureIssue(evidence) {

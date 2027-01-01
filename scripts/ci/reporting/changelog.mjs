@@ -38,6 +38,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 import { normalizeVersion, readFragmentDir, renderFragments } from "./release-notes.mjs";
+import { parseFlagArgs } from "../../supraops/shared/parse-args.mjs";
 
 const UNRELEASED_HEADING = /^## \[Unreleased\]/;
 const SECTION_HEADING = /^##\s+/;
@@ -159,22 +160,13 @@ export function foldChangelog(changelogText, fragments, version, dateStr = null)
 }
 
 export function parseArgs(argv) {
-  const known = new Set(["tag", "changelog", "fragments-dir"]);
-  const args = {};
-  for (let i = 0; i < argv.length; i += 1) {
-    const flag = argv[i];
-    if (!flag.startsWith("--")) throw new Error(`unexpected argument: ${flag}`);
-    const name = flag.slice(2);
-    if (!known.has(name)) throw new Error(`unknown flag: ${flag}`);
-    const value = argv[i + 1];
-    if (value === undefined || value.startsWith("--")) {
-      throw new Error(`missing value for ${flag}`);
-    }
-    args[name === "fragments-dir" ? "fragmentsDir" : name] = value;
-    i += 1;
-  }
-  if (!args.tag) throw new Error("--tag is required");
-  return args;
+  return parseFlagArgs(argv, {
+    flags: {
+      tag: { required: true },
+      changelog: {},
+      "fragments-dir": { key: "fragmentsDir" },
+    },
+  });
 }
 
 function main(argv) {
