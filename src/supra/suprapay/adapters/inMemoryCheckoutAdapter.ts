@@ -65,16 +65,23 @@ export class InMemoryCheckoutAdapter implements CheckoutPort {
 
   async retrieveCardSession(input: { sessionId: string }): Promise<CardSessionEvidence> {
     if (this.rail !== "stripe") {
-      throw new Error("InMemoryCheckoutAdapter (x402) cannot retrieve Stripe sessions: use the card adapter.");
+      throw new Error(
+        "InMemoryCheckoutAdapter (x402) cannot retrieve Stripe sessions: use the card adapter.",
+      );
     }
     const evidence = this.sessions.get(input.sessionId);
     if (!evidence) throw new Error(`No scripted session evidence for ${input.sessionId}.`);
     return evidence;
   }
 
-  async verifyCryptoPayment(input: { paymentProof: string; expectedAmountUSD: number }): Promise<CryptoVerification> {
+  async verifyCryptoPayment(input: {
+    paymentProof: string;
+    expectedAmountUSD: number;
+  }): Promise<CryptoVerification> {
     if (this.rail !== "x402") {
-      throw new Error("InMemoryCheckoutAdapter (stripe) cannot verify x402 payments: use the x402 adapter.");
+      throw new Error(
+        "InMemoryCheckoutAdapter (stripe) cannot verify x402 payments: use the x402 adapter.",
+      );
     }
     if (!Number.isFinite(input.expectedAmountUSD) || input.expectedAmountUSD <= 0) {
       return { verified: false, payer: null, nonce: null };

@@ -56,7 +56,7 @@ import {
   type RunTrigger,
   type ScheduleKind,
   type ScreenerFamily,
-} from "@supra/rev";
+} from "@supra/rev/client";
 import {
   PROPOSED_SEED_PRICES,
   type PriceCatalogue,

@@ -1,5 +1,5 @@
-import { resolveX402Network, usdToAtomic, x402ClaimMessage } from "@supra/pay";
-import { describeX402PaymentPath, type X402PaymentPathLabel } from "@supra/pay";
+import { resolveX402Network, usdToAtomic, x402ClaimMessage } from "@supra/pay/client";
+import { describeX402PaymentPath, type X402PaymentPathLabel } from "@supra/pay/client";
 
 export interface X402Challenge {
   network: string;

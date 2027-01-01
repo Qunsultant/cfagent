@@ -73,11 +73,7 @@ import {
   type SupportedGateway,
 } from "@supra/pay";
 import { AGENT_DIDS, getUserDid, resolveAgentDidDocument } from "../../../agents/did";
-import {
-  SETTLEMENT_OWNER_HEADER,
-  registerDraftOwner,
-  resolveDraftOwner,
-} from "@supra/pay";
+import { SETTLEMENT_OWNER_HEADER, registerDraftOwner, resolveDraftOwner } from "@supra/pay";
 import {
   createNativeLedgerAdapter,
   ensureNativeLedgerSchema,
@@ -112,8 +108,9 @@ import {
   type PaymentsModeScopeLevels,
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
-  type ResolvedPaymentsSwitch } from "@supra/pay/modes";
-import { resolvePaymentsFlowModeScoped  } from "@supra/pay/modes";
+  type ResolvedPaymentsSwitch,
+} from "@supra/pay/modes";
+import { resolvePaymentsFlowModeScoped } from "@supra/pay/modes";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { readReceipts, type ReceiptKind } from "../../../services/receiptSurface";

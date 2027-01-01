@@ -30,7 +30,8 @@ import {
   PREMIUM_SCREENER_MODE_SWITCH,
   resolvePaymentsSwitchByKey,
   type PaymentsModeValues,
-  type PaymentsSurfaceMode } from "@supra/pay/modes";
+  type PaymentsSurfaceMode,
+} from "@supra/pay/modes";
 import {
   applyMemoryReadCap,
   levelsForMemory,

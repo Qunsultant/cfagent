@@ -618,7 +618,8 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     gate: "Per-gateway HMAC verification inside the DO listener (Stripe / PayPal / Lemon Squeezy); verification fails closed when a secret is unconfigured (#140). Trading webhooks verify via ETradeWebhookService (unconfigured → 503).",
     parity:
       "Not an NLQ channel: terminates on the payments settlement pipeline, not the NLQ/approval pipeline.",
-    adapter: "src/server.ts — webhook routes; settlement routing via src/supra/suprapay/core/draftOwners.ts.",
+    adapter:
+      "src/server.ts — webhook routes; settlement routing via src/supra/suprapay/core/draftOwners.ts.",
   },
   {
     id: "nlq-webhook",

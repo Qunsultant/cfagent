@@ -77,19 +77,19 @@ export type CheckoutEnv = {
 
 /** Build the checkout ports from Worker env, or null when neither rail is configured. */
 export function createCheckoutPorts(
-  env: CheckoutEnv,
+  config: CheckoutEnv,
   opts: CheckoutPortGuardOptions = {},
 ): CheckoutPorts | null {
   // One resolved timeout feeds both the guard's race and the x402
   // adapter's fetch abort, so there is exactly one timeout authority.
-  const envRecord = env as unknown as Record<string, unknown>;
+  const envRecord = config as unknown as Record<string, unknown>;
   const timeoutMs = opts.timeoutMs ?? resolveCheckoutPortTimeoutMs(envRecord, opts.settings);
   const guardOpts = { env: envRecord, ...opts, timeoutMs };
   let card: CheckoutPorts["card"] = null;
   try {
-    const { apiKey } = new StripePaymentStrategy().resolveApiKey(env as unknown as Env);
+    const { apiKey } = new StripePaymentStrategy().resolveApiKey(config as unknown as Env);
     if (apiKey) {
-      const service = new PaymentGatewayService(env as unknown as Env);
+      const service = new PaymentGatewayService(config as unknown as Env);
       card = guardCheckoutPort(
         new StripeCheckoutAdapter({
           createCheckout: (params) => service.createCheckout({ ...params, gateway: "stripe" }),
@@ -108,14 +108,14 @@ export function createCheckoutPorts(
   }
 
   let x402: CheckoutPorts["x402"] = null;
-  const recipient = (env.X402_RECIPIENT_ADDRESS ?? "").trim();
+  const recipient = (config.X402_RECIPIENT_ADDRESS ?? "").trim();
   if (recipient) {
     try {
       x402 = guardCheckoutPort(
         new X402CheckoutAdapter({
           recipientAddress: recipient,
-          network: env.X402_NETWORK,
-          facilitatorUrl: env.X402_FACILITATOR_URL,
+          network: config.X402_NETWORK,
+          facilitatorUrl: config.X402_FACILITATOR_URL,
           timeoutMs,
         }),
         guardOpts,

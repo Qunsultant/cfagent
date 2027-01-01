@@ -190,10 +190,7 @@ export function paymentsConfigErrorEvent(): string {
  * surrounding whitespace ignored).
  */
 function normalizeSwitchValue(raw: unknown): PaymentsSurfaceMode | "invalid" | null {
-  return normalizeSwitchString(raw, ["mcp", "rest"]) as
-    | PaymentsSurfaceMode
-    | "invalid"
-    | null;
+  return normalizeSwitchString(raw, ["mcp", "rest"]) as PaymentsSurfaceMode | "invalid" | null;
 }
 
 /**
@@ -226,27 +223,45 @@ export function levelsForPaymentsSwitch(
   return levelsForSwitch(scoped, key, run, envValue);
 }
 
-export function resolvePaymentsCreateMode(levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode): ResolvedPaymentsSwitch {
+export function resolvePaymentsCreateMode(
+  levels: PaymentsModeScopeLevels,
+  legacy: PaymentsSurfaceMode,
+): ResolvedPaymentsSwitch {
   return resolveSwitch(levels, legacy, PAYMENTS_CREATE_MODE_SWITCH);
 }
 
-export function resolvePaymentsConfirmMode(levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode): ResolvedPaymentsSwitch {
+export function resolvePaymentsConfirmMode(
+  levels: PaymentsModeScopeLevels,
+  legacy: PaymentsSurfaceMode,
+): ResolvedPaymentsSwitch {
   return resolveSwitch(levels, legacy, PAYMENTS_CONFIRM_MODE_SWITCH);
 }
 
-export function resolvePaymentsTransactionsMode(levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode): ResolvedPaymentsSwitch {
+export function resolvePaymentsTransactionsMode(
+  levels: PaymentsModeScopeLevels,
+  legacy: PaymentsSurfaceMode,
+): ResolvedPaymentsSwitch {
   return resolveSwitch(levels, legacy, PAYMENTS_TRANSACTIONS_MODE_SWITCH);
 }
 
-export function resolveAgenticWalletMode(levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode): ResolvedPaymentsSwitch {
+export function resolveAgenticWalletMode(
+  levels: PaymentsModeScopeLevels,
+  legacy: PaymentsSurfaceMode,
+): ResolvedPaymentsSwitch {
   return resolveSwitch(levels, legacy, AGENTIC_WALLET_MODE_SWITCH);
 }
 
-export function resolvePremiumScreenerMode(levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode): ResolvedPaymentsSwitch {
+export function resolvePremiumScreenerMode(
+  levels: PaymentsModeScopeLevels,
+  legacy: PaymentsSurfaceMode,
+): ResolvedPaymentsSwitch {
   return resolveSwitch(levels, legacy, PREMIUM_SCREENER_MODE_SWITCH);
 }
 
-export function resolvePremiumResearchMode(levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode): ResolvedPaymentsSwitch {
+export function resolvePremiumResearchMode(
+  levels: PaymentsModeScopeLevels,
+  legacy: PaymentsSurfaceMode,
+): ResolvedPaymentsSwitch {
   return resolveSwitch(levels, legacy, PREMIUM_RESEARCH_MODE_SWITCH);
 }
 
@@ -263,10 +278,22 @@ export function resolvePaymentsSwitchByKey(
   envValue: unknown,
   legacy: PaymentsSurfaceMode,
 ): { resolved: ResolvedPaymentsSwitch; switchName: string } {
-  const table: Record<keyof PaymentsModeValues, { switchName: string; resolve: (levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode) => ResolvedPaymentsSwitch }> = {
+  const table: Record<
+    keyof PaymentsModeValues,
+    {
+      switchName: string;
+      resolve: (
+        levels: PaymentsModeScopeLevels,
+        legacy: PaymentsSurfaceMode,
+      ) => ResolvedPaymentsSwitch;
+    }
+  > = {
     create: { switchName: PAYMENTS_CREATE_MODE_SWITCH, resolve: resolvePaymentsCreateMode },
     confirm: { switchName: PAYMENTS_CONFIRM_MODE_SWITCH, resolve: resolvePaymentsConfirmMode },
-    transactions: { switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH, resolve: resolvePaymentsTransactionsMode },
+    transactions: {
+      switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH,
+      resolve: resolvePaymentsTransactionsMode,
+    },
     wallet: { switchName: AGENTIC_WALLET_MODE_SWITCH, resolve: resolveAgenticWalletMode },
     screener: { switchName: PREMIUM_SCREENER_MODE_SWITCH, resolve: resolvePremiumScreenerMode },
     research: { switchName: PREMIUM_RESEARCH_MODE_SWITCH, resolve: resolvePremiumResearchMode },

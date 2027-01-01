@@ -90,7 +90,11 @@ export class D1ChannelDraftAdapter implements ChannelDraftStore {
 
   async markFulfilled(
     id: string,
-    update: { fulfilledAtMs: number; paymentIntentId: string | null; fulfilSkippedReason: string | null },
+    update: {
+      fulfilledAtMs: number;
+      paymentIntentId: string | null;
+      fulfilSkippedReason: string | null;
+    },
   ): Promise<ChannelDraft> {
     const existing = await this.getDraft(id);
     if (!existing) throw new Error(`Unknown channel draft ${id}.`);

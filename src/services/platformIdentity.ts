@@ -38,10 +38,7 @@ import {
   type CommercialStore,
   type StoreTier,
 } from "../data/commercialPorts";
-import {
-  resolveEffectiveTier,
-  type SubscriptionStore,
-} from "@supra/sub";
+import { resolveEffectiveTier, type SubscriptionStore } from "@supra/sub";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 /** Paid-path failure message for a user with no resolved account. */
@@ -61,9 +58,7 @@ export const LOGIN_TENANT_PREFIX = "login:" as const;
 /** Format a verified login as a namespaced personal login-as-tenant id (#4602). */
 export function toLoginTenantId(login: string): string {
   const trimmed = login.trim();
-  return trimmed.startsWith(LOGIN_TENANT_PREFIX)
-    ? trimmed
-    : `${LOGIN_TENANT_PREFIX}${trimmed}`;
+  return trimmed.startsWith(LOGIN_TENANT_PREFIX) ? trimmed : `${LOGIN_TENANT_PREFIX}${trimmed}`;
 }
 
 /** True when a tenant id uses the reserved personal login-as-tenant prefix (#4602). */

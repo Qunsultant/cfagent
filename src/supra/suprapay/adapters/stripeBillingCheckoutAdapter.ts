@@ -40,12 +40,16 @@ export interface StripeBillingCheckoutClient {
 export class StripeBillingCheckoutAdapter implements BillingCheckoutPort {
   constructor(private client: StripeBillingCheckoutClient) {}
 
-  async createSubscriptionCheckout(input: SubscriptionCheckoutCreation): Promise<{ id: string; url: string | null }> {
+  async createSubscriptionCheckout(
+    input: SubscriptionCheckoutCreation,
+  ): Promise<{ id: string; url: string | null }> {
     if (!input.draftId || typeof input.draftId !== "string") {
       throw new Error("Refusing to mint a Billing checkout without a draft id.");
     }
     if (!input.priceId || typeof input.priceId !== "string") {
-      throw new Error("Refusing to mint a Billing checkout without an operator-mapped provider price id.");
+      throw new Error(
+        "Refusing to mint a Billing checkout without an operator-mapped provider price id.",
+      );
     }
     return this.client.createSubscriptionCheckoutSession({
       draftId: input.draftId,

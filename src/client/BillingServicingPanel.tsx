@@ -68,7 +68,7 @@ import {
   type BillingReferralInput,
   type BillingSubscriptionInput,
   type BillingView,
-} from "@supra/sub";
+} from "@supra/sub/client";
 
 const BILLING_BASE = COMMERCIAL_API_BASE;
 
