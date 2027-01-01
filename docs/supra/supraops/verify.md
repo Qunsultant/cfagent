@@ -499,43 +499,51 @@ other 39. Classification counts: keep-mechanical
 142, tracked
 24, removed 35.
 
-| Former # | Criterion | Status | Reason |
-|---:|---|---|---|
-| 11 | (q) no manual pin/census | removed | duplicate of retained mechanical criterion with same mechanism |
-| 22 | (y) client boundary port | removed | duplicate of retained mechanical criterion with same mechanism |
-| 24 | (r) manual census strict shrink | removed | duplicate of retained mechanical criterion with same mechanism |
-| 37 | (ae) lane/owning capability | removed | duplicate of retained mechanical criterion with same mechanism |
-| 44 | (aj) Fixes proof | removed | duplicate of retained mechanical criterion with same mechanism |
-| 68 | doors residue ban, no handDoor category | removed | duplicate of target-state generated-surface criterion retained in inventory |
-| 74 | required checks by name | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 76 | APPROVED exact head | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 79 | skip-no-pass neutral | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 82 | SQUASH merge queue (native) | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 84 | native Merge when ready replaces custom enqueue | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 86 | 1 approving review | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 87 | stale approval dismissed | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 88 | linear history | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 89 | deletion blocked | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 90 | non-fast-forward blocked | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 91 | merge queue ALLGREEN | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 92 | Load Active Environment | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 93 | Test & Build | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 94 | Policy Gate | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 95 | Gitleaks | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 96 | Analyze CodeQL | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 97 | SupraOps QA | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 98 | Fast gates | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 132 | duty routing 15m | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
-| 151 | PASS+green merges first, no sequencing wait | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
-| 155 | one gateway only, no doors | removed | duplicate of target-state generated-surface criterion retained in inventory |
-| 162 | all capability surfaces generated, no hand surface | removed | duplicate of target-state generated-surface criterion retained in inventory |
-| 163 | every issue/PR updates owning capability documentation same PR | removed | duplicate of retained mechanical criterion with same mechanism |
-| 166 | documentation/code sync, gen:check drift fails | removed | duplicate of retained mechanical criterion with same mechanism |
-| 178 | machine-checkable checklist shared with the fleet: one registry is the single source, mechanical criteria automated in Policy Gate/QA, generation drift fails | removed | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
-| 180 | proposer is never approver, including the duty reviewer: own work routes to the next roster reviewer | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
-| 181 | 15-minute timeout: no verdict on a ready exact head routes lead to co-lead1 to co-lead2, author excluded, never auto-PASS, gate never blocks indefinitely | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
-| 186 | PASS-ready only when required checks are green by name on exact head, no failing/cancelled/in-progress required check, and PR is mergeable | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
-| 188 | PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase | removed | duplicate of duty process and PASS-ready criteria retained in inventory |
+One consistent tabulated format governs every checklist table:
+higher grouping, category, subcategory, check, requirement,
+mechanism, proof, status, and reason. Status tables are active
+mechanical, active judgment, tracked demoted, converted, removed,
+and platform-redundant. The active inventory below carries the
+same fields in its requirement and mechanism columns; removed and
+platform-redundant rows remain listed here. No silent deletion.
+
+| Higher grouping | Category | Subcategory | Check | Requirement | Mechanism | Proof | Status | Reason |
+|---|---|---|---:|---|---|---|---|---|
+| checklist history | other | removed | 11 | (q) no manual pin/census | scripts/supraops/verify/policy_gate/checks/check_q_generation.py + registry.py + | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 22 | (y) client boundary port | scripts/supraops/verify/policy_gate/checks/check_p_client_boundary.py + registry | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 24 | (r) manual census strict shrink | scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + registry. | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 37 | (ae) lane/owning capability | scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py +  | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 44 | (aj) Fixes proof | scripts/supraops/verify/policy_gate/checks/check_aj_consumer_proof.py + registry | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 68 | doors residue ban, no handDoor category | scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + | retained inventory proof | removed | duplicate of target-state generated-surface criterion retained |
+| checklist history | other | platform-redundant | 74 | required checks by name | scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 76 | APPROVED exact head | scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 79 | skip-no-pass neutral | scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 82 | SQUASH merge queue (native) | GitHub native configuration: ruleset protectmain (1 approving review + required  | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 84 | native Merge when ready replaces custom enqueue | GitHub native configuration: ruleset protectmain (1 approving review + required  | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 86 | 1 approving review | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 87 | stale approval dismissed | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 88 | linear history | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 89 | deletion blocked | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 90 | non-fast-forward blocked | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 91 | merge queue ALLGREEN | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 92 | Load Active Environment | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 93 | Test & Build | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 94 | Policy Gate | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 95 | Gitleaks | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 96 | Analyze CodeQL | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 97 | SupraOps QA | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 98 | Fast gates | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | removed | 132 | duty routing 15m | NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops. | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 151 | PASS+green merges first, no sequencing wait | NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops. | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 155 | one gateway only, no doors | scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + | retained inventory proof | removed | duplicate of target-state generated-surface criterion retained |
+| checklist history | other | removed | 162 | all capability surfaces generated, no hand surface | scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_ | retained inventory proof | removed | duplicate of target-state generated-surface criterion retained |
+| checklist history | other | removed | 163 | every issue/PR updates owning capability documentation same PR | scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_sc | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 166 | documentation/code sync, gen:check drift fails | config/full-verification.json gen-check + check_al_criteria_registry.py | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | platform-redundant | 178 | machine-checkable checklist shared with the fleet: one registry is the single source, mechanical criteria automated in Policy Gate/QA, generation drift fails | check_al_criteria_registry.py + scripts/generate/generate-approval-criteria.mjs  | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | removed | 180 | proposer is never approver, including the duty reviewer: own work routes to the next roster reviewer | scripts/ci/enrollment/verdict.mjs authorExcluded + config/ci/enrollment.json rev | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 181 | 15-minute timeout: no verdict on a ready exact head routes lead to co-lead1 to co-lead2, author excluded, never auto-PASS, gate never blocks indefinitely | config/ci/policy-gate.json premerge.process.reviewTimeoutMinutes/reviewRoute/rev | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 186 | PASS-ready only when required checks are green by name on exact head, no failing/cancelled/in-progress required check, and PR is mergeable | protectmain required checks + scripts/ci/enrollment/verdict.mjs required-green e | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 188 | PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase | archive-census.mjs + check_af_census.py + pr-preflight.mjs check (r) | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
 
 <!-- BEGIN approval-criteria requirements (this markdown is the source; config/ci/pr-approval-criteria.json is generated from it by scripts/generate/generate-approval-criteria.mjs) -->
 
