@@ -240,12 +240,10 @@ export const DISABLE_NATIVE_AUTO_MERGE_MUTATION =
   "mutation($id: ID!) { disablePullRequestAutoMerge(input: { pullRequestId: $id }) { pullRequest { autoMergeRequest { mergeMethod } isInMergeQueue } } }";
 
 export function nativeAutoMergeAction(decision, state, policy) {
-  if (policy?.enableOnPass === false && policy?.disableOnNoPass === false)
-    return "none";
+  if (policy?.enableOnPass === false && policy?.disableOnNoPass === false) return "none";
   if (decision?.action === "add-label") {
     if (policy?.enableOnPass === false) return "none";
-    if (state?.isDraft || state?.isInMergeQueue || state?.autoMergeRequest)
-      return "none";
+    if (state?.isDraft || state?.isInMergeQueue || state?.autoMergeRequest) return "none";
     return "enable";
   }
   if (decision?.action === "strip-label") {
@@ -258,18 +256,12 @@ export function nativeAutoMergeAction(decision, state, policy) {
 function fetchPrState(pr, config) {
   const pageSize = config.enrollment?.contextsPageSize;
   const reviewsPageSize = config.enrollment?.reviewGate?.reviewsPageSize;
-  if (!Number.isInteger(pageSize) || !Number.isInteger(reviewsPageSize))
-    return null;
+  if (!Number.isInteger(pageSize) || !Number.isInteger(reviewsPageSize)) return null;
   const response = graphql(stateQuery(pageSize, reviewsPageSize), {
     id: pr.id,
   });
   const node = response.data.node;
-  const reviews = allReviewsFromState(
-    response,
-    pr.id,
-    reviewsPageSize,
-    graphql,
-  );
+  const reviews = allReviewsFromState(response, pr.id, reviewsPageSize, graphql);
   return { node, reviews };
 }
 
@@ -294,34 +286,15 @@ function reconcileLabelAndNative(pr, repo, config, env) {
     );
   }
   if (decision.action === "add-label") {
-    gh([
-      "pr",
-      "edit",
-      String(pr.number),
-      "--repo",
-      repo,
-      "--add-label",
-      config.label,
-    ]);
+    gh(["pr", "edit", String(pr.number), "--repo", repo, "--add-label", config.label]);
   } else if (pr.labels?.some((l) => (l.name ?? l) === config.label)) {
-    gh([
-      "pr",
-      "edit",
-      String(pr.number),
-      "--repo",
-      repo,
-      "--remove-label",
-      config.label,
-    ]);
+    gh(["pr", "edit", String(pr.number), "--repo", repo, "--remove-label", config.label]);
   }
   const policy = config.enrollment?.nativeAutoMerge;
   const action = nativeAutoMergeAction(decision, node, policy);
   if (action === "enable") {
     const method = config.mergeMethod;
-    if (!method)
-      throw new Error(
-        "config/ci/enrollment.json mergeMethod missing; failing closed",
-      );
+    if (!method) throw new Error("config/ci/enrollment.json mergeMethod missing; failing closed");
     try {
       graphql(ENABLE_NATIVE_AUTO_MERGE_MUTATION, { id: pr.id, method });
     } catch (e) {
@@ -338,17 +311,13 @@ function reconcileLabelAndNative(pr, repo, config, env) {
     }
     decision = {
       ...decision,
-      action: after.isInMergeQueue
-        ? "already-queued"
-        : "enable-native-auto-merge",
+      action: after.isInMergeQueue ? "already-queued" : "enable-native-auto-merge",
     };
   } else if (action === "disable") {
     graphql(DISABLE_NATIVE_AUTO_MERGE_MUTATION, { id: pr.id });
     const after = fetchPrState(pr, config)?.node;
     if (after?.autoMergeRequest) {
-      throw new Error(
-        `PR #${pr.number} native auto-merge disable did not take`,
-      );
+      throw new Error(`PR #${pr.number} native auto-merge disable did not take`);
     }
     decision = { ...decision, action: "disable-native-auto-merge" };
   } else if (decision.action === "add-label" && node?.isInMergeQueue) {
@@ -413,31 +382,16 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   const repo = env.GITHUB_REPOSITORY;
   const config = JSON.parse(env.AUTO_MERGE_CONFIG);
   const [mode, arg] = argv;
-  const excluded = (pr) =>
-    (config.excludedAuthors ?? []).includes(pr.author?.login);
+  const excluded = (pr) => (config.excludedAuthors ?? []).includes(pr.author?.login);
   if (mode === "label") {
     const pr = prByNumber(repo, arg);
     if (excluded(pr)) return;
     // PASS-only label ownership + native Merge-when-ready
     // enablement, one reconcile from the shared verdict core.
     reconcileLabelAndNative(pr, repo, config, env);
-    const body = gh([
-      "pr",
-      "view",
-      String(arg),
-      "--repo",
-      repo,
-      "--json",
-      "body",
-      "--jq",
-      ".body",
-    ]);
-    const section =
-      body.split(/^## /m).find((s) => /^agent\s*$/im.test(s.split("\n")[0])) ??
-      "";
-    const tag = section
-      .match(/#([A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+)/)?.[1]
-      ?.toLowerCase();
+    const body = gh(["pr", "view", String(arg), "--repo", repo, "--json", "body", "--jq", ".body"]);
+    const section = body.split(/^## /m).find((s) => /^agent\s*$/im.test(s.split("\n")[0])) ?? "";
+    const tag = section.match(/#([A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+)/)?.[1]?.toLowerCase();
     if (tag) {
       try {
         gh([
@@ -453,15 +407,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
           "--force",
         ]);
       } catch {}
-      gh([
-        "pr",
-        "edit",
-        String(arg),
-        "--repo",
-        repo,
-        "--add-label",
-        `lane:${tag}`,
-      ]);
+      gh(["pr", "edit", String(arg), "--repo", repo, "--add-label", `lane:${tag}`]);
     }
     return;
   }
@@ -485,9 +431,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   if (mode === "sweep") {
     const limit = config.sweepLimit;
     if (!Number.isInteger(limit) || limit < 1) {
-      throw new Error(
-        "config/ci/enrollment.json sweepLimit missing; failing closed",
-      );
+      throw new Error("config/ci/enrollment.json sweepLimit missing; failing closed");
     }
     const list = JSON.parse(
       gh([
