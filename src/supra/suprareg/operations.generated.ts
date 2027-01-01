@@ -1951,6 +1951,29 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "source": "suprasoc/doors/operations.ts:SUPRASOC_DOOR_OPERATIONS"
   },
   {
+    "id": "tap:acquisition_run",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "acquisition_run",
+    "operationId": "api_tap_acquisition_run",
+    "servedOperationId": "api_tap_acquisition_run",
+    "api": {
+      "name": "api_tap_acquisition_run",
+      "method": "POST",
+      "path": "/api/v2/tap/api_tap_acquisition_run"
+    },
+    "mcp": {
+      "name": "mcp_tap_acquisition_run",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tap_acquisition_run",
+    "canonicalMcpName": "mcp_tap_acquisition_run",
+    "clientFunction": "apiTapAcquisitionRun",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
+  },
+  {
     "id": "tap:data_modes_list",
     "capability": "supratap",
     "slug": "tap",
@@ -4273,6 +4296,19 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "path": "/api/v2/soc/api_soc_manage_tenants",
     "scope": "write",
     "source": "suprasoc/doors/operations.ts:SUPRASOC_DOOR_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tap:acquisition_run",
+    "capability": "supratap",
+    "slug": "tap",
+    "operation": "acquisition_run",
+    "apiName": "api_tap_acquisition_run",
+    "mcpName": "mcp_tap_acquisition_run",
+    "method": "POST",
+    "path": "/api/v2/tap/api_tap_acquisition_run",
+    "scope": "write",
+    "source": "supratap/operations.ts:SUPRATAP_OPERATIONS"
   },
   {
     "kind": "operation",
