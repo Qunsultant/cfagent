@@ -81,7 +81,7 @@ jobs:
           PY
           git diff --name-only origin/main > /tmp/changed.txt; cat /tmp/changed.txt
           grep -E '\\.(ts|tsx|js|mjs|cjs|json|md|yml|yaml)$' /tmp/changed.txt > /tmp/fmt.txt || true
-          if [ -s /tmp/fmt.txt ]; then npx prettier --write --ignore-path /dev/null $(cat /tmp/fmt.txt) || true; fi
+          if [ -s /tmp/fmt.txt ]; then python3 -c "import pathlib; p=pathlib.Path('archive/tests/context_census_6998.test.deprecated.ts'); s=p.read_text(); [exec(\"s=s.replace(chr(39)+x+chr(39), chr(34)+x+chr(34))\") for x in ['suprahub/','cloudflare/','supra/','suprakit/','durable/','data/']]; p.write_text(s)"; grep -v '^archive/' /tmp/fmt.txt > /tmp/fmt2.txt; npx prettier --write $(cat /tmp/fmt2.txt) || true; fi
           npm run gen
           git add -A; git diff --cached --stat origin/main; git diff --cached --name-status origin/main
           git commit -m '[SupraHub: SupraOps][Product: SupraHub][Feature: SupraOne proof] Reconform #8948 onto main, honest FAIL verdict, census shrink #8719' || echo 'nothing to commit'
