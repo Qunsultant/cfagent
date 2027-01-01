@@ -246,5 +246,26 @@ class IssueDefinitionValidationTest(unittest.TestCase):
         self.assertTrue(any("Scope-Tests (Build)" in f for f in failures))
 
 
+class CategorizationCollectorTest(unittest.TestCase):
+    """CFO consumer proof: every controlled value + three-way bucket."""
+    def test_collector_buckets_reconcile(self):
+        records = []
+        for i, prio in enumerate(CONFIG["controlledValues"]["Category-Priority"]):
+            records.append({"id": f"ok-{prio}", "created_at": "2027-01-02T00:00:00Z",
+                            "body": BODY.replace("Category-Priority: P1", f"Category-Priority: {prio}")})
+        records.append({"id": "pre-missing", "created_at": "2026-12-01T00:00:00Z",
+                        "body": BODY.replace("Category-Owner: ciso-bhdm\n", "")})
+        records.append({"id": "post-missing", "created_at": "2027-01-02T00:00:00Z",
+                        "body": BODY.replace("Category-Owner: ciso-bhdm\n", "")})
+        records.append({"id": "invalid", "created_at": "2026-12-01T00:00:00Z",
+                        "body": BODY.replace("Category-Priority: P1", "Category-Priority: P9")})
+        result = ad.collect_categorization(records, CONFIG)
+        self.assertTrue(result["reconciles"])
+        self.assertEqual(result["total"], len(records))
+        self.assertEqual([g["id"] for g in result["buckets"]["grandfathered"]], ["pre-missing"])
+        self.assertEqual({d["id"] for d in result["buckets"]["defects"]}, {"post-missing", "invalid"})
+        self.assertEqual(sum(result["counts"]["Category-Priority"].values()), result["categorized"])
+
+
 if __name__ == "__main__":
     unittest.main()

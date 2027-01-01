@@ -175,6 +175,39 @@ def validate_definition(
     return problems
 
 
+def collect_categorization(records, config):
+    """Dashboard Backlog & Flow consumer proof (CFO bar): deterministic
+    collector over issue/PR bodies reading only config/ci/pr-scope.json.
+    Three-way bucket: pre-cutoff missing Category grandfathered/named,
+    present-but-invalid defects, post-cutoff missing defects; totals
+    reconcile; cutoff from config, never hard-coded. Aggregation gives
+    counts/percentages with named denominator and drill-down ids."""
+    fields = [f for f in config["requiredFields"] if f.startswith("Category-")]
+    buckets = {"categorized": [], "grandfathered": [], "defects": []}
+    counts = {f: {} for f in fields}
+    for record in records:
+        body = record.get("body") or ""
+        definition = parse_definition(body, fields + ["Scope-Capability"])
+        missing = [f for f in fields if not definition.get(f)]
+        invalid = [f for f in fields if definition.get(f) and definition[f] not in config.get("controlledValues", {}).get(f, [definition[f]])]
+        if invalid:
+            buckets["defects"].append({"id": record.get("id"), "reason": "present-invalid:" + ",".join(invalid)})
+        elif missing and grandfathered_missing_category(config, record.get("created_at", ""), bool(record.get("reopened")), body):
+            buckets["grandfathered"].append({"id": record.get("id"), "missing": missing})
+        elif missing:
+            buckets["defects"].append({"id": record.get("id"), "reason": "post-cutoff-missing:" + ",".join(missing)})
+        else:
+            buckets["categorized"].append(record.get("id"))
+            for f in fields:
+                counts[f][definition[f]] = counts[f].get(definition[f], 0) + 1
+    total = len(records)
+    categorized = len(buckets["categorized"])
+    return {"total": total, "denominator": "all records", "categorized": categorized,
+            "categorizedPercent": round(100.0 * categorized / total, 1) if total else 100.0,
+            "counts": counts, "buckets": buckets,
+            "reconciles": categorized + len(buckets["grandfathered"]) + len(buckets["defects"]) == total}
+
+
 def allowed_patterns(definition: Dict[str, str], config: Dict[str, Any]) -> List[str]:
     patterns = list(config["alwaysAllowedPaths"])
     capability = definition.get("Scope-Capability", "")
