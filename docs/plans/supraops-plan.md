@@ -75,3 +75,5 @@ blocker.
 | 2026-12-31 | Professional plan: document control, table of contents, numbered headings, issue sequencing moved here from definition/design. |
 | 2026-12-31 | Documentation-first sequencing principle and tracker duty; criteria 168-175.                                                   |
 | 2026-12-31 | Daily duty-rotation tracker duty; shared checklist standard, criteria 176-183.                                                 |
+
+| 2026-12-31 | Successor verification rerun with acceptance proof paths named. |
