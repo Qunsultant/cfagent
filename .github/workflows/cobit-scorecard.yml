@@ -116,7 +116,7 @@ jobs:
           SupraHub capability: SupraOps
           Product: SupraHub
           Feature: Org dashboard archive
-          Verb: Archive
+          Verb: Build
           Use-case: Commit docs/operations/artifacts/workflow-output-archive/ daily so trend history persists
           User-journey: Operator dispatches Governance scorecard and verifies dated snapshot committed to main
 
@@ -253,6 +253,6 @@ jobs:
           fi
           git commit -m "docs(operations): archive org dashboard ${run_stamp}"
           git push origin "$branch"
-          pr_url="$(gh pr create --draft --base main --head "$branch" --title "[SupraHub: SupraOps][Product: SupraHub][Feature: Org dashboard archive] Archive org dashboard ${run_stamp} (#1872)" --body-file /tmp/pr-body.md --label lane:clo-arsi)"
+          pr_url="$(gh pr create --draft --base main --head "$branch" --title "[SupraHub: SupraOps][Product: SupraHub][Feature: Org dashboard archive] Build org dashboard archive ${run_stamp} (#1872)" --body-file /tmp/pr-body.md --label lane:clo-arsi)"
           echo "Snapshot landing via ${pr_url}" >> "$GITHUB_STEP_SUMMARY"
           echo "Snapshot pull request: ${pr_url}"
