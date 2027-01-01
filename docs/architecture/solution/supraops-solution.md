@@ -71,6 +71,17 @@ hubs, no NLQ, no doors, no intermediary. Leveraging another
 capability in code means consuming its API/MCP contract, so a hub
 can deploy, version, and scale independently.
 
+### 1.6 Duty review: shared standard, daily rotation
+
+Review process home: `docs/agents/roles-and-review.md`. Duty
+roster home: `docs/supra/supraone.md` section 5. Checklist home:
+`docs/supra/supraops/verify.md` generated from the single criteria
+registry. Machine-checkable criteria are automated Policy Gate/QA
+checks with generation drift failing; judgment activities are
+documented in the review process home. Rotation, timeout routing,
+proposer-never-approver, and handover are defined in those homes
+and not duplicated here.
+
 ## 2. GitOps modularization and native configuration
 
 | Duplicate / custom mechanism                            | Solution                                                                                                    |
@@ -293,7 +304,8 @@ suprahub-solution.md section 8.2 and executed per
 
 ## 14. Changelog
 
-| Date       | Change                                                                                                             |
-| ---------- | ------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-31 | Professional structure, GitOps modularization/native-configuration design; issue references moved to plan.         |
-| 2026-12-31 | Documentation-first design authority; individually deployable hubs integrating over API/MCP, no direct references. |
+| Date       | Change                                                                                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-31 | Professional structure, GitOps modularization/native-configuration design; issue references moved to plan.                                                                  |
+| 2026-12-31 | Documentation-first design authority; individually deployable hubs integrating over API/MCP, no direct references.                                                          |
+| 2026-12-31 | Duty-review design: shared checklist standard, daily rotation, machine-checkable registry plus documented judgment, proposer never approver, fifteen-minute roster routing. |

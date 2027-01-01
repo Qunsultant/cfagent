@@ -51,6 +51,13 @@
       "from": 153,
       "to": 175,
       "note": "Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition \u2014 API, MCP, UI, tests, documentation, all surfaces. Documentation overarching, updated first, every PR documentation update mandatory, hub individually deployable API/MCP integration."
+    },
+    {
+      "title": "9. Duty Review \u2014 Shared Standard, Daily Rotation",
+      "automation": "Automated/partial",
+      "from": 176,
+      "to": 183,
+      "note": "Checklist only here; review process home is docs/agents/roles-and-review.md and duty roster home is docs/supra/supraone.md section 5. Machine-checkable criteria live in the single registry; judgment activities are documented in the review process home."
     }
   ],
   "criteria": [
@@ -1363,7 +1370,7 @@
       "criterion": "plan is tracker: done over time, capability evolution, functions/features added",
       "mechanism": "check_o_doc_sync.py doc-sync fields; tracker completeness reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1371,7 +1378,7 @@
       "criterion": "definition/design/verify zero issue/PR refs; issues only in plan sequencing",
       "mechanism": "check_o_doc_sync.py + reviewer grep proof in PR body",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1387,7 +1394,7 @@
       "criterion": "professional docs: changelog, index, table of contents, numbered headings/subheadings",
       "mechanism": "check_h_process_documentation.py + reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1395,7 +1402,7 @@
       "criterion": "documentation is overarching document defining and directing the solution; documentation updated FIRST, code in sync with documentation",
       "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; ordering reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1411,7 +1418,7 @@
       "criterion": "documentation reflects what the issue enables: capability improved and new product features",
       "mechanism": "check_o_doc_sync.py doc-sync fields; enablement reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1419,7 +1426,7 @@
       "criterion": "documentation defines integration with other capabilities and hubs over API/MCP",
       "mechanism": "check_o_doc_sync.py; integration reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1427,7 +1434,7 @@
       "criterion": "each hub individually deployable; integration API/MCP only, no direct references",
       "mechanism": "check_u_manual_surface.py + check_ak_escape.py; deployability reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1435,7 +1442,7 @@
       "criterion": "technical improvement leveraging capabilities in code is API-driven, not direct references",
       "mechanism": "check_u_manual_surface.py + check_ak_escape.py; reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1443,7 +1450,7 @@
       "criterion": "stale documentation corrected in same PR when code changed without documentation in the past",
       "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     },
     {
@@ -1451,7 +1458,71 @@
       "criterion": "documentation created/updated to reflect enablement before implementation; plan tracker records evolution",
       "mechanism": "check_o_doc_sync.py doc-sync fields; tracker reviewer judgment",
       "kind": "judgment",
-      "reviewer": "CEO-aimp",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 176,
+      "criterion": "checklist is the shared standard: every duty-roster reviewer gives PASS/DEFECTS by the same criteria; CEO-aimp is not the sole reviewer or bottleneck",
+      "mechanism": "docs/agents/roles-and-review.md shared checklist standard + config/ci/pr-approval-criteria.json; duty reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 177,
+      "criterion": "daily rotation: the duty reviewer of the day performs the exact CEO review work \u2014 ready exact heads, helpful simple fixes with comment, DEFECTS assigned same PR with ACK, PASS plus green native merge, gate-escape record",
+      "mechanism": "docs/agents/roles-and-review.md review process + docs/supra/supraone.md section 5 duty roster; handover reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 178,
+      "criterion": "machine-checkable checklist shared with the fleet: one registry is the single source, mechanical criteria automated in Policy Gate/QA, generation drift fails",
+      "mechanism": "check_al_criteria_registry.py + scripts/generate/generate-approval-criteria.mjs (gen:check) + config/full-verification.json",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 179,
+      "criterion": "judgment review activities that are not machine-checkable are documented in the shared verify standard with a named duty reviewer, never held in chat or memory only",
+      "mechanism": "docs/agents/roles-and-review.md judgment activities + docs/supra/supraops/verify.md checklist; duty reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 180,
+      "criterion": "proposer is never approver, including the duty reviewer: own work routes to the next roster reviewer",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs authorExcluded + config/ci/enrollment.json reviewGate + protectmain ruleset",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 181,
+      "criterion": "15-minute timeout: no verdict on a ready exact head routes lead to co-lead1 to co-lead2, author excluded, never auto-PASS, gate never blocks indefinitely",
+      "mechanism": "config/ci/policy-gate.json premerge.process.reviewTimeoutMinutes/reviewRoute/reviewAuthorExcluded; routing reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 182,
+      "criterion": "PASS only as APPROVED review on exact head plus required checks green; DEFECTS names exact blockers, tracked items do not block, any new commit voids PASS",
+      "mechanism": "scripts/ci/enrollment/verdict.mjs + protectmain stale-approval dismissal and required checks",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 183,
+      "criterion": "rotation handover with ACK, count, next, and blocker; roster roles externalized in config; fleet self-checks against the shared registry and verify document before ready",
+      "mechanism": "docs/supra/supraone.md section 5 roster/handover + config/ci/policy-gate.json premerge.process; handover reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
     }
   ]

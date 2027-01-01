@@ -126,6 +126,46 @@ to `reviewOwners.ts`.
   the roster chain above governs the manual approvals that remain
   (branch protection, sensitive closure, genuine human judgment).
 
+## Shared checklist, daily duty rotation — no bottleneck
+
+Owner direction 2026-12-31: the checklist is the standard and
+everybody on the duty roster uses it to give PASS. CEO-aimp must
+not become the bottleneck. This document is the review-process
+home; the duty roster home is `docs/supra/supraone.md` §5; the
+checklist home is `docs/supra/supraops/verify.md`, generated from
+the single registry `config/ci/pr-approval-criteria.json`. Other
+documents point here and do not restate the rotation.
+
+- **Shared with the fleet.** The machine-checkable part is the
+  registry plus automated Policy Gate/QA checks (`gen:check`
+  drift-fails registry/document mismatch), in the repository for
+  every lane to self-check before marking work ready. Judgment
+  review activities that are not machine-checkable are documented
+  here and in the checklist's reviewer-judgment criteria, with a
+  named duty reviewer — never held in chat or memory only.
+- **Daily rotation.** Review duty rotates daily across the roster
+  (§5 home). The duty reviewer of the day performs the exact
+  review work CEO-aimp performs: review every ready exact head
+  against the full checklist (conformance, convergence,
+  generation, optimization, maturity, documentation first);
+  helpful-reviewer simple fixes directly with a comment naming
+  what was fixed; DEFECTS assigned to the owning lane on the same
+  PR, acknowledgement required; PASS only as an APPROVED review
+  on the exact head plus required checks green, then native Merge
+  when ready through the merge queue; gate escapes recorded with
+  reason. If CEO-aimp is unavailable, the duty reviewer does this
+  work identically — the standard is the checklist, not the person.
+- **Proposer never approver.** Including the duty reviewer: their
+  own PR routes to the next roster reviewer, author excluded.
+- **15-minute timeout.** No verdict within 15 minutes of a ready
+  exact head routes lead → co-lead 1 → co-lead 2, author excluded
+  (`premerge.process` in `config/ci/policy-gate.json`). Timeout
+  never auto-PASSes; the gate never blocks a PR indefinitely.
+  Any new commit voids PASS; the new exact head is re-reviewed.
+- **Handover.** Daily rotation handover carries acknowledgement,
+  open count, next item, and blocker, tracked in the owning
+  capability plan.
+
 ## Domain census (from the registry on main)
 
 | Domain | Lane | Owner account |

@@ -31,6 +31,7 @@
 6. Superseded Closure — Automated/Partial
 7. Reviewer Judgment — Not Automated
 8. Target State — Future Architecture
+9. Duty Review — Shared Standard, Daily Rotation
 20. Drift control
 21. Approval workflow
 22. GitOps modularization audit (owner 2026-12-31)
@@ -302,10 +303,13 @@ Mechanism completion: one successor-set resolver serves close, watchdog, preview
 
 ## 8. Pre-merge review gate (owner direction 2026-12-30)
 
-CEO-aimp is the single owner of the automatic pre-merge gate;
-lanes do not build it. CEO reviews every PR before merge first,
-automation is leveraged as much as possible and CEO review sits
-on top of the automation. The gate must not block a PR
+This section is the checklist only. Review process home:
+`docs/agents/roles-and-review.md`. Duty roster home:
+`docs/supra/supraone.md` section 5. Those documents define who
+reviews, daily rotation, timeout routing, and handover; they are
+not restated here. The machine-checkable checklist is the single
+registry (`config/ci/pr-approval-criteria.json`) and its generated
+table below; fleet members self-check against it before ready. The gate must not block a PR
 indefinitely: review is done with agreement, and the routing in
 stage 2 is the anti-block mechanism (owner correction
 2026-12-30 23:30 EST; timeout 15 minutes, owner
@@ -325,11 +329,11 @@ Stages:
    verdict and stripped otherwise by the same verdict core
    (`labelDecision`); it is never a discovery precondition.
 2. **Ready, exact head.** The lane marks the PR ready and names
-   the exact head. CEO reviews that exact head first, before
-   merge — conformance, convergence, generation, optimization,
-   maturity — on top of the mechanical verdicts. The head is
-   frozen under review; the lane does not push during review.
-   If CEO gives no verdict within
+   the exact head. The reviewer named by
+   `docs/agents/roles-and-review.md` reviews that exact head
+   before merge against this checklist, on top of the mechanical
+   verdicts. The head is frozen under review; the lane does not
+   push during review. If no verdict is given within
    `premerge.process.reviewTimeoutMinutes` (owner-set, at most
    `premerge.process.reviewTimeoutMaxMinutes`) of the ready exact head, review routes to the
    existing duty roster in `premerge.process.reviewRoute`:
@@ -344,8 +348,8 @@ Stages:
    new exact head is re-reviewed. Successor-fix after merge is
    the failure mode this gate exists to prevent.
 4. **PASS and merge.** PASS is reviewer agreement on the exact
-   head — CEO, or the routed roster reviewer after the stage 2
-   timeout — plus required checks green; only then does the PR
+   head — the reviewer routed by `docs/agents/roles-and-review.md`
+   — plus required checks green; only then does the PR
    merge, serially through the merge queue. Timeout never
    auto-PASSes and the proposer is never the approver. Merge is
    GitHub native configuration, not custom code (owner
@@ -395,9 +399,9 @@ Risks and mitigations:
 
 | Risk             | Mitigation                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CEO bottleneck   | Mechanical checks first catch every mechanical defect class; CEO review is judgment on top. Review depth is risk-tiered (`premerge.process.riskTiers` in `config/ci/policy-gate.json`) but no tier waives PASS. No verdict within the configured timeout routes review to the existing duty roster (stage 2), so the gate cannot block a PR indefinitely.                                              |
+| Reviewer bottleneck | Checklist only here; shared standard, daily rotation, and routing are defined in `docs/agents/roles-and-review.md` with roster in `docs/supra/supraone.md` section 5 — not duplicated here. No tier waives PASS. |
 | Head churn       | Exact head frozen under review; any new commit voids PASS and triggers re-review of the new head.                                                                                                                                                                                                                                                                                                      |
-| Review timeout   | No CEO verdict within `premerge.process.reviewTimeoutMinutes` (owner-set, at most `premerge.process.reviewTimeoutMaxMinutes`) of ready exact head routes review lead -> co-lead1 -> co-lead2 (`premerge.process.reviewRoute`, existing duty roster, author excluded, existing agents, one mechanism). PASS is reviewer agreement on exact head; timeout never auto-PASSes; proposer is never approver. |
+| Review timeout   | No reviewer verdict within `premerge.process.reviewTimeoutMinutes` (owner-set, at most `premerge.process.reviewTimeoutMaxMinutes`) of ready exact head routes review lead -> co-lead1 -> co-lead2 (`premerge.process.reviewRoute`, existing duty roster, author excluded, existing agents, one mechanism). PASS is reviewer agreement on exact head; timeout never auto-PASSes; proposer is never approver. |
 | Duplicate checks | One conformance mechanism: existing Policy Gate + SupraOps QA, CEO single owner; every recurring mechanical defect class becomes one automatic check with a planted bypass fixture.                                                                                                                                                                                                                    |
 
 Review cadence is `premerge.process.reviewCadenceMinutes` in
@@ -649,6 +653,21 @@ Subtotal: 23 criteria. Checklist itself conforming/converging/optimizing: deprec
 | 174 | stale documentation corrected in same PR when code changed without documentation in the past | `check_o_doc_sync.py + check_e_docs_scope.py; reviewer judgment` |
 | 175 | documentation created/updated to reflect enablement before implementation; plan tracker records evolution | `check_o_doc_sync.py doc-sync fields; tracker reviewer judgment` |
 
+## 9. Duty Review — Shared Standard, Daily Rotation
+
+Subtotal: 8 criteria. Checklist only here; review process home is docs/agents/roles-and-review.md and duty roster home is docs/supra/supraone.md section 5. Machine-checkable criteria live in the single registry; judgment activities are documented in the review process home.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 176 | checklist is the shared standard: every duty-roster reviewer gives PASS/DEFECTS by the same criteria; CEO-aimp is not the sole reviewer or bottleneck | `docs/agents/roles-and-review.md shared checklist standard + config/ci/pr-approval-criteria.json; duty reviewer judgment` |
+| 177 | daily rotation: the duty reviewer of the day performs the exact CEO review work — ready exact heads, helpful simple fixes with comment, DEFECTS assigned same PR with ACK, PASS plus green native merge, gate-escape record | `docs/agents/roles-and-review.md review process + docs/supra/supraone.md section 5 duty roster; handover reviewer judgment` |
+| 178 | machine-checkable checklist shared with the fleet: one registry is the single source, mechanical criteria automated in Policy Gate/QA, generation drift fails | `check_al_criteria_registry.py + scripts/generate/generate-approval-criteria.mjs (gen:check) + config/full-verification.json` |
+| 179 | judgment review activities that are not machine-checkable are documented in the shared verify standard with a named duty reviewer, never held in chat or memory only | `docs/agents/roles-and-review.md judgment activities + docs/supra/supraops/verify.md checklist; duty reviewer judgment` |
+| 180 | proposer is never approver, including the duty reviewer: own work routes to the next roster reviewer | `scripts/ci/enrollment/verdict.mjs authorExcluded + config/ci/enrollment.json reviewGate + protectmain ruleset` |
+| 181 | 15-minute timeout: no verdict on a ready exact head routes lead to co-lead1 to co-lead2, author excluded, never auto-PASS, gate never blocks indefinitely | `config/ci/policy-gate.json premerge.process.reviewTimeoutMinutes/reviewRoute/reviewAuthorExcluded; routing reviewer judgment` |
+| 182 | PASS only as APPROVED review on exact head plus required checks green; DEFECTS names exact blockers, tracked items do not block, any new commit voids PASS | `scripts/ci/enrollment/verdict.mjs + protectmain stale-approval dismissal and required checks` |
+| 183 | rotation handover with ACK, count, next, and blocker; roster roles externalized in config; fleet self-checks against the shared registry and verify document before ready | `docs/supra/supraone.md section 5 roster/handover + config/ci/policy-gate.json premerge.process; handover reviewer judgment` |
+
 ## Automation summary
 
 | Category | Criteria | Automation |
@@ -661,7 +680,8 @@ Subtotal: 23 criteria. Checklist itself conforming/converging/optimizing: deprec
 | 6. Superseded Closure — Automated/Partial | 11 | Automated/partial |
 | 7. Reviewer Judgment — Not Automated | 43 | Judgment |
 | 8. Target State — Future Architecture | 23 | Automated/partial |
-| **Total** | **175** | |
+| 9. Duty Review — Shared Standard, Daily Rotation | 8 | Automated/partial |
+| **Total** | **183** | |
 
 <!-- END GENERATED approval-criteria -->
 
@@ -676,7 +696,7 @@ Subtotal: 23 criteria. Checklist itself conforming/converging/optimizing: deprec
 ## 21. Approval workflow
 
 1. Draft: mechanical checks run, label stripped, native auto-merge disabled.
-2. Ready exact head: head frozen, CEO reviews, 15-minute duty routing.
+2. Ready exact head: head frozen, reviewer per `docs/agents/roles-and-review.md` (roster `docs/supra/supraone.md` section 5) reviews by this checklist.
 3. DEFECTS: fix same PR, new head re-reviewed.
 4. PASS + green: native Merge when ready, serially through the merge queue (protectmain approval + required green); custom enqueue retired/archived, queue.mjs label/summary only.
 5. After merge: live proof, then issue closes. Merged is not live.
@@ -722,3 +742,4 @@ census shrink same PR, docs updated here only.
 | ---------- | ----------------------------------------------------------------------------- |
 | 2026-12-31 | Professional structure and numbered headings; issue references moved to plan. |
 | 2026-12-31 | Criteria 163-167: every issue/PR updates owning capability docs same PR; plan tracker/evolution; zero issue/PR refs outside plan; docs/code sync gen:check. Phase stubs retained as generated-index placeholders, content home supraops.md/verify.md, archive only with generated-index successor. gitops.md issue refs are process provenance, removal tracked in plan, not capability design. |
+| 2026-12-31 | Criteria 176-183 checklist only; review process home roles-and-review, duty roster home supraone section 5, pointer only here. |

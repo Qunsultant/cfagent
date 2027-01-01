@@ -37,19 +37,26 @@ new features, and API/MCP integration with other capabilities/hubs.
 This plan is the tracker: it records what has been done over time
 and how the capability evolved. Issue references live here only.
 
+### 1.4 Daily duty rotation
+
+Review process home: `docs/agents/roles-and-review.md`; duty
+roster home: `docs/supra/supraone.md` section 5. This plan is the
+tracker for rotation handover acknowledgement, count, next, and
+blocker.
+
 ## 2. Sequence
 
-| Order | Item                                                                                                      | Issue / PR          |
-| ----- | --------------------------------------------------------------------------------------------------------- | ------------------- |
-| 1     | Native Merge when ready queued merges                                                                     | #9167, #9183        |
-| 2     | Remove duplicate Policy Gate triggers                                                                     | #9192               |
-| 3     | Enrollment review retrigger                                                                               | #9181               |
-| 4     | Criteria registry, native queue, GitOps audit, documentation-first capability standard (criteria 163-175) | #9180, issue #8116  |
-| 5     | Proof-close superseded gate PR after retrigger lands                                                      | #9163               |
-| 6     | Workflow cleanup and probe restoration                                                                    | #9113, issue #9109  |
-| 7     | Closure replay residue                                                                                    | #8964, #8843        |
-| 8     | Daily generated SupraOne proof                                                                            | #8719, #8290        |
-| 9     | Generation pipeline completion                                                                            | #8163, #8109, #7665 |
+| Order | Item                                                                                                                                       | Issue / PR          |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| 1     | Native Merge when ready queued merges                                                                                                      | #9167, #9183        |
+| 2     | Remove duplicate Policy Gate triggers                                                                                                      | #9192               |
+| 3     | Enrollment review retrigger                                                                                                                | #9181               |
+| 4     | Criteria registry, native queue, GitOps audit, documentation-first capability standard and shared duty-review checklist (criteria 163-183) | #9180, issue #8116  |
+| 5     | Proof-close superseded gate PR after retrigger lands                                                                                       | #9163               |
+| 6     | Workflow cleanup and probe restoration                                                                                                     | #9113, issue #9109  |
+| 7     | Closure replay residue                                                                                                                     | #8964, #8843        |
+| 8     | Daily generated SupraOne proof                                                                                                             | #8719, #8290        |
+| 9     | Generation pipeline completion                                                                                                             | #8163, #8109, #7665 |
 
 ## 3. Retirement sequence
 
@@ -67,3 +74,4 @@ and how the capability evolved. Issue references live here only.
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | 2026-12-31 | Professional plan: document control, table of contents, numbered headings, issue sequencing moved here from definition/design. |
 | 2026-12-31 | Documentation-first sequencing principle and tracker duty; criteria 168-175.                                                   |
+| 2026-12-31 | Daily duty-rotation tracker duty; shared checklist standard, criteria 176-183.                                                 |

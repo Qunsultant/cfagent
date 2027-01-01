@@ -94,6 +94,14 @@ which technical improvement it makes by leveraging capabilities
 through APIs rather than direct references. Each hub is individually
 deployable and integrates with other hubs over API/MCP only.
 
+### 1.3 Shared checklist, no bottleneck
+
+The approval checklist is the shared standard for the whole fleet;
+no single reviewer is the bottleneck. Review process home:
+`docs/agents/roles-and-review.md`. Duty roster home:
+`docs/supra/supraone.md` section 5. Checklist home:
+`docs/supra/supraops/verify.md` with the single criteria registry.
+
 ## 2. Scope and boundaries
 
 ### 2.1 In scope
@@ -1908,3 +1916,4 @@ Check (r) classification: `tests/supra/supraivv/playwright/**/*.spec.ts` classif
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-31 | Professional structure: document control, table of contents, numbered headings, business outcome; issue references moved to plan.                          |
 | 2026-12-31 | Documentation-first: overarching document updated first, every change updates relevant documentation, enablement/features/API-MCP hub integration defined. |
+| 2026-12-31 | Shared checklist standard and daily duty rotation; no single-reviewer bottleneck, proposer never approver, fifteen-minute roster routing.                  |
