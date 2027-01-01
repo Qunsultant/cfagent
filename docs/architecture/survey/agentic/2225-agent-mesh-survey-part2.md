@@ -11,7 +11,7 @@ adr: [0004, agentic/0005, security/0012]
 
 ## §3 Workflow durability audit
 
-All three workflows extend `ThinkWorkflow` (bindings `wrangler.jsonc:15-19`). All three are thin adapters delegating to a flow core written against a fakeable step interface — which is why their logic is unit-testable, and also why **no test at this base exercises the real runtime's eviction/resume behaviour for any of them** (all workflow tests drive fake steps/ports: `tests/trading_trade_workflow.test.ts`, `tests/payment_workflow_flow.test.ts`, `tests/screener_workflows.test.ts`). Resumability below rests on the step structure + **[platform docs: Cloudflare Workflows memoize completed steps and resume after eviction]**; the repo-side proof G6 requires does not exist yet.
+All three workflows extend `ThinkWorkflow` (bindings `wrangler.jsonc:15-19`). All three are thin adapters delegating to a flow core written against a fakeable step interface — which is why their logic is unit-testable, and also why **no test at this base exercises the real runtime's eviction/resume behaviour for any of them** (all workflow tests drive fake steps/ports: `tests/trading_trade_workflow.test.ts`, `tests/supra/supraflo/component/payment-workflow-flow.generated.contract.small.i2.test.ts`, `tests/screener_workflows.test.ts`). Resumability below rests on the step structure + **[platform docs: Cloudflare Workflows memoize completed steps and resume after eviction]**; the repo-side proof G6 requires does not exist yet.
 
 ### 3.1 TradingTradeWorkflow — `src/agents/trading-trade-workflow.ts:86`
 

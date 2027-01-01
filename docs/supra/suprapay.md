@@ -198,3 +198,5 @@ these ten MCP entries (268 -> 258).
 ## Residency (#7665 slice 2)
 
 Charging implementation is resident in `src/supra/suprapay/` behind `@supra/pay`: payments core (budget guard, draft owners, ledger translation), agentic payments, metered gate, refunds, referral credits, cfpay ledger/channel, checkout ports and Stripe/x402/in-memory adapters, payment strategies and mode values. Former `src/payments/`, `src/services/`, `src/data/`, `src/config/` paths are archived `.deprecated.ts` superseded-by. Server handlers, client surfaces and the payments agent wrapper are named residue for the gateway/client/agent slices.
+
+Client surface: pure x402 display vocabulary is on the browser-safe `@supra/pay/client` entry; charging/checkout stays server-side behind `@supra/pay`.

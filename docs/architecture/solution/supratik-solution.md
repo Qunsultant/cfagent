@@ -1003,7 +1003,7 @@ audited in the consolidated ledger).
   accounting: the tick's `tenantId` scopes the governed-halt read
   and the chain-leg projection only — two ticks over identical
   goals with different tenants issue identical budget-check calls
-  (pinned in `tests/schedule-3121-s3-parity.test.ts`, S3-P02).
+  (pinned in `tests/supra/supratik/component/schedule-parity.generated.contract.small.i2.test.ts`, S3-P02).
   The premise's limit is recorded honestly: goals carry no tenant
   field and live in one DO instance's `goals` key, so a tick
   evaluates one instance's goals; cross-tenant management is

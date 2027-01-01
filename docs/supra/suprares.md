@@ -305,7 +305,7 @@ and job executors delegate only; deterministic code lives in
 the SupraRes home, nothing built for agents or Durable Objects.
 Standard structure complete for SupraRes/SupraSet/SupraReg
 (`{core,ports,adapters,doors,seeds,index.ts}`, pinned by
-`tests/suprares_structure_7743.test.ts`); non-standard folders
+`tests/supra/suprares/component/suprares-structure.generated.contract.small.i2.test.ts`); non-standard folders
 dispositioned there, remainder move-in filed under #7743.
 Census: context types 96 → 95 (`HuntAppContext` retired).
 

@@ -96,3 +96,5 @@ Commercial doors (Phase B batch 1, #7388): 1 operations live in `src/supra/supra
 ## Residency (#7665 slice 2)
 
 Monetization implementation is resident in `src/supra/suprarev/` behind `@supra/rev`: cfpay and native monetization plus ads-revenue mode values. Former services/config paths are archived `.deprecated.ts` superseded-by. Referral attribution/codes remain a SupraSoc boundary decision, not claimed here.
+
+Client surface: pure monetization-gate vocabulary is on the browser-safe `@supra/rev/client` entry; revenue operations stay server-side behind `@supra/rev`.
