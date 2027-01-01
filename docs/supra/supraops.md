@@ -75,6 +75,25 @@ maximum benefit in the least time, with the least risk and resources:
 no duplicate process, no hand-authored surface that generation owns,
 and no custom solution where underlying platform configuration suffices.
 
+### 1.1 Documentation is the overarching document
+
+Documentation defines and directs the solution. It is updated
+**first**, before code; code is then brought in sync with the
+documentation, never the reverse. Where past code changed without
+documentation, the next touching change corrects the documentation
+in the same change.
+
+### 1.2 Every change updates relevant documentation
+
+Every pull request updates the relevant owning-capability
+documentation — there is no pull request without a documentation
+update. The documentation reflects what the change enables: how the
+capability is improved, which new product features are introduced,
+how it integrates with other capabilities and hubs over API/MCP, and
+which technical improvement it makes by leveraging capabilities
+through APIs rather than direct references. Each hub is individually
+deployable and integrates with other hubs over API/MCP only.
+
 ## 2. Scope and boundaries
 
 ### 2.1 In scope
@@ -1885,6 +1904,7 @@ Check (r) classification: `tests/supra/supraivv/playwright/**/*.spec.ts` classif
 
 ## 52. Changelog
 
-| Date       | Change                                                                                                                            |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-31 | Professional structure: document control, table of contents, numbered headings, business outcome; issue references moved to plan. |
+| Date       | Change                                                                                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-31 | Professional structure: document control, table of contents, numbered headings, business outcome; issue references moved to plan.                          |
+| 2026-12-31 | Documentation-first: overarching document updated first, every change updates relevant documentation, enablement/features/API-MCP hub integration defined. |

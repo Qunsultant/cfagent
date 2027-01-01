@@ -50,6 +50,27 @@ One capability definition generates API, MCP, UI, tests,
 documentation, and all capability surfaces through one gateway.
 No NLQ, no doors, no intermediary.
 
+### 1.4 Documentation first, code in sync
+
+The capability documentation is the overarching design authority:
+definition (what/why), solution design (how), and plan (sequencing
+and tracker). Documentation is created or updated first to reflect
+what a change enables — capability improvement, new product
+features, integration with other capabilities/hubs, and technical
+improvement — and implementation follows it. Code that diverges
+from documentation is a defect; stale documentation from past
+code-only changes is corrected in the same touching change.
+Documentation/code drift fails generation and doc-sync checks.
+
+### 1.5 Individually deployable hubs, API/MCP integration
+
+Each hub is individually deployable. Hubs and capabilities integrate
+only over generated API/MCP surfaces from the single capability
+definition through one gateway — no direct code references across
+hubs, no NLQ, no doors, no intermediary. Leveraging another
+capability in code means consuming its API/MCP contract, so a hub
+can deploy, version, and scale independently.
+
 ## 2. GitOps modularization and native configuration
 
 | Duplicate / custom mechanism                            | Solution                                                                                                    |
@@ -272,6 +293,7 @@ suprahub-solution.md section 8.2 and executed per
 
 ## 14. Changelog
 
-| Date       | Change                                                                                                     |
-| ---------- | ---------------------------------------------------------------------------------------------------------- |
-| 2026-12-31 | Professional structure, GitOps modularization/native-configuration design; issue references moved to plan. |
+| Date       | Change                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-31 | Professional structure, GitOps modularization/native-configuration design; issue references moved to plan.         |
+| 2026-12-31 | Documentation-first design authority; individually deployable hubs integrating over API/MCP, no direct references. |

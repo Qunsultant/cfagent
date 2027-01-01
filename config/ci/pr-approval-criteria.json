@@ -49,8 +49,8 @@
       "title": "8. Target State \u2014 Future Architecture",
       "automation": "Automated/partial",
       "from": 153,
-      "to": 167,
-      "note": "Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition \u2014 API, MCP, UI, tests, documentation, all surfaces."
+      "to": 175,
+      "note": "Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition \u2014 API, MCP, UI, tests, documentation, all surfaces. Documentation overarching, updated first, every PR documentation update mandatory, hub individually deployable API/MCP integration."
     }
   ],
   "criteria": [
@@ -1386,6 +1386,70 @@
       "id": 167,
       "criterion": "professional docs: changelog, index, table of contents, numbered headings/subheadings",
       "mechanism": "check_h_process_documentation.py + reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "CEO-aimp",
+      "blocking": true
+    },
+    {
+      "id": 168,
+      "criterion": "documentation is overarching document defining and directing the solution; documentation updated FIRST, code in sync with documentation",
+      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; ordering reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "CEO-aimp",
+      "blocking": true
+    },
+    {
+      "id": 169,
+      "criterion": "every PR updates relevant documentation mandatory; no PR without documentation update",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_scope.py",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 170,
+      "criterion": "documentation reflects what the issue enables: capability improved and new product features",
+      "mechanism": "check_o_doc_sync.py doc-sync fields; enablement reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "CEO-aimp",
+      "blocking": true
+    },
+    {
+      "id": 171,
+      "criterion": "documentation defines integration with other capabilities and hubs over API/MCP",
+      "mechanism": "check_o_doc_sync.py; integration reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "CEO-aimp",
+      "blocking": true
+    },
+    {
+      "id": 172,
+      "criterion": "each hub individually deployable; integration API/MCP only, no direct references",
+      "mechanism": "check_u_manual_surface.py + check_ak_escape.py; deployability reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "CEO-aimp",
+      "blocking": true
+    },
+    {
+      "id": 173,
+      "criterion": "technical improvement leveraging capabilities in code is API-driven, not direct references",
+      "mechanism": "check_u_manual_surface.py + check_ak_escape.py; reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "CEO-aimp",
+      "blocking": true
+    },
+    {
+      "id": 174,
+      "criterion": "stale documentation corrected in same PR when code changed without documentation in the past",
+      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "CEO-aimp",
+      "blocking": true
+    },
+    {
+      "id": 175,
+      "criterion": "documentation created/updated to reflect enablement before implementation; plan tracker records evolution",
+      "mechanism": "check_o_doc_sync.py doc-sync fields; tracker reviewer judgment",
       "kind": "judgment",
       "reviewer": "CEO-aimp",
       "blocking": true

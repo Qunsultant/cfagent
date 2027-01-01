@@ -621,7 +621,7 @@ Subtotal: 43 criteria.
 
 ## 8. Target State — Future Architecture
 
-Subtotal: 15 criteria. Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition — API, MCP, UI, tests, documentation, all surfaces.
+Subtotal: 23 criteria. Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition — API, MCP, UI, tests, documentation, all surfaces. Documentation overarching, updated first, every PR documentation update mandatory, hub individually deployable API/MCP integration.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
@@ -640,6 +640,14 @@ Subtotal: 15 criteria. Checklist itself conforming/converging/optimizing: deprec
 | 165 | definition/design/verify zero issue/PR refs; issues only in plan sequencing | `check_o_doc_sync.py + reviewer grep proof in PR body` |
 | 166 | documentation/code sync, gen:check drift fails | `config/full-verification.json gen-check + check_al_criteria_registry.py` |
 | 167 | professional docs: changelog, index, table of contents, numbered headings/subheadings | `check_h_process_documentation.py + reviewer judgment` |
+| 168 | documentation is overarching document defining and directing the solution; documentation updated FIRST, code in sync with documentation | `check_o_doc_sync.py + check_e_docs_scope.py; ordering reviewer judgment` |
+| 169 | every PR updates relevant documentation mandatory; no PR without documentation update | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_scope.py` |
+| 170 | documentation reflects what the issue enables: capability improved and new product features | `check_o_doc_sync.py doc-sync fields; enablement reviewer judgment` |
+| 171 | documentation defines integration with other capabilities and hubs over API/MCP | `check_o_doc_sync.py; integration reviewer judgment` |
+| 172 | each hub individually deployable; integration API/MCP only, no direct references | `check_u_manual_surface.py + check_ak_escape.py; deployability reviewer judgment` |
+| 173 | technical improvement leveraging capabilities in code is API-driven, not direct references | `check_u_manual_surface.py + check_ak_escape.py; reviewer judgment` |
+| 174 | stale documentation corrected in same PR when code changed without documentation in the past | `check_o_doc_sync.py + check_e_docs_scope.py; reviewer judgment` |
+| 175 | documentation created/updated to reflect enablement before implementation; plan tracker records evolution | `check_o_doc_sync.py doc-sync fields; tracker reviewer judgment` |
 
 ## Automation summary
 
@@ -652,8 +660,8 @@ Subtotal: 15 criteria. Checklist itself conforming/converging/optimizing: deprec
 | 5. Branch Ruleset — Automated | 13 | Automated/partial |
 | 6. Superseded Closure — Automated/Partial | 11 | Automated/partial |
 | 7. Reviewer Judgment — Not Automated | 43 | Judgment |
-| 8. Target State — Future Architecture | 15 | Automated/partial |
-| **Total** | **167** | |
+| 8. Target State — Future Architecture | 23 | Automated/partial |
+| **Total** | **175** | |
 
 <!-- END GENERATED approval-criteria -->
 
