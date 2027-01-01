@@ -94,7 +94,7 @@ import type {
   DataResult,
   HistoricalBarsResult,
   QuoteResult,
-} from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type { IndexId } from "../src/trading";
 import type { MarketDataResearchHistoricalBar } from "../src/types";
 

@@ -60,14 +60,8 @@ import { ETradeService } from "../src/services/etrade";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { fetchQuoteLiveStrict, isStubQuote } from "../src/trading/quotePolicies";
 import { mapPublicQuoteRow } from "@supra/tap";
-import {
-  createAlpacaDataProvider,
-  createYahooDataProvider,
-} from "../src/trading/dataProviders/adapters";
-import {
-  DataProviderNotFoundError,
-  DataProviderRegistry,
-} from "../src/trading/dataProviders/registry";
+import { createAlpacaDataProvider, createYahooDataProvider } from "@supra/tap";
+import { DataProviderNotFoundError, DataProviderRegistry } from "@supra/tap";
 import type { Env } from "../src/types";
 
 // --- Mock WebSocket (same shape as tests/market_stream.test.ts) ---

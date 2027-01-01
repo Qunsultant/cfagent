@@ -53,7 +53,7 @@ import type {
   DataProvider,
   DataResult,
   QuoteResult,
-} from "../../../../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type { MarketDataResearchQuote } from "../../../../src/types";
 import type { Env } from "../../../../src/types";
 

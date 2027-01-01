@@ -117,11 +117,8 @@ import {
   toScannedStock,
   type ScannedStock,
 } from "../src/trading/screenerPipeline";
-import {
-  createYahooDataProvider,
-  fetchYahooNewsArticles,
-} from "../src/trading/dataProviders/adapters";
-import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
+import { createYahooDataProvider, fetchYahooNewsArticles } from "@supra/tap";
+import { runDataProviderConformance } from "@supra/tap";
 import type {
   FeedDatasetStoreInput,
   FeedSentimentRow,
@@ -132,7 +129,7 @@ import type {
   DataResult,
   NewsResult,
   QuoteResult,
-} from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type { IndexId } from "../src/trading";
 import type { Env } from "../src/types";
 

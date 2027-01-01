@@ -42,11 +42,11 @@ import { applyMigrations } from "../src/data/migrationRunner";
 import {
   createProviderConfigAdapter,
   ensureProviderConfigTables,
-} from "../src/data/createProviderConfigPorts";
+} from "@supra/tap";
 import {
   createProviderCaptureAdapter,
   ensureProviderCaptureTables,
-} from "../src/data/createProviderCapturePorts";
+} from "@supra/tap";
 import { RESEARCH_SETTING_PREFIX } from "../src/services/researchConfig";
 import { createWorkflowResearchStageServices } from "../src/services/researchWorkflowStageServices";
 import { createResearchTaskLedgerFromD1 } from "../src/data/createResearchTaskLedger";

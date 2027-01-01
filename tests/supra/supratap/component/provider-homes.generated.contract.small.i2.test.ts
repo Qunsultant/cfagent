@@ -107,9 +107,16 @@ describe("supratap broker/provider-port homes #8042 (derived census)", () => {
       expect(existsSync(join(root, path)), path).toBe(true);
       expect(read(path), path).toContain(marker);
     }
-    // No second definition in the legacy trees: shims define nothing.
+    // No second definition in the legacy trees: remaining shims
+    // define nothing; provider port shims are archived (slice A).
     for (const shim of SHIMS) {
-      expect(read(shim), shim).not.toMatch(/export (class|function|const) \w+ ?[=({]/);
+      if (shim.startsWith("src/data/")) {
+        expect(existsSync(join(root, shim)), shim).toBe(false);
+        const archived = shim.replace("src/", "archive/src/").replace(".ts", ".deprecated.ts");
+        expect(read(archived), archived).toContain("superseded-by:");
+      } else {
+        expect(read(shim), shim).not.toMatch(/export (class|function|const) \w+ ?[=({]/);
+      }
     }
     expect(homes.length).toBe(Object.keys(HOMES).length);
   });
@@ -164,6 +171,11 @@ describe("supratap broker/provider-port homes #8042 (derived census)", () => {
 
   it("old paths are delegate-only re-exports into the new homes", () => {
     for (const path of SHIMS) {
+      if (path.startsWith("src/data/")) {
+        // Slice A: provider port shims archived, not delegate-only.
+        expect(existsSync(join(root, path)), path).toBe(false);
+        continue;
+      }
       const body = read(path);
       expect(body, path).toMatch(/supra\/supra(tap|sec|exe)|@supra\/(tap|sec|exe)/);
       expect(body.split("\n").length, path).toBeLessThan(30);
@@ -199,9 +211,10 @@ describe("E*TRADE SupraTap move-in (#8044)", () => {
     expect(existsSync(join(root, "src/trading/etrade/quoteConfig.ts"))).toBe(false);
     expect(existsSync(join(root, "src/trading/etrade/quoteTrace.ts"))).toBe(false);
     expect(existsSync(join(root, "src/services/etrade/types.ts"))).toBe(false);
-    const adapters = read("src/trading/dataProviders/adapters.ts");
-    expect(adapters).not.toContain("export function createETradeDataProvider(");
-    expect(adapters).toContain("supratap/adapters/brokers/etrade/etradeDataProvider");
+    // Slice A: adapters resident in SupraTap; old location archived.
+    expect(existsSync(join(root, "src/trading/dataProviders/adapters.ts"))).toBe(false);
+    const adapters = read("src/supra/supratap/adapters/providers/providerAdapters.ts");
+    expect(adapters).toContain("brokers/etrade/etradeDataProvider");
   });
 
   it("barrel exports the strategy and seed identity is unchanged", () => {
