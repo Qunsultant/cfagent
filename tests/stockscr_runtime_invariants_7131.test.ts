@@ -48,8 +48,8 @@ function stripComments(src: string): string {
 
 describe("stockscr runtime invariants (#7131)", () => {
   it("one implementation: the bespoke screener host is retired by rename, never re-added", () => {
-    expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.ts"))).toBe(false);
-    expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.deprecated.ts"))).toBe(false);
+    expect(existsSync(join(ROOT, "src/supra/supraflo/workflows/screenerWorkflow.ts"))).toBe(false);
+    expect(existsSync(join(ROOT, "src/supra/supraflo/workflows/screenerWorkflow.deprecated.ts"))).toBe(false);
     expect(existsSync(join(ROOT, "archive/src/workflows/screenerWorkflow.deprecated.ts"))).toBe(
       true,
     );
@@ -62,10 +62,10 @@ describe("stockscr runtime invariants (#7131)", () => {
     const catalog = read("src/supra/supraflo/seeds/jobDefinitionSpecs.ts");
     expect(catalog.match(/id: "screener"/g)?.length ?? 0).toBe(1);
     // No live reference to the retired class anywhere in the seam or dispatch.
-    expect(read("src/workflows/runStockScreenViaEngine.ts")).not.toContain(
+    expect(read("src/supra/supraflo/workflows/runStockScreenViaEngine.ts")).not.toContain(
       "ScreenerScreenWorkflow",
     );
-    expect(read("src/workflows/screenDispatch.ts")).not.toContain("ScreenerScreenWorkflow");
+    expect(read("src/supra/supraflo/workflows/screenDispatch.ts")).not.toContain("ScreenerScreenWorkflow");
   });
 
   it("run records live in SupraRec D1 only: /api/screener/latest reads D1, never the DO history", () => {
@@ -85,13 +85,13 @@ describe("stockscr runtime invariants (#7131)", () => {
     expect(handler).toContain('stock: ["screener"]');
     expect(handler).toContain("RUN_HISTORY_SOURCES[kind]");
     // The seam reads its history back from the same D1 rows.
-    const seam = read("src/workflows/runStockScreenViaEngine.ts");
+    const seam = read("src/supra/supraflo/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("readScreenerRunHistoryFromD1");
     expect(seam).toContain("screenerRunResultFromReportBody");
   });
 
   it("the engine seam gates through D1 and never calls the DO agent", () => {
-    const seam = read("src/workflows/runStockScreenViaEngine.ts");
+    const seam = read("src/supra/supraflo/workflows/runStockScreenViaEngine.ts");
     // Quota: the D1 port, the async gate, the run-id dedup contract.
     expect(seam).toContain("createD1QuotaPort");
     expect(seam).toContain("checkAndChargeUserRequestQuotaAsync");
@@ -111,7 +111,7 @@ describe("stockscr runtime invariants (#7131)", () => {
   });
 
   it("jobs run on the one engine: the paid path resolves to JobPipelineWorkflow", () => {
-    const dispatch = read("src/workflows/screenDispatch.ts");
+    const dispatch = read("src/supra/supraflo/workflows/screenDispatch.ts");
     expect(dispatch).toContain("createJobPipelineWorkflowDeps");
     expect(dispatch).toContain("runJobPipelineWorkflowFlow");
     expect(read("src/supra/supraflo/ports/paymentWorkflowSubmission.ts")).toContain("JobPipelineWorkflow");

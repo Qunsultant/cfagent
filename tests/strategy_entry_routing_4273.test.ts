@@ -25,8 +25,8 @@ import { describe, expect, it, afterEach } from "vitest";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import { DynamicOptionsScreener, OptionsDataAgent } from "../src/trading";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
-import { optionsEngineStoresFromD1 } from "../src/workflows/optionsScreenEngine";
-import { runManualPanelViaPipeline } from "../src/workflows/manualPanelScreen";
+import { optionsEngineStoresFromD1 } from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { runManualPanelViaPipeline } from "../src/supra/supraflo/workflows/manualPanelScreen";
 import { MockD1Database } from "./mock-d1";
 
 function expiryAtDte(dte: number): ETradeOptionExpireDate {

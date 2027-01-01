@@ -45,7 +45,7 @@ import {
   type SagaCompensationDeps,
   type SagaCompensationInput,
   type SagaRefundPorts,
-} from "../src/workflows/sagaCompensation";
+} from "../src/supra/supraflo/workflows/sagaCompensation";
 
 const NOW = 1_800_000_000_000;
 

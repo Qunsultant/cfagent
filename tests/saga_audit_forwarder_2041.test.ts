@@ -35,7 +35,7 @@ vi.mock("agents", () => {
 });
 
 import { CrossDomainSagaWorkflow } from "../src/supra/supraflo/adapters/sagaWorkflow";
-import type { SagaParams } from "../src/workflows/sagaWorkflowFlow";
+import type { SagaParams } from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

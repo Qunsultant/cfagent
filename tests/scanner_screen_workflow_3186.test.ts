@@ -24,9 +24,9 @@ import { StrategyRiskAgent } from "../src/trading/options/strategyRiskAgent";
 import { RecommendationAgent } from "../src/trading/options/recommendationAgent";
 import type { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, OptionScreenResult, ScreenedOptionContractItem } from "../src/types";
-import { runOptionsScreenWorkflow } from "../src/workflows/optionsScreenWorkflow";
-import { createScannerScreenPorts } from "../src/workflows/strategyScreenPorts";
-import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
+import { runOptionsScreenWorkflow } from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
+import { createScannerScreenPorts } from "../src/supra/supraflo/workflows/strategyScreenPorts";
+import { optionsArtifactKey } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import type { ScanRunStore } from "../src/data/scanRunPorts";
 
 const expiryDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
