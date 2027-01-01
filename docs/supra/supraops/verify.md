@@ -15,7 +15,26 @@
 
 1. Purpose
 2. Verification detail
-3. Changelog
+3. Duplicate and superseded pull requests
+4. Zero-approval closure
+5. Harvest self-close
+6. Classifier and absorption clauses (migrated, )
+7. Mechanism completion
+8. Pre-merge review gate (owner direction 2026-12-30)
+9. Executive summary
+10. How to read this document
+1. Policy Gate — Automated
+2. SupraOps QA — Automated
+3. Conformance Census — Automated Ratchet
+4. Enrollment — Automated
+5. Branch Ruleset — Automated
+6. Superseded Closure — Automated/Partial
+7. Reviewer Judgment — Not Automated
+8. Target State — Future Architecture
+20. Drift control
+21. Approval workflow
+22. GitOps modularization audit (owner 2026-12-31)
+23. Changelog
 
 ## 1. Purpose
 

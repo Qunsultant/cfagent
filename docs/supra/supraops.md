@@ -15,7 +15,55 @@
 1. Business outcome
 2. Scope and boundaries
 3. Capability definition detail
-4. Changelog
+4. Capability-definition gate
+5. Daily generated SupraOne proof
+6. Generation module
+7. Derived zero-DO invariant
+8. Manual census consumption
+9. OrgHub dashboard generation and archive
+10. Docker workerd optional dependency
+11. Docker npm install resilience
+12. Root layout
+13. Allocation (owner via CIO, 2026-12-25 21:58 EST)
+14. Generation — one-document model (owner, 2026-12-25)
+15. QA — who owns what (named explicitly)
+16. Docker live proof after merge
+17. One home (owner, 2026-12-25)
+18. Delivery model (owner, 2026-12-16; harvested from )
+19. Merge process — queue only, no merge windows (owner, 2026-12-25)
+20. SupraOps — build, verify, deliver, release, operate, automate
+21. SupraOps — build
+22. SupraOps — verify
+23. SupraOps — deliver
+24. Agent
+25. SupraHub title fields
+26. Summary
+27. Type
+28. Linked issue
+29. Related issues
+30. Full report
+31. Checklist
+32. Pre-merge checklist — first-attempt merge
+33. Surface checklist
+34. Systemic check
+35. Loose-ends register
+36. Full-stack proof
+37. Live verification
+38. Process documentation impact
+39. Out of scope
+40. Reuse class
+41. Dependencies
+42. SupraOps — release
+43. SupraOps — operate
+44. SupraOps — automate
+45. SupraOps automation plan — full automation of GitOps and CI/CD
+46. Generation + CI/CD machinery
+47. DB evolution — complete, tool-based
+48. Baseline idempotence
+49. QA stack unmasked
+50. Owner-review enforcement
+51. Generated folder structure — execution
+52. Changelog
 
 ## 1. Business outcome
 

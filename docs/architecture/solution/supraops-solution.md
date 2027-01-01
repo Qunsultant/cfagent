@@ -15,7 +15,17 @@
 1. Design principles
 2. GitOps modularization and native configuration
 3. Design detail
-4. Changelog
+4. Design
+5. Partial, named
+6. Derived zero-DO invariant
+7. Architectural conformance automation
+8. Architectural conformance automation
+9. AI-DLC generative SDLC
+10. Amendments
+11. Artifact table
+12. Daily generated SupraOne proof
+13. Generated folders — solution pointer
+14. Changelog
 
 ## 1. Design principles
 
@@ -198,7 +208,7 @@ SupraOps QA (`supraops-qa.yml` → `qa:supraops` → `run-all.mjs`) runs archive
 
 PR closure process — one home: [`docs/supra/supraops/verify.md`](../../supra/supraops/verify.md). This document does not restate it.
 
-## 10. Amendments (owner 2026-12-25, )
+## 10. Amendments
 
 1. Design-first: this solution and the SupraOps plan
    (`docs/plans/supraops/fully-generative-ai-sdlc-plan.md`) land before
