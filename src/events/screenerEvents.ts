@@ -114,7 +114,7 @@ export interface ScreenerCompletedEvent {
    * named, never an implicit fallback. Carried so deliveries
    * and report bodies name the mode.
    */
-  yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("../supra/supraflo/workflows/stockScreenPlanner").YahooDataMode;
   /** Direct recipient email (enables email dispatch via cfpay A2A or local fallback). */
   emailTo?: string;
   /** Explicit Slack channel destination. */
