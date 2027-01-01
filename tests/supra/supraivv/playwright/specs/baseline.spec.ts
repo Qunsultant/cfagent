@@ -111,13 +111,15 @@ test.afterAll(({}, testInfo) => {
     },
     records,
   };
-  writeFileSync(
-    join(
-      baseline.proofDir,
-      `baseline-proof-shard-${shardIndex}-worker-${testInfo.workerIndex}.json`,
-    ),
-    JSON.stringify(proof, null, 2),
-  );
+  const proofName = `baseline-proof-shard-${shardIndex}-worker-${testInfo.workerIndex}.json`;
+  writeFileSync(join(baseline.proofDir, proofName), JSON.stringify(proof, null, 2));
+  // Proof artifact must survive CI: ci.yml uploads test-results/
+  // (config ci.playwright.baseline.proof.uploadDir), while proofDir
+  // is gitignored local evidence. Same proof, both homes.
+  if (baseline.proof.uploadDir) {
+    mkdirSync(baseline.proof.uploadDir, { recursive: true });
+    writeFileSync(join(baseline.proof.uploadDir, proofName), JSON.stringify(proof, null, 2));
+  }
   if (enforcing) {
     expect(
       records.length,

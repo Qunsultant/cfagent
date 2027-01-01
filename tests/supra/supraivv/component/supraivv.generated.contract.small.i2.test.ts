@@ -50,26 +50,19 @@ describe("ApprovalWorkflow port retired (#8470)", () => {
  * at least the hub/capability groups the generated baseline uses.
  */
 const ROOT = join(__dirname, "../../../..");
-const IVV_ROOT = join(ROOT, "tests/supra/supraivv");
-const KINDS = ["specs", "fixtures", "proof"];
-const executorIds = fs
-  .readdirSync(IVV_ROOT, { withFileTypes: true })
-  .filter((e) => e.isDirectory() && KINDS.some((k) => existsSync(join(IVV_ROOT, e.name, k))))
-  .map((e) => e.name)
-  .sort();
+const ivvCfg = JSON.parse(
+  readFileSync(join(ROOT, "config/ci/quality-gates.json"), "utf8"),
+).ci.supraivv;
+const IVV_ROOT = join(ROOT, ivvCfg.root);
+const KINDS = ivvCfg.kinds;
+const executorIds = [...ivvCfg.executors].sort();
 
 describe("SupraIVV executor folders (#7772)", () => {
-  it("the eight executors exist, derived from disk, no hand registry", () => {
-    expect(executorIds).toEqual([
-      "accessibility",
-      "api",
-      "data",
-      "docker",
-      "mcp",
-      "performance",
-      "playwright",
-      "security",
-    ]);
+  it("the configured executors exist on disk after gen, no hand registry", () => {
+    expect(executorIds.length).toBeGreaterThan(0);
+    for (const id of executorIds) {
+      expect(existsSync(join(IVV_ROOT, id)), id).toBe(true);
+    }
     expect(existsSync(join(IVV_ROOT, "executors.json"))).toBe(false);
   });
   it("every executor has specs, fixtures and proof folders", () => {

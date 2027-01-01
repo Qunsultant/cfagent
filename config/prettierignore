@@ -373,6 +373,3 @@ src/client/MarketDataResearchHub.tsx
 # Policy Gate (i) rename pairing (#9170); whole-file reformat breaks it.
 archive/src/client/restCatalogGenerator.deprecated.ts
 archive/tests/rest_catalog_generated_7056.test.deprecated.ts
-
-# Pre-existing unformatted file touched by #9166 only for the missing React key in Decisioning parameters; whole-file reformat is a separate slice.
-src/client/WorkflowsHub.tsx

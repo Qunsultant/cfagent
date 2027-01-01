@@ -47,6 +47,22 @@
     },
     "nightlyShardCount": 4,
     "nightlyShards": [1, 2, 3, 4],
+    "supraivv": {
+      "_comment": "SupraIVV executor folder structure (#7772, owner 2026-12-30): one externalized definition; scripts/generate/generate-supraivv-contract.mjs materializes root/<executor>/{specs,fixtures,proof}/<hub>/<capability>/ on npm run gen (generated, gitignored, never hand padding) and generates the contract test deriving expectations from this config. Playwright wired; other executors scaffolded structure, wiring named residue, never coverage.",
+      "root": "tests/supra/supraivv",
+      "executors": [
+        "accessibility",
+        "api",
+        "data",
+        "docker",
+        "mcp",
+        "performance",
+        "playwright",
+        "security"
+      ],
+      "kinds": ["specs", "fixtures", "proof"],
+      "wiredExecutors": ["playwright"]
+    },
     "playwright": {
       "_comment": "One CI config home for Playwright (#8168/#3837/#7772): generated route/state universe, signed-in deterministic baseline, complete advisory fixtures/actions/proof (owner 2026-12-31: enforcement later). No repository variables, no hardcoded waits/workers/timeouts in config/spec.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
@@ -232,6 +248,7 @@
         },
         "proof": {
           "artifact": "baseline-proof.json",
+          "uploadDir": "test-results",
           "requireEveryState": true,
           "requireEveryMention": true,
           "requireEveryActionDispositioned": true
