@@ -11,33 +11,22 @@ const target = join(
   repo,
   "tests/supra/supraops/component/ad-display-config.generated.contract.small.i2.test.ts",
 );
-const requiredDisabledTabs = [
-  "trading",
-  "research",
-  "endpoints",
-  "options-flows",
-  "workflows",
-];
+const requiredDisabledTabs = ["trading", "research", "endpoints", "options-flows", "workflows"];
 
 function isAdDisplayConfig(value: unknown): value is AdDisplayConfig {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return false;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   return Object.values(value).every((enabled) => typeof enabled === "boolean");
 }
 
 function readAdDisplayConfig(): AdDisplayConfig {
   const value: unknown = JSON.parse(readFileSync(source, "utf8"));
   if (!isAdDisplayConfig(value)) {
-    throw new Error(
-      `${source} must contain a JSON object of boolean ad-display flags.`,
-    );
+    throw new Error(`${source} must contain a JSON object of boolean ad-display flags.`);
   }
   return value;
 }
 
-export async function renderAdDisplayConfigTest(
-  config: AdDisplayConfig,
-): Promise<string> {
+export async function renderAdDisplayConfigTest(config: AdDisplayConfig): Promise<string> {
   for (const key of requiredDisabledTabs) {
     if (config[key] !== false) {
       throw new Error(`Ad display source must keep ${key} disabled.`);
@@ -55,9 +44,7 @@ export async function renderAdDisplayConfigTest(
     .join("\n");
   const disabledAssertions = requiredDisabledTabs
     .map((key) => {
-      const access = /^[A-Za-z_$][\w$]*$/.test(key)
-        ? `.${key}`
-        : `[${JSON.stringify(key)}]`;
+      const access = /^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`;
       return `expect(adDisplayConfig${access}).toBe(false);`;
     })
     .join("\n    ");
@@ -134,9 +121,7 @@ async function main(): Promise<void> {
 
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, generated);
-  console.log(
-    `Generated ${target.slice(repo.length + 1)} from ${source.slice(repo.length + 1)}.`,
-  );
+  console.log(`Generated ${target.slice(repo.length + 1)} from ${source.slice(repo.length + 1)}.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
