@@ -19,11 +19,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
 const registry = JSON.parse(
   readFileSync(path.join(root, "config/ci/pr-approval-criteria.json"), "utf8"),
@@ -36,29 +32,21 @@ const END = "<!-- END GENERATED approval-criteria -->";
 const criteria = registry.criteria ?? [];
 const sections = registry.sections ?? [];
 if (!criteria.length || !sections.length) {
-  console.error(
-    "approval-criteria registry missing criteria/sections; failing closed",
-  );
+  console.error("approval-criteria registry missing criteria/sections; failing closed");
   process.exit(1);
 }
 criteria.forEach((c, i) => {
   if (c.id !== i + 1 || !c.criterion || !c.mechanism) {
-    console.error(
-      `approval-criteria registry entry ${i} malformed; failing closed`,
-    );
+    console.error(`approval-criteria registry entry ${i} malformed; failing closed`);
     process.exit(1);
   }
 });
 let covered = 0;
 const blocks = [];
 for (const section of sections) {
-  const rows = criteria.filter(
-    (c) => c.id >= section.from && c.id <= section.to,
-  );
+  const rows = criteria.filter((c) => c.id >= section.from && c.id <= section.to);
   if (rows.length !== section.to - section.from + 1) {
-    console.error(
-      `approval-criteria section ${section.title} range mismatch; failing closed`,
-    );
+    console.error(`approval-criteria section ${section.title} range mismatch; failing closed`);
     process.exit(1);
   }
   covered += rows.length;
@@ -75,9 +63,7 @@ for (const section of sections) {
   );
 }
 if (covered !== criteria.length) {
-  console.error(
-    "approval-criteria sections do not cover every criterion; failing closed",
-  );
+  console.error("approval-criteria sections do not cover every criterion; failing closed");
   process.exit(1);
 }
 blocks.push(
@@ -86,9 +72,7 @@ blocks.push(
     "",
     "| Category | Criteria | Automation |",
     "|---|---:|---|",
-    ...sections.map(
-      (s) => `| ${s.title} | ${s.to - s.from + 1} | ${s.automation} |`,
-    ),
+    ...sections.map((s) => `| ${s.title} | ${s.to - s.from + 1} | ${s.automation} |`),
     `| **Total** | **${criteria.length}** | |`,
   ].join("\n"),
 );
