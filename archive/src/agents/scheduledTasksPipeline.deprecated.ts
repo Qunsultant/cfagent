@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
 /**
  * Issue #3543 (Pipeline J1 host wiring, consumed by J2 #3535) —
  * the job pipeline's host wiring on the ScheduledAgent, in the

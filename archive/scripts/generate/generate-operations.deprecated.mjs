@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (#8758 slice 5)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/generate/operations/generate-operations.mjs. No bridge; do not import or run.
 /**
  * Issue #7793 / programme #7949 — operation generation, CTO model.

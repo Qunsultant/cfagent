@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
 /**
  * #7793 — generated-door application: the OpenAPI document's
  * operationIds for migrated operations derive from the one
