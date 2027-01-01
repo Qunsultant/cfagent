@@ -87732,6 +87732,229 @@
         "description": "Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo"
       }
     },
+    "/api/v2/tap/api_tap_acquisition_run": {
+      "post": {
+        "tags": [
+          "SupraTap"
+        ],
+        "summary": "Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "universe": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dataset": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "primarySource": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "gapFillSource": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1
+                  },
+                  "freshnessBudgetMs": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "shardSize": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "concurrency": {
+                    "type": "string",
+                    "enum": [
+                      "sequential",
+                      "parallel"
+                    ]
+                  },
+                  "maxParallel": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 64
+                  },
+                  "universeDependency": {
+                    "type": "string",
+                    "enum": [
+                      "refuse",
+                      "dispatch-and-wait"
+                    ]
+                  }
+                },
+                "required": [
+                  "universe",
+                  "dataset",
+                  "primarySource",
+                  "freshnessBudgetMs",
+                  "shardSize",
+                  "concurrency",
+                  "maxParallel",
+                  "universeDependency"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string"
+                    },
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "mcpName": {
+                      "type": "string"
+                    },
+                    "accepted": {
+                      "type": "boolean"
+                    },
+                    "parameters": {
+                      "type": "object",
+                      "properties": {
+                        "universe": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "dataset": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "primarySource": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "gapFillSource": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
+                        },
+                        "freshnessBudgetMs": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "shardSize": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "concurrency": {
+                          "type": "string",
+                          "enum": [
+                            "sequential",
+                            "parallel"
+                          ]
+                        },
+                        "maxParallel": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 64
+                        },
+                        "universeDependency": {
+                          "type": "string",
+                          "enum": [
+                            "refuse",
+                            "dispatch-and-wait"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "universe",
+                        "dataset",
+                        "primarySource",
+                        "freshnessBudgetMs",
+                        "shardSize",
+                        "concurrency",
+                        "maxParallel",
+                        "universeDependency"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "error": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    },
+                    "data": {}
+                  },
+                  "required": [
+                    "operation",
+                    "apiName",
+                    "mcpName",
+                    "accepted",
+                    "parameters",
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "api_tap_acquisition_run",
+        "description": "Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation"
+      }
+    },
     "/api/v2/tap/api_tap_universes_list": {
       "get": {
         "tags": [
