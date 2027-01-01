@@ -33,18 +33,15 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  recordCapture,
-  type DataCaptureRecord,
-} from "../src/trading/dataProviders/captureStore";
+import { recordCapture, type DataCaptureRecord } from "@supra/tap";
 import {
   aggregateProviderHealth,
   deriveProviderHealth,
   PROVIDER_HEALTH_THRESHOLDS,
   type CaptureAggregates,
   type ProviderHealth,
-} from "../src/trading/dataProviders/providerHealth";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+} from "@supra/tap";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,

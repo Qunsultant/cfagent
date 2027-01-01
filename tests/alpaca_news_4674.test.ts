@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createAlpacaDataProvider,
-  fetchAlpacaNewsArticles,
-} from "../src/trading/dataProviders/adapters";
+import { createAlpacaDataProvider, fetchAlpacaNewsArticles } from "@supra/tap";
 import { dataProviderSupportsCapability } from "../src/services/optionsProviderContext";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import type { Env } from "../src/types";

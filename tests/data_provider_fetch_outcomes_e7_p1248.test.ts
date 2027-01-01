@@ -38,7 +38,7 @@ import {
   MAX_FAILURE_MESSAGE_LENGTH,
   type FetchOutcomeMeta,
   type FetchOutcomeRecorder,
-} from "../src/trading/dataProviders/fetchOutcome";
+} from "@supra/tap";
 import {
   recordCapture,
   recordFetchFailure,
@@ -46,12 +46,12 @@ import {
   listCapturesByProvider,
   listFetchFailures,
   type DataCaptureRecord,
-} from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
 import {
   aggregateProviderHealth,
   deriveProviderHealth,
   type CaptureAggregates,
-} from "../src/trading/dataProviders/providerHealth";
+} from "@supra/tap";
 import {
   createETradeDataProvider,
   createPublicDataProvider,
@@ -60,9 +60,9 @@ import {
   verifyETradeDataProvider,
   verifyPublicDataProvider,
   type ETradeDataSurface,
-} from "../src/trading/dataProviders/adapters";
+} from "@supra/tap";
 import { bindEtradeQuoteDeps } from "../src/trading/screenerPipeline";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,

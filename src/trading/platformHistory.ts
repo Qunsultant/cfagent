@@ -30,18 +30,15 @@ import type { Env } from "../types";
 import { YahooFinanceProvider } from "../services/marketDataResearch";
 import { DEFAULT_PIPELINE_POLICY, type RetryPolicy } from "@supra/set";
 import { withRetry } from "../services/resilience";
-import { createYahooDataProvider, verifyYahooDataProvider } from "./dataProviders/adapters";
+import { createYahooDataProvider, verifyYahooDataProvider } from "@supra/tap";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
-import type { CaptureBlobStorage } from "./dataProviders/captureStore";
-import type { DataProvider, DataRunContext } from "./dataProviders/contract";
-import type {
-  CapabilityRouteRecord,
-  ProviderConfigRecord,
-} from "./dataProviders/providerConfigStore";
-import { transitionProviderViaPort } from "./dataProviders/lifecycle";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../data/providerCapturePorts";
-import { DataProviderRegistry } from "./dataProviders/registry";
+import type { CaptureBlobStorage } from "@supra/tap";
+import type { DataProvider, DataRunContext } from "@supra/tap";
+import type { CapabilityRouteRecord, ProviderConfigRecord } from "@supra/tap";
+import { transitionProviderViaPort } from "@supra/tap";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { ProviderCaptureStore } from "@supra/tap";
+import { DataProviderRegistry } from "@supra/tap";
 import {
   computeTechnicals,
   marketDataResearchBarsToDailyBars,

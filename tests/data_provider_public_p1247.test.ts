@@ -58,9 +58,9 @@ import {
   createPublicDataProvider,
   createPublicDataProviderFromEnv,
   verifyPublicDataProvider,
-} from "../src/trading/dataProviders/adapters";
-import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
-import { DataProviderRegistry } from "../src/trading/dataProviders/registry";
+} from "@supra/tap";
+import { runDataProviderConformance } from "@supra/tap";
+import { DataProviderRegistry } from "@supra/tap";
 import {
   seedProviderConfigs,
   bootstrapDataProviders,
@@ -68,12 +68,9 @@ import {
   listCapabilityRoutes,
   upsertCapabilityRoute,
   getProviderConfig,
-} from "../src/trading/dataProviders/providerConfigStore";
-import {
-  listCapturesByProvider,
-  readCaptureRaw,
-} from "../src/trading/dataProviders/captureStore";
-import { getVerificationEvidence } from "../src/trading/dataProviders/lifecycle";
+} from "@supra/tap";
+import { listCapturesByProvider, readCaptureRaw } from "@supra/tap";
+import { getVerificationEvidence } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   buildDataProviderVerifier,

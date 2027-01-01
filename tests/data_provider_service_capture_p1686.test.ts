@@ -33,7 +33,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { MockSqlStorage } from "./mock-sql";
-import { ensureCaptureTable } from "../src/trading/dataProviders/captureStore";
+import { ensureCaptureTable } from "@supra/tap";
 import type { NasdaqStockListing } from "@supra/tap";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");

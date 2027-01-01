@@ -23,7 +23,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -80,7 +80,7 @@ import {
   refreshChainDefinitionFromStoredStages,
   type PipelineChainSurfaceView,
 } from "../src/supra/supraflo/adapters/chainPipelineJobs";
-import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, NewsResult, QuoteResult } from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,

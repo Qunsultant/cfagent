@@ -32,26 +32,17 @@ import {
   seedProviderConfigs,
   bootstrapDataProviders,
   upsertProviderConfig,
-} from "../src/trading/dataProviders/providerConfigStore";
+} from "@supra/tap";
 import {
   transitionProvider,
   ProviderLifecycleError,
   isCredentialReference,
   type ProviderLifecycleAuditEvent,
   type ProviderVerifier,
-} from "../src/trading/dataProviders/lifecycle";
-import {
-  DataProviderRegistry,
-  DataProviderNotFoundError,
-} from "../src/trading/dataProviders/registry";
-import type {
-  DataProvider,
-  DataProviderId,
-} from "../src/trading/dataProviders/contract";
-import {
-  ensureCaptureTable,
-  DATA_CAPTURE_TABLE,
-} from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
+import { DataProviderRegistry, DataProviderNotFoundError } from "@supra/tap";
+import type { DataProvider, DataProviderId } from "@supra/tap";
+import { ensureCaptureTable, DATA_CAPTURE_TABLE } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,

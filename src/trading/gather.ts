@@ -52,8 +52,8 @@ import {
   getCaptureBlob,
   putCaptureBlob,
   type CaptureBlobDeps,
-} from "./dataProviders/captureStore";
-import type { DataProviderId } from "./dataProviders/contract";
+} from "@supra/tap";
+import type { DataProviderId } from "@supra/tap";
 import {
   classifyPriceRegime,
   computeAnchoredVwapFrom52wLow,

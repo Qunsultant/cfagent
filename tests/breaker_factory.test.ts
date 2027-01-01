@@ -11,10 +11,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createBreakerRegistry } from "../src/breakers/breakerPorts";
 import { BreakerOpenError } from "../src/breakers/breakerDecorator";
-import {
-  createAlpacaDataProvider,
-  createYahooDataProvider,
-} from "../src/trading/dataProviders/adapters";
+import { createAlpacaDataProvider, createYahooDataProvider } from "@supra/tap";
 
 function fakeProvider(providerId: "yfinance" | "alpaca") {
   return {
