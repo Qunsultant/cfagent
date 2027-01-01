@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { ALL_PROVIDER_SEEDS, DEFAULT_PROVIDER_SEEDS } from "../src/supra/supratap/seeds/providers";
 import { BROKER_SEEDS } from "../src/supra/supraexe/seeds/brokers";
 import { SEED_INDEX } from "../src/supra/suprareg/seeding/seedIndex.generated";
-import { DataProviderRegistry, DataProviderNotFoundError } from "../src/trading/dataProviders/registry";
+import { DataProviderRegistry, DataProviderNotFoundError } from "@supra/tap";
 
 const root = process.cwd();
 const dirs = (p: string) =>

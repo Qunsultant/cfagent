@@ -39,11 +39,7 @@ import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 afterEach(() => {

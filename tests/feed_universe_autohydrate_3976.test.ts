@@ -51,11 +51,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { IndexListFetchService } from "../src/services/indexListProducer";
 import type { MarketDataResearchCompanyFundamentals } from "../src/types";
 

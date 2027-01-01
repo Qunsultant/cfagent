@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { buildFeedJobRegistry, runFeedJob, InMemoryFeedDatasetStore, FEED_JOB_CODES, feedPlatformContextFor } from "@supra/tap";
 import { createPlatformContext } from "../src/supra/supraset/core/platformContext";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 
 const registry = () => buildFeedJobRegistry({});
 

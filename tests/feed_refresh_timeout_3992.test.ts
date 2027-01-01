@@ -58,7 +58,7 @@ import type {
   HistoricalBarsResult,
   NewsResult,
   QuoteResult,
-} from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type { IndexListFetchService } from "../src/services/indexListProducer";
 import type {
   MarketDataResearchCompanyFundamentals,

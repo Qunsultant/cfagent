@@ -77,11 +77,7 @@ import { buildPipelineChainRegistry } from "../src/supra/supraflo/core/pipelineC
 import type {
   FeedDatasetStoreInput,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { IndexId } from "../src/trading";
 import type {
   MarketDataResearchCompanyFundamentals,

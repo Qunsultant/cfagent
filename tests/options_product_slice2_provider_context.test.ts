@@ -32,7 +32,7 @@ import {
   showEtradeBrokerSurface,
   withProviderProvenance,
 } from "../src/services/optionsProviderContext";
-import { DATA_PROVIDER_IDS } from "../src/trading/dataProviders/contract";
+import { DATA_PROVIDER_IDS } from "@supra/tap";
 import { BROKER_IDS } from "../src/services/tenantProviders";
 import { DEFAULT_TENANT_PROVIDERS } from "../src/data/commercialPorts";
 import { resolveOutcome } from "../src/outcomes/outcomeAspects";

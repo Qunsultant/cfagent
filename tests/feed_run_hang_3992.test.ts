@@ -37,11 +37,7 @@ import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 const T0 = Date.parse("2026-11-27T16:22:00.000Z");

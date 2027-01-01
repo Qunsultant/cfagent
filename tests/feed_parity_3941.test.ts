@@ -27,13 +27,13 @@ import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../src/data/r2CaptureBlobAdapter";
 import { feedStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { feedStepDepsForScheduledAgent } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
+import { createProviderCaptureAdapter } from "@supra/tap";
 import {
   createD1ProviderCaptureDb,
   ensureProviderCaptureSchema,
   D1ProviderCaptureAdapter,
-} from "../src/data/d1ProviderCaptureAdapter";
-import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
+} from "@supra/tap";
+import { InMemoryProviderCaptureAdapter } from "@supra/tap";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
@@ -42,7 +42,7 @@ import {
   getCaptureBlob,
   putCaptureBlob,
   type CaptureBlobStorage,
-} from "../src/data/providerCapturePorts";
+} from "@supra/tap";
 import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import {
   JobPipelineControl,

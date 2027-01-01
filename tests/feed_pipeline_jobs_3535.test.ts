@@ -51,11 +51,7 @@ import {
   resolveFeedJob,
   resolveFeedJobWithUniverse,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchQuote,

@@ -15,7 +15,7 @@ import {
   persistGatheredDataset,
   readGatheredDataset,
 } from "../src/trading/gather";
-import type { CaptureBlobDeps } from "../src/trading/dataProviders/captureStore";
+import type { CaptureBlobDeps } from "@supra/tap";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import type { YahooDailyBar } from "../src/trading/technicals";
 import type { ETradeQuote } from "../src/types";

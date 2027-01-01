@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,

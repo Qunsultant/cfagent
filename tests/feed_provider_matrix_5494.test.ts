@@ -39,11 +39,8 @@ import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { FEED_PIPELINE_CATALOG, FEED_PULL_STEP, createFeedStepRegistry } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
-import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
-import {
-  DATA_PROVIDER_CAPABILITIES,
-  DATA_PROVIDER_IDS,
-} from "../src/trading/dataProviders/contract";
+import { InMemoryProviderCaptureAdapter } from "@supra/tap";
+import { DATA_PROVIDER_CAPABILITIES, DATA_PROVIDER_IDS } from "@supra/tap";
 import type { Env } from "../src/types";
 
 afterEach(() => setVocabulary(null));

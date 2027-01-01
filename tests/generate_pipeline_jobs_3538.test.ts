@@ -71,11 +71,7 @@ import {
   resolveGenerateJob,
   type GenerateStepDeps,
 } from "../src/supra/supraflo/adapters/generatePipelineJobs";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchQuote,

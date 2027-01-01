@@ -34,7 +34,7 @@ import type {
   DataProvider,
   DataResult,
   HistoricalBarsResult,
-} from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type { IndexListFetchService } from "../src/services/indexListProducer";
 import type { MarketDataResearchHistoricalBar } from "../src/types";
 

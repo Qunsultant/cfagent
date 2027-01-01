@@ -27,7 +27,7 @@ import {
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { createYahooStockScreener } from "../src/services/screeningRuntime";
 import { CURATED_STOCK_UNIVERSE } from "../src/config/curatedStockUniverse";
-import type { DataProvider, DataRunContext } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataRunContext } from "@supra/tap";
 import type { ETradeQuote, MarketDataResearchQuote } from "../src/types";
 
 const RUN: DataRunContext = { runId: "run-4439", userLogin: "trader1" };

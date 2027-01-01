@@ -51,7 +51,7 @@ import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
 } from "../src/supra/supraflo/adapters/generatePipelineJobs";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 
