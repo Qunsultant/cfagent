@@ -1001,7 +1001,7 @@ export async function collect({
   const openPrList = await listAll(`/repos/${repo}/pulls?state=open&per_page=100`, token);
   if (openPrList.truncated) truncated.push("open PR list");
   const createdInWindow = await listAll(
-    `/search/issues?q=${encodeURIComponent(`repo:${repo} created:${windowStart}..${windowEnd}`)}&per_page=100`,
+    `/search/issues?q=${encodeURIComponent(`repo:${repo} is:issue created:${windowStart}..${windowEnd}`)}&per_page=100`,
     token,
   );
   if (createdInWindow.truncated || createdInWindow.incomplete) {
