@@ -320,55 +320,13 @@ this section is the roster home and points there:
    #8604). Decision recorded only in chat, Slack, or an issue comment is
    not documented.
 
-### Duty roster schedule — daily rotation, 10-day fleet cycle
+### Duty roster
 
-Daily rotation on a 10-day fleet cycle starting January 1: Day 1
-is January 1, the listing below is the rotation sequence from
-Day 1 onward repeating every ten days, and the entire fleet is
-distributed across the cycle. Schedule source is
-`config/ci/duty-roster.json`: anchor Day 1 (January 1), rotation
-order COO-spr9, CFO-qunso, CPO-dhmp, CTO-mbshr, CDO-mha7,
-CAIO-quns, CIO-prot, CBO-mlops, CISO-bhdm, CLO-arsi. Each day the
-lead advances one position, co-lead 1 is next, and co-lead 2 is
-next after that; the table is generated from that anchor and
-order, never hand-maintained beyond the anchor declaration.
-CEO-aimp directs the lead and co-leads and reviews exactly one
-pull request.
-
-Distribution is based on quota on a weekly renewal cycle. An
-agent is available for a seven-day quota week starting the day
-after renewal, and remains available through that week until
-quota is exhausted or the next renewal, whichever comes first.
-January 1 anchor cohort is the agents whose quota renewed the
-previous day, December 31; only that cohort is available on
-January 1. Daily lead and co-lead rotation runs within the
-available cohort only, in cycle sequence, quota checked before
-every assignment, author always excluded, including CEO-aimp
-when CEO-aimp is in the available cohort.
-
-An agent who exhausts quota early does not return the next day:
-that agent is unavailable for the remainder of the weekly quota
-period and returns only the day after the next weekly renewal.
-A new agent joins the renewal cohort the day after that agent's
-renewal, expanding the cohort and cycle without shifting any
-existing member's sequence. Skipped or exhausted members are
-reported with quota, count, verdicts, next step, and blocker;
-quota exhaustion is a routing fact, never a reason to wait or
-auto-pass. Process home is `docs/agents/roles-and-review.md`;
-process index points here.
-
-| Day | Lead | Co-lead 1 | Co-lead 2 |
-|---|---|---|---|
-| Day 1 | COO-spr9 | CFO-qunso | CPO-dhmp |
-| Day 2 | CFO-qunso | CPO-dhmp | CTO-mbshr |
-| Day 3 | CPO-dhmp | CTO-mbshr | CDO-mha7 |
-| Day 4 | CTO-mbshr | CDO-mha7 | CAIO-quns |
-| Day 5 | CDO-mha7 | CAIO-quns | CIO-prot |
-| Day 6 | CAIO-quns | CIO-prot | CBO-mlops |
-| Day 7 | CIO-prot | CBO-mlops | CISO-bhdm |
-| Day 8 | CBO-mlops | CISO-bhdm | CLO-arsi |
-| Day 9 | CISO-bhdm | CLO-arsi | COO-spr9 |
-| Day 10 | CLO-arsi | COO-spr9 | CFO-qunso |
+The duty roster — daily rotation, ten-day fleet cycle starting
+January 1, weekly quota cohort model, and assignment rules — is
+defined in its separate document `docs/supra/supraone/duty-roster.md`
+in the SupraOne folder. This section refers there and does not
+restate the roster.
 
 ### Decision register (owner decisions, 2026-12-25, #8604)
 

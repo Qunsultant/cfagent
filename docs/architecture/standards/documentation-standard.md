@@ -79,10 +79,16 @@ and code, generators, checks, and census conform to it.
 2. Architecture and design are separate documents. Hub documents
    are plans, architecture, and design in their defined homes.
    Capability documents are linked, never absorbed.
-3. A temporary drafting document is permitted only on the path to
+3. Each capability has its own document folder with multiple
+   professional documents, one home per subject. Mechanical
+   checklist and standards requirements are separate professional
+   markdown documents, never a JSON technical file. The duty
+   roster is a separate document; the operating model refers to
+   it and does not restate it.
+4. A temporary drafting document is permitted only on the path to
    integration into its existing home. A new document is created
    only when no existing document owns the subject.
-4. Consolidation precedes archiving: sources consolidate into
+5. Consolidation precedes archiving: sources consolidate into
    successor documents, archive path-mirrored, and a reference
    sweep proves zero stale pointers. Nothing is simply deleted.
 
