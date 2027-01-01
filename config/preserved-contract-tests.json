@@ -1,5 +1,5 @@
 {
-  "_comment": "Preserved-contract test generation mapping (#9096): one definition consumed by scripts/generate/generate-preserved-contract-tests.mjs. Archive copies are the preserved assertion originals; generated suites are emitted mechanically, never hand-edited.",
+  "_comment": "Preserved-contract test generation mapping (#9096): one definition consumed by src/supra/suprakit/generators/generate-preserved-contract-tests.mjs. Archive copies are the preserved assertion originals; generated suites are emitted mechanically, never hand-edited.",
   "artifacts": [
     {
       "path": "tests/supra/supraexp/component/invhub-generated.generated.contract.small.i2.test.tsx",
