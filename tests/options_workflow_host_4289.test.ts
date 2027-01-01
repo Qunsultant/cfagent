@@ -47,13 +47,13 @@ import {
   strategyScreenJobId,
   OPTIONS_SCREEN_ROOT_STEP,
   OPTIONS_SCREEN_STEP,
-} from "../src/workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   assertOptionsStageRebuildable,
   decodeOptionsRequestShape,
   OptionsStepPortsError,
-} from "../src/workflows/optionsStepPorts";
+} from "../src/supra/supraflo/workflows/optionsStepPorts";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,

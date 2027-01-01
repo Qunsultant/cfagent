@@ -125,7 +125,7 @@ import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import {
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   workflowIdForJob,
@@ -138,7 +138,7 @@ import {
   type PaymentWorkflowDeps,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import { recordCfpayLedgerRow, listCfpayLedgerRows } from "../src/services/cfpayLedger";
 import {
   startPaymentWorkflowViaBinding,
@@ -1197,7 +1197,7 @@ describe("G6 screener parent flow — honest failure (#462/#1963 contract, #2409
     // analysis, the unit fails fast RUN-WIDE, and the composer
     // fails every shard — TECH's screen ran but its output
     // never reached the store, so it lands as "never reached
-    // analysis" (src/workflows/screenerCollation.ts:454) and
+    // analysis" (src/supra/supraflo/workflows/screenerCollation.ts:454) and
     // the collation is Failed 0/2 with zero stores or
     // deliveries. (The cutover suite pins the same fail-fast
     // shape for a feed outage.) A qualified partial on the

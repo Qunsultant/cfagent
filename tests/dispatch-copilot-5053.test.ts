@@ -24,7 +24,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   buildStockScreenRunSpec,
   workflowTriggerForSpec,
-} from "../src/workflows/stockScreenRunSpec";
+} from "../src/supra/supraflo/workflows/stockScreenRunSpec";
 import { normalizeJobRunTrigger } from "../src/data/jobRunRecordPorts";
 import {
   recordUnifiedOptionsRun,

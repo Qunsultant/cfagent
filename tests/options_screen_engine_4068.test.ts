@@ -26,13 +26,13 @@ import {
   runOptionsPlainScreenViaEngine,
   runOptionsScanViaEngine,
   runOptionsScreenViaEngine,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   memoryStageClaims,
   memoryStageStorage,
   runOptionsScreenWorkflow,
   type OptionsStagePort,
-} from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import { stageIdempotencyKey } from "../src/supra/supraflo/core/stageMessage";
 import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageClaimStore } from "../src/supra/supraflo/adapters/stageReportConsumer";
