@@ -58,4 +58,3 @@ def check(ctx: PolicyContext) -> List[str]:
                 )
     return failures
 
-
