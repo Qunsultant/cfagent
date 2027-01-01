@@ -247,3 +247,17 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## One acquisition job (plan Slice 3)
+
+Acquisition is one parameterized job, not one job per source or
+dataset: a run declares universe, dataset, primary source,
+gap-fill source (or none), freshness budget, shard size, and
+sequential or parallel shard execution under a parallel cap.
+Single-source, primary plus gap-fill, and Yahoo-only runs are
+parameterizations of the same implementation; a broker primary
+completed by Yahoo and Yahoo alone produce the same merged
+artifact shape, with delayed values labelled per field. The
+universe is a declared dependency — hydration is its own job,
+never embedded in a data run — and completeness, missing symbols,
+and freshness are accounted on the artifact consumers read.

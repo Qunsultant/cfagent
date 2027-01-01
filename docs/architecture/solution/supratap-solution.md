@@ -195,3 +195,25 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## One acquisition job realization (plan Slice 3)
+
+`src/supra/supratap/core/acquisition/acquisitionJob.ts` is the
+Template Method skeleton: validate parameters and the provider x
+dataset matrix, resolve the declared universe dependency (refuse
+by name, or dispatch hydration and re-resolve once), plan shards
+by the declared shard size, invoke the primary source per shard,
+request only missing symbols and fields from the gap-fill source,
+merge field by field with per-field provenance (source, role,
+as-of, live/delayed, stale against the freshness budget), account
+completeness, and persist one merged artifact. Dataset variation
+is a strategy row in `datasetStrategies.ts` declaring required
+fields; source variation is an adapter behind
+`ports/acquisitionPorts.ts`. Sequential execution runs one shard
+at a time; parallel execution is capped by `maxParallel`.
+Checkpointed shards are skipped on retry and named on the
+artifact. The job definition builder declares parameters and the
+universe dependency in the step, the parallel cap on the node,
+and no schedule: cadence belongs to scheduling, freshness is the
+declared data-quality budget. There is no Yahoo or broker branch
+in the skeleton.

@@ -102,3 +102,14 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## Way: one parameterized acquisition job
+
+Never add a per-source or per-dataset acquisition runner. Declare
+universe, dataset, primary source, gap-fill source, freshness
+budget, shard size, and concurrency with its parallel cap as run
+parameters; add a dataset as a strategy row and a source as an
+adapter behind the acquisition ports. Gap-fill requests only
+missing symbols and fields, completed values carry source and
+live/delayed provenance, and a missing or stale universe refuses
+by name or dispatches hydration as its own job.

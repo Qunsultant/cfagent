@@ -37,3 +37,18 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## Slice 3 — One job, declared parameters (in progress)
+
+The parameterized acquisition runner lands in
+`src/supra/supratap/core/acquisition/` with dataset strategies,
+acquisition ports, behaviour tests, and the declared job
+definition builder. Evidence in this slice: shard planning at
+declared sizes, sequential and capped-parallel execution,
+gap-fill of missing symbols/fields only, merged provenance with
+delayed completeness and freshness verdicts, declared universe
+dependency refusal and hydration dispatch, and Yahoo-only
+equivalence with broker plus gap-fill. Remaining in the plan:
+generated interface and scheduling surface (Slice 4), platform
+capability leverage (Slice 5), and deployed live proof (Slice 6);
+merged is not live.
