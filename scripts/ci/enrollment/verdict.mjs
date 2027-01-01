@@ -244,6 +244,11 @@ export function sequencePredecessors(sequence, prNumber) {
 }
 
 export function evaluateSequence(sequence, prNumber, states) {
+  // No sequencing wait (owner 2026-12-31 12:56 EST): disabled
+  // sequence never blocks; PASS+green merges first.
+  if (!sequence || sequence.required !== true) {
+    return { pass: true, reason: "sequence-disabled", predecessors: [], blocking: [] };
+  }
   const predecessors = sequencePredecessors(sequence, prNumber);
   if (predecessors === null) {
     return {

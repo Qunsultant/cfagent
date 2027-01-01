@@ -292,5 +292,48 @@ class ConfigBypassTest(unittest.TestCase):
             self.load_mutated(
                 lambda p: p.__setitem__("reviewAuthorExcluded", "yes"))
 
+class CriteriaRegistryDriftTest(unittest.TestCase):
+    """Planted bypass fixtures for check (al)."""
+    def _root(self, mutate):
+        import shutil
+        from pathlib import Path
+        tmp = Path(tempfile.mkdtemp())
+        for rel in ["config/ci/pr-approval-criteria.json",
+                    "config/full-verification.json",
+                    "docs/supra/supraops/verify.md"]:
+            dst = tmp / rel; dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(rel, dst)
+        checks = tmp / "scripts/supraops/verify/policy_gate/checks"
+        checks.mkdir(parents=True)
+        for f in Path("scripts/supraops/verify/policy_gate/checks").glob("check_*.py"):
+            shutil.copy(f, checks / f.name)
+        mutate(tmp)
+        return tmp
+    def _validate(self, root):
+        sys.path.insert(0, "scripts/supraops/verify")
+        from policy_gate.checks.check_al_criteria_registry import validate
+        return validate(root)
+    def test_clean_tree_passes(self):
+        from pathlib import Path
+        self.assertEqual(self._validate(Path.cwd()), [])
+    def test_planted_hand_edit_drift_fails(self):
+        def m(tmp):
+            p = tmp / "docs/supra/supraops/verify.md"
+            p.write_text(p.read_text().replace("(a) linked issue", "(a) renamed"))
+        self.assertTrue(any("drift" in f for f in self._validate(self._root(m))))
+    def test_planted_unregistered_check_fails(self):
+        def m(tmp):
+            (tmp / "scripts/supraops/verify/policy_gate/checks/check_zz_new.py").write_text("")
+        self.assertTrue(any("not in criteria registry" in f for f in self._validate(self._root(m))))
+    def test_planted_mechanism_removed_fails(self):
+        def m(tmp):
+            p = tmp / "config/ci/pr-approval-criteria.json"
+            d = json.loads(p.read_text()); d["criteria"][0]["mechanism"] = "NO CODE"
+            p.write_text(json.dumps(d))
+            v = tmp / "docs/supra/supraops/verify.md"
+            import re
+            v.write_text(re.sub(r"(\| 1 \| \(a\) linked issue \| )`[^`]+`", r"\1`NO CODE`", v.read_text()))
+        self.assertTrue(any("without mechanism" in f for f in self._validate(self._root(m))))
+
 if __name__ == "__main__":
     unittest.main()

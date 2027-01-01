@@ -42,7 +42,7 @@ const reviewInput = (reviews) => ({
   reviews,
   pr: { headRefOid: HEAD, author: { login: "author" } },
   // First in declared sequence: no predecessors, in-sequence.
-  sequence: { number: cfg.enrollment.sequence.order[0], states: {} },
+  sequence: { number: 1, states: {} },
 });
 assert.equal(enrollDecision(green, cfg, reviewInput([passReview])).action, "enroll");
 assert.equal(isRetryableEnqueueError("UNPROCESSABLE in progress"), true);
@@ -243,7 +243,7 @@ const draftState = (reviews) => () => ({
 });
 const draftPr = {
   id: "PR_1",
-  number: cfg.enrollment.sequence.order[0],
+  number: 1,
   headRefOid: HEAD,
   author: { login: "author" },
 };
@@ -255,28 +255,32 @@ assert.equal(
   verdictFor(draftPr, cfg.requiredChecks, cfg.enrollment, draftState([passReview])).action,
   "enroll",
 );
-// Planted sequence escapes (owner 2026-12-31): PASS+green alone
-// must never enroll/flip out of the declared serial order.
-const seq = cfg.enrollment.sequence;
+// No sequencing wait (owner 2026-12-31 12:56 EST): live config
+// sequence disabled, PASS+green enrolls first. Mechanism fixtures
+// below use a synthetic enabled sequence config.
+assert.equal(cfg.enrollment.sequence.required, false);
+const seqCfg = structuredClone(cfg);
+seqCfg.enrollment.sequence = { required: true, order: [9086, 9167], othersAfterListed: true };
+const seq = seqCfg.enrollment.sequence;
 const [first, second] = seq.order;
 const seqInput = (number, states) => ({
   reviews: [passReview],
   pr: { headRefOid: HEAD, author: { login: "author" } },
   sequence: { number, states },
 });
-assert.equal(enrollDecision(green, cfg, seqInput(first, {})).action, "enroll");
+assert.equal(enrollDecision(green, seqCfg, seqInput(first, {})).action, "enroll");
 assert.equal(
-  enrollDecision(green, cfg, seqInput(second, { [first]: { state: "OPEN" } })).action,
+  enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "OPEN" } })).action,
   "skip-sequence",
 );
 assert.equal(
-  enrollDecision(green, cfg, seqInput(second, { [first]: { state: "CLOSED" } })).action,
+  enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "CLOSED" } })).action,
   "skip-sequence",
 );
-assert.equal(enrollDecision(green, cfg, seqInput(second, null)).action, "skip-sequence");
-assert.equal(enrollDecision(green, cfg, seqInput(second, {})).action, "skip-sequence");
+assert.equal(enrollDecision(green, seqCfg, seqInput(second, null)).action, "skip-sequence");
+assert.equal(enrollDecision(green, seqCfg, seqInput(second, {})).action, "skip-sequence");
 assert.equal(
-  enrollDecision(green, cfg, seqInput(second, { [first]: { state: "MERGED" } })).action,
+  enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "MERGED" } })).action,
   "enroll",
 );
 const unlisted = Math.max(...seq.order) + 1;
@@ -289,16 +293,16 @@ assert.equal(
   "enroll",
 );
 assert.equal(
-  enrollDecision(green, cfg, seqInput(unlisted, { [first]: { state: "MERGED" } })).action,
+  enrollDecision(green, seqCfg, seqInput(unlisted, { [first]: { state: "MERGED" } })).action,
   "skip-sequence",
 );
 // Malformed sequence config fails closed, never enrolls.
-const badCfg = structuredClone(cfg);
+const badCfg = structuredClone(seqCfg);
 badCfg.enrollment.sequence.order = [first, first];
 assert.equal(enrollDecision(green, badCfg, seqInput(first, {})).action, "skip-sequence");
 // No PASS still wins over sequence: skip-no-pass named first.
 assert.equal(
-  enrollDecision(green, cfg, { ...seqInput(second, {}), reviews: [] }).action,
+  enrollDecision(green, seqCfg, { ...seqInput(second, {}), reviews: [] }).action,
   "skip-no-pass",
 );
 // Draft flip shares sequence core.
@@ -316,7 +320,7 @@ assert.equal(
   verdictFor(
     { ...draftPr, number: second },
     cfg.requiredChecks,
-    cfg.enrollment,
+    seqCfg.enrollment,
     draftSeqState({ [first]: { state: "OPEN" } }),
     "owner/repo",
   ).action,
@@ -326,7 +330,7 @@ assert.equal(
   verdictFor(
     { ...draftPr, number: second },
     cfg.requiredChecks,
-    cfg.enrollment,
+    seqCfg.enrollment,
     draftSeqState({ [first]: { state: "MERGED" } }),
     "owner/repo",
   ).action,

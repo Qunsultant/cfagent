@@ -72,11 +72,11 @@
       "reviewsPageSize": 100,
       "reviewTriggerEvent": "pull_request_review"
     },
-    "_sequence_comment": "Enrollment sequence gate (owner 2026-12-31): serial merge order is declared here, checked by the one verdict core (scripts/ci/enrollment/verdict.mjs evaluateSequence) in both queue.mjs enroll and auto-ready.mjs draft flip \u2014 sequence is code, not instruction. order lists PR numbers in merge order; a listed PR enrolls only when every predecessor is MERGED (closed-unmerged never counts); with othersAfterListed true an unlisted PR waits for the whole list. Predecessor not merged, missing state, or malformed config skips neutrally (skip-sequence), never enrolls, never red. Advancing the sequence is a config edit here; when every listed PR is merged the gate passes for all. Documented in docs/supra/supraops/verify.md.",
+    "_sequence_comment": "No sequencing wait (owner 2026-12-31 12:56 EST): ready PASS exact head + required green merges first; sequence gate disabled.",
     "sequence": {
-      "required": true,
-      "order": [9086, 9167, 9171, 9166, 9156, 9155],
-      "othersAfterListed": true
+      "required": false,
+      "order": [],
+      "othersAfterListed": false
     },
     "contextsPageSize": 100,
     "_contextsPageSize_comment": "Rollup contexts page size; enrollment/auto-ready paginate to exhaustion via verdict.mjs collectContexts, so required checks past the first page are seen (never MISSING forever). 100 is the GraphQL connection maximum."
