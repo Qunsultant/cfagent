@@ -64,7 +64,7 @@ import {
   type ScreenerWorkflowDeps,
   type ShardOutcome,
   type ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import {
   type ParentScreenReportInput,
   type WorkflowCollation,

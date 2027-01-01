@@ -3276,20 +3276,26 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/workflows/brokerChainSourceResidency.ts",
+    "src/supra/supraflo/workflows/brokerChainSourceResidency.ts",
     "BrokerChainSourceResolver",
     "resolver-type",
     1,
     "CANONICAL",
   ],
   [
-    "src/workflows/brokerChainSourceResidency.ts",
+    "src/supra/supraflo/workflows/brokerChainSourceResidency.ts",
     "resolveChainSourceForRequest",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/workflows/optionsScreenEngine.ts", "resolveOptionsStageId", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/supraflo/workflows/optionsScreenEngine.ts",
+    "resolveOptionsStageId",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   [
     "src/supra/supraflo/core/optionsStageControl.ts",
     "resolveScreenJobId",
@@ -3297,9 +3303,15 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/workflows/researchDataPorts.ts", "resolveResearchDatasets", "standalone", 1, "CANONICAL"],
   [
-    "src/workflows/researchScreenEngine.ts",
+    "src/supra/supraflo/workflows/researchDataPorts.ts",
+    "resolveResearchDatasets",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
+  [
+    "src/supra/supraflo/workflows/researchScreenEngine.ts",
     "resolveResearchEngineAdapters",
     "standalone",
     1,
@@ -3314,7 +3326,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/workflows/universeDepsResidency.ts",
+    "src/supra/supraflo/workflows/universeDepsResidency.ts",
     "resolveUniverseDepsFromStageInput",
     "standalone",
     1,
@@ -3428,7 +3440,7 @@ const EXCLUDED_CONST_NONFN: Array<[string, string]> = [
   ["src/supra/suprasec/doors/mcpToolContext.ts", "resolveInput"],
   ["src/supra/suprasec/doors/mcpToolContext.ts", "resolveRoles"],
   ["src/supra/suprasec/doors/platformContext.ts", "resolveIdentity"],
-  ["src/workflows/brokerChainSourceResidency.ts", "resolvePlatform"],
+  ["src/supra/supraflo/workflows/brokerChainSourceResidency.ts", "resolvePlatform"],
 ];
 
 /** Distinct questions: a RANGE, never asserted exact (`copies-and-overlaps.md` §5). */

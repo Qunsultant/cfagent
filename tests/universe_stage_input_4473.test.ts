@@ -52,7 +52,7 @@ import { describe, expect, it } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
-import type { UniverseDepsResidencyPorts } from "../src/workflows/universeDepsResidency";
+import type { UniverseDepsResidencyPorts } from "../src/supra/supraflo/workflows/universeDepsResidency";
 import type { ProviderConfigStore } from "../src/data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../src/data/providerCapturePorts";
 import type { CaptureBlobStorage } from "../src/data/providerCapturePorts";
@@ -74,13 +74,13 @@ import {
   optionsStageStorageFromArtifacts,
   strategyScreenJobDefinition,
   strategyScreenJobId,
-} from "../src/workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   decodeUniverseDepsStageInput,
   OptionsStepPortsError,
   type UniverseDepsStageInput,
-} from "../src/workflows/optionsStepPorts";
+} from "../src/supra/supraflo/workflows/optionsStepPorts";
 import {
   readOptionsWorkflowRun,
   startGoalOptionsLegWorkflow,
@@ -89,7 +89,7 @@ import {
 } from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { optionsStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
-import { resolveUniverseDepsFromStageInput } from "../src/workflows/universeDepsResidency";
+import { resolveUniverseDepsFromStageInput } from "../src/supra/supraflo/workflows/universeDepsResidency";
 import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";

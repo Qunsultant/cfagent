@@ -25,14 +25,17 @@ const MOVES: Record<string, string> = {
   "src/services/deliverJobs.ts": "src/supra/suprapub/adapters/deliverJobs.ts",
   "src/services/deliverPipelineJobs.ts": "src/supra/suprapub/adapters/deliverPipelineJobs.ts",
   "src/services/researchDelivery.ts": "src/supra/suprapub/adapters/researchDelivery.ts",
-  "src/services/screenerFollowupDelivery.ts": "src/supra/suprapub/adapters/screenerFollowupDelivery.ts",
+  "src/services/screenerFollowupDelivery.ts":
+    "src/supra/suprapub/adapters/screenerFollowupDelivery.ts",
   "src/services/screeningDelivery.ts": "src/supra/suprapub/adapters/screeningDelivery.ts",
   "src/services/workflowScreenDelivery.ts": "src/supra/suprapub/adapters/workflowScreenDelivery.ts",
   "src/services/orderExecutionNotifier.ts": "src/supra/suprapub/adapters/orderExecutionNotifier.ts",
   "src/events/screenerPublishers.ts": "src/supra/suprapub/adapters/screenerPublishers.ts",
-  "src/services/channelRecipientVerification.ts": "src/supra/suprapub/adapters/channelRecipientVerification.ts",
+  "src/services/channelRecipientVerification.ts":
+    "src/supra/suprapub/adapters/channelRecipientVerification.ts",
   "src/services/followupChainServices.ts": "src/supra/suprapub/adapters/followupChainServices.ts",
-  "src/workflows/sagaOutcomeNotice.ts": "src/supra/suprapub/adapters/sagaOutcomeNotice.ts",
+  "src/workflows/sagaOutcomeNotice.ts":
+    "src/supra/suprapub/adapters/sagaOutcomeNotice.ts",
   "src/agents/social/approvalActions.ts": "src/supra/suprapub/adapters/socialApprovalActions.ts",
   "src/agents/social/ledger.ts": "src/supra/suprapub/adapters/socialLedger.ts",
   "src/agents/social/goalExecutor.ts": "src/supra/suprapub/adapters/socialGoalExecutor.ts",

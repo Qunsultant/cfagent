@@ -12,7 +12,7 @@ describe("supraflo home slice3 #7948", () => {
       "stageRunnerCheckpointAdapter",
     ]) {
       expect(existsSync(`src/supra/supraflo/adapters/${f}.ts`)).toBe(true);
-      expect(existsSync(`src/workflows/${f}.ts`)).toBe(false);
+      expect(existsSync(`src/supra/supraflo/workflows/${f}.ts`)).toBe(false);
     }
   });
 });

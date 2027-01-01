@@ -121,7 +121,10 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
   it("createManualOptionsCanonicalLeg body", () => {
     expectNoStubWiring(
       "createManualOptionsCanonicalLeg",
-      functionBody(readSrc("src/workflows/optionsCanonicalLeg.ts"), "createManualOptionsCanonicalLeg"),
+      functionBody(
+        readSrc("src/supra/supraflo/workflows/optionsCanonicalLeg.ts"),
+        "createManualOptionsCanonicalLeg",
+      ),
     );
   });
 
@@ -134,15 +137,15 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
 
   it("manual options residency module", () => {
     expectNoStubWiring(
-      "src/workflows/manualOptionsResidency.ts",
-      readSrc("src/workflows/manualOptionsResidency.ts"),
+      "src/supra/supraflo/workflows/manualOptionsResidency.ts",
+      readSrc("src/supra/supraflo/workflows/manualOptionsResidency.ts"),
     );
   });
 
   it("options step-port rebuild module (options family, per-invocation)", () => {
     expectNoStubWiring(
-      "src/workflows/optionsStepPorts.ts",
-      readSrc("src/workflows/optionsStepPorts.ts"),
+      "src/supra/supraflo/workflows/optionsStepPorts.ts",
+      readSrc("src/supra/supraflo/workflows/optionsStepPorts.ts"),
     );
   });
 
