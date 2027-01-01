@@ -32,13 +32,23 @@ def proof_markdown(result: Dict[str, object]) -> str:
         f"merge commit: {s.get('merge_commit') or 'none'})"
         for s in result.get("successors") or []
     ) or f"- Successor PR: #{result['successor_pr']}"
+    # Marker identity (#8843 R2): successors=csv + head=sha bind the
+    # full successor set and the old head the proof judged.
+    # successor=/verdict=/head=/main= spelling is preserved for the
+    # watchdog marker regexes.
+    successors_csv = ",".join(
+        str(n) for n in sorted(int(n) for n in successor_prs)  # type: ignore[union-attr]
+    )
     return (
         f"<!-- superseded-proof: old={result['old_pr']} "
-        f"successor={result['successor_pr']} verdict={verdict}{joint_suffix} -->\n"
+        f"successor={result['successor_pr']} verdict={verdict}{joint_suffix} "
+        f"successors={successors_csv} "
+        f"head={result.get('old_head_sha') or 'unknown'} -->\n"
         f"<!-- closure-proof-bound: old={result['old_pr']} "
         f"successor={result['successor_pr']} verdict={verdict} "
         f"head={result.get('old_head_sha') or 'unknown'} "
-        f"main={result.get('main_sha') or 'unknown'} -->\n"
+        f"main={result.get('main_sha') or 'unknown'} "
+        f"successors={successors_csv} -->\n"
         f"## Superseded proof bundle (#8112)\n\n"
         f"- Old PR: #{result['old_pr']}\n"
         f"{successor_lines}\n"
