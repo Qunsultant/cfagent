@@ -302,7 +302,7 @@ literals.
 
 The execution model is defined once, in the design document
 ([`../architecture/solution/supraflo-solution.md`](../architecture/solution/supraflo-solution.md)
-§2: terminology, the one execution tree per run, entity and
+§3: terminology, the one execution tree per run, entity and
 relationship tables, the id convention per entity, and a worked
 example). This section states only the invariants the capability
 account depends on; it does not restate the definition.
@@ -477,6 +477,6 @@ recorded in the plan document (§15).
 
 | Date | Change |
 |---|---|
-| 2026-12-31 | Interim-template defects fixed: §2.1 Dependencies and §14 Open items added, §14 Related documents renamed §15 References, changelog renumbered §16; §10 reduced to invariants with the execution-model definition held once in the design document §2 and linked, not restated |
+| 2026-12-31 | Interim-template defects fixed: §2.1 Dependencies and §14 Open items added, §14 Related documents renamed §15 References, changelog renumbered §16; §10 reduced to invariants with the execution-model definition held once in the design document §3 and linked, not restated |
 | 2026-12-30 | Merged pointer stubs archived path-mirrored with successor markers; capability, plan, design and decision record are the only live SupraFlo documents beside the governed way document |
 | 2026-12-30 | Capability document cleaned to a professional business account: purpose, boundary, concepts, residency, definitions and records, operations, delivery, configuration, security and control, execution-model invariants, coverage, structure and status. Programme tracking moved to the plan, design detail to the design document, decisions to the decision record; no inline programme, design or decision history remains, links only |

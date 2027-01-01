@@ -8,7 +8,7 @@ decisions are recorded in
 the governed way document is
 [`../supra/supraways/supraflo-supraway.md`](../supra/supraways/supraflo-supraway.md).
 
-Sections 1–6 were moved losslessly from the capability document on
+Sections 3–8 were moved losslessly from the capability document on
 2026-12-30, where programme tracking had earlier been folded;
 headings were renumbered only.
 
@@ -16,21 +16,60 @@ headings were renumbered only.
 
 | § | Section |
 |---|---|
-| 1 | [1. Competitor-parity priorities](#1-competitor-parity-priorities-w1w10-workflow-runtime-first) |
-| 2 | [2. R2 parity programme](#2-r2-parity-programme) |
-| 3 | [3. Open rulings and unsurfaced-work gaps](#3-open-rulings-and-unsurfaced-work-gaps) |
-| 4 | [4. Remaining MOVE census and seeds/config shape](#4-remaining-move-census--seedsconfig-shape-2026-12-23) |
-| 5 | [5. Seeding conformance delta](#5-seeding-conformance-delta) |
-| 6 | [6. Status tracking carried from the capability document](#6-status-tracking-carried-from-the-capability-document) |
-| 7 | [7. Purpose](#7-purpose) |
-| 8 | [8. Scope](#8-scope) |
+| 1 | [1. Purpose](#1-purpose) |
+| 2 | [2. Scope](#2-scope) |
+| 3 | [3. Competitor-parity priorities](#3-competitor-parity-priorities-w1w10-workflow-runtime-first) |
+| 4 | [4. R2 parity programme](#4-r2-parity-programme) |
+| 5 | [5. Open rulings and unsurfaced-work gaps](#5-open-rulings-and-unsurfaced-work-gaps) |
+| 6 | [6. Remaining MOVE census and seeds/config shape](#6-remaining-move-census--seedsconfig-shape-2026-12-23) |
+| 7 | [7. Seeding conformance delta](#7-seeding-conformance-delta) |
+| 8 | [8. Status tracking carried from the capability document](#8-status-tracking-carried-from-the-capability-document) |
 | 9 | [9. Risks](#9-risks) |
 | 10 | [10. Document history](#10-document-history) |
 | 11 | [11. Changelog](#11-changelog) |
 
 **Index:** this table of contents indexes the plan; the generated folder index is [`index.md`](index.md).
 
-## 1. Competitor-parity priorities (W1–W10, workflow-runtime first)
+## 1. Purpose
+
+This plan exists to get SupraFlo finished and proven: every job
+family executing on the workflow residency (R2) under one engine,
+one stage contract and one run ledger, with the capability resident
+in its one home and its operations generated from one declaration.
+It is the programme and status record for that outcome — priorities
+(§3), the R2 parity programme (§4), open rulings and unsurfaced-work
+gaps (§5), the remaining move census (§6), the seeding conformance
+delta (§7) and carried status tracking (§8). The capability account
+states what SupraFlo is; this plan states what remains, in what
+order, and what counts as done (§4.5). Merged is not done: a family
+counts only when definition, dispatch, execution, journal and
+checkpoints, lifecycle controls, records and ledger, observability,
+operator surfaces and live proof all hold on R2.
+
+## 2. Scope
+
+In scope: competitor-parity priorities W1–W10 (§3); R2 parity for
+every scheduled and on-demand family, including scheduled goals
+(§4); surfacing developed-but-unsurfaced capabilities (§5.2);
+moving the remaining SupraFlo code into its capability home in the
+directed shape, with seeds and configuration conformance (§§6–7);
+and the carried status items — configuration externalization,
+catalogue seeding with operator stage editing, combinatorial
+conformance, the human-in-the-loop stage, per-stage delivery
+notifications, bespoke screener step retirement, legacy async-job
+ledger retirement and the standalone codebase-boundary proof (§8).
+
+Out of scope: scheduling decisions (SupraTik), data adapters and
+research logic (their owning capabilities), report generation
+(SupraDoc) and channel outcomes (SupraPub) — SupraFlo executes what
+those capabilities define, schedule and publish. Product-owned job
+families stay with their owning capabilities and consume SupraFlo
+through its ports and operations. Decisions are recorded in the
+decision record, design in the design document, and the capability
+account in the capability document; this plan links to each and
+restates none of them.
+
+## 3. Competitor-parity priorities (W1–W10, workflow-runtime first)
 
 1. W1 determinism enforcement
 2. W2 version pinning
@@ -43,13 +82,13 @@ headings were renumbered only.
 9. W9 UX control parity
 10. W10 async-job convergence
 
-Each item's done test is end-to-end on R2 under the §2.5 done test.
+Each item's done test is end-to-end on R2 under the §4.5 done test.
 
-## 2. R2 parity programme
+## 4. R2 parity programme
 
 Moved 2026-12-30 from the capability document `docs/supra/supraflo.md`, where it had earlier been folded; programme tracking lives in this plan, not in the capability document. The former `docs/supra/supraflo-r2-parity.md` pointer stub was archived path-mirrored 2026-12-30; this section is its successor.
 
-### 2.1 SupraFlo R2 parity
+### 4.1 SupraFlo R2 parity
 
 The programme record for SupraFlo R2 parity. The tracked programme
 item is the working record; this doc is the durable read of it. Where
@@ -71,7 +110,7 @@ architecture directive lives in
 [`supralab.md`](../supra/supralab.md)
 §5.
 
-### 2.2 What this is
+### 4.2 What this is
 
 Program tracking the owner directive (2026-11-27, `supralab.md` §5): build
 residency for one host first — the workflow runtime (R2) — fully end-to-end
@@ -103,9 +142,9 @@ implemented mappings:
 Lifecycle is engine-owned on every residency: run, pause, resume, cancel,
 retry, replay, rerun, restart, stop, settle.
 
-### 2.3 Current state
+### 4.3 Current state
 
-#### 2.3.1 Done
+#### 4.3.1 Done
 
 - Feed jobs run on R2 by default.
   `resolveFeedJobResidency` returns `"workflow"` when unset
@@ -119,7 +158,7 @@ retry, replay, rerun, restart, stop, settle.
   mesh doors (`ScreenerScreenWorkflow`, `TradingTradeWorkflow`,
   `PaymentWorkflow`, `SAGA_WORKFLOW`).
 
-#### 2.3.2 Remaining
+#### 4.3.2 Remaining
 
 1. **Scheduled-pipeline non-feed stages still run on R1.** Enrich /
    analyze / generate / deliver / chains, and the screener / options /
@@ -144,7 +183,7 @@ retry, replay, rerun, restart, stop, settle.
 4. **Cleanup, not parity:** DROP of the frozen DO `job_run_records`
    table is unmerged.
 
-#### 2.3.3 Per-family status
+#### 4.3.3 Per-family status
 
 | Family | Dispatch | Execution |
 |---|---|---|
@@ -155,7 +194,7 @@ retry, replay, rerun, restart, stop, settle.
 | Saga | R2 on-demand (`POST /api/saga/start`) | R2 |
 | Scheduled goals | R1 (DO goals + firing claims) | R1 host dispatch |
 
-### 2.4 Job inventory
+### 4.4 Job inventory
 
 The full inventory is [`jobs-list.md`](../operations/jobs-list.md). In brief:
 
@@ -187,7 +226,7 @@ The full inventory is [`jobs-list.md`](../operations/jobs-list.md). In brief:
   strategy-scan observe tasks, `qa.run_sweep` real execution, bodies not
   read (reflection rider, retention pass).
 
-#### 2.4.1 Notes the plan must carry
+#### 4.4.1 Notes the plan must carry
 
 - Seed states are not live states: `nightly-research`, `token-renewal`,
   `retention` seeded paused/monthly; `daily-social-post`,
@@ -203,7 +242,7 @@ The full inventory is [`jobs-list.md`](../operations/jobs-list.md). In brief:
 - No schedules have migrated to workflow bindings yet; that migration is a
   separate follow-up.
 
-### 2.5 Done test (per family, per the directive checklist)
+### 4.5 Done test (per family, per the directive checklist)
 
 Definition, dispatch, execution, journal/checkpoints, lifecycle controls,
 records/ledger, observability, UX/API/MCP surfaces, live proof — all on R2.
@@ -213,7 +252,7 @@ Program-wide rule (owner directive 2026-11-29): **no DO dependency** — DOs
 are for agent work only. Every slice's done test includes: no DO
 dependency; all jobs R2 by default and enableable for R2.
 
-### 2.6 Slices
+### 4.6 Slices
 
 | Slice | Scope |
 |---|---|
@@ -223,14 +262,14 @@ dependency; all jobs R2 by default and enableable for R2.
 | B — conditional candidates (8) | Move to R2 once each condition is met |
 | C — scheduled goals off the R1 DO | Goal firing and goal operations execute on R2 |
 
-### 2.7 Scope
+### 4.7 Scope
 
 Issue-only program at filing; the build was directed by the owner
 2026-11-29 (docs first, then slices A1–C in order). Slice builds land as
 their own PRs. Live verification is by the owner via a non-cloud browser
 after the build lands.
 
-### 2.8 Related
+### 4.8 Related
 
 - Parent programme: SupraLab/SupraHub architecture; the directive lives there
 - Generic workflow capability: SupraFlo is a shared runtime consumed
@@ -238,13 +277,13 @@ after the build lands.
 - Feed on R2, ledger unification, and the frozen-table DROP cleanup
 - Scheduling consolidation (SupraTik; separate programme)
 
-### 2.9 Ownership
+### 4.9 Ownership
 
 Programme: SupraFlo parity, coordinated under the SupraLab/SupraHub architecture programme.
 
-## 3. Open rulings and unsurfaced-work gaps
+## 5. Open rulings and unsurfaced-work gaps
 
-### 3.1 Open rulings
+### 5.1 Open rulings
 
 - Enumerate the research types beyond OODA (Holly etc. — later).
 - Generation id canonical shape (settled by the uniform convention: `gen:<runBody>`).
@@ -252,7 +291,7 @@ Programme: SupraFlo parity, coordinated under the SupraLab/SupraHub architecture
 
 ---
 
-### 3.2 Unsurfaced-work gaps (filed 2026-11-17)
+### 5.2 Unsurfaced-work gaps (filed 2026-11-17)
 
 A survey of fresh main (2026-11-17) found 22 capabilities developed but not surfaced through UX, schedules, Copilot, or autopilot. Each is filed as a sub-item under one umbrella parent. The full report (evidence per gap, deliberately-unsurfaced items) lives in the survey workspace (`~/workspace/verify-priority-queue/4774/unsurfaced/gaps-report.md`).
 
@@ -287,7 +326,7 @@ The surfacing rule these gaps establish: every developed capability gets at leas
 
 ---
 
-## 4. Remaining MOVE census + seeds/config shape (2026-12-23)
+## 6. Remaining MOVE census + seeds/config shape (2026-12-23)
 
 Census A MOVE list (60): the union of the earlier move slices moved 38; the
 remaining 22 (config catalogue/definition/mode modules, enrich/research/
@@ -354,9 +393,9 @@ route regression rewired from missing Orchestrator RPCs to
 D1 resolveSupraSec(env). ScheduledAgent excluded deliberately:
 SDK alarms are the only live clock.
 
-## 5. Seeding conformance delta
+## 7. Seeding conformance delta
 
-### 5.1 Plan record
+### 7.1 Plan record
 
 Touched in this slice: 46 file(s) under `src/supra/supraflo/`
 (adapters/chainPipelineJobs.ts, adapters/inMemoryWorkflowAdapter.ts, adapters/optionsChainPipelineJobs.ts, adapters/optionsPipelineJobs.ts, adapters/optionsWorkflowHost.ts, adapters/researchPipelineJobs.ts, adapters/researchWorkflowHost.ts, adapters/screenerPipelineJobs.ts). Seed definitions live in `src/supra/supraflo/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
@@ -365,11 +404,11 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before the seeding programme closes.
 
-SupraSoc tenant-administration synchronous classification is defined once in the solution document (§1.8) and linked, not restated, in this plan record.
+SupraSoc tenant-administration synchronous classification is defined once in the solution document (§2.8) and linked, not restated, in this plan record.
 
 Plan progress: catalogue operation landed first in the SupraFlo-first sequence; workflows, schema and doors follow in serial PRs to 100% resident.
 
-### 5.2 Seeding conformance delta (successor slice)
+### 7.2 Seeding conformance delta (successor slice)
 
 Touched in this slice: 49 file(s) under `src/supra/supraflo/`
 (adapters/chainPipelineJobs.ts, adapters/inMemoryWorkflowAdapter.ts, adapters/optionsChainPipelineJobs.ts, adapters/optionsPipelineJobs.ts, adapters/optionsWorkflowHost.ts, adapters/researchPipelineJobs.ts, adapters/researchWorkflowHost.ts, adapters/screenerPipelineJobs.ts). Seed definitions live in `src/supra/supraflo/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
@@ -378,9 +417,9 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before the seeding programme closes.
 
-For the SupraSoc tenant-administration synchronous classification, see the one home in the solution document (§1.8); this successor-slice record does not restate it.
+For the SupraSoc tenant-administration synchronous classification, see the one home in the solution document (§2.8); this successor-slice record does not restate it.
 
-## 6. Status tracking carried from the capability document
+## 8. Status tracking carried from the capability document
 
 Configuration, coverage and standalone-boundary status as recorded in the
 capability document before the 2026-12-30 cleanup:
@@ -423,57 +462,18 @@ Async-job execution has converged onto the engine; retiring the
 legacy async-job row as a second ledger remains outstanding under the
 one-ledger contract.
 
-## 7. Purpose
-
-This plan exists to get SupraFlo finished and proven: every job
-family executing on the workflow residency (R2) under one engine,
-one stage contract and one run ledger, with the capability resident
-in its one home and its operations generated from one declaration.
-It is the programme and status record for that outcome — priorities
-(§1), the R2 parity programme (§2), open rulings and unsurfaced-work
-gaps (§3), the remaining move census (§4), the seeding conformance
-delta (§5) and carried status tracking (§6). The capability account
-states what SupraFlo is; this plan states what remains, in what
-order, and what counts as done (§2.5). Merged is not done: a family
-counts only when definition, dispatch, execution, journal and
-checkpoints, lifecycle controls, records and ledger, observability,
-operator surfaces and live proof all hold on R2.
-
-## 8. Scope
-
-In scope: competitor-parity priorities W1–W10 (§1); R2 parity for
-every scheduled and on-demand family, including scheduled goals
-(§2); surfacing developed-but-unsurfaced capabilities (§3.2);
-moving the remaining SupraFlo code into its capability home in the
-directed shape, with seeds and configuration conformance (§§4–5);
-and the carried status items — configuration externalization,
-catalogue seeding with operator stage editing, combinatorial
-conformance, the human-in-the-loop stage, per-stage delivery
-notifications, bespoke screener step retirement, legacy async-job
-ledger retirement and the standalone codebase-boundary proof (§6).
-
-Out of scope: scheduling decisions (SupraTik), data adapters and
-research logic (their owning capabilities), report generation
-(SupraDoc) and channel outcomes (SupraPub) — SupraFlo executes what
-those capabilities define, schedule and publish. Product-owned job
-families stay with their owning capabilities and consume SupraFlo
-through its ports and operations. Decisions are recorded in the
-decision record, design in the design document, and the capability
-account in the capability document; this plan links to each and
-restates none of them.
-
 ## 9. Risks
 
 | Risk | Consequence if unmanaged | Mitigation in this plan |
 |---|---|---|
-| Residency claimed on sync-host evidence | A family reported done while still host-resident or Durable-Object-dependent | Done test is R2-only, per family, live proof included (§2.5); no Durable Object dependency in any slice |
-| Control plane stays on the scheduled-agent host | Deterministic work keeps running in an agent host; parity stalls at feed | One dispatch widening moves the control plane off the host first (slice A1, §2.6) |
-| Scheduled goals remain host-resident | Goal firing has no R2 path while jobs move | Goal machinery is its own slice (C, §2.6), not an afterthought |
-| A second ledger survives | Run truth splits between the unified ledger and the legacy async-job row | Ledger retirement is a named open item (§6); one-ledger contract governs |
-| Configuration stays in code | Defaults drift per family; operators cannot manage values | Zero configuration in code; consolidation with a census pin (§6) |
-| Proof by banner instead of counts | Merged or deployed reported as delivered and usable | Expected-versus-actual counts and per-family live proof before done (§§2.3.2, 2.5) |
-| Move slices change behaviour | Relocation into the capability home breaks execution semantics | Import-path-only slices, pins ratcheted never weakened (§4) |
-| Unsurfaced capabilities stay unsurfaced | Built work no operator, schedule or conversational surface can reach | Every developed capability gets a surface or a filed gap (§3.2) |
+| Residency claimed on sync-host evidence | A family reported done while still host-resident or Durable-Object-dependent | Done test is R2-only, per family, live proof included (§4.5); no Durable Object dependency in any slice |
+| Control plane stays on the scheduled-agent host | Deterministic work keeps running in an agent host; parity stalls at feed | One dispatch widening moves the control plane off the host first (slice A1, §4.6) |
+| Scheduled goals remain host-resident | Goal firing has no R2 path while jobs move | Goal machinery is its own slice (C, §4.6), not an afterthought |
+| A second ledger survives | Run truth splits between the unified ledger and the legacy async-job row | Ledger retirement is a named open item (§8); one-ledger contract governs |
+| Configuration stays in code | Defaults drift per family; operators cannot manage values | Zero configuration in code; consolidation with a census pin (§8) |
+| Proof by banner instead of counts | Merged or deployed reported as delivered and usable | Expected-versus-actual counts and per-family live proof before done (§§4.3.2, 4.5) |
+| Move slices change behaviour | Relocation into the capability home breaks execution semantics | Import-path-only slices, pins ratcheted never weakened (§6) |
+| Unsurfaced capabilities stay unsurfaced | Built work no operator, schedule or conversational surface can reach | Every developed capability gets a surface or a filed gap (§5.2) |
 
 ## 10. Document history
 
@@ -488,6 +488,7 @@ One entry per change to this document, newest first.
 
 | Date | Change |
 |---|---|
-| 2027-01-01 | One-home fix: SupraSoc tenant-administration synchronous classification held once in the solution document (§1.8); both restatements in this plan replaced with pointers |
-| 2026-12-31 | Interim-template defects fixed: §7 Purpose, §8 Scope and §9 Risks added, document history and changelog renumbered §§10–11; inline programme-item references removed throughout (152 to 0) — items are named descriptively, slice and gap identifiers retained |
+| 2027-01-01 | Sections renumbered into template order: §1 Purpose, §2 Scope, §3 Competitor-parity priorities, §4 R2 parity programme, §5 Open rulings and unsurfaced-work gaps, §6 Remaining MOVE census, §7 Seeding conformance delta, §8 Status tracking, §9 Risks, §10 Document history, §11 Changelog; table of contents, anchors and internal and cross-document references updated, content preserved losslessly |
+| 2027-01-01 | One-home fix: SupraSoc tenant-administration synchronous classification held once in the solution document (§2.8); both restatements in this plan replaced with pointers |
+| 2026-12-31 | Interim-template defects fixed: §1 Purpose, §2 Scope and §9 Risks added, document history and changelog renumbered §§10–11; inline programme-item references removed throughout (152 to 0) — items are named descriptively, slice and gap identifiers retained |
 | 2026-12-30 | Plan established as the programme/status home: competitor-parity priorities, R2 parity programme, open rulings and gaps, MOVE census, seeding delta and status tracking moved losslessly from the capability document |
