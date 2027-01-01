@@ -332,7 +332,6 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/que/core/*",
       "@supra/que/ports/*",
       "@supra/que/adapters/*",
-      "@supra/que/doors/*",
       "@supra/cap/*",
       "@supra/sim/*",
       "@supra/box/*",

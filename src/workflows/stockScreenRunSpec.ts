@@ -74,17 +74,17 @@ import type { StageChainConfig, StockScreenerFilter } from "../types";
 import { readPipelineSettings, resolveManualDelivery, type DeliverSkipReason } from "@supra/set";
 
 export {
-  type StockScreenDelivery,
-  type StockScreenSource,
-  type StockScreenTrigger,
-  type StockScreenPatternRef,
-  type StockScreenPresetRef,
-  type StockScreenRunProvenance,
-  type StockScreenRunSpec,
+  StockScreenDelivery,
+  StockScreenSource,
+  StockScreenTrigger,
+  StockScreenPatternRef,
+  StockScreenPresetRef,
+  StockScreenRunProvenance,
+  StockScreenRunSpec,
   withRunProvenance,
   workflowTriggerForSpec,
   specCanonicalFields,
-  type BuildStockScreenRunSpecResult,
+  BuildStockScreenRunSpecResult,
 } from "./stockScreenSpecTypes";
 import {
   StockScreenDelivery,
