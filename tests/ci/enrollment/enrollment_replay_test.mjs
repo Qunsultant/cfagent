@@ -4,9 +4,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   collectContexts,
+  decisionSummaryLine,
   evaluateEnrollmentVerdict,
+  labelDecision,
+  writeDecisionSummary,
 } from "../../../scripts/ci/enrollment/verdict.mjs";
-import { enrollDecision, isRetryableEnqueueError } from "../../../scripts/ci/enrollment/queue.mjs";
+import {
+  enrollDecision,
+  isRetryableEnqueueError,
+  nativeQueueNotice,
+} from "../../../scripts/ci/enrollment/queue.mjs";
 import { eligibleDrafts, verdictFor } from "../../../scripts/ci/enrollment/auto-ready.mjs";
 import { conflictDecision } from "../../../scripts/ci/enrollment/conflict-label.mjs";
 import { generateAutoMergeWorkflow } from "../../../scripts/ci/enrollment/generate.mjs";
@@ -38,6 +45,8 @@ const passReview = {
 const reviewInput = (reviews) => ({
   reviews,
   pr: { headRefOid: HEAD, author: { login: "author" } },
+  // First in declared sequence: no predecessors, in-sequence.
+  sequence: { number: 1, states: {} },
 });
 assert.equal(enrollDecision(green, cfg, reviewInput([passReview])).action, "enroll");
 assert.equal(isRetryableEnqueueError("UNPROCESSABLE in progress"), true);
@@ -236,7 +245,12 @@ const draftState = (reviews) => () => ({
     },
   },
 });
-const draftPr = { id: "PR_1", headRefOid: HEAD, author: { login: "author" } };
+const draftPr = {
+  id: "PR_1",
+  number: 1,
+  headRefOid: HEAD,
+  author: { login: "author" },
+};
 assert.equal(
   verdictFor(draftPr, cfg.requiredChecks, cfg.enrollment, draftState([])).action,
   "skip-no-pass",
@@ -245,4 +259,132 @@ assert.equal(
   verdictFor(draftPr, cfg.requiredChecks, cfg.enrollment, draftState([passReview])).action,
   "enroll",
 );
+// No sequencing wait (owner 2026-12-31 12:56 EST): live config
+// sequence disabled, PASS+green enrolls first. Mechanism fixtures
+// below use a synthetic enabled sequence config.
+assert.equal(cfg.enrollment.sequence.required, false);
+const seqCfg = structuredClone(cfg);
+seqCfg.enrollment.sequence = { required: true, order: [9086, 9167], othersAfterListed: true };
+const seq = seqCfg.enrollment.sequence;
+const [first, second] = seq.order;
+const seqInput = (number, states) => ({
+  reviews: [passReview],
+  pr: { headRefOid: HEAD, author: { login: "author" } },
+  sequence: { number, states },
+});
+assert.equal(enrollDecision(green, seqCfg, seqInput(first, {})).action, "enroll");
+assert.equal(
+  enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "OPEN" } })).action,
+  "skip-sequence",
+);
+assert.equal(
+  enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "CLOSED" } })).action,
+  "skip-sequence",
+);
+assert.equal(enrollDecision(green, seqCfg, seqInput(second, null)).action, "skip-sequence");
+assert.equal(enrollDecision(green, seqCfg, seqInput(second, {})).action, "skip-sequence");
+assert.equal(
+  enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "MERGED" } })).action,
+  "enroll",
+);
+const unlisted = Math.max(...seq.order) + 1;
+assert.equal(
+  enrollDecision(
+    green,
+    cfg,
+    seqInput(unlisted, Object.fromEntries(seq.order.map((n) => [n, { state: "MERGED" }]))),
+  ).action,
+  "enroll",
+);
+assert.equal(
+  enrollDecision(green, seqCfg, seqInput(unlisted, { [first]: { state: "MERGED" } })).action,
+  "skip-sequence",
+);
+// Malformed sequence config fails closed, never enrolls.
+const badCfg = structuredClone(seqCfg);
+badCfg.enrollment.sequence.order = [first, first];
+assert.equal(enrollDecision(green, badCfg, seqInput(first, {})).action, "skip-sequence");
+// No PASS still wins over sequence: skip-no-pass named first.
+assert.equal(
+  enrollDecision(green, seqCfg, { ...seqInput(second, {}), reviews: [] }).action,
+  "skip-no-pass",
+);
+// Draft flip shares sequence core.
+const draftSeqState = (states) => (query) =>
+  query.includes("pullRequest(number")
+    ? {
+        data: {
+          repository: Object.fromEntries(
+            Object.entries(states).map(([n, v]) => [`pr${n}`, { number: Number(n), ...v }]),
+          ),
+        },
+      }
+    : draftState([passReview])();
+assert.equal(
+  verdictFor(
+    { ...draftPr, number: second },
+    cfg.requiredChecks,
+    seqCfg.enrollment,
+    draftSeqState({ [first]: { state: "OPEN" } }),
+    "owner/repo",
+  ).action,
+  "skip-sequence",
+);
+assert.equal(
+  verdictFor(
+    { ...draftPr, number: second },
+    cfg.requiredChecks,
+    seqCfg.enrollment,
+    draftSeqState({ [first]: { state: "MERGED" } }),
+    "owner/repo",
+  ).action,
+  "enroll",
+);
+// Label ownership: added only on PASS verdict, stripped otherwise.
+const gate = cfg.enrollment.reviewGate;
+const labelPr = { headRefOid: HEAD, author: { login: "author" } };
+assert.equal(labelDecision([passReview], labelPr, gate).action, "add-label");
+assert.equal(labelDecision([], labelPr, gate).action, "strip-label");
+assert.equal(
+  labelDecision([{ ...passReview, commit: { oid: "stale" } }], labelPr, gate).action,
+  "strip-label",
+);
+assert.equal(
+  labelDecision([{ ...passReview, author: { login: "author" } }], labelPr, gate).action,
+  "strip-label",
+);
+// Job summary states the decision verbatim: green job != enrolled.
+assert.ok(
+  decisionSummaryLine(second, {
+    action: "skip-no-pass",
+    reviewGate: { reason: "no-pass" },
+  }).includes("**skip-no-pass**"),
+);
+assert.ok(
+  decisionSummaryLine(second, {
+    action: "skip-sequence",
+    sequence: { blocking: [first] },
+  }).includes(`**skip-sequence**`),
+);
+assert.ok(decisionSummaryLine(first, { action: "enroll" }).includes("**enroll**"));
+let summaryOut = "";
+writeDecisionSummary(
+  second,
+  { action: "skip-sequence", sequence: { blocking: [first] } },
+  { GITHUB_STEP_SUMMARY: "/tmp/summary" },
+  (_path, text) => {
+    summaryOut += text;
+  },
+);
+assert.ok(summaryOut.includes("skip-sequence") && summaryOut.includes(`#${first}`));
+// Native merge (owner 2026-12-31): pending required rerun beside an
+// older SUCCESS reads pending, never SUCCESS (root cause of refused
+// custom enqueue); pr/branch/sweep are native-queue notice/no-op.
+const rerun = [...green, { name: cfg.requiredChecks[0], status: "IN_PROGRESS", conclusion: null }];
+assert.equal(evaluateEnrollmentVerdict(rerun, cfg.requiredChecks, cfg.enrollment).pending, true);
+assert.notEqual(evaluateEnrollmentVerdict(rerun, cfg.requiredChecks, cfg.enrollment).verdict, "SUCCESS");
+assert.equal(enrollDecision(rerun, cfg, reviewInput([passReview])).action, "wait-pending");
+assert.equal(nativeQueueNotice("sweep", null, {}), "native-queue");
+assert.equal(nativeQueueNotice("pr", 9180, {}), "native-queue");
+assert.ok(decisionSummaryLine(9180, { action: "native-queue" }).includes("**native-queue**"));
 console.log("enrollment/security/load replay: all assertions passed");
