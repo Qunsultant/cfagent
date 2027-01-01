@@ -798,11 +798,13 @@ export const ResearchStagesQuerySchema = z.object({
   includeOutput: z.string().optional(),
 });
 
-export const ResearchStagesResponseSchema = z.object({
-  stages: z.array(ResearchStageRowSchema),
-  workflowInstanceId: z.string().nullable().optional(),
-  runStartedAt: z.string().nullable().optional(),
-}).catchall(z.unknown());
+export const ResearchStagesResponseSchema = z
+  .object({
+    stages: z.array(ResearchStageRowSchema),
+    workflowInstanceId: z.string().nullable().optional(),
+    runStartedAt: z.string().nullable().optional(),
+  })
+  .catchall(z.unknown());
 
 /**
  * POST /api/research/runs/{runId}/stages/{stageId} body. `op` is a
@@ -811,26 +813,37 @@ export const ResearchStagesResponseSchema = z.object({
  * status | run | rerun | stop | resume | cancel | replay.
  */
 export const ResearchStageControlBodySchema = z.object({
-  op: z.string().describe("Stage operation: status | run | rerun | stop | resume | cancel | replay. Defaults to status.").optional(),
+  op: z
+    .string()
+    .describe(
+      "Stage operation: status | run | rerun | stop | resume | cancel | replay. Defaults to status.",
+    )
+    .optional(),
 });
 
-export const ResearchStageControlResponseSchema = z.object({
-  op: z.string().optional(),
-  runId: z.string().optional(),
-  stageId: z.string().optional(),
-  engineJobId: z.string().optional(),
-  storageMode: z.string().optional(),
-  ephemeralFallback: z.boolean().optional(),
-  ephemeralReason: z.string().optional(),
-  jobState: z.string().optional(),
-  // Verified from ExecuteResearchStageControlResult
-  // (src/workflows/researchScreenEngine.ts): the replay's new run id,
-  // and the stage's own view (its status is what the panel reports).
-  engineRunId: z.string().nullable().optional(),
-  stage: z.object({
-    status: z.string().optional(),
-  }).catchall(z.unknown()).nullable().optional(),
-}).catchall(z.unknown());
+export const ResearchStageControlResponseSchema = z
+  .object({
+    op: z.string().optional(),
+    runId: z.string().optional(),
+    stageId: z.string().optional(),
+    engineJobId: z.string().optional(),
+    storageMode: z.string().optional(),
+    ephemeralFallback: z.boolean().optional(),
+    ephemeralReason: z.string().optional(),
+    jobState: z.string().optional(),
+    // Verified from ExecuteResearchStageControlResult
+    // (src/supra/supraflo/workflows/researchScreenEngine.ts): the replay's new run id,
+    // and the stage's own view (its status is what the panel reports).
+    engineRunId: z.string().nullable().optional(),
+    stage: z
+      .object({
+        status: z.string().optional(),
+      })
+      .catchall(z.unknown())
+      .nullable()
+      .optional(),
+  })
+  .catchall(z.unknown());
 
 /**
  * The canonical research config (src/services/researchConfig.ts
@@ -841,50 +854,54 @@ export const ResearchStageControlResponseSchema = z.object({
  * stageRetryBuckets) are loose objects: their inner vocabularies are
  * config detail, not route contract.
  */
-export const ResearchConfigSchema = z.object({
-  marketCapMin: z.number(),
-  priceCap: z.number().nullable(),
-  universe: z.string(),
-  etfsIncluded: z.boolean(),
-  maxIdeas: z.number().int(),
-  quoteFreshnessSeconds: z.number().int(),
-  maxQuoteAgeSeconds: z.number().int(),
-  maxSpreadPct: z.number(),
-  minOptionVolume: z.number(),
-  minOpenInterest: z.number(),
-  minDte: z.number().int(),
-  nearExpiryMinDte: z.number().int(),
-  nearExpiryMaxDte: z.number().int(),
-  leapsExpiryMinDte: z.number().int(),
-  maxExpiriesPerBand: z.number().int(),
-  calibratedNearMaxDte: z.number().int(),
-  calibratedLeapsMaxDte: z.number().int(),
-  assignmentRiskDte: z.number().int(),
-  ownershipStrategiesAllowed: z.boolean(),
-  pmccEnabled: z.boolean(),
-  autoEmail: z.boolean(),
-  emailTo: z.string(),
-  riskFreeRate: z.number(),
-  dividendYield: z.number(),
-  feePerContract: z.number(),
-  slippagePerContract: z.number(),
-  maxCandidates: z.number().int(),
-  maxChainsPerRun: z.number().int(),
-  oodaMaxIterations: z.number().int(),
-  rulesVersion: z.string(),
-  stageModes: z.looseObject({}),
-  rules: z.looseObject({}),
-  stageTimeouts: z.looseObject({}),
-  stageRetryBuckets: z.looseObject({}),
-  settlementWaitMs: z.number().nullable(),
-}).catchall(z.unknown());
+export const ResearchConfigSchema = z
+  .object({
+    marketCapMin: z.number(),
+    priceCap: z.number().nullable(),
+    universe: z.string(),
+    etfsIncluded: z.boolean(),
+    maxIdeas: z.number().int(),
+    quoteFreshnessSeconds: z.number().int(),
+    maxQuoteAgeSeconds: z.number().int(),
+    maxSpreadPct: z.number(),
+    minOptionVolume: z.number(),
+    minOpenInterest: z.number(),
+    minDte: z.number().int(),
+    nearExpiryMinDte: z.number().int(),
+    nearExpiryMaxDte: z.number().int(),
+    leapsExpiryMinDte: z.number().int(),
+    maxExpiriesPerBand: z.number().int(),
+    calibratedNearMaxDte: z.number().int(),
+    calibratedLeapsMaxDte: z.number().int(),
+    assignmentRiskDte: z.number().int(),
+    ownershipStrategiesAllowed: z.boolean(),
+    pmccEnabled: z.boolean(),
+    autoEmail: z.boolean(),
+    emailTo: z.string(),
+    riskFreeRate: z.number(),
+    dividendYield: z.number(),
+    feePerContract: z.number(),
+    slippagePerContract: z.number(),
+    maxCandidates: z.number().int(),
+    maxChainsPerRun: z.number().int(),
+    oodaMaxIterations: z.number().int(),
+    rulesVersion: z.string(),
+    stageModes: z.looseObject({}),
+    rules: z.looseObject({}),
+    stageTimeouts: z.looseObject({}),
+    stageRetryBuckets: z.looseObject({}),
+    settlementWaitMs: z.number().nullable(),
+  })
+  .catchall(z.unknown());
 
-export const ResearchSettingsResponseSchema = z.object({
-  config: ResearchConfigSchema.optional(),
-  universes: z.unknown().optional(),
-  execution: z.unknown().optional(),
-  error: z.string().optional(),
-}).catchall(z.unknown());
+export const ResearchSettingsResponseSchema = z
+  .object({
+    config: ResearchConfigSchema.optional(),
+    universes: z.unknown().optional(),
+    execution: z.unknown().optional(),
+    error: z.string().optional(),
+  })
+  .catchall(z.unknown());
 
 /**
  * POST /api/research/evaluate body. `runId` is required by the
