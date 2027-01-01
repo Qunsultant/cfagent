@@ -1445,15 +1445,3 @@ mechanism home [verify.md](supraops/verify.md), pointer only here.
 through its config-declared predecessor only when absent at the old
 head, with source/generator presence required; mechanism home
 [verify.md](supraops/verify.md), pointer only here.
-
-
-## Residency slice 1 (#7665, #9187)
-
-Queue transport is resident in SupraQue and feature-flag resolution in
-SupraSet behind their barrels; schedule-channel flag values live in
-SupraTik, the capability they gate. Consumers import capability barrels
-only, originals are archived superseded-by, and the archive census
-nonResident count falls by 22 against current main. Touched
-capabilities (SupraQue owning; SupraSet/SupraTik/SupraPub/SupraVia/
-SupraFlo consumers) each carry a distinct capability doc or generated
-mirrored test delta in this PR; no behaviour change.
