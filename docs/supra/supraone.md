@@ -335,18 +335,26 @@ order, never hand-maintained beyond the anchor declaration.
 CEO-aimp directs the lead and co-leads and reviews exactly one
 pull request.
 
-Distribution is based on quota, anchored January 1: on January 1
-only agents whose quota renewed the previous day, December 31,
-are available for roster duty. Each day only previous-day renewed
-quota is available for that day's duty. Duty cannot be assigned
-to somebody whose quota is unavailable that day: skip that member
-and reassign to the next quota-available lead or co-lead,
-including CEO-aimp when CEO-aimp has quota, author always
-excluded, reported with quota, count, verdicts, next step, and
-blocker. The skipped member becomes available the next day after
-quota renews and returns to the cycle in sequence; quota
-exhaustion is a routing fact for that day, never a reason to wait
-or auto-pass. Process home is `docs/agents/roles-and-review.md`;
+Distribution is based on quota on a weekly renewal cycle. An
+agent is available for a seven-day quota week starting the day
+after renewal, and remains available through that week until
+quota is exhausted or the next renewal, whichever comes first.
+January 1 anchor cohort is the agents whose quota renewed the
+previous day, December 31; only that cohort is available on
+January 1. Daily lead and co-lead rotation runs within the
+available cohort only, in cycle sequence, quota checked before
+every assignment, author always excluded, including CEO-aimp
+when CEO-aimp is in the available cohort.
+
+An agent who exhausts quota early does not return the next day:
+that agent is unavailable for the remainder of the weekly quota
+period and returns only the day after the next weekly renewal.
+A new agent joins the renewal cohort the day after that agent's
+renewal, expanding the cohort and cycle without shifting any
+existing member's sequence. Skipped or exhausted members are
+reported with quota, count, verdicts, next step, and blocker;
+quota exhaustion is a routing fact, never a reason to wait or
+auto-pass. Process home is `docs/agents/roles-and-review.md`;
 process index points here.
 
 | Day | Lead | Co-lead 1 | Co-lead 2 |
