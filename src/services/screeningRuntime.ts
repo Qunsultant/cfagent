@@ -63,8 +63,8 @@ import {
 } from "./goalDrivenScreen";
 import type { ScreenerTask, ScreenerTaskLedger } from "./screenerTaskLedger";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import { runStockScreenViaEngine } from "../workflows/runStockScreenViaEngine";
-import { yahooDataModeLabel } from "../workflows/stockScreenPlanner";
+import { runStockScreenViaEngine } from "../supra/supraflo/workflows/runStockScreenViaEngine";
+import { yahooDataModeLabel } from "../supra/supraflo/workflows/stockScreenPlanner";
 import type { GoalLegHostInput } from "./goalLegHostDispatch";
 import {
   buildScenario,
@@ -176,7 +176,7 @@ export interface GoalScreenRunRequest {
   /** Issue #4436: set when the run's stock leg runs under an explicit
    *  data mode. Carried onto the result so the PDF provenance
    *  names the mode. Replaces the #1571 E*TRADE-named fallback marker. */
-  yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("../supra/supraflo/workflows/stockScreenPlanner").YahooDataMode;
   /** Issue #1571: Yahoo fetcher override for the stock leg (test
    *  seam, mirroring runScreen's req.yahooDeps). Production binds
    *  the platform Yahoo provider inside the agent. */
@@ -324,7 +324,7 @@ export interface GoalScreenRunOutcome {
   canonicalReportId?: string;
   /** Issue #4436: the explicit data mode for this run, when the
    *  stock leg runs under one. Mirrors the mode on the result. */
-  yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("../supra/supraflo/workflows/stockScreenPlanner").YahooDataMode;
 }
 
 /**
@@ -353,7 +353,7 @@ export async function executeGoalScreenRun(input: {
   /** Issue #4436: the explicit Yahoo data mode for the stock leg,
    *  forwarded to the agent request (see GoalScreenRunRequest). */
   provider?: "yahoo";
-  yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("../supra/supraflo/workflows/stockScreenPlanner").YahooDataMode;
   yahooDeps?: YahooScreenerDeps;
 }): Promise<GoalScreenRunOutcome> {
   const run = await input.agent.runGoalScreen({

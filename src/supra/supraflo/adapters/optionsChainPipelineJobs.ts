@@ -98,19 +98,19 @@ import {
 } from "@supra/doc";
 import { consumeTabularGenerate } from "./stageTabularConsumer";
 import { buildShardScanRequest, shardBrokerStageInput } from "../../../services/shardExecutors";
-import { memoryStageClaims, memoryStageStorage } from "../../../workflows/optionsScreenWorkflow";
-import { optionsArtifactKey } from "../../../workflows/optionsArtifactKey";
-import { createScannerScreenPorts } from "../../../workflows/strategyScreenPorts";
+import { memoryStageClaims, memoryStageStorage } from "../workflows/optionsScreenWorkflow";
+import { optionsArtifactKey } from "../workflows/optionsArtifactKey";
+import { createScannerScreenPorts } from "../workflows/strategyScreenPorts";
 import {
   runStrategyScreenViaEngine,
   type OptionsEngineStores,
-} from "../../../workflows/optionsScreenEngine";
+} from "../workflows/optionsScreenEngine";
 import { shardScanRunId } from "../../../services/executionTreeIds";
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
 import { JobRunRecorder } from "../ports/jobRunRecorder";
-import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
-import { stampBrokerStageInput } from "../../../workflows/optionsStepPorts";
+import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
+import { stampBrokerStageInput } from "../workflows/optionsStepPorts";
 import { stageQueueSendFromEnv } from "./stageQueueTransport";
 
 import {
