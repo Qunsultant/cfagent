@@ -34,6 +34,21 @@ The ECharts renderer and collectors are repository code; production
 publication and live behavior are not claimed here. Dashboard evidence and
 verification status are read from the generated snapshot, not this narrative.
 
+## ECharts build-versus-adopt record
+
+- Consumer: `scripts/metrics/scorecard/executive-render.mjs` owns the executive
+  model and options for the existing OrgHub Operational Excellence Dashboard
+  entry consumed by `governance-scorecard.mjs`.
+- Adoption rationale: ECharts provides the chart runtime and canvas
+  initialization already required by the dashboard family. The previous
+  hand-built OrgHub chart surface cannot own chart interactions or provenance
+  consistently across the executive model.
+- Bundle impact: the workflow packages `echarts/dist/echarts.min.js` beside
+  each generated HTML snapshot and does not require an external CDN.
+- Live proof: dispatch `.github/workflows/cobit-scorecard.yml` on `main`;
+  verify the workflow run, generated HTML/JSON provenance, and the dated
+  snapshot landing pull request before an exact-head PASS can be recorded.
+
 ## Perspectives × COBIT domains
 
 ### 1. Financial — value for governance effort
