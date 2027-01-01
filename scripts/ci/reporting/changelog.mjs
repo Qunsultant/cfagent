@@ -189,7 +189,7 @@ function main(argv) {
   const { fragments, skipped } = readFragmentDir(fragmentsDir);
   for (const item of skipped) {
     process.stderr.write(
-      `::warning title=Changelog fragment skipped::${item.name}: ${item.reason}\n`
+      `::warning title=Changelog fragment skipped::${item.name}: ${item.reason}\n`,
     );
   }
   let result;
@@ -198,7 +198,7 @@ function main(argv) {
       changelogText,
       fragments,
       normalizeVersion(args.tag),
-      new Date().toISOString().slice(0, 10)
+      new Date().toISOString().slice(0, 10),
     );
   } catch (error) {
     process.stderr.write(`assemble-changelog: ${error.message}\n`);
@@ -224,7 +224,7 @@ function main(argv) {
     return 1;
   }
   process.stdout.write(
-    `assemble-changelog: folded ${result.folded.length} fragment(s) into ## [${normalizeVersion(args.tag)}]\n`
+    `assemble-changelog: folded ${result.folded.length} fragment(s) into ## [${normalizeVersion(args.tag)}]\n`,
   );
   return 0;
 }
