@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { resolveResearchEngineAdapters } from "../src/workflows/researchScreenEngine";
+import { resolveResearchEngineAdapters } from "../src/supra/supraflo/workflows/researchScreenEngine";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 
 const CORE_SRC = fs.readFileSync(

@@ -21,7 +21,7 @@ import {
   type PaymentWorkflowEvent,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 
 function stubCfpay(status = "fulfilled"): CfPayCheckoutClient {
   return {

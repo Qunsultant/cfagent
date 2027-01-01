@@ -119,7 +119,7 @@ describe("5175 slice 3 — run-id migration", () => {
   it("P05 shardScanRunId lives in the leaf with the same format", () => {
     expect(shardScanRunId("chain-x", "AAPL")).toBe("shard-scan:chain-x:AAPL");
     expect(parseId(shardScanRunId("chain-x", "AAPL")).type).toBe("shard-scan");
-    const engine = read("src/workflows/optionsScreenEngine.ts");
+    const engine = read("src/supra/supraflo/workflows/optionsScreenEngine.ts");
     expect(engine).toContain('import { newRunId, shardScanRunId } from "../services/executionTreeIds"');
     expect(engine).toContain("export { shardScanRunId };");
     expect(engine).not.toContain("function shardScanRunId");
@@ -184,7 +184,7 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(saga).not.toContain("`saga-${");
     expect(saga).toContain("newRunId()");
 
-    const engine = read("src/workflows/optionsScreenEngine.ts");
+    const engine = read("src/supra/supraflo/workflows/optionsScreenEngine.ts");
     expect(engine).not.toContain("options-screen:plain:");
   });
 

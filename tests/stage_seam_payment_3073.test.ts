@@ -15,7 +15,7 @@ import {
   type PaymentWorkflowDeps,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import { createStageBoundaryEmitter } from "../src/supra/supraflo/adapters/stageBoundaryEmitter";
 import { STAGE_IDS_BY_FAMILY, STAGE_FAMILIES, stageMessage } from "../src/supra/supraflo/core/stageMessage";
 import { STOCK_STAGE_IDS } from "../src/supra/supraflo/core/stageMessage";

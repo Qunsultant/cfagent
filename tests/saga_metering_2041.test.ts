@@ -21,7 +21,7 @@ import {
   type PaymentWorkflowDeps,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import { handleMeterRoutes } from "../src/server/routes/handlers/meter";
 import type { CanonicalReportStoreSqlExecutor } from "@supra/doc/storage";
 import {

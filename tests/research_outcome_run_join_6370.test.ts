@@ -17,7 +17,7 @@
  *      normalised status verb in its outputs (never `null` for a completed run).
  */
 import { describe, it, expect } from "vitest";
-import { researchReportToStoreInput } from "../src/workflows/researchCanonicalLeg";
+import { researchReportToStoreInput } from "../src/supra/supraflo/workflows/researchCanonicalLeg";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { runFromReportDocument } from "../src/supra/supraflo/core/workflowRuns";
 import type { ResearchReport } from "../src/services/researchPipeline";

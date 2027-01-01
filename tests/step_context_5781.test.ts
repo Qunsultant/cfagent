@@ -16,7 +16,7 @@ import {
   type PaymentWorkflowDeps,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
 
 describe("step execution config resolution (#5781)", () => {

@@ -56,7 +56,7 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import type { ProviderConfigStore } from "../src/data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../src/data/providerCapturePorts";
-import type { UniverseDepsResidencyPorts } from "../src/workflows/universeDepsResidency";
+import type { UniverseDepsResidencyPorts } from "../src/supra/supraflo/workflows/universeDepsResidency";
 import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
@@ -68,11 +68,11 @@ import {
   type OptionsWorkflowStepDeps,
 } from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
-import { resolveUniverseDepsFromStageInput } from "../src/workflows/universeDepsResidency";
+import { resolveUniverseDepsFromStageInput } from "../src/supra/supraflo/workflows/universeDepsResidency";
 import {
   decodeBrokerStageInput,
   decodeUniverseDepsStageInput,
-} from "../src/workflows/optionsStepPorts";
+} from "../src/supra/supraflo/workflows/optionsStepPorts";
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
@@ -80,8 +80,8 @@ import {
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { platformChainSource, type ITradingPlatform, type StrategyRequest } from "../src/trading";
-import { runOptionsPanelViaEngine } from "../src/workflows/optionsScreenEngine";
-import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
+import { runOptionsPanelViaEngine } from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { resolveChainSourceForRequest } from "../src/supra/supraflo/workflows/brokerChainSourceResidency";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import type { NasdaqStockListing } from "@supra/tap";

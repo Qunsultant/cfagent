@@ -28,8 +28,8 @@ import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpec
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
-import { buildStockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
-import { buildStockScreenWorkflowCommand } from "../src/workflows/screenExecutionBroker";
+import { buildStockScreenRunSpec } from "../src/supra/supraflo/workflows/stockScreenRunSpec";
+import { buildStockScreenWorkflowCommand } from "../src/supra/supraflo/workflows/screenExecutionBroker";
 import { runFeedJobOperation } from "@supra/flo/operations";
 
 const FIVE = ["AAPL", "MSFT", "NVDA", "SPY", "QQQ"];

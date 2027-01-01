@@ -37,19 +37,19 @@ import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelin
 import {
   createStrategyScreenAgents,
   createStrategyScreenPorts,
-} from "../src/workflows/strategyScreenPorts";
+} from "../src/supra/supraflo/workflows/strategyScreenPorts";
 import {
   memoryStageClaims,
   memoryStageStorage,
-} from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import {
   optionsEngineStoresFromD1,
   runOptionsPanelViaEngineWithAgents,
   runStrategyScreenViaEngine,
   strategyScreenJobId,
   type OptionsEngineStores,
-} from "../src/workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   controlOptionsStage,
   OptionsStageControlError,

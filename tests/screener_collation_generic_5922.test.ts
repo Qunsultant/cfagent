@@ -16,7 +16,7 @@
  * in the generated artifact, not asset keys).
  */
 import { describe, expect, it } from "vitest";
-import { shardOutcomeFromStageOutputs } from "../src/workflows/screenerCollation";
+import { shardOutcomeFromStageOutputs } from "../src/supra/supraflo/workflows/screenerCollation";
 
 const COMPLETED_LEDGER = [
   { stage: "feed", status: "completed" },

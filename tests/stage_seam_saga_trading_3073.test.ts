@@ -15,7 +15,7 @@ import { createStageBoundaryEmitter } from "../src/supra/supraflo/adapters/stage
 const read = (path: string) => readFileSync(path, "utf8");
 
 describe("saga seam (#3073)", () => {
-  const source = read("src/workflows/sagaWorkflowFlow.ts");
+  const source = read("src/supra/supraflo/workflows/sagaWorkflowFlow.ts");
 
   it("routes every declared stage through the boundary wrapper", () => {
     for (const stageId of SAGA_STEP_IDS) {
