@@ -28,6 +28,11 @@ export { DEFAULT_PROVIDER_SEEDS } from "./seeds/providers";
 export { UNIVERSE_DEFINITIONS } from "./seeds/universes";
 export { FEED_JOB_SEEDS } from "./seeds/feedJobs";
 export * from "./feed/index";
+/** Capability leverage (slice D): validated claims + protocol-only gateway clients. */
+export * from "./ports/validatedClaims";
+export * from "./ports/gatewayOperationClient";
+export * from "./core/capabilityLeverage";
+export * from "./adapters/gatewayOperationHttpClient";
 export { D1EnrichmentStore } from "./adapters/d1EnrichmentAdapter";
 export * from "./adapters/providers/ishares/holdingsCsvFetcher";
 export * from "./core/indexListJob";

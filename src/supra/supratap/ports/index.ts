@@ -6,6 +6,8 @@
  * this file. Legacy src/data paths are delegate-only re-exports.
  */
 export * from "./indexListStrategy";
+export * from "./validatedClaims";
+export * from "./gatewayOperationClient";
 export * from "./providerConfigPorts";
 export * from "./providerCapturePorts";
 export * from "./dataProviderPortsProvider";
@@ -14,4 +16,6 @@ export const SUPRATAP_PORTS = [
   "providerConfigPorts",
   "providerCapturePorts",
   "dataProviderPortsProvider",
+  "validatedClaims",
+  "gatewayOperationClient",
 ] as const;
