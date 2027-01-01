@@ -1,0 +1,108 @@
+name: cbo-8948-reconform
+on:
+  workflow_dispatch:
+  push:
+    branches: [cbo/8719-supraone-proof-v15]
+    paths: [.github/workflows/cbo-8948-reconform.yml]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  reconform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cbo/8719-supraone-proof-v15
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Reconform, fix, regenerate, verify, push same branch
+        shell: bash
+        run: |
+          set -uo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git fetch origin main cbo/8719-supraone-proof-v15
+          echo "HEAD $(git rev-parse HEAD) MAIN $(git rev-parse origin/main) BASE $(git merge-base HEAD origin/main)"
+          git diff --name-status "$(git merge-base HEAD origin/main)" HEAD > /tmp/pr-files.txt; cat /tmp/pr-files.txt
+          echo '--- scripts matching ---'; node -e "const s=require('./package.json').scripts; for(const k of Object.keys(s)) if(/gen|policy|preflight|qa|pin|format|typecheck|lint|census|docs/.test(k)) console.log(k, '=', s[k])"
+          echo '--- suiteTemplates consumers ---'; grep -RIn --exclude-dir=node_modules --exclude-dir=.git 'suiteTemplates' . | head -n 100 || true
+          echo '--- sectorIds/handDoor ---'; grep -RIn --exclude-dir=node_modules --exclude-dir=.git -E 'sectorIds|handDoor' src scripts tests config docs 2>/dev/null | head -n 100 || true
+          echo '--- verdict PASS mentions ---'; grep -RIn -E 'proof integrity|verdict.*PASS|PASS.*proof' src tests scripts docs 2>/dev/null | head -n 100 || true
+          cp config/archive-census-baseline.json /tmp/branch-baseline.json 2>/dev/null || true
+          git show origin/main:config/archive-census-baseline.json > /tmp/main-baseline.json 2>/dev/null || echo '{}' > /tmp/main-baseline.json
+          echo '--- main baseline ---'; cat /tmp/main-baseline.json
+          if ! git merge --no-edit origin/main; then
+            echo '--- conflicts ---'; git diff --name-only --diff-filter=U
+            for f in $(git diff --name-only --diff-filter=U); do
+              case "$f" in
+                .github/workflows/ci.yml|*classify_delta.py) echo "resolve main: $f"; git checkout --theirs -- "$f" || git rm -f -- "$f" ;;
+                *) if grep -q "^..\s$f$" /tmp/pr-files.txt; then echo "resolve branch: $f"; git checkout --ours -- "$f" || git rm -f -- "$f"; else echo "resolve main(non-PR): $f"; git checkout --theirs -- "$f" || git rm -f -- "$f"; fi ;;
+              esac
+              git add -A -- "$f" 2>/dev/null || true
+            done
+            git diff --name-only --diff-filter=U | tee /tmp/unmerged.txt; test ! -s /tmp/unmerged.txt || exit 1
+            git commit --no-edit
+          fi
+          echo "MERGED_HEAD $(git rev-parse HEAD)"
+          for f in .github/workflows/ci.yml; do git checkout origin/main -- "$f" 2>/dev/null || true; done
+          for f in $(git diff --name-only origin/main...HEAD | grep classify_delta.py || true); do echo "restore main classify: $f"; git checkout origin/main -- "$f"; done
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('src/supra/supraops/generation/supraOneProof.ts')
+          if p.exists():
+              s=p.read_text()
+              s=s.replace(''' * failures while verdict PASS means proof integrity + no rise in the generate script.''',''' * failures. Verdict PASS only at zero failures/gaps (fail-on-unnamed-gap):
+           * any failure, gap, or rise vs baseline is an honest FAIL. The generate
+           * drift check (gen:check) passes on an honest FAIL artifact when there is
+           * no ratchet rise and no drift from the generated artifact.''')
+              p.write_text(s)
+          PY
+          echo '--- diff vs main after merge ---'; git diff --stat origin/main...HEAD; git diff --name-status origin/main...HEAD
+          npm ci --no-audit --no-fund
+          fail=0; run(){ echo "=== $* ==="; "$@" || { echo "FAILED: $*"; fail=1; }; }
+          run npm run gen
+          if [ -f scripts/ci/archive-census.mjs ]; then run node scripts/ci/archive-census.mjs --write-baseline; fi
+          run npm run gen
+          echo '--- census delta vs main baseline ---'
+          python3 - <<'PY'
+          import json,sys
+          def load(p):
+              try: return json.load(open(p))
+              except Exception as e: print(p,e); return {}
+          main=load('/tmp/main-baseline.json'); cur=load('config/archive-census-baseline.json')
+          def flat(d,p=''):
+              out={}
+              if isinstance(d,dict):
+                  for k,v in d.items(): out.update(flat(v,p+'.'+k if p else k))
+              elif isinstance(d,(int,float)): out[p]=d
+              return out
+          m,c=flat(main),flat(cur); bad=[]
+          for k in sorted(set(m)|set(c)):
+              print(k, m.get(k), '->', c.get(k), 'delta', (c.get(k,0)-m.get(k,0)) if k in m and k in c else 'new/removed')
+              if k in m and k in c and c[k]>m[k]: bad.append(k)
+          print('RISES',bad)
+          sys.exit(1 if bad else 0)
+          PY
+          [ $? -eq 0 ] || fail=1
+          git diff --name-only origin/main > /tmp/changed.txt; cat /tmp/changed.txt
+          if [ -s /tmp/changed.txt ]; then npx prettier --write $(cat /tmp/changed.txt | grep -E '\\.(ts|tsx|js|mjs|cjs|json|md|yml|yaml)$' | grep -v '^archive/' || true) 2>/dev/null || true; fi
+          run npm run gen
+          run npm run gen:check
+          if [ -f scripts/ci/archive-census.mjs ]; then run node scripts/ci/archive-census.mjs; fi
+          run npm run typecheck
+          run npm run format:check
+          for s in policy:gate preflight qa:supraops supraops:qa test:pins; do if node -e "process.exit(require('./package.json').scripts['$s']?0:1)"; then run npm run "$s"; else echo "no script $s"; fi; done
+          echo '--- targeted tests ---'; git ls-files 'tests/**' 'src/**/*.test.*' | grep -iE 'supraone|proof|vocabulary|qa-investigate|investigate' | tee /tmp/targeted.txt || true
+          if [ -s /tmp/targeted.txt ]; then run npx vitest run $(cat /tmp/targeted.txt); fi
+          echo '--- counted values in tests ---'; grep -RInE '\\b(564|1778|1779|2555|2556)\\b' tests 2>/dev/null | head -n 50 || true
+          echo '--- final diff vs main ---'; git add -A; git diff --cached --stat origin/main; git diff --cached --name-status origin/main
+          echo "VERIFY_FAIL=$fail"
+          if [ "$fail" -ne 0 ]; then echo 'NOT PUSHING: verification failed'; exit 1; fi
+          git commit -m '[SupraHub: SupraOps][Product: SupraHub][Feature: SupraOne proof] Reconform #8948 onto main, honest FAIL verdict, census shrink #8719' || echo 'nothing to commit'
+          git push origin HEAD:cbo/8719-supraone-proof-v15
+          echo "PUSHED $(git rev-parse HEAD)"
