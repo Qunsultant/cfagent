@@ -17,6 +17,9 @@ change the definition and regenerate.
   file boundaries, sequence. Reviews conformance and approves.
   Contributes code and documents himself when present; ownership is
   not hands-off, and it does not move to whoever builds a slice.
+  Ownership is accountability and coordination, never territory or
+  a waiting queue, and everybody contributes — the one home for
+  that rule is `docs/supra/supraone.md` §1A.
 - **Builder** — builds an assigned slice in their lane: code, tests,
   documentation in the same PR, same-PR fixes, proof. Building does
   not transfer ownership. A builder who cannot carry a requirement

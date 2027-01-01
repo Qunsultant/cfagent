@@ -65,6 +65,13 @@
       "from": 184,
       "to": 191,
       "note": "Submitter declares PASS-ready only after self-checking every criterion; reviewer verifies evidence and does not perform submitter work. Missing or false PASS-ready declaration is DEFECTS."
+    },
+    {
+      "title": "11. Ownership and Contribution \u2014 Nobody Waits on an Owner",
+      "automation": "Judgment",
+      "from": 192,
+      "to": 193,
+      "note": "Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes to define, implement and verify; deflection without action is a defect assigned to the deflecting lane."
     }
   ],
   "criteria": [
@@ -1592,6 +1599,22 @@
       "id": 191,
       "criterion": "reviewer verifies PASS-ready declaration and evidence and does not do submitter work beyond helpful simple fixes; missing or false PASS-ready declaration is DEFECTS returned to submitter, no PASS",
       "mechanism": "docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 192,
+      "criterion": "no deflection without action: no 'belongs to <lane/role/person>' statement in PR, review or assignment without a fix, a verdict, or a dated next action; deflection is DEFECTS assigned to the deflecting lane, not the lane named",
+      "mechanism": "docs/supra/supraone.md section 1A ownership and contribution; deflection reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 193,
+      "criterion": "contribution over waiting: blocked or ready work waiting on an owner over 15 minutes routes to the next duty-roster contributor, author excluded; simple defects fixed helpfully on the same PR with comment; one builder per unit, no duplication or parallel work",
+      "mechanism": "docs/supra/supraone.md section 1A + section 5 duty roster; waiting/routing reviewer judgment",
       "kind": "judgment",
       "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true

@@ -691,6 +691,15 @@ Subtotal: 8 criteria. Submitter declares PASS-ready only after self-checking eve
 | 190 | PASS-ready proof plan supplied: post-merge live proof before issue closure, rollback/recovery, and remaining tracked items named | `docs/agents/roles-and-review.md PASS-ready declaration; proof-plan reviewer judgment` |
 | 191 | reviewer verifies PASS-ready declaration and evidence and does not do submitter work beyond helpful simple fixes; missing or false PASS-ready declaration is DEFECTS returned to submitter, no PASS | `docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment` |
 
+## 11. Ownership and Contribution — Nobody Waits on an Owner
+
+Subtotal: 2 criteria. Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes to define, implement and verify; deflection without action is a defect assigned to the deflecting lane.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 192 | no deflection without action: no 'belongs to <lane/role/person>' statement in PR, review or assignment without a fix, a verdict, or a dated next action; deflection is DEFECTS assigned to the deflecting lane, not the lane named | `docs/supra/supraone.md section 1A ownership and contribution; deflection reviewer judgment` |
+| 193 | contribution over waiting: blocked or ready work waiting on an owner over 15 minutes routes to the next duty-roster contributor, author excluded; simple defects fixed helpfully on the same PR with comment; one builder per unit, no duplication or parallel work | `docs/supra/supraone.md section 1A + section 5 duty roster; waiting/routing reviewer judgment` |
+
 ## Automation summary
 
 | Category | Criteria | Automation |
@@ -705,7 +714,8 @@ Subtotal: 8 criteria. Submitter declares PASS-ready only after self-checking eve
 | 8. Target State — Future Architecture | 23 | Automated/partial |
 | 9. Duty Review — Shared Standard, Daily Rotation | 8 | Automated/partial |
 | 10. Submitter PASS-Ready Declaration | 8 | Automated/partial |
-| **Total** | **191** | |
+| 11. Ownership and Contribution — Nobody Waits on an Owner | 2 | Judgment |
+| **Total** | **193** | |
 
 <!-- END GENERATED approval-criteria -->
 
@@ -769,3 +779,4 @@ census shrink same PR, docs updated here only.
 | 2026-12-31 | Criteria 163-167: every issue/PR updates owning capability docs same PR; plan tracker/evolution; zero issue/PR refs outside plan; docs/code sync gen:check. Phase stubs retained as generated-index placeholders, content home supraops.md/verify.md, archive only with generated-index successor. gitops.md issue refs are process provenance, removal tracked in plan, not capability design. |
 | 2026-12-31 | Criteria 176-183 checklist only; review process home roles-and-review, duty roster home supraone section 5, pointer only here. |
 | 2026-12-31 | Criteria 184-191 submitter PASS-ready declaration: self-checked checklist, required green exact head, documentation first, census shrink, consumer, proof plan; reviewer verifies, false PASS-ready is DEFECTS. |
+| 2027-01-01 | Criteria 192-193 ownership and contribution: nobody waits on an owner, deflection without action is DEFECTS assigned to the deflecting lane, waiting routes to next duty-roster contributor; operating-model home supraone section 1A, pointer only here. |
