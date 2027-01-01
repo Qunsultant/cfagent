@@ -293,13 +293,21 @@ harvest issue closed.
   head/base, each merge commit; truncated tree falls back to the
   contents API); joint `deleted` evidence requires absence from
   every successor merge tree; a bundle-builder failure fails
-  closed with a held alert, never a silent crash. A
-  `workflow_dispatch` replay naming an already-merged successor
-  runs the same closure retroactively.
+  closed with a held alert, never a silent crash. There is no
+  manual dispatch: successor merge, a declaration comment or body
+  edit after successors already merged, and the scheduled sweep
+  reconciling declared superseded-open PRs are the only triggers,
+  all running the same verdict core. PASS closes and
+  stayed-closed is re-verified; FAIL stays open with residue
+  named on the PR; rerun with a recorded verdict for the same
+  successor set and head is idempotent. Nobody dispatches and
+  nobody relays a verdict; proof decides.
 
 ## 7. Mechanism completion
 
 Mechanism completion: one successor-set resolver serves close, watchdog, preview, and sweep; it seeds from the old PR, joint declarations, and the triggering merged PR, then follows successor bodies and comments to a fixed point and tries the joint union before singleton fallbacks. Absorption is judged over the union of merged successor trees with per-tree multiplicity, successor-touch attribution, evolved/import-rewire classification (including alias, multiline, specifier-resolution, superset long-line, and formatting-rewrap cases), one generated-path predicate with generator/source proof, and `absorbed-by-installation` for config-declared staged files installed at a named target (for example a staged Docker workflow installed as `.github/workflows/ci.yml`); sensitive workflow/Docker targets fail closed on discard. Declaration grammar accepts issue-form headings, bullets, colons, full repository references, plural/list successors, following-line joint lists, and `Installed: <staged> -> <target>`; only the old author, a repo MEMBER/OWNER/COLLABORATOR, or a successor PR's own text can declare. Closure disposition is structured, head-bound, latest-valid-decides, and self-disposition requires a named merged successor plus proof. Cross-source conflicting records fail closed, record and bundle identities exclude volatile main/evidence facts, proof markers carry the full successor set and head, and every missing or exceptional file is named. The planted Python suites under `tests/ci/pr_closure/` plus watchdog replay run in SupraOps QA full verification (`ci-planted`), so the mechanism is proven in CI rather than by manual invocation.
+
+Replay residue mechanisms: a path-mirrored deprecated archive file (`archive/<orig>.deprecated.<ext>`) resolves its original relative imports from the original location, target still required in the successor tree; a long JSON string entry (for example `package.json` `gen`/`gen:all`/`gen:check`) is covered only by the same key in one successor text whose commands are an exact-token, same-operator, in-order superset, never by census key alone; and a mapped generated file whose generator moved after the old PR is proven through the predecessor declared in `config/ci/pr-closure.json` `generated.generator_predecessors` when the current generator was absent at the old head (present at the old head, it is judged alone), with untouched/evolved generator/source inputs and directory sources required present in a successor tree or main.
 
 ## 8. Pre-merge review gate (owner direction 2026-12-30)
 
@@ -668,6 +676,21 @@ Subtotal: 8 criteria. Checklist only here; review process home is docs/agents/ro
 | 182 | PASS only as APPROVED review on exact head plus required checks green; DEFECTS names exact blockers, tracked items do not block, any new commit voids PASS | `scripts/ci/enrollment/verdict.mjs + protectmain stale-approval dismissal and required checks` |
 | 183 | rotation handover with ACK, count, next, and blocker; roster roles externalized in config; fleet self-checks against the shared registry and verify document before ready | `docs/supra/supraone.md section 5 roster/handover + config/ci/policy-gate.json premerge.process; handover reviewer judgment` |
 
+## 10. Submitter PASS-Ready Declaration
+
+Subtotal: 8 criteria. Submitter declares PASS-ready only after self-checking every criterion; reviewer verifies evidence and does not perform submitter work. Missing or false PASS-ready declaration is DEFECTS.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 184 | submitter PASS-ready declaration in PR body or comment names exact head and states submitter has done everything required for review | `docs/agents/roles-and-review.md PASS-ready declaration; declaration reviewer judgment` |
+| 185 | submitter self-checked every checklist criterion before PASS-ready, with evidence for each item or named not-applicable reason | `config/ci/pr-approval-criteria.json + docs/supra/supraops/verify.md; self-check evidence reviewer judgment` |
+| 186 | PASS-ready only when required checks are green by name on exact head, no failing/cancelled/in-progress required check, and PR is mergeable | `protectmain required checks + scripts/ci/enrollment/verdict.mjs required-green evaluation` |
+| 187 | PASS-ready only after relevant documentation updated first: capability definition/design/plan tracker reflect enablement/evolution, code in sync, issues only in plan | `check_o_doc_sync.py + check_e_docs_scope.py; documentation-first reviewer judgment` |
+| 188 | PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase | `archive-census.mjs + check_af_census.py + pr-preflight.mjs check (r)` |
+| 189 | PASS-ready consumer wired and acceptance proven, blast-radius tests and Docker/branch journey evidence supplied by submitter | `check_aj_consumer.py + SupraOps QA related-tests/journeys-docker; consumer reviewer judgment` |
+| 190 | PASS-ready proof plan supplied: post-merge live proof before issue closure, rollback/recovery, and remaining tracked items named | `docs/agents/roles-and-review.md PASS-ready declaration; proof-plan reviewer judgment` |
+| 191 | reviewer verifies PASS-ready declaration and evidence and does not do submitter work beyond helpful simple fixes; missing or false PASS-ready declaration is DEFECTS returned to submitter, no PASS | `docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment` |
+
 ## Automation summary
 
 | Category | Criteria | Automation |
@@ -681,7 +704,8 @@ Subtotal: 8 criteria. Checklist only here; review process home is docs/agents/ro
 | 7. Reviewer Judgment — Not Automated | 43 | Judgment |
 | 8. Target State — Future Architecture | 23 | Automated/partial |
 | 9. Duty Review — Shared Standard, Daily Rotation | 8 | Automated/partial |
-| **Total** | **183** | |
+| 10. Submitter PASS-Ready Declaration | 8 | Automated/partial |
+| **Total** | **191** | |
 
 <!-- END GENERATED approval-criteria -->
 
@@ -696,10 +720,11 @@ Subtotal: 8 criteria. Checklist only here; review process home is docs/agents/ro
 ## 21. Approval workflow
 
 1. Draft: mechanical checks run, label stripped, native auto-merge disabled.
-2. Ready exact head: head frozen, reviewer per `docs/agents/roles-and-review.md` (roster `docs/supra/supraone.md` section 5) reviews by this checklist.
-3. DEFECTS: fix same PR, new head re-reviewed.
-4. PASS + green: native Merge when ready, serially through the merge queue (protectmain approval + required green); custom enqueue retired/archived, queue.mjs label/summary only.
-5. After merge: live proof, then issue closes. Merged is not live.
+2. Submitter PASS-ready declaration (criteria 184-191, template in `docs/agents/roles-and-review.md`): exact head, every criterion self-checked with evidence, required green by name, documentation updated first, census shrink, consumer/acceptance, proof plan. No declaration, stale-head declaration, or false declaration is DEFECTS returned to the submitter; the reviewer verifies and does not do submitter work beyond helpful simple fixes.
+3. Ready exact head: head frozen, reviewer per `docs/agents/roles-and-review.md` (roster `docs/supra/supraone.md` section 5) reviews by this checklist.
+4. DEFECTS: submitter fixes same PR, freezes new exact head, re-declares PASS-ready, new head re-reviewed.
+5. PASS + green: native Merge when ready, serially through the merge queue (protectmain approval + required green); custom enqueue retired/archived, queue.mjs label/summary only.
+6. After merge: live proof, then issue closes. Merged is not live.
 
 ## 22. GitOps modularization audit (owner 2026-12-31)
 
@@ -743,3 +768,4 @@ census shrink same PR, docs updated here only.
 | 2026-12-31 | Professional structure and numbered headings; issue references moved to plan. |
 | 2026-12-31 | Criteria 163-167: every issue/PR updates owning capability docs same PR; plan tracker/evolution; zero issue/PR refs outside plan; docs/code sync gen:check. Phase stubs retained as generated-index placeholders, content home supraops.md/verify.md, archive only with generated-index successor. gitops.md issue refs are process provenance, removal tracked in plan, not capability design. |
 | 2026-12-31 | Criteria 176-183 checklist only; review process home roles-and-review, duty roster home supraone section 5, pointer only here. |
+| 2026-12-31 | Criteria 184-191 submitter PASS-ready declaration: self-checked checklist, required green exact head, documentation first, census shrink, consumer, proof plan; reviewer verifies, false PASS-ready is DEFECTS. |

@@ -166,6 +166,65 @@ documents point here and do not restate the rotation.
   open count, next item, and blocker, tracked in the owning
   capability plan.
 
+## Submitter PASS-ready declaration — reviewer verifies
+
+Owner direction 2026-12-31: a submitter sending a PR for review
+must declare it **PASS-ready**, meaning the submitter has done
+everything required to ensure the PR is ready for review. The
+reviewer verifies the declaration and its evidence; the reviewer
+does not perform the submitter's work. Helpful-reviewer simple
+fixes (label, title, body text, census claim, format, changelog)
+remain permitted with a PR comment naming what was fixed; every
+other gap returns to the submitter on the same PR.
+
+A PASS-ready declaration is required in the PR body or a PR
+comment before review is requested, and must state all of the
+following for the exact head under review:
+
+1. **Exact head.** The full head SHA declared PASS-ready. Any new
+   commit voids the declaration and PASS; the submitter re-declares
+   on the new exact head.
+2. **Self-checked checklist.** Every criterion in
+   `docs/supra/supraops/verify.md` (registry
+   `config/ci/pr-approval-criteria.json`) self-checked by the
+   submitter, with evidence for each item or a named
+   not-applicable reason. Unchecked items are not PASS-ready.
+3. **Required green.** Every required check green by name on the
+   exact head — no failing, cancelled, or in-progress required
+   check — and the PR mergeable, not dirty or conflicted.
+4. **Documentation first.** Relevant documentation updated first
+   and code in sync with it: owning capability definition,
+   solution design, and plan tracker reflect enablement and
+   evolution; issue references only in the plan.
+5. **Census shrink.** Census baseline regenerated in the diff,
+   shrink proven, every census claim recomputed and truthful, no
+   census increase.
+6. **Consumer and acceptance.** Consumer wired and actually using
+   the change, acceptance proven, blast-radius tests run, and
+   Docker/branch journey evidence supplied where applicable.
+7. **Proof plan.** Post-merge live proof before issue closure,
+   rollback/recovery, and any remaining tracked non-blocking
+   items named.
+
+Declaration template (PR body or comment):
+
+```text
+PASS-ready: <full exact head SHA>
+Self-checked: every verify.md criterion, evidence in PR body/diff; N/A items named with reason.
+Required green: <each required check name = success on exact head>; mergeable, not dirty.
+Documentation first: <definition/design/plan paths updated>; code in sync; issues only in plan.
+Census: <category before->after, baseline in diff>; claims recomputed.
+Consumer/acceptance: <consumer path and use>; blast tests <result>; Docker/journey <result>.
+Proof plan: live proof after merge before issue closure; rollback <plan>; tracked items <named or none>.
+```
+
+Missing PASS-ready declaration, a declaration for a stale head,
+or a false PASS-ready declaration (any declared item untrue on
+the exact head) is **DEFECTS**: no PASS, exact blockers named,
+work returned to the submitter on the same PR, acknowledgement
+required. The submitter fixes, freezes the new exact head, and
+re-declares PASS-ready before re-review.
+
 ## Domain census (from the registry on main)
 
 | Domain | Lane | Owner account |

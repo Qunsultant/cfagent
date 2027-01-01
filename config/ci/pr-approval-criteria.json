@@ -58,6 +58,13 @@
       "from": 176,
       "to": 183,
       "note": "Checklist only here; review process home is docs/agents/roles-and-review.md and duty roster home is docs/supra/supraone.md section 5. Machine-checkable criteria live in the single registry; judgment activities are documented in the review process home."
+    },
+    {
+      "title": "10. Submitter PASS-Ready Declaration",
+      "automation": "Automated/partial",
+      "from": 184,
+      "to": 191,
+      "note": "Submitter declares PASS-ready only after self-checking every criterion; reviewer verifies evidence and does not perform submitter work. Missing or false PASS-ready declaration is DEFECTS."
     }
   ],
   "criteria": [
@@ -1521,6 +1528,70 @@
       "id": 183,
       "criterion": "rotation handover with ACK, count, next, and blocker; roster roles externalized in config; fleet self-checks against the shared registry and verify document before ready",
       "mechanism": "docs/supra/supraone.md section 5 roster/handover + config/ci/policy-gate.json premerge.process; handover reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 184,
+      "criterion": "submitter PASS-ready declaration in PR body or comment names exact head and states submitter has done everything required for review",
+      "mechanism": "docs/agents/roles-and-review.md PASS-ready declaration; declaration reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 185,
+      "criterion": "submitter self-checked every checklist criterion before PASS-ready, with evidence for each item or named not-applicable reason",
+      "mechanism": "config/ci/pr-approval-criteria.json + docs/supra/supraops/verify.md; self-check evidence reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 186,
+      "criterion": "PASS-ready only when required checks are green by name on exact head, no failing/cancelled/in-progress required check, and PR is mergeable",
+      "mechanism": "protectmain required checks + scripts/ci/enrollment/verdict.mjs required-green evaluation",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 187,
+      "criterion": "PASS-ready only after relevant documentation updated first: capability definition/design/plan tracker reflect enablement/evolution, code in sync, issues only in plan",
+      "mechanism": "check_o_doc_sync.py + check_e_docs_scope.py; documentation-first reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 188,
+      "criterion": "PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase",
+      "mechanism": "archive-census.mjs + check_af_census.py + pr-preflight.mjs check (r)",
+      "kind": "mechanical",
+      "reviewer": null,
+      "blocking": true
+    },
+    {
+      "id": 189,
+      "criterion": "PASS-ready consumer wired and acceptance proven, blast-radius tests and Docker/branch journey evidence supplied by submitter",
+      "mechanism": "check_aj_consumer.py + SupraOps QA related-tests/journeys-docker; consumer reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 190,
+      "criterion": "PASS-ready proof plan supplied: post-merge live proof before issue closure, rollback/recovery, and remaining tracked items named",
+      "mechanism": "docs/agents/roles-and-review.md PASS-ready declaration; proof-plan reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 191,
+      "criterion": "reviewer verifies PASS-ready declaration and evidence and does not do submitter work beyond helpful simple fixes; missing or false PASS-ready declaration is DEFECTS returned to submitter, no PASS",
+      "mechanism": "docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment",
       "kind": "judgment",
       "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true
