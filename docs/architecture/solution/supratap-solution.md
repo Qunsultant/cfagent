@@ -1,197 +1,217 @@
-# SupraTap design — data-layer adapter families
+# SupraTap — Solution and Design
 
-## ORM-core families off DO (issue 7980, Orchestrator extraction PR3, parent 7456)
+This document states what must exist. Code conforms to this design; the
+design does not describe or mimic any current code shape. Sequencing lives in
+the plan document, not here.
 
-Problem: the mini-ORM families (memory, watchlists, transactions,
-promotions, options-chain cache, webhook replay, events) had Drizzle
-D1 tables but no D1 adapter and no async port; their only adapters
-were DO-SQLite behind sync `RepositoryPort`, composed by
-`createOrmPorts(sql)` and `DatabaseORM` (`getOrm()`), ensured by
-`ensureOrchestratorTables`. Sync ports cannot be implemented over
-async-only D1, so consumer cutover was blocked on adapter build.
-CDO's adapter program (issue 7530, PR 7839) covers run-registry and
-screening-activity and explicitly excludes `doSqliteOrmAdapters.ts`;
-this design covers exactly that excluded set, no duplication.
+## 1. Architecture position
 
-Design: one generic async D1 repository engine
-(`src/data/d1RepositoryAdapter.ts`) generalizing `D1TradeAdapter`
-(issue 7221): Drizzle query builder over the family's drizzle table,
-RepositoryPort where/order vocabulary (equality, comparison
-operators, case-insensitive LIKE via `lower(col) like`, `$or`),
-D-E rules (create insert-or-throw; update re-read + verify; delete
-truthful; bulk update/delete refuse empty predicates and return
-verified counts; createOrIgnore first-write-wins; createOrReplace
-full replace). Column maps derive from `getTableColumns` on the
-drizzle table — schema stays single source, no hand list. Families
-bind thin adapters (`d1MemoryAdapter.ts`, `d1WatchlistAdapter.ts`,
-`d1TransactionLedgerAdapter.ts`, `d1PromotionsAdapter.ts`,
-`d1OptionsChainCacheAdapter.ts`, `d1WebhookReplayAdapter.ts`,
-`d1EventLogReaderAdapter.ts`) and async ports mirroring their sync
-vocabulary, including family operations (memory recall/retention,
-transaction tenant scope + status transitions with no added status
-guard, promotions active-check snapshot, events retention selector +
-chain window). Events is reader-only by composition: the engine is
-held privately, only reader methods exposed, so no unchained writer
-can bypass the tamper-evidence chain. Composition
-(`createOrmFamilyPorts.ts`) is fail-closed: unbound `AGENT_DB`
-throws; no DO fallback, no in-memory fallback, no lever, no runtime
-DDL (D1 DDL is pre-deploy), no migration, no row copy.
+SupraTap is the one data-ingestion capability of the platform, resident in
+its capability home under the standard capability structure: core domain
+logic, ports, adapters, configuration declarations, generated surfaces, and
+one barrel. Owned logic, data adapters, and configuration declarations live
+in the home; consumers reach the capability only through generated
+operations and persisted artifacts.
 
-Sequencing: adapter build (this slice) → consumer cutover after
-PR 7904/7978 (owns orchestrator/tableSchema/ormFacade/handler files)
-and PR 7839 merge. Partial per-path consumer wiring before then
-would be dual DO+D1 residency, ruled out 2026-12-17. Cutover deletes
-the DO compositions family-by-family and archives DO adapters per
-gitops section 22 after zero consumers are proven both ways.
+The design conforms to the enterprise architecture document
+(`docs/architecture/enterprise/ADD.md`): one authority per concern, data
+architecture and placement rules, the capability-to-runtime crosswalk, the
+fifteen-factor profile, and the SOLID, GRASP, and GoF application standard.
+It conforms to the platform standards for capability definition, generation,
+data, identity and security, observability, quality assurance, naming,
+organization layout, documentation, performance, privacy, and operations.
 
-Verification: `tests/orm_family_d1_7980.test.ts` — conformance per
-family against a real SQLite D1 stand-in; the family census is
-derived from the composition root (distinct-table invariant), not a
-hand-maintained count or list.
+## 2. One definition, generated surfaces
 
-- #8032 design note: holdings fetcher is a deterministic provider adapter (no agent, no Durable Object); config (template/products/user-agent/floors) resolves through feed-job config; failures named, empty/partial lists refused.
-# SupraTap design
+SupraTap is authored once as one full-stack capability definition declaring:
 
-Capability: SupraTap (`docs/supra/supratap.md`). Ways: `docs/supra/supraways/supratap-supraway.md`.
+- identity, hub, and ownership;
+- operations with schemas, permissions, and service bindings;
+- datasets, sources, universes, and the provider–dataset matrix of valid
+  combinations;
+- parameters with types, defaults, and validation;
+- data model and stored-copy contracts;
+- interface surfaces and their parameter bindings;
+- test invariants and conformance obligations.
 
-## DO-exit D1 adapters (#7530)
+From that definition the platform generation pipeline produces the API and
+MCP operations behind the one gateway, the catalogue entries, the manual
+interface, the scheduling surface, contract tests, and documentation stubs.
+No hand-authored parallel surface is permitted where generation covers it.
+Operation names are identical across API, MCP, interface, and agent tools.
 
-Slice: the SupraTap share of the 23-adapter DO-exit build (#7530, census `docs/architecture/domains/data/do-adapter-census-7530.md`), all adapters in one PR per owner directive 2026-12-16.
+## 3. The one acquisition job
 
-Files: `src/supra/supratap/adapters/d1EnrichmentAdapter.ts`, exported from `src/supra/supratap/adapters/index.ts`.
+Universe hydration, single-source acquisition, and primary plus gap-fill
+acquisition are parameterizations of one job implementation:
 
-Design: each adapter is the D1 twin of its DO SQLite predecessor, same port shape made async, portable ANSI/ISO SQL (`ON CONFLICT` upserts, `CURRENT_TIMESTAMP`), no runtime DDL or ensure-hooks, dialect confined to the adapter seam so the store can move to Postgres without application-code change. Tables keep their current names (rename is a later per-domain pass); no historical rows migrate — history restarts in D1, canonical seed data reseeds idempotently (S7).
+| Parameter | Meaning |
+|---|---|
+| `universe` | Stored universe artifact to acquire over, or all universes |
+| `dataset` | Quotes, options chains, fundamentals, technicals, sentiment, or any declared dataset |
+| `primarySource` | Registered source supplying the dataset |
+| `gapFillSource` | Registered source completing missing symbols and fields, or none |
+| `freshnessBudget` | Maximum acceptable age of delivered values |
+| `shardSize` | Symbols per shard, externalized |
+| `concurrency` | Sequential or parallel shard execution, with a parallel cap |
+| `executionMode` | Pacing, delivery, shape, and durability axes of the workflow capability |
 
-Strangler plan: adapters land first (this slice), consumers async-ify onto them next, then #7531 deprecates/archives the DO adapters and #7533 pins zero DO data/logic. Until consumers move, this is landed-but-not-consumed and must not be reported as a completed migration.
+Design rules:
 
-## Index-list job design (#8045)
+- **Template Method skeleton, dataset strategies.** One runner resolves the
+  universe dependency, plans shards, invokes source strategies, merges,
+  accounts completeness, persists the artifact, and records provenance.
+  Dataset differences live in named strategies; source differences live in
+  adapters behind ports. No dataset or source duplicates the skeleton.
+- **Sharding is configuration.** A universe of any size is divided by the
+  declared shard size and executed sequentially or in parallel under the
+  declared cap. Completed shards are checkpointed and never re-executed on
+  retry; deferred shards are named, never silently truncated.
+- **Universe is a declared dependency.** The job declares the universe
+  artifact and its freshness budget. If the artifact is missing or stale,
+  hydration is dispatched as its own job and the data run waits, or refuses
+  by name. Hydration is never embedded inside a data run.
+- **Gap-fill is declared completion.** The primary source is called first;
+  only missing symbols and fields are requested from the gap-fill source.
+  Completed values are labelled with source, as-of time, and live or
+  delayed classification. There is no prohibition on completing a whole
+  symbol or a field; silent substitution is the only forbidden behaviour.
+- **Merged artifact with provenance.** One artifact per run records the
+  universe snapshot identity, primary and gap-fill sources, requested /
+  primary / completed / missing counts, per-symbol and per-field source,
+  timestamps, freshness verdict, and completeness verdict. Consumers read
+  the merged artifact exactly as they read a single-source artifact.
+- **Provider matrix governs validity.** Not every source supplies every
+  dataset. The definition declares valid source–dataset combinations;
+  invalid combinations refuse by name at validation, before any call.
 
-GoF shape, no ceremony: Template Method (core skeleton), Strategy
-(provider fetch behind one port), Adapter (Wikipedia HTML, Nasdaq
-listings, iShares holdings under #8040), Factory (seed adapterKind
-→ strategy, unknown/unbound refuse named), Composite (sector group
-under sp500; russell3000 union leaf). Door: one Zod schema in
-`doors/indexListDoors.ts` generates API + MCP surfaces; seed rows
-are definitions/data only; SupraFlo executes. Retry/breaker/floor
-stay where they already live (Nasdaq breaker, producer floor) — no
-new decorator layer.
-- #8547 seed enablement: configured + adapter providers seed enabled (lifecycle + flag) so fresh-DB registry resolution needs no manual lifecycle act (owner ruling 2026-12-24); descriptor-only rows stay registered + disabled; existing rows untouched by insert-missing-only seeding.
-- #8059 design note, corrected 2026-12-22: provider and broker seed lists belong with their one SupraTap homes (`adapters/providers/`, `adapters/brokers/`) and SupraReg catalogue metadata; the current seed placement predates the decision and its correction is a code slice.
-## Provider/broker homes and data modes (owner decision 2026-12-22)
+## 4. Sources and adapters
 
-SupraTap is the one data door. Every capability that needs data consumes
-SupraTap; no capability carries its own provider or broker adapters.
+- Brokers and providers are interchangeable source strategies behind one
+  provider port family. Broker identity and data-provider identity are
+  independent parameters; no source is assumed as a silent fallback.
+- Adapters normalize to canonical shapes and verify returned source
+  identity. Credentials are references resolved through the security
+  capability; adapters hold no credentials at rest. Acting identity for
+  account-bound sources comes from the identity capability.
+- New sources are added by registering an adapter and declaring its matrix
+  rows in the definition. The job, interface dropdowns, catalogue, and
+  tests regenerate; no job code changes.
 
-### One home each, by source
+## 5. Configuration: one declaration, one resolution
 
-| Home | Sources | Why |
-|---|---|---|
-| `src/supra/supratap/adapters/providers/` | Yahoo, Nasdaq, iShares, Wikipedia | Public data feeds; no brokerage account, credentials, or entitlements |
-| `src/supra/supratap/adapters/brokers/` | Alpaca, E*TRADE, Tastytrade, IBKR, Public | Data through a brokerage account, with its credentials, entitlements, and rate limits |
+- SupraTap declares its parameters in its definition and configuration
+  declarations. It owns no configuration system of its own.
+- The configuration capability owns values and the single resolution path:
+  declared default, operator setting, deployment override. Missing required
+  values refuse by name.
+- The registry capability owns identity and catalogue: source, dataset,
+  universe, and operation names resolve to bindings generated from the
+  definition. SupraTap keeps no private registry.
+- Cadence is not a SupraTap concept. The capability declares freshness
+  budgets — a data-quality property. When jobs run is decided solely by
+  schedules in the scheduling capability. No default schedule is embedded
+  in any definition.
 
-No broker under providers. No provider under brokers. No provider/broker
-adapters in SupraRes or SupraExe. SupraReg holds catalogue and selection
-metadata only; SupraWho carries who and the selected account; SupraSec
-holds permission decisions and credential references; SupraSet holds
-configuration and the one platform context. None of them holds an adapter.
+## 6. Execution and scheduling
 
-Current-state gaps against this decision, each a code slice: Alpaca data
-code under `adapters/providers/alpaca/` (#8196) moves to
-`adapters/brokers/alpaca/`; the SupraRes `adapters/providers/` and
-`adapters/brokers/` folders (#8191) are removed; seed lists still naming
-brokers as providers, and broker rows in SupraExe seeds, are corrected to
-the one-home model. This document records the decision; it does not claim
-those moves have happened.
+- Jobs execute on the workflow capability under its execution-mode axes:
+  concurrency, pacing, delivery, shape, and durability, overridable per
+  definition, per stage, and per run within declared bounds.
+- Manual execution and scheduled execution invoke the identical generated
+  operation with the same parameters. The manual interface contains no
+  scheduling controls; the scheduling capability contains no acquisition
+  logic.
+- Retry, timeout, checkpointing, and parallel caps are externalized policy
+  parameters with declared bounds; invalid values refuse by name.
 
-### Three modes through the one door
+## 7. Generated manual interface
 
-| Mode | Meaning | Consumers |
-|---|---|---|
-| Batch | Scheduled bulk fetch into stored copies; reads serve the copy | SupraRes default; universes, history, reports |
-| Micro-batch | A batch of one (or a small window): near-real-time refresh through SupraTap, persisted like batch | SupraRes on demand; quote/chain refresh |
-| Real-time | Live streaming or live quote through SupraTap, persisted with provenance | SupraExe always; SupraRes on demand |
+One generated interface, presented in the experience shell, with tabs
+derived from the definition:
 
-The consumer chooses the mode, never the adapter. A read never fetches a
-source directly: batch reads serve stored copies, and micro-batch and
-real-time reads fetch through SupraTap's door, which normalizes, records
-provenance, and stores the copy. Freshness is named per mode; a stale
-batch copy is never presented as real-time.
+- **Universes** — source and universe selection (one or all), hydrate now,
+  artifact freshness and status.
+- **Single source** — source, universe, datasets, freshness, shard and
+  concurrency parameters, run now.
+- **Primary plus gap-fill** — primary source, gap-fill source dropdown,
+  universe, datasets, run now.
+- **Runs and provenance** — completeness, missing symbols, per-source
+  contribution, as-of times, freshness verdicts, errors.
 
-### Flow
+Every dropdown is generated from the definition and catalogue. Adding a
+source, dataset, or universe changes the interface by regeneration, not by
+interface code.
 
-```text
-providers/ (public feeds) --+
-                            +--> SupraTap one door --> batch --------> SupraRes
-brokers/ (account data) ----+        |                 micro-batch --> SupraRes
-                                     |                 real-time ---> SupraRes
-                                     +---------------- real-time ---> SupraExe
-SupraCap sizing --> SupraPre risk clearance --> human approval --> SupraExe order
-```
+## 8. Capability utilization
 
-SupraTik decides when work starts and SupraFlo executes the workflow;
-SupraTap owns the source shape and the data. Research output never places
-an order: SupraExe places orders for every asset type only after SupraCap
-sizing, SupraPre clearance, and human approval, consuming SupraTap
-real-time data for pricing and validation.
-Strategy behind the SupraTap port: `optionsData.ts` + `occSymbol.ts`
-moved whole/as-is into `adapters/providers/alpaca/`; only import paths
-changed. Server-only alias `@supra/tap/providers/alpaca` (root barrel is
-client-safe and optionsData imports feed knobs from it — root re-export
-would cycle). Boundary: data reads only; execution and credentials are
-not SupraTap.
-## Adapter strategy registry (#8046)
+Every platform capability is leveraged by contract, or explicitly not
+consumed with the boundary stated:
 
-Seed row is the parameter: `adapterKind` + precedence from
-`seeds/providers.ts` resolve through
-`adapters/providers/providerStrategies.ts` to one strategy home per
-source (Template Method job + Strategy fetch/parse + Adapter wire
-shape + Factory from seed). Nasdaq/Yahoo provider modules and the Public
-broker module (`adapters/brokers/public/`, never providers/) moved whole,
-behavior unchanged; old locations archived mirrored with ledger.
+| Capability | Utilization in SupraTap |
+|---|---|
+| SupraFlo | Executes every acquisition and hydration job; execution modes, sharding, checkpointing, retry |
+| SupraTik | Owns all schedules; manual and scheduled runs invoke the same operation |
+| SupraVia | The one gateway; generated API and MCP operations, middleware validation, tenant, audit, limits |
+| SupraBrk | Admission control per source operation: thresholds, half-open probes, labelled stored-copy fallback |
+| SupraSet | Owns configuration values and the one resolution path for every declared parameter |
+| SupraReg | Owns identity and catalogue for sources, datasets, universes, operations |
+| SupraOps | Generation pipeline, quality gates, census, generated tests and reports |
+| SupraKit | Generated scaffolds and kits consumed where the definition requires them |
+| SupraExp | Experience shell presenting the generated manual interface |
+| SupraQue | Publishes ingest and change signals; decouples acquisition from consumers |
+| SupraPub | Delivers run-outcome notifications to people; SupraTap delivers nothing itself |
+| SupraDoc | Renders data-quality and provenance reports from stored artifacts |
+| SupraSrv | Serves derived retrieval over stored copies where a serving surface is required |
+| SupraExe | Broker execution boundary; account and order concerns never enter ingestion |
+| SupraRes | Primary consumer: research and screening over stored and merged artifacts |
+| SupraCap | Consumes data for capital and allocation decisions; no logic shared |
+| SupraSim | Evaluates strategies over stored copies; point-in-time integrity is the contract |
+| SupraBox | Sandboxed evaluation of new source adapters before registration |
+| SupraKno | Searchable institutional record; stored copies remain data, not memory |
+| SupraLin | Walks lineage from consumer result back to run, artifact, and source values |
+| SupraRec | Ledger record per run: parameters, counts, verdicts, provenance root |
+| SupraWho | Validated execution identity for account-bound source access |
+| SupraSec | Credentials by reference, authorization, secrets, policy enforcement |
+| SupraPre | Pre-execution refusal and spend or rate kill-switches before source calls |
+| SupraAud | Audit verdicts over merged artifacts and completeness claims |
+| SupraIVV | Independent verification: generated contract proof and conformance evidence |
+| SupraPri | Privacy rights over any personal data in stored copies: export, erasure, retention |
+| SupraObs | Service levels per source, dataset, universe: freshness, latency, completeness, gap-fill rate, error budget |
+| SupraPay | Paid-run gating and charging where acquisition is a paid product input |
+| SupraRev | Revenue reporting inputs where data products are sold |
+| SupraSub | Subscription entitlements governing which datasets a tenant may acquire |
+| SupraSoc | Referral and social surfaces consume published outcomes only; no direct data path |
+| SupraMkt | Marketplace presentation of data products through generated surfaces only |
+| SupraSku | Listing catalogue entries for data products, generated from the definition |
+| SupraSyn | Synthesis of new adapter or strategy code under the same definition and gates |
+| SupraRSI | Agentic management of the capability through generated operations; deterministic core unchanged |
 
-## E*TRADE broker slice (issue 8044)
+## 9. Data design
 
-Strategy pattern: the E*TRADE adapter is one broker-source strategy behind
-the data-provider port, in `adapters/brokers/etrade/`; shared
-provenance/outcome helpers live once in `adapters/adapterEnvelope.ts`
-(shared by provider and broker adapters). Moved as-is from
-`src/trading/dataProviders/adapters.ts` + `src/trading/etrade/` +
-`src/services/etrade/types.ts`; imports/barrel only, behavior unchanged.
-Remainder sub-issues name broker facade/handlers, OAuth/session, and
-client/platform internals with full paths.
+- Canonical structured records in the relational store; raw and large
+  artifacts in object storage; queues decouple ingest from consumption.
+- Third normal form minimum for canonical records; one owner per table;
+  access only through generated operations.
+- Derived projections (search, vector) are rebuildable views over stored
+  copies, never the home of the data.
+- Retention, erasure, and export follow the privacy capability's contracts;
+  provenance survives as long as the artifact it describes.
 
-## Tastytrade/IBKR/provider-port move-in design (issue 8042)
+## 10. Quality attributes
 
-Strategy/Adapter behind the provider ports: `adapterKind` seed rows
-name the adapter; port contracts in `ports/`, D1/inMemory adapters
-and composition roots in `adapters/`, externalized config defaults
-in `seeds/`. The broker platform file moved whole/as-is into
-`adapters/brokers/tastytrade/` (imports/barrel only); the mixed
-credentials file split method-by-method — broker binding
-(paper/live, base URL) stays with the broker home, credential
-storage/OAuth/verify go to the existing SupraSec identity home
-beside the other broker OAuth modules. Server-only adapter graph
-exports from `ports/index.ts`/`adapters/index.ts`, never the
-client-safe root barrel. Legacy `src/data`, `src/config`, and
-`src/trading/tastytrade` paths are delegate-only until importers
-repoint and shims archive (Qunsultant/cfagent#8050). One
-implementation per source, proven by the derived census in
-`tests/supra/supratap/component/provider-homes.generated.contract.small.i2.test.ts`.
-
-## Tastytrade data/execution split (issue 8042)
-
-Owner ruling: data in SupraTap, execution in SupraExe. The SupraTap
-Tastytrade platform is data-only (`TastytradeDataPlatform`:
-status/accounts/positions/quotes/order history); order preview
-(dry-run), execution, placement, and cancel live in
-`src/supra/supraexe/adapters/brokers/tastytrade/platform.ts`, composing
-the data platform. No execution export remains in SupraTap.
-## Seeding conformance delta (#7827, #8070 successor)
-
-Touched in this slice: 16 file(s) under `src/supra/supratap/`
-(adapters/brokers, adapters/d1ProviderCaptureAdapter.ts, adapters/d1ProviderConfigAdapter.ts, adapters/inMemoryProviderCaptureAdapter.ts, adapters/inMemoryProviderConfigAdapter.ts, client.ts, feed/catalog, feed/pipeline). Seed definitions live in `src/supra/supratap/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
-slice stay archived path-mirrored with superseded-by markers
-(SupraOne); merged is not delivered — owner Docker proof
-(readiness ready, catalogue/provider/route counts, clean-reseed
-stages > 0, FK 0) is owed after merge before #7827 closes.
-
+- **Correctness:** source identity verified, completeness accounted,
+  provenance complete, invalid combinations refused by name.
+- **Freshness:** declared budgets measured per run; stale data labelled,
+  never presented as live.
+- **Resilience:** breaker admission per source, checkpointed shards,
+  idempotent retries, labelled stored-copy fallback.
+- **Performance:** shard size and parallelism tuned by configuration;
+  gap-fill calls only for missing symbols and fields.
+- **Cost control:** source calls measured per run; spend refusal through
+  the pre-execution capability; quotas as parameters.
+- **Evolvability:** new source, dataset, or universe by definition change
+  and regeneration; meaningful module names and boundaries; no numbered or
+  mechanical file splits.
+- **Assurance:** generated contract tests, independent verification,
+  audit verdicts, live end-to-end proof. Merged is not live.
