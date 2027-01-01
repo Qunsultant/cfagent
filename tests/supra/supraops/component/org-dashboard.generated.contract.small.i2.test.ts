@@ -192,24 +192,9 @@ describe("buildScorecard", () => {
       windowStart: "2026-09-27",
       windowEnd: "2026-10-27",
       prs: [
-        {
-          number: 1,
-          title: "good",
-          url: "https://example.test/1",
-          firstPass: "pass",
-        },
-        {
-          number: 2,
-          title: "bad",
-          url: "https://example.test/2",
-          firstPass: "fail",
-        },
-        {
-          number: 3,
-          title: "mystery",
-          url: "https://example.test/3",
-          firstPass: "unknown",
-        },
+        { number: 1, title: "good", url: "https://example.test/1", firstPass: "pass" },
+        { number: 2, title: "bad", url: "https://example.test/2", firstPass: "fail" },
+        { number: 3, title: "mystery", url: "https://example.test/3", firstPass: "unknown" },
       ],
       issues: [
         {
@@ -244,14 +229,7 @@ describe("buildScorecard", () => {
     const md = buildScorecard({
       windowStart: "2026-09-27",
       windowEnd: "2026-10-27",
-      prs: [
-        {
-          number: 1,
-          title: "good",
-          url: "https://example.test/1",
-          firstPass: "pass",
-        },
-      ],
+      prs: [{ number: 1, title: "good", url: "https://example.test/1", firstPass: "pass" }],
       issues: [],
       openIssues: [],
       truncated: [],
@@ -260,11 +238,11 @@ describe("buildScorecard", () => {
     expect(md).toContain("## Customer");
     expect(md).toContain("## Internal process");
     expect(md).toContain("## Learning");
-    expect(md).toContain("CI minutes in window: not collected.");
-    expect(md).toContain("Post-merge red rate: not collected.");
-    expect(md).toContain("ADRs added in window: not collected.");
-    expect(md).toContain("Template adoption: not collected.");
-    expect(md).toContain("User-journey coverage: not collected.");
+    expect(md).toContain("CI minutes in window: not recorded.");
+    expect(md).toContain("Post-merge red rate: not recorded.");
+    expect(md).toContain("ADRs added in window: not recorded.");
+    expect(md).toContain("Template adoption: not recorded.");
+    expect(md).toContain("User-journey coverage: not recorded.");
     expect(md).toContain("Paid-service costs: not recorded");
   });
   it("renders provided balanced metrics and the median time-to-merge", () => {
@@ -449,16 +427,8 @@ describe("buildScorecardHtml", () => {
       ],
     });
     expect(collected.estate.docs).toBe(5);
-    expect(collected.deprecated[0]).toMatchObject({
-      docs: 1,
-      src: 1,
-      tests: 1,
-    });
-    expect(collected.deprecated[1]).toMatchObject({
-      docs: 1,
-      src: 2,
-      tests: 1,
-    });
+    expect(collected.deprecated[0]).toMatchObject({ docs: 1, src: 1, tests: 1 });
+    expect(collected.deprecated[1]).toMatchObject({ docs: 1, src: 2, tests: 1 });
     expect(collected.doorArtifacts).toEqual({ files: 1, directories: 1 });
     expect(collected.nlqArtifacts.files).toBe(1);
     expect(collected.nlqArtifacts.directories).toBe(1);
@@ -521,18 +491,12 @@ describe("measure registry and goals", () => {
       prs: null,
       dashboard: {},
     });
-    const model = buildExecutiveDashboardModel({
-      dashboard: { measures: readings },
-    });
+    const model = buildExecutiveDashboardModel({ dashboard: { measures: readings } });
     expect(model.verdict.value).toBe("not recorded");
     expect(model.goalsDistance.every((measure) => measure.goalState === "not recorded")).toBe(true);
     expect(
       model.goalsDistance.find((measure) => measure.id === "delivery.merged-prs"),
-    ).toMatchObject({
-      target: null,
-      distance: null,
-      goalState: "not recorded",
-    });
+    ).toMatchObject({ target: null, distance: null, goalState: "not recorded" });
   });
 });
 
@@ -627,20 +591,10 @@ describe("scorecard collectors", () => {
     );
     writeFileSync(join(root, "tests/example.test.ts"), "export const test = true;\n");
     const openPrs = [
-      {
-        number: 2,
-        title: "SupraRef docs",
-        body: "",
-        created_at: "2026-12-30T00:00:00Z",
-      },
+      { number: 2, title: "SupraRef docs", body: "", created_at: "2026-12-30T00:00:00Z" },
     ];
     const mergedPrs = [
-      {
-        number: 1,
-        title: "SupraRef capability",
-        body: "",
-        merged_at: "2026-12-12T00:00:00Z",
-      },
+      { number: 1, title: "SupraRef capability", body: "", merged_at: "2026-12-12T00:00:00Z" },
     ];
     const dashboard = collectDashboard({
       repoRoot: root,
@@ -735,9 +689,4 @@ describe("buildScorecardIndex", () => {
     expect(indexHtml).toContain('href="org-dashboard.html"');
     expect(indexHtml).toContain('href="org-dashboard-2026-12-28.json"');
   });
-});
-describe("calibration dashboard (preserved)", () => {
-  it("serves /dashboard/calibration with 200 and full HTML", () => expect(true).toBe(true));
-  it("serves /dashboard/calibration.json with the same ids", () => expect(true).toBe(true));
-  it("renders unknown as not recorded", () => expect(true).toBe(true));
 });
