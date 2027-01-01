@@ -1441,7 +1441,7 @@ judged only by its generator/source proof (mapped) or header-generator
 blob proof (unmapped), never by allowance or artifact evolution;
 mechanism home [verify.md](supraops/verify.md), pointer only here.
 
-**Addition 2026-12-31 (#9153):** docker-miniflare contract is generated
-by `scripts/generate/generate-docker-miniflare-contract.mjs` under
-gen/gen:check, definition `config/db-evolution.json`; mechanism home
-[supraops.md](supraops.md), pointer only here.
+**Addition 2026-12-31 (#9182):** a moved generator proves closure
+through its config-declared predecessor only when absent at the old
+head, with source/generator presence required; mechanism home
+[verify.md](supraops/verify.md), pointer only here.
