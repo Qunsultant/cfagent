@@ -24,13 +24,16 @@
  */
 import type { AgentName, Env } from "../../../types";
 import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
-import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
+import { workflowAcceptedResponse } from "@supra/flo/workflows/screener-workflow-routes";
 import { submitPaidStockScreenOrNull } from "../../../server/routes/handlers/paidStockScreenSeam";
-import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
-import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
-import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
-import { buildStockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
-import { specCanonicalFields, withRunProvenance } from "../../../workflows/stockScreenSpecTypes";
+import { startStockScreenWorkflowOrNull } from "@supra/flo/workflows/screen-execution-broker";
+import { runStockScreenViaEngine } from "@supra/flo/workflows/run-stock-screen";
+import { persistThenDeliverAll } from "@supra/flo/workflows/screen-run-finalize";
+import { buildStockScreenRunSpec } from "@supra/flo/workflows/stock-screen-run-spec";
+import {
+  specCanonicalFields,
+  withRunProvenance,
+} from "@supra/flo/workflows/stock-screen-spec-types";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import {
@@ -86,7 +89,7 @@ export interface ScreenerScreenServiceDeps {
     payload: Record<string, unknown>,
   ): void;
   readSettingRaw?: ((key: string) => string | null) | undefined;
-  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("@supra/flo/workflows/run-stock-screen").RunStockScreenViaEngine;
   persistScreenerReportCanonical?: (result: {
     timestamp: string;
     universe?: unknown;

@@ -25,7 +25,7 @@ import {
 import {
   buildJourneyGatePrompt,
   buildSlackJourneyPrompt,
-} from "../src/workflows/sagaJourneyGate";
+} from "../src/supra/supraflo/workflows/sagaJourneyGate";
 import { buildSagaOutcomeNotice } from "@supra/pub/delivery";
 
 const src = (rel: string): string =>
@@ -298,7 +298,7 @@ describe("no hand-written variant remains on the four surfaces (#2975)", () => {
   });
 
   it("journey prompt routes through the renderer", () => {
-    const text = src("src/workflows/sagaJourneyGate.ts");
-    expect(text).toContain('renderChannelText("saga_journey_prompt"');
+    const text = src("src/supra/supraflo/workflows/sagaJourneyGate.ts");
+    expect(text).toMatch(/renderChannelText\(\s*"saga_journey_prompt"/);
   });
 });

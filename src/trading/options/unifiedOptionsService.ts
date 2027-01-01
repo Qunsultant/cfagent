@@ -65,7 +65,7 @@ import {
   runOptionsPlainScreenViaEngine,
   runOptionsScanViaEngine,
   type OptionsEngineStores,
-} from "../../workflows/optionsScreenEngine";
+} from "../../supra/supraflo/workflows/optionsScreenEngine";
 import { OpportunityScanner, type OpportunityScanResult, type ScanMode, type ScanRequestRecord, type ScanRequestTemplate, type ScanSymbolOverride } from "./opportunityScanner";
 import type { ScanRunStore } from "./scanRunStore";
 import { applyProfileFields, toProfileRef, type StrategyProfile } from "./strategyProfile";
@@ -512,7 +512,7 @@ export class UnifiedOptionsService {
    */
   /**
    * @deprecated Issue #4068 — retired by rename: the direct screen bypass.
-   * Superseded by src/workflows/optionsScreenEngine.ts (runOptionsPlainScreenViaEngine),
+   * Superseded by src/supra/supraflo/workflows/optionsScreenEngine.ts (runOptionsPlainScreenViaEngine),
    * which runs the same screen through the one engine-routed workflow.
    * This static is frozen: no production caller remains; tests that pin the
    * screen decomposition keep calling it. Recorded in
@@ -543,7 +543,7 @@ export class UnifiedOptionsService {
 
   /**
    * @deprecated Issue #4068 — retired by rename: the direct scan bypass.
-   * Superseded by src/workflows/optionsScreenEngine.ts (runOptionsScanViaEngine),
+   * Superseded by src/supra/supraflo/workflows/optionsScreenEngine.ts (runOptionsScanViaEngine),
    * which runs the same scan through the one engine-routed workflow (the
    * scanner ports' persist stage attaches the requestRecord and saves via
    * the scanRunStore, and shapeReport returns the result + save receipt).
