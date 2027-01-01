@@ -53,6 +53,121 @@ a survivor-decision rule, not a preference. Agents are thin: they carry
 judgment and delegation and call capability services over protocol doors;
 deterministic work lives in the capability service, never in the agent.
 
+## 1A. Ownership and contribution — nobody waits on an owner
+
+Owner direction 2027-01-01: there are owners, but nobody waits on
+the owners to complete the work. Everybody contributes towards the
+work. Nothing belongs to anybody individually — not to a lane, a
+role, or a person. Everything belongs to Supralab, and everybody
+contributes to define it, implement it, verify it, and make it the
+best platform in the world. This section is the one home for that
+rule; role, review, and process documents point here and do not
+restate it. "This belongs to CTO", "this belongs to CDO", "this
+belongs to CEO" — that discussion does not happen again. The rules
+below replace it.
+
+1. **Ownership is accountability and coordination, never territory
+   and never a waiting queue.** The owner of a domain, capability,
+   or programme is accountable for the outcome, provides direction
+   and acceptance, and coordinates the work. Ownership does not
+   make the work exclusively theirs to do, does not transfer to
+   whoever builds a slice, and never gives anybody else a reason
+   to wait. An owner who is away, busy, or blocked is a routing
+   fact, not a stop.
+2. **Everybody contributes: define, implement, verify.** Every lane
+   contributes across the whole platform, not only inside its own
+   domain — defining the work in its one document home,
+   implementing it, and verifying it live. Contribution is the
+   default response to blocked, defective, or waiting work: a fix
+   on the same pull request, a review verdict on the exact head,
+   a proof, or a named next action with a date.
+3. **Deflection without action is a defect.** A statement that work
+   "belongs to" another lane, role, or person, unaccompanied by a
+   fix, a verdict, or a dated next action, is recorded as a
+   defect assigned to the deflecting lane, not to the lane named.
+   Naming the accountable owner together with the contribution
+   being made is coordination and is always in order; naming an
+   owner instead of contributing is the defect.
+4. **Waiting routes to the next contributor.** A ready exact head
+   waiting more than 15 minutes without a verdict, or any blocked
+   item waiting on an owner, routes to the next available
+   contributor on the existing duty roster (§5), lead, then
+   co-lead 1, then co-lead 2, author excluded. Timeout never
+   auto-passes and never force-merges; it moves the work to
+   somebody who will act, under the same checklist standard.
+5. **Helpful reviewer, same pull request.** Whoever finds a simple
+   defect — label, title, body text, census claim, format,
+   changelog, trivial conformance — fixes it directly on the same
+   pull request and comments what was fixed, so future pull
+   requests learn; nobody waits for the author or the owner on
+   simple things. Architecture, security, fake-generation, and
+   consumer defects are assigned to the owning lane on the same
+   pull request with acknowledgement required, and any lane may
+   contribute the fix.
+6. **One builder per unit; contribution is not duplication.**
+   Everybody contributing never means several lanes building the
+   same thing in parallel. Each unit of work has one builder;
+   other lanes contribute review, proof, census, and file-disjoint
+   slices. No duplication, no parallel mechanism, no rework.
+7. **The gate is unchanged.** Contribution does not waive the
+   checklist: PASS is an APPROVED verdict on the exact frozen head
+   plus required checks green by name, proposer never approver,
+   any new commit voids PASS, and merge order directed by the
+   owner still governs enrollment. Helping work finish is not
+   merging it out of order.
+8. **Measured, not discussed.** The daily dashboard and review
+   reports count waiting-on-owner items, deflections without
+   action, time from ready to verdict, and contributions made
+   outside a lane's own pull requests. A non-zero waiting or
+   deflection count is reported as a defect with a named
+   contributor and next action, never as an ownership discussion.
+9. **Scored merge priority.** Owner direction 2027-01-01: merge
+   order is scored by readiness, never by lane ownership, in this
+   order. First, a PASS-ready, required-green exact head that
+   unblocks a mechanism, built by one named builder. Second, any
+   PASS-ready, required-green exact head, smallest and most
+   file-disjoint first. Third, closeness of a lane's count to
+   zero is a tiebreaker only and never outranks readiness. This
+   scoring operates inside any completion order the owner has
+   directed — currently CAIO first, then CFO, nobody else — until
+   the owner changes it; scoring never merges work out of that
+   order. The lane in front creates no new pull requests except a
+   successor or fix that closes existing work.
+10. **Independent slices.** Work is cut into independent,
+    file-disjoint slices with one builder per requirement, small
+    vertical slices with the consumer wired and actually using
+    the change, and dependencies declared in the pull request.
+    Shared surfaces — catalogues, registries, census baselines,
+    generated tables — are generated in CI from their one
+    definition, never hand-edited or hand-committed by competing
+    slices; the census delta is computed by the gate against
+    current main, not claimed from a stale base. Work in
+    progress is limited to two or three open pull requests per
+    lane, gate-enforced: finish, merge, or close existing work
+    before creating new work, successor and fix pull requests
+    closing existing work excepted. PASS-ready is a mechanical
+    definition — exact frozen head, every checklist criterion
+    self-checked with evidence or a named not-applicable reason,
+    required checks green by name, mergeable, documentation
+    first, census shrink in the diff, consumer and acceptance
+    proven, proof plan named — not a claim, a label, or an
+    acknowledgement.
+11. **No noop, no manual step, mechanically checked.** Owner
+    direction 2027-01-01: PASS-ready includes no noop anywhere
+    and no manual CI/CD step introduced, checked mechanically
+    and reviewed daily, never only reported in chat. Policy Gate
+    check (am) fails added silent-success patterns — noop
+    identifier, empty handler, swallowed catch, notice-only
+    success, workflow step succeeding without acting, manual
+    claim — and hand-edited generated or baseline files without
+    their generator in the diff; patterns and the legitimate
+    allowlist are externalized in the gate configuration. Every
+    pull request declares its manual steps: none, none in scope,
+    or removed. The existing SupraOps QA census leg counts
+    noop/manual patterns on the tree against a ratchet baseline
+    that only falls, so a new introduction fails on the pull
+    request, on push to main, and in daily review.
+
 ## 2. SupraOne identification — required on every issue and every PR
 
 From 2026-12-23, **every issue and every pull request carries a SupraOne
@@ -177,7 +292,11 @@ itself.
 ## 5. The sole agentic duty — prove SupraOne today
 
 **SupraOne proof is the sole agentic duty.** Each duty run proves
-SupraOne today from mechanically generated evidence, not prose:
+SupraOne today from mechanically generated evidence, not prose.
+Duty review process — director, assigned batches, exactly one
+CEO-aimp review, directing succession lead to co-lead 1 to
+co-lead 2 — is defined in `docs/agents/roles-and-review.md`;
+this section is the roster home and points there:
 
 1. Gate results for the day: archive renames, deprecations and duplicate
    creations that passed or failed, with their evidence records.
@@ -200,6 +319,14 @@ SupraOne today from mechanically generated evidence, not prose:
    CEO/owner the same day (standing instruction, owner 2026-12-25,
    #8604). Decision recorded only in chat, Slack, or an issue comment is
    not documented.
+
+### Duty roster
+
+The duty roster — daily rotation, ten-day fleet cycle starting
+January 1, weekly quota cohort model, and assignment rules — is
+defined in its separate document `docs/supra/supraone/duty-roster.md`
+in the SupraOne folder. This section refers there and does not
+restate the roster.
 
 ### Decision register (owner decisions, 2026-12-25, #8604)
 
@@ -228,8 +355,8 @@ recorded here and in its one home (ADR per domain where cross-cutting):
   shared checklist standard, so no single reviewer (including
   CEO-aimp) is the bottleneck. Review process home:
   `docs/agents/roles-and-review.md`; checklist home:
-  `docs/supra/supraops/verify.md` generated from the single criteria
-  registry. Proposer is never approver (own work routes to the next
+  `docs/supra/supraops/verify.md`, whose JSON registry is generated
+  from that markdown. Proposer is never approver (own work routes to the next
   roster reviewer, author excluded); no verdict within 15 minutes of
   a ready exact head routes lead → co-lead 1 → co-lead 2, never
   auto-PASS. Daily handover carries acknowledgement, open count,

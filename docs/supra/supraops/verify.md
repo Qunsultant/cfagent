@@ -433,300 +433,365 @@ cannot weaken its own gate.
 
 ## 9. Executive summary
 
-Approval is mechanical checks first, reviewer judgment on top, PASS on exact head plus required checks green, then native Merge when ready serially through the merge queue (ruleset `protectmain`). The tables below are GENERATED from the single registry `config/ci/pr-approval-criteria.json` by `scripts/generate/generate-approval-criteria.mjs` — edit the registry, regenerate, never hand-edit the table; `gen:check` fails drift and Policy check (al) fails registry/document mismatch. Live proof after merge blocks issue closure, never merge. Census shrink every PR is blocking. WIP 2–3 per lane blocks starting new work, never a ready merge. Removed blockers: verbatim goal every PR, live proof before merge, CLEAR waiting, prose perfection, unrelated-but-improving scope alone.
+Approval is mechanical checks first, reviewer judgment on top, PASS on exact head plus required checks green, then native Merge when ready serially through the merge queue (ruleset `protectmain`). This markdown document is the requirements source for every check: each criterion below is categorized (conformance, convergence, generation, optimization, maturity, or other), classified mechanical or judgment, and names its mechanism and proof. Code conforms and evolves to meet this document, document first. The JSON registry `config/ci/pr-approval-criteria.json` is generated from the tables below by `scripts/generate/generate-approval-criteria.mjs` for machine consumption and is never the documentation; edit this document, regenerate the registry, and `gen:check` plus Policy check (al) fail any drift between document, registry, and check code. Live proof after merge blocks issue closure, never merge. Census shrink every PR is blocking. WIP 2–3 per lane blocks starting new work, never a ready merge. Removed blockers: verbatim goal every PR, live proof before merge, CLEAR waiting, prose perfection, unrelated-but-improving scope alone.
 
 ## 10. How to read this document
 
 Each criterion has a stable number, category, and implementing code/config. **NO CODE** means reviewer judgment today and is a candidate for automation. Blocking means PASS/merge must not proceed; tracked means recorded in existing PR/issue without blocking.
 
-<!-- BEGIN GENERATED approval-criteria (scripts/generate/generate-approval-criteria.mjs from config/ci/pr-approval-criteria.json; do not hand-edit) -->
+### 8.2 First-submission-ready technology parity
 
-## 1. Policy Gate — Automated
+Owner direction 2027-01-01: everybody sets up the same technology
+CI actually uses, with versions, setup, and download source named,
+before first submission, so the first submission is PASS-ready
+instead of discovering the environment through red checks. This
+section is the one inventory home; the PASS-ready declaration
+template in `docs/agents/roles-and-review.md` points here. No
+duplicate technology list is maintained elsewhere.
 
-Subtotal: 47 criteria.
+| Technology | Version CI uses | Setup before first submission | Download source |
+|---|---|---|---|
+| Node.js | 26 (`.nvmrc`, engines >=26.0.0) | `nvm install` then `nvm use` in the worktree; CI uses actions/setup-node v4 with node-version-file `.nvmrc` | nodejs.org or nvm |
+| npm dependencies | `package-lock.json` exact | `npm ci` in the worktree, never reuse a stale checkout node_modules | npm registry via lockfile |
+| Python | 3.12 | CI uses actions/setup-python v5 with python-version 3.12; Policy Gate and planted suites run on it | python.org |
+| TypeScript | 5.9.3 | Installed by `npm ci`; typecheck through Fast gates | npm registry via lockfile |
+| Vitest | ^5.1.2 | Installed by `npm ci`; related tests only on pull requests | npm registry via lockfile |
+| Playwright | @playwright/test ^1.66.0, Chromium | `npx playwright install chromium` matching the lockfile; CI caches ~/.cache/ms-playwright by lockfile hash | Playwright CDN via npm package |
+| Docker Compose | Runner Docker with compose | `docker compose config --quiet` then build the declared service before submission | docker.com |
+| Wrangler | 4.173.1 | Installed by `npm ci`; dry-run only, deployment disabled | npm registry via lockfile |
+| Drizzle | drizzle-orm ^0.45.4, drizzle-kit ^0.31.11, drizzle-zod ^0.8.3 | Installed by `npm ci`; drizzle-kit only for schema generation | npm registry via lockfile |
+| GitHub Actions | checkout v4, setup-node v4, setup-python v5, cache v4, upload-artifact v4, download-artifact v4, create-github-app-token v3.3.0, dependency-review v4, CodeQL action v4, all SHA-pinned in workflows | Read the workflow pins; never float a version locally that CI pins | github.com/actions |
+| Gitleaks | 8.24.2 pinned in `.github/workflows/gitleaks.yml` | Download the pinned release tarball exactly as the workflow does and run `gitleaks version` | github.com/gitleaks/gitleaks releases |
+| CodeQL | github/codeql-action v4 SHA-pinned | CI-only analysis; local parity is typecheck plus Policy Gate, never a second local CodeQL setup | github.com/github/codeql-action |
 
-| # | Criterion | Implementing code / config |
-|---:|---|---|
-| 1 | (a) linked issue | `scripts/supraops/verify/policy_gate/checks/check_a_linked_issue.py + registry.py + config/ci/policy-gate.json` |
-| 2 | (b) lane label | `scripts/supraops/verify/policy_gate/checks/check_b_lane_label.py + registry.py + config/ci/policy-gate.json` |
-| 3 | (c) agent hashtag | `scripts/supraops/verify/policy_gate/checks/check_c_agent_hashtag.py + registry.py + config/ci/policy-gate.json` |
-| 4 | (x) Product SupraHub | `scripts/supraops/verify/policy_gate/checks/check_x_product_name.py + registry.py + config/ci/policy-gate.json` |
-| 5 | (h) process documentation | `scripts/supraops/verify/policy_gate/checks/check_h_process_documentation.py + registry.py + config/ci/policy-gate.json` |
-| 6 | (k) out-of-scope sub-issues | `scripts/supraops/verify/policy_gate/checks/check_k_out_of_scope.py + registry.py + config/ci/policy-gate.json` |
-| 7 | (l) reuse/dependencies | `scripts/supraops/verify/policy_gate/checks/check_l_reuse_dependencies.py + registry.py + config/ci/policy-gate.json` |
-| 8 | (o) doc-sync owner | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + registry.py + config/ci/policy-gate.json` |
-| 9 | (o) duplicate stamp | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + registry.py + config/ci/policy-gate.json` |
-| 10 | (q) generation declaration | `scripts/supraops/verify/policy_gate/checks/check_q_generation.py + registry.py + config/ci/policy-gate.json` |
-| 11 | (q) no manual pin/census | `scripts/supraops/verify/policy_gate/checks/check_q_generation.py + registry.py + config/ci/policy-gate.json` |
-| 12 | (d) changelog fragment | `scripts/supraops/verify/policy_gate/checks/check_d_changelog.py + registry.py + config/ci/policy-gate.json` |
-| 13 | (e) docs scope | `scripts/supraops/verify/policy_gate/checks/check_e_docs_scope.py + registry.py + config/ci/policy-gate.json` |
-| 14 | (f) stale base | `scripts/supraops/verify/policy_gate/checks/check_f_stale_base.py + registry.py + config/ci/policy-gate.json` |
-| 15 | (g) superseded no-op | `scripts/supraops/verify/policy_gate/checks/check_g_superseded.py + registry.py + config/ci/policy-gate.json` |
-| 16 | (i) no deletion without archive/successor | `scripts/supraops/verify/policy_gate/checks/check_i_no_deletion.py + registry.py + config/ci/policy-gate.json` |
-| 17 | (j) deprecation rename | `scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + registry.py + config/ci/policy-gate.json` |
-| 18 | (j) archive path-mirror | `scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + registry.py + config/ci/policy-gate.json` |
-| 19 | (m) AOP | `scripts/supraops/verify/policy_gate/checks/check_m_aop.py + registry.py + config/ci/policy-gate.json` |
-| 20 | (n) pin discipline | `scripts/supraops/verify/policy_gate/checks/check_n_pin_discipline.py + registry.py + config/ci/policy-gate.json` |
-| 21 | (p) client boundary | `scripts/supraops/verify/policy_gate/checks/check_p_client_boundary.py + registry.py + config/ci/policy-gate.json` |
-| 22 | (y) client boundary port | `scripts/supraops/verify/policy_gate/checks/check_p_client_boundary.py + registry.py + config/ci/policy-gate.json` |
-| 23 | (r) mirrored tests | `scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + registry.py + config/ci/policy-gate.json` |
-| 24 | (r) manual census strict shrink | `scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + registry.py + config/ci/policy-gate.json` |
-| 25 | (s) DO growth | `scripts/supraops/verify/policy_gate/checks/check_s_do_growth.py + registry.py + config/ci/policy-gate.json` |
-| 26 | (t) root layout | `scripts/supraops/verify/policy_gate/checks/check_t_root_layout.py + registry.py + config/ci/policy-gate.json` |
-| 27 | (u) manual surface | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + registry.py + config/ci/policy-gate.json` |
-| 28 | (u) definition validator | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + registry.py + config/ci/policy-gate.json` |
-| 29 | (v) register-tool | `scripts/supraops/verify/policy_gate/checks/check_v_register_tool.py + registry.py + config/ci/policy-gate.json` |
-| 30 | (w) residency | `scripts/supraops/verify/policy_gate/checks/check_w_residency.py + registry.py + config/ci/policy-gate.json` |
-| 31 | (z) archive convergence | `scripts/supraops/verify/policy_gate/checks/check_z_archive_convergence.py + registry.py + config/ci/policy-gate.json` |
-| 32 | (aa) duplicate home | `scripts/supraops/verify/policy_gate/checks/check_aa_duplicate_home.py + registry.py + config/ci/policy-gate.json` |
-| 33 | (ab) owner reviews | `scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py + registry.py + config/ci/policy-gate.json` |
-| 34 | (ac) standards allow/block | `scripts/supraops/verify/policy_gate/checks/check_ac_standards.py + registry.py + config/ci/policy-gate.json` |
-| 35 | (ad) PR scope boundary | `scripts/supraops/verify/policy_gate/checks/check_ad_pr_scope.py + registry.py + config/ci/policy-gate.json` |
-| 36 | (ae) identity/title | `scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py + config/ci/policy-gate.json` |
-| 37 | (ae) lane/owning capability | `scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py + config/ci/policy-gate.json` |
-| 38 | (af) census claim recomputed | `scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json` |
-| 39 | (af) census shrink-only | `scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json` |
-| 40 | (ag) doors ban | `scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json` |
-| 41 | (ah) near-duplicate diff | `scripts/supraops/verify/policy_gate/checks/check_ah_duplicate_diff.py + registry.py + config/ci/policy-gate.json` |
-| 42 | (ai) generated generator proof | `scripts/supraops/verify/policy_gate/checks/check_ai_generated_proof.py + registry.py + config/ci/policy-gate.json` |
-| 43 | (aj) consumer proof | `scripts/supraops/verify/policy_gate/checks/check_aj_consumer_proof.py + registry.py + config/ci/policy-gate.json` |
-| 44 | (aj) Fixes proof | `scripts/supraops/verify/policy_gate/checks/check_aj_consumer_proof.py + registry.py + config/ci/policy-gate.json` |
-| 45 | (ak) no new DO | `scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json` |
-| 46 | (ak) no SupraRes adapter | `scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json` |
-| 47 | (ak) provider/broker home | `scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json` |
+First-submission proof, stated in the PASS-ready declaration:
+technology versions match this inventory, `npm ci` completed in the
+worktree, generation and drift proof green (`gen:check` including
+the approval-criteria registry generated from this document),
+Tier 1 full Policy Gate with exact title, body, and labels, and
+blast-radius tests for changed modules. A version or setup that
+differs from CI is DEFECTS before review, not a discovery during it.
 
-## 2. SupraOps QA — Automated
+### 8.3 Checklist history and full tracking
 
-Subtotal: 13 criteria.
+Every check ever in the inventory remains listed with its status.
+Active mechanical and judgment criteria are the numbered inventory
+below. Removed criteria remain listed here with removal reason.
+Demoted criteria remain in the inventory as tracked non-blocking.
+Converted criteria remain blocking judgment until mechanical
+evidence with planted bypass exists, then move to mechanical.
+Platform-provided redundant criteria are removed because the
+native platform enforces them; removal never weakens census,
+generation, security, or closure.
 
-| # | Criterion | Implementing code / config |
-|---:|---|---|
-| 48 | policy | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 49 | format | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 50 | typecheck | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 51 | related-tests | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 52 | client-graph | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 53 | gen-check | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 54 | validator | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 55 | archive-census | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 56 | pr-preflight | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 57 | journeys-dry | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 58 | journeys-docker | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 59 | enrollment-sim | `config/full-verification.json + scripts/ci/full-verification.mjs` |
-| 60 | ci-planted fixtures | `config/full-verification.json + scripts/ci/full-verification.mjs` |
+Higher-level grouping: Policy Gate mechanical, SupraOps QA census
+and enrollment mechanical, superseded closure mechanical,
+reviewer judgment conversion owed, tracked non-blocking, target
+state and documentation, duty review and PASS-ready, ownership
+and contribution. Category counts: conformance 37,
+convergence 37, generation 20,
+optimization 13, maturity 20,
+other 39. Classification counts: keep-mechanical
+101, convert-to-mechanical
+38, keep-judgment-blocking
+3, demote-tracked
+24. Total active 166, blocking
+142, tracked
+24, removed 35.
 
-## 3. Conformance Census — Automated Ratchet
+One consistent tabulated format governs every checklist table:
+higher grouping, category, subcategory, check, requirement,
+mechanism, proof, status, and reason. Status tables are active
+mechanical, active judgment, tracked demoted, converted, removed,
+and platform-redundant. The active inventory below carries the
+same fields in its requirement and mechanism columns; removed and
+platform-redundant rows remain listed here. No silent deletion.
 
-Subtotal: 13 criteria.
+| Higher grouping | Category | Subcategory | Check | Requirement | Mechanism | Proof | Status | Reason |
+|---|---|---|---:|---|---|---|---|---|
+| checklist history | other | removed | 11 | (q) no manual pin/census | scripts/supraops/verify/policy_gate/checks/check_q_generation.py + registry.py + | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 22 | (y) client boundary port | scripts/supraops/verify/policy_gate/checks/check_p_client_boundary.py + registry | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 24 | (r) manual census strict shrink | scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + registry. | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 37 | (ae) lane/owning capability | scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py +  | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 44 | (aj) Fixes proof | scripts/supraops/verify/policy_gate/checks/check_aj_consumer_proof.py + registry | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 68 | doors residue ban, no handDoor category | scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + | retained inventory proof | removed | duplicate of target-state generated-surface criterion retained |
+| checklist history | other | platform-redundant | 74 | required checks by name | scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 76 | APPROVED exact head | scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 79 | skip-no-pass neutral | scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 82 | SQUASH merge queue (native) | GitHub native configuration: ruleset protectmain (1 approving review + required  | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 84 | native Merge when ready replaces custom enqueue | GitHub native configuration: ruleset protectmain (1 approving review + required  | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 86 | 1 approving review | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 87 | stale approval dismissed | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 88 | linear history | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 89 | deletion blocked | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 90 | non-fast-forward blocked | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 91 | merge queue ALLGREEN | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 92 | Load Active Environment | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 93 | Test & Build | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 94 | Policy Gate | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 95 | Gitleaks | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 96 | Analyze CodeQL | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 97 | SupraOps QA | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | platform-redundant | 98 | Fast gates | GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.js | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | removed | 132 | duty routing 15m | NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops. | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 151 | PASS+green merges first, no sequencing wait | NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops. | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 155 | one gateway only, no doors | scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + | retained inventory proof | removed | duplicate of target-state generated-surface criterion retained |
+| checklist history | other | removed | 162 | all capability surfaces generated, no hand surface | scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_ | retained inventory proof | removed | duplicate of target-state generated-surface criterion retained |
+| checklist history | other | removed | 163 | every issue/PR updates owning capability documentation same PR | scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_sc | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | removed | 166 | documentation/code sync, gen:check drift fails | config/full-verification.json gen-check + check_al_criteria_registry.py | retained inventory proof | removed | duplicate of retained mechanical criterion with same mechanism |
+| checklist history | other | platform-redundant | 178 | machine-checkable checklist shared with the fleet: one registry is the single source, mechanical criteria automated in Policy Gate/QA, generation drift fails | check_al_criteria_registry.py + scripts/generate/generate-approval-criteria.mjs  | retained inventory proof | platform-redundant | platform-provided redundant: native ruleset, merge queue, or required check enforces it |
+| checklist history | other | removed | 180 | proposer is never approver, including the duty reviewer: own work routes to the next roster reviewer | scripts/ci/enrollment/verdict.mjs authorExcluded + config/ci/enrollment.json rev | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 181 | 15-minute timeout: no verdict on a ready exact head routes lead to co-lead1 to co-lead2, author excluded, never auto-PASS, gate never blocks indefinitely | config/ci/policy-gate.json premerge.process.reviewTimeoutMinutes/reviewRoute/rev | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 186 | PASS-ready only when required checks are green by name on exact head, no failing/cancelled/in-progress required check, and PR is mergeable | protectmain required checks + scripts/ci/enrollment/verdict.mjs required-green e | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
+| checklist history | other | removed | 188 | PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase | archive-census.mjs + check_af_census.py + pr-preflight.mjs check (r) | retained inventory proof | removed | duplicate of duty process and PASS-ready criteria retained |
 
-| # | Criterion | Implementing code / config |
-|---:|---|---|
-| 61 | successorLess | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 62 | unmarked | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 63 | missingSuccessor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 64 | deprecatedSuccessor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 65 | duplicateExtra | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 66 | archiveEqualsLive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 67 | doubleArchive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 68 | doors residue ban, no handDoor category | `scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json` |
-| 69 | duplicateHome | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 70 | nonResident | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 71 | manualTest | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 72 | baseline regenerated same PR | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 73 | counts only fall target zero | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
+<!-- BEGIN approval-criteria requirements (this markdown is the source; config/ci/pr-approval-criteria.json is generated from it by scripts/generate/generate-approval-criteria.mjs) -->
 
-## 4. Enrollment — Automated
+## 1. Policy Gate — Mechanical Blocking
 
-Subtotal: 12 criteria.
-
-| # | Criterion | Implementing code / config |
-|---:|---|---|
-| 74 | required checks by name | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 75 | missing required fails closed | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 76 | APPROVED exact head | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 77 | author excluded | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 78 | changes-requested blocks | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 79 | skip-no-pass neutral | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 80 | draft flip same verdict | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 81 | Dependabot excluded | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 82 | SQUASH merge queue (native) | `GitHub native configuration: ruleset protectmain (1 approving review + required checks green + merge queue) + native Merge when ready (auto-merge); custom enqueue archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs` |
-| 83 | conflict label confirmed | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-| 84 | native Merge when ready replaces custom enqueue | `GitHub native configuration: ruleset protectmain (1 approving review + required checks green + merge queue) + native Merge when ready (auto-merge); custom enqueue archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs` |
-| 85 | label alone never merges | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json` |
-
-## 5. Branch Ruleset — Automated
-
-Subtotal: 13 criteria.
+Subtotal: 43 criteria. Duplicate/platform rows deleted in criteria reduction; every remaining row maps to a Policy Gate mechanism, including (al) registry drift.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
-| 86 | 1 approving review | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 87 | stale approval dismissed | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 88 | linear history | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 89 | deletion blocked | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 90 | non-fast-forward blocked | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 91 | merge queue ALLGREEN | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 92 | Load Active Environment | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 93 | Test & Build | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 94 | Policy Gate | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 95 | Gitleaks | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 96 | Analyze CodeQL | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 97 | SupraOps QA | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
-| 98 | Fast gates | `GitHub ruleset protectmain (settings, no repo code) + config/ci/quality-gates.json` |
+| 1 | (a) linked issue | `scripts/supraops/verify/policy_gate/checks/check_a_linked_issue.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 2 | (b) lane label | `scripts/supraops/verify/policy_gate/checks/check_b_lane_label.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 3 | (c) agent hashtag | `scripts/supraops/verify/policy_gate/checks/check_c_agent_hashtag.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 4 | (x) Product SupraHub | `scripts/supraops/verify/policy_gate/checks/check_x_product_name.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 5 | (h) process documentation | `scripts/supraops/verify/policy_gate/checks/check_h_process_documentation.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: maturity` |
+| 6 | (k) out-of-scope sub-issues | `scripts/supraops/verify/policy_gate/checks/check_k_out_of_scope.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 7 | (l) reuse/dependencies | `scripts/supraops/verify/policy_gate/checks/check_l_reuse_dependencies.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 8 | (o) doc-sync owner | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: maturity` |
+| 9 | (o) duplicate stamp | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 10 | (q) generation declaration | `scripts/supraops/verify/policy_gate/checks/check_q_generation.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: generation` |
+| 11 | (d) changelog fragment | `scripts/supraops/verify/policy_gate/checks/check_d_changelog.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 12 | (e) docs scope | `scripts/supraops/verify/policy_gate/checks/check_e_docs_scope.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 13 | (f) stale base | `scripts/supraops/verify/policy_gate/checks/check_f_stale_base.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 14 | (g) superseded no-op | `scripts/supraops/verify/policy_gate/checks/check_g_superseded.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 15 | (i) no deletion without archive/successor | `scripts/supraops/verify/policy_gate/checks/check_i_no_deletion.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 16 | (j) deprecation rename | `scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 17 | (j) archive path-mirror | `scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 18 | (m) AOP | `scripts/supraops/verify/policy_gate/checks/check_m_aop.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 19 | (n) pin discipline | `scripts/supraops/verify/policy_gate/checks/check_n_pin_discipline.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 20 | (p) client boundary | `scripts/supraops/verify/policy_gate/checks/check_p_client_boundary.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 21 | (r) mirrored tests | `scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: generation` |
+| 22 | (s) DO growth | `scripts/supraops/verify/policy_gate/checks/check_s_do_growth.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 23 | (t) root layout | `scripts/supraops/verify/policy_gate/checks/check_t_root_layout.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 24 | (u) manual surface | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 25 | (u) definition validator | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: generation` |
+| 26 | (v) register-tool | `scripts/supraops/verify/policy_gate/checks/check_v_register_tool.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 27 | (w) residency | `scripts/supraops/verify/policy_gate/checks/check_w_residency.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 28 | (z) archive convergence | `scripts/supraops/verify/policy_gate/checks/check_z_archive_convergence.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 29 | (aa) duplicate home | `scripts/supraops/verify/policy_gate/checks/check_aa_duplicate_home.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 30 | (ab) owner reviews | `scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 31 | (ac) standards allow/block | `scripts/supraops/verify/policy_gate/checks/check_ac_standards.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: maturity` |
+| 32 | (ad) PR scope boundary | `scripts/supraops/verify/policy_gate/checks/check_ad_pr_scope.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 33 | (ae) identity/title | `scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 34 | (af) census claim recomputed | `scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 35 | (af) census shrink-only | `scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 36 | (ag) doors ban | `scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 37 | (ah) near-duplicate diff | `scripts/supraops/verify/policy_gate/checks/check_ah_duplicate_diff.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: convergence` |
+| 38 | (ai) generated generator proof | `scripts/supraops/verify/policy_gate/checks/check_ai_generated_proof.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: generation` |
+| 39 | (aj) consumer proof | `scripts/supraops/verify/policy_gate/checks/check_aj_consumer_proof.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: maturity` |
+| 40 | (ak) no new DO | `scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 41 | (ak) no SupraRes adapter | `scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 42 | (ak) provider/broker home | `scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + registry.py + config/ci/policy-gate.json; category: keep-mechanical, blocking; check: conformance` |
+| 43 | (al) criteria registry drift | `scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json + scripts/generate/generate-approval-criteria.mjs (gen:check); category: keep-mechanical, blocking; check: generation` |
 
-## 6. Superseded Closure — Automated/Partial
+## 2. SupraOps QA, Census and Enrollment — Mechanical Blocking
 
-Subtotal: 11 criteria.
-
-| # | Criterion | Implementing code / config |
-|---:|---|---|
-| 99 | successor merged first | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 100 | fresh main exact inputs | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 101 | Harvested complete | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 102 | Residue complete | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 103 | joint successors | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 104 | verifier PASS | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 105 | watchdog PASS | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 106 | stayed-closed twice | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 107 | superseded label predecessor only | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 108 | Closes keyword | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-| 109 | never force-close FAIL | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py` |
-
-## 7. Reviewer Judgment — Not Automated
-
-Subtotal: 43 criteria.
-
-| # | Criterion | Implementing code / config |
-|---:|---|---|
-| 110 | acceptance semantics | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 111 | consumer actually used | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 112 | blast-radius completeness | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 113 | journey coverage | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 114 | security semantics | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 115 | permission expansion | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 116 | deterministic authority | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 117 | correct owning home | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 118 | semantic duplicate | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 119 | fake generation base64 | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 120 | claim truth beyond census | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 121 | hardcoded policy | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 122 | doc distinct content | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 123 | same-PR default | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 124 | mechanism priority, never merge blocker | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 125 | WIP 2-3/lane | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 126 | COBIT cascade | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 127 | benefit/risk/time/resource delta | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 128 | quality attributes | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 129 | grandfather/migration | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 130 | rollback quality | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 131 | reuse/build-vs-adopt | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 132 | duty routing 15m | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 133 | gate escape handling | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 134 | post-merge live proof | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 135 | §15 issue close | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 136 | doors architecture law | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 137 | SupraTap provider/broker law | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 138 | residency law | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 139 | dual-mode deterministic/agentic | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 140 | modularized | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 141 | externalized | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 142 | parameterized | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 143 | Docker clean+upgrade | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 144 | .dockerignore move/rename | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 145 | seeds one engine | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 146 | archive never delete outright | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 147 | ADD.md intact | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 148 | exact head frozen | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 149 | head churn voids PASS | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 150 | proposer not approver | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 151 | PASS+green merges first, no sequencing wait | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 152 | (al) criteria registry drift | `scripts/supraops/verify/policy_gate/checks/check_al_criteria_registry.py + registry.py + config/ci/pr-approval-criteria.json + scripts/generate/generate-approval-criteria.mjs (gen:check)` |
-
-## 8. Target State — Future Architecture
-
-Subtotal: 23 criteria. Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition — API, MCP, UI, tests, documentation, all surfaces. Documentation overarching, updated first, every PR documentation update mandatory, hub individually deployable API/MCP integration.
+Subtotal: 32 criteria. Full-verification steps, census ratchet and enrollment verdict; branch-ruleset platform rows deleted as GitHub-native duplicates.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
-| 153 | no NLQ surface | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 154 | no intermediary layer | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md` |
-| 155 | one gateway only, no doors | `scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json` |
-| 156 | deprecate/archive decided items same PR | `scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + check_z_archive_convergence.py + registry.py` |
-| 157 | API generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
-| 158 | MCP generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
-| 159 | UI generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
-| 160 | tests generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
-| 161 | documentation generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
-| 162 | all capability surfaces generated, no hand surface | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
-| 163 | every issue/PR updates owning capability documentation same PR | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_scope.py` |
-| 164 | plan is tracker: done over time, capability evolution, functions/features added | `check_o_doc_sync.py doc-sync fields; tracker completeness reviewer judgment` |
-| 165 | definition/design/verify zero issue/PR refs; issues only in plan sequencing | `check_o_doc_sync.py + reviewer grep proof in PR body` |
-| 166 | documentation/code sync, gen:check drift fails | `config/full-verification.json gen-check + check_al_criteria_registry.py` |
-| 167 | professional docs: changelog, index, table of contents, numbered headings/subheadings | `check_h_process_documentation.py + reviewer judgment` |
-| 168 | documentation is overarching document defining and directing the solution; documentation updated FIRST, code in sync with documentation | `check_o_doc_sync.py + check_e_docs_scope.py; ordering reviewer judgment` |
-| 169 | every PR updates relevant documentation mandatory; no PR without documentation update | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_scope.py` |
-| 170 | documentation reflects what the issue enables: capability improved and new product features | `check_o_doc_sync.py doc-sync fields; enablement reviewer judgment` |
-| 171 | documentation defines integration with other capabilities and hubs over API/MCP | `check_o_doc_sync.py; integration reviewer judgment` |
-| 172 | each hub individually deployable; integration API/MCP only, no direct references | `check_u_manual_surface.py + check_ak_escape.py; deployability reviewer judgment` |
-| 173 | technical improvement leveraging capabilities in code is API-driven, not direct references | `check_u_manual_surface.py + check_ak_escape.py; reviewer judgment` |
-| 174 | stale documentation corrected in same PR when code changed without documentation in the past | `check_o_doc_sync.py + check_e_docs_scope.py; reviewer judgment` |
-| 175 | documentation created/updated to reflect enablement before implementation; plan tracker records evolution | `check_o_doc_sync.py doc-sync fields; tracker reviewer judgment` |
+| 44 | policy | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: conformance` |
+| 45 | format | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other` |
+| 46 | typecheck | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other` |
+| 47 | related-tests | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other` |
+| 48 | client-graph | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other` |
+| 49 | gen-check | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other` |
+| 50 | validator | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other` |
+| 51 | archive-census | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: convergence` |
+| 52 | pr-preflight | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other` |
+| 53 | journeys-dry | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: maturity` |
+| 54 | journeys-docker | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: maturity` |
+| 55 | enrollment-sim | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: optimization` |
+| 56 | ci-planted fixtures | `config/full-verification.json + scripts/ci/full-verification.mjs; category: keep-mechanical, blocking; check: other` |
+| 57 | successorLess | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 58 | unmarked | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 59 | missingSuccessor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 60 | deprecatedSuccessor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 61 | duplicateExtra | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 62 | archiveEqualsLive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 63 | doubleArchive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 64 | duplicateHome | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 65 | nonResident | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 66 | manualTest | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 67 | baseline regenerated same PR | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: generation` |
+| 68 | counts only fall target zero | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json; category: keep-mechanical, blocking; check: convergence` |
+| 69 | missing required fails closed | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization` |
+| 70 | author excluded | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization` |
+| 71 | changes-requested blocks | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization` |
+| 72 | draft flip same verdict | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization` |
+| 73 | Dependabot excluded | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization` |
+| 74 | conflict label confirmed | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization` |
+| 75 | label alone never merges | `scripts/ci/enrollment/verdict.mjs + queue.mjs (label/summary/native-queue notice) + auto-ready.mjs + config/ci/enrollment.json; category: keep-mechanical, blocking; check: optimization` |
 
-## 9. Duty Review — Shared Standard, Daily Rotation
+## 3. Superseded Closure — Mechanical Blocking
 
-Subtotal: 8 criteria. Checklist only here; review process home is docs/agents/roles-and-review.md and duty roster home is docs/supra/supraone.md section 5. Machine-checkable criteria live in the single registry; judgment activities are documented in the review process home.
-
-| # | Criterion | Implementing code / config |
-|---:|---|---|
-| 176 | checklist is the shared standard: every duty-roster reviewer gives PASS/DEFECTS by the same criteria; CEO-aimp is not the sole reviewer or bottleneck | `docs/agents/roles-and-review.md shared checklist standard + config/ci/pr-approval-criteria.json; duty reviewer judgment` |
-| 177 | daily rotation: the duty reviewer of the day performs the exact CEO review work — ready exact heads, helpful simple fixes with comment, DEFECTS assigned same PR with ACK, PASS plus green native merge, gate-escape record | `docs/agents/roles-and-review.md review process + docs/supra/supraone.md section 5 duty roster; handover reviewer judgment` |
-| 178 | machine-checkable checklist shared with the fleet: one registry is the single source, mechanical criteria automated in Policy Gate/QA, generation drift fails | `check_al_criteria_registry.py + scripts/generate/generate-approval-criteria.mjs (gen:check) + config/full-verification.json` |
-| 179 | judgment review activities that are not machine-checkable are documented in the shared verify standard with a named duty reviewer, never held in chat or memory only | `docs/agents/roles-and-review.md judgment activities + docs/supra/supraops/verify.md checklist; duty reviewer judgment` |
-| 180 | proposer is never approver, including the duty reviewer: own work routes to the next roster reviewer | `scripts/ci/enrollment/verdict.mjs authorExcluded + config/ci/enrollment.json reviewGate + protectmain ruleset` |
-| 181 | 15-minute timeout: no verdict on a ready exact head routes lead to co-lead1 to co-lead2, author excluded, never auto-PASS, gate never blocks indefinitely | `config/ci/policy-gate.json premerge.process.reviewTimeoutMinutes/reviewRoute/reviewAuthorExcluded; routing reviewer judgment` |
-| 182 | PASS only as APPROVED review on exact head plus required checks green; DEFECTS names exact blockers, tracked items do not block, any new commit voids PASS | `scripts/ci/enrollment/verdict.mjs + protectmain stale-approval dismissal and required checks` |
-| 183 | rotation handover with ACK, count, next, and blocker; roster roles externalized in config; fleet self-checks against the shared registry and verify document before ready | `docs/supra/supraone.md section 5 roster/handover + config/ci/policy-gate.json premerge.process; handover reviewer judgment` |
-
-## 10. Submitter PASS-Ready Declaration
-
-Subtotal: 8 criteria. Submitter declares PASS-ready only after self-checking every criterion; reviewer verifies evidence and does not perform submitter work. Missing or false PASS-ready declaration is DEFECTS.
+Subtotal: 11 criteria. Closure proof remains blocking; no closure criterion demoted or deleted.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
-| 184 | submitter PASS-ready declaration in PR body or comment names exact head and states submitter has done everything required for review | `docs/agents/roles-and-review.md PASS-ready declaration; declaration reviewer judgment` |
-| 185 | submitter self-checked every checklist criterion before PASS-ready, with evidence for each item or named not-applicable reason | `config/ci/pr-approval-criteria.json + docs/supra/supraops/verify.md; self-check evidence reviewer judgment` |
-| 186 | PASS-ready only when required checks are green by name on exact head, no failing/cancelled/in-progress required check, and PR is mergeable | `protectmain required checks + scripts/ci/enrollment/verdict.mjs required-green evaluation` |
-| 187 | PASS-ready only after relevant documentation updated first: capability definition/design/plan tracker reflect enablement/evolution, code in sync, issues only in plan | `check_o_doc_sync.py + check_e_docs_scope.py; documentation-first reviewer judgment` |
-| 188 | PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase | `archive-census.mjs + check_af_census.py + pr-preflight.mjs check (r)` |
-| 189 | PASS-ready consumer wired and acceptance proven, blast-radius tests and Docker/branch journey evidence supplied by submitter | `check_aj_consumer.py + SupraOps QA related-tests/journeys-docker; consumer reviewer judgment` |
-| 190 | PASS-ready proof plan supplied: post-merge live proof before issue closure, rollback/recovery, and remaining tracked items named | `docs/agents/roles-and-review.md PASS-ready declaration; proof-plan reviewer judgment` |
-| 191 | reviewer verifies PASS-ready declaration and evidence and does not do submitter work beyond helpful simple fixes; missing or false PASS-ready declaration is DEFECTS returned to submitter, no PASS | `docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment` |
+| 76 | successor merged first | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 77 | fresh main exact inputs | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 78 | Harvested complete | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 79 | Residue complete | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 80 | joint successors | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 81 | verifier PASS | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 82 | watchdog PASS | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 83 | stayed-closed twice | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 84 | superseded label predecessor only | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 85 | Closes keyword | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+| 86 | never force-close FAIL | `scripts/ci/pr_closure/proof.py + workflow_watchdog.py + classify.py; category: keep-mechanical, blocking; check: convergence` |
+
+## 4. Reviewer Judgment — Blocking, Conversion Owed
+
+Subtotal: 38 criteria. Conversion candidates: kept blocking judgment where no mechanical check with planted bypass exists yet; conversion owed named per row, never falsely marked mechanical.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 87 | acceptance semantics | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 88 | consumer actually used | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 89 | blast-radius completeness | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 90 | journey coverage | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 91 | security semantics | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance` |
+| 92 | permission expansion | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance` |
+| 93 | deterministic authority | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 94 | correct owning home | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 95 | semantic duplicate | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: convergence` |
+| 96 | fake generation base64 | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: generation` |
+| 97 | claim truth beyond census | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: convergence` |
+| 98 | hardcoded policy | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance` |
+| 99 | doors architecture law | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance` |
+| 100 | SupraTap provider/broker law | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 101 | residency law | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 102 | dual-mode deterministic/agentic | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 103 | externalized | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 104 | Docker clean+upgrade | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 105 | .dockerignore move/rename | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 106 | seeds one engine | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 107 | archive never delete outright | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: convergence` |
+| 108 | exact head frozen | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 109 | head churn voids PASS | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 110 | proposer not approver | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 111 | no NLQ surface | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 112 | no intermediary layer | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 113 | plan is tracker: done over time, capability evolution, functions/features added | `check_o_doc_sync.py doc-sync fields; tracker completeness reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 114 | definition/design/verify zero issue/PR refs; issues only in plan sequencing | `check_o_doc_sync.py + reviewer grep proof in PR body; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: generation` |
+| 115 | professional docs: changelog, index, table of contents, numbered headings/subheadings | `check_h_process_documentation.py + reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 116 | documentation is overarching document defining and directing the solution; documentation updated FIRST, code in sync with documentation | `check_o_doc_sync.py + check_e_docs_scope.py; ordering reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 117 | documentation defines integration with other capabilities and hubs over API/MCP | `check_o_doc_sync.py; integration reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 118 | each hub individually deployable; integration API/MCP only, no direct references | `check_u_manual_surface.py + check_ak_escape.py; deployability reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 119 | technical improvement leveraging capabilities in code is API-driven, not direct references | `check_u_manual_surface.py + check_ak_escape.py; reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: other` |
+| 120 | stale documentation corrected in same PR when code changed without documentation in the past | `check_o_doc_sync.py + check_e_docs_scope.py; reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 121 | documentation created/updated to reflect enablement before implementation; plan tracker records evolution | `check_o_doc_sync.py doc-sync fields; tracker reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 122 | submitter PASS-ready declaration in PR body or comment names exact head and states submitter has done everything required for review | `docs/agents/roles-and-review.md PASS-ready declaration; declaration reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: conformance` |
+| 123 | PASS-ready consumer wired and acceptance proven, blast-radius tests and Docker/branch journey evidence supplied by submitter | `check_aj_consumer.py + SupraOps QA related-tests/journeys-docker; consumer reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: maturity` |
+| 124 | PASS-ready proof plan supplied: post-merge live proof before issue closure, rollback/recovery, and remaining tracked items named | `docs/agents/roles-and-review.md PASS-ready declaration; proof-plan reviewer judgment; conversion to mechanical evidence owed, sole builder CEO-aimp, blocking judgment until planted-bypass check exists; reviewer: CEO/duty roster; category: convert-to-mechanical, blocking; check: convergence` |
+
+## 5. Tracked — Non-Blocking
+
+Subtotal: 24 criteria. Demoted to tracked non-blocking: recorded and reported, never merge-blocking, never waiving census, generation, security or closure.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 125 | doc distinct content | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 126 | same-PR default | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 127 | mechanism priority, never merge blocker | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: optimization` |
+| 128 | WIP 2-3/lane | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: optimization` |
+| 129 | COBIT cascade | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 130 | benefit/risk/time/resource delta | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 131 | quality attributes | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 132 | grandfather/migration | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 133 | rollback quality | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 134 | reuse/build-vs-adopt | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 135 | gate escape handling | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 136 | post-merge live proof | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: maturity` |
+| 137 | §15 issue close | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 138 | modularized | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 139 | parameterized | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 140 | ADD.md intact | `NO CODE — reviewer judgment, docs/supra/supraops/verify.md + docs/agents/gitops.md; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: other` |
+| 141 | documentation reflects what the issue enables: capability improved and new product features | `check_o_doc_sync.py doc-sync fields; enablement reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: maturity` |
+| 142 | checklist is the shared standard: every duty-roster reviewer gives PASS/DEFECTS by the same criteria; CEO-aimp is not the sole reviewer or bottleneck | `docs/agents/roles-and-review.md shared checklist standard + config/ci/pr-approval-criteria.json; duty reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: maturity` |
+| 143 | daily rotation: the duty reviewer of the day performs the exact CEO review work — ready exact heads, helpful simple fixes with comment, DEFECTS assigned same PR with ACK, PASS plus green native merge, gate-escape record | `docs/agents/roles-and-review.md review process + docs/supra/supraone.md section 5 duty roster; handover reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: conformance` |
+| 144 | judgment review activities that are not machine-checkable are documented in the shared verify standard with a named duty reviewer, never held in chat or memory only | `docs/agents/roles-and-review.md judgment activities + docs/supra/supraops/verify.md checklist; duty reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: maturity` |
+| 145 | rotation handover with ACK, count, next, and blocker; roster roles externalized in config; fleet self-checks against the shared registry and verify document before ready | `docs/supra/supraone.md section 5 roster/handover + config/ci/policy-gate.json premerge.process; handover reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: conformance` |
+| 146 | submitter self-checked every checklist criterion before PASS-ready, with evidence for each item or named not-applicable reason | `config/ci/pr-approval-criteria.json + docs/supra/supraops/verify.md; self-check evidence reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: conformance` |
+| 147 | PASS-ready only after relevant documentation updated first: capability definition/design/plan tracker reflect enablement/evolution, code in sync, issues only in plan | `check_o_doc_sync.py + check_e_docs_scope.py; documentation-first reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: generation` |
+| 148 | reviewer verifies PASS-ready declaration and evidence and does not do submitter work beyond helpful simple fixes; missing or false PASS-ready declaration is DEFECTS returned to submitter, no PASS | `docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment; reviewer: CEO/duty roster; category: demote-tracked, tracked; check: conformance` |
+
+## 6. Target State and Documentation — Blocking
+
+Subtotal: 7 criteria. Generated surfaces and documentation-first target state.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 149 | deprecate/archive decided items same PR | `scripts/supraops/verify/policy_gate/checks/check_j_deprecation.py + check_z_archive_convergence.py + registry.py; category: keep-mechanical, blocking; check: convergence` |
+| 150 | API generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation` |
+| 151 | MCP generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation` |
+| 152 | UI generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation` |
+| 153 | tests generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation` |
+| 154 | documentation generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check; category: keep-mechanical, blocking; check: generation` |
+| 155 | every PR updates relevant documentation mandatory; no PR without documentation update | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_scope.py; category: keep-mechanical, blocking; check: maturity` |
+
+## 7. Duty Review and PASS-Ready — Blocking
+
+Subtotal: 1 criteria. Shared checklist, duty rotation and submitter PASS-ready declaration.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 156 | PASS only as APPROVED review on exact head plus required checks green; DEFECTS names exact blockers, tracked items do not block, any new commit voids PASS | `scripts/ci/enrollment/verdict.mjs + protectmain stale-approval dismissal and required checks; category: keep-mechanical, blocking; check: optimization` |
+
+## 8. Ownership and Contribution — Nobody Waits on an Owner
+
+Subtotal: 10 criteria. Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes; deflection without action is a defect; scored merge priority and independent slices.
+
+| # | Criterion | Implementing code / config |
+|---:|---|---|
+| 157 | no deflection without action: no 'belongs to <lane/role/person>' statement in PR, review or assignment without a fix, a verdict, or a dated next action; deflection is DEFECTS assigned to the deflecting lane, not the lane named | `docs/supra/supraone.md section 1A ownership and contribution; deflection reviewer judgment; reviewer: CEO/duty roster; category: keep-judgment-blocking, blocking; check: conformance` |
+| 158 | contribution over waiting: blocked or ready work waiting on an owner over 15 minutes routes to the next duty-roster contributor, author excluded; simple defects fixed helpfully on the same PR with comment; one builder per unit, no duplication or parallel work | `docs/supra/supraone.md section 1A + section 5 duty roster; waiting/routing reviewer judgment; reviewer: CEO/duty roster; category: keep-judgment-blocking, blocking; check: conformance` |
+| 159 | scored merge priority and independent slices: enrollment order is (1) PASS-ready green mechanism-unblocking exact head, one named builder, (2) any PASS-ready green exact head smallest and most file-disjoint first, (3) closeness-to-zero tiebreaker only, inside owner-directed completion order; slices file-disjoint, one builder per requirement, shared surfaces generated in CI not hand-edited, census delta gate-computed vs current main, dependencies declared, WIP 2-3 per lane | `docs/supra/supraone.md section 1A rules 9-10; merge-order and slice reviewer judgment; reviewer: CEO/duty roster; category: keep-judgment-blocking, blocking; check: generation` |
+| 160 | (am) no noop anywhere in diff: no noop identifier, empty handler, swallowed catch, notice-only success or workflow step succeeding without acting; legitimate default callback/test stub/gate detection only via externalized allowlist | `scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: optimization` |
+| 161 | (am) no manual CI/CD step introduced: Manual steps declaration none/none in scope/removed, no hand-edited generated/baseline without generator in diff, no manual claim; every PR removes a manual step or gate verifies none in scope | `scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: generation` |
+| 162 | (am) manual tests in touched capability converted to automated generated/mirrored tests mapped to exactly one owning capability folder residency, manual archived same PR and census falls, or named dedicated conversion slice; no added manual test, no unmapped/duplicate/non-resident manual test without conversion or dispensation | `scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge manualTestConversionField; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: generation` |
+| 163 | (r) test naming standard: tests/supra/<capability>/generated/custom/hybrid/<level>/<subject>.<type>.<size>.<integrity>.test.ts mirroring src/supra/<capability>/generated/custom/hybrid, subject kebab operation/code subject, no issue/PR number in test filename (comment only), no flat root, top-level class home, or unclassified test, generated only truly generated with @generated header naming definition source | `scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + config/ci/policy-gate.json premerge testIssueNumberPattern; standard home docs/architecture/standards/quality-assurance-standard.md; planted fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: generation` |
+| 164 | (r)/(ai) three test classes same generated/custom/hybrid model in per-capability homes: generated header generator+definition DO NOT EDIT drift-checked, custom resident one capability rationale/owner/migration, hybrid generated base plus custom extension pair seam never mixed; catalogue provenance census split, unclassified zero | `scripts/supraops/verify/policy_gate/checks/check_ai_generated_proof.py + check_r_mirrored_tests.py + scripts/supraops/noop-manual-census.mjs provenance counts; standards quality-assurance, naming, generation, capability-definition 2.8.4; planted fixtures; category: keep-mechanical, blocking; check: generation` |
+| 165 | (ak) per-capability generated/custom/hybrid residency: new code only in src/supra/<capability>/generated/custom/hybrid, touched code outside class home moves whole consumer-wired with original archived on successor proof or named dedicated conversion slice/dispensation; unclassified/non-resident census ratchet gate-computed daily | `scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + config/ci/policy-gate.json premerge capabilityClassHomes; census scripts/supraops/noop-manual-census.mjs provenance; planted fixtures; category: keep-mechanical, blocking; check: generation` |
+| 166 | first-submission-ready technology parity: versions, setup, and download sources match CI inventory before first submission, generation/drift proof green, no duplicate technology list | `docs/supra/supraops/verify.md section 8.2 + docs/agents/roles-and-review.md PASS-ready template; Policy (al) inventory presence check; category: keep-mechanical, blocking; check: optimization` |
 
 ## Automation summary
 
 | Category | Criteria | Automation |
 |---|---:|---|
-| 1. Policy Gate — Automated | 47 | Automated/partial |
-| 2. SupraOps QA — Automated | 13 | Automated/partial |
-| 3. Conformance Census — Automated Ratchet | 13 | Automated/partial |
-| 4. Enrollment — Automated | 12 | Automated/partial |
-| 5. Branch Ruleset — Automated | 13 | Automated/partial |
-| 6. Superseded Closure — Automated/Partial | 11 | Automated/partial |
-| 7. Reviewer Judgment — Not Automated | 43 | Judgment |
-| 8. Target State — Future Architecture | 23 | Automated/partial |
-| 9. Duty Review — Shared Standard, Daily Rotation | 8 | Automated/partial |
-| 10. Submitter PASS-Ready Declaration | 8 | Automated/partial |
-| **Total** | **191** | |
+| 1. Policy Gate — Mechanical Blocking | 43 | Mechanical blocking |
+| 2. SupraOps QA, Census and Enrollment — Mechanical Blocking | 32 | Mechanical blocking |
+| 3. Superseded Closure — Mechanical Blocking | 11 | Mechanical blocking |
+| 4. Reviewer Judgment — Blocking, Conversion Owed | 38 | Judgment blocking |
+| 5. Tracked — Non-Blocking | 24 | Tracked non-blocking |
+| 6. Target State and Documentation — Blocking | 7 | Automated/partial blocking |
+| 7. Duty Review and PASS-Ready — Blocking | 1 | Automated/partial blocking |
+| 8. Ownership and Contribution — Nobody Waits on an Owner | 10 | Judgment blocking |
+| **Total** | **166** | |
 
-<!-- END GENERATED approval-criteria -->
+<!-- END approval-criteria requirements -->
 
 ## 20. Drift control
 
-1. One criteria registry in config is the source.
-2. The verify.md table is generated from the single registry by `scripts/generate/generate-approval-criteria.mjs` (wired into `gen:all`/`gen:check`); the registry is the only hand copy.
-3. Hand-edit fails gen:check.
+1. This markdown document is the one requirements source for every check, categorized conformance, convergence, generation, optimization, maturity, or other, classified mechanical or judgment, with mechanism and proof per criterion. A JSON technical file is never the documentation answer.
+2. The JSON registry is generated from this document by `scripts/generate/generate-approval-criteria.mjs` (wired into `gen:all`/`gen:check`); code conforms and evolves to meet the document, document first.
+3. Registry or check-code drift from this document fails gen:check and Policy check (al).
 4. A check without registry entry fails; a registry entry without mechanism fails.
-5. Judgment criteria live in the same registry, never added in chat or memory.
+5. Judgment criteria live in this same document, never added in chat or memory.
 
 ## 21. Approval workflow
 
@@ -780,3 +845,7 @@ census shrink same PR, docs updated here only.
 | 2026-12-31 | Criteria 163-167: every issue/PR updates owning capability docs same PR; plan tracker/evolution; zero issue/PR refs outside plan; docs/code sync gen:check. Phase stubs retained as generated-index placeholders, content home supraops.md/verify.md, archive only with generated-index successor. gitops.md issue refs are process provenance, removal tracked in plan, not capability design. |
 | 2026-12-31 | Criteria 176-183 checklist only; review process home roles-and-review, duty roster home supraone section 5, pointer only here. |
 | 2026-12-31 | Criteria 184-191 submitter PASS-ready declaration: self-checked checklist, required green exact head, documentation first, census shrink, consumer, proof plan; reviewer verifies, false PASS-ready is DEFECTS. |
+| 2027-01-01 | Criteria 192-194 ownership, contribution, scored merge priority and independent slices: nobody waits on an owner, deflection without action is DEFECTS assigned to the deflecting lane, waiting routes to next duty-roster contributor, merge order scored by readiness inside owner-directed completion order, slices file-disjoint with shared surfaces generated in CI; operating-model home supraone section 1A, pointer only here. |
+| 2027-01-01 | Criteria reduction 191 to 154 plus 3 ownership rows and 2 retained full-verification registration anchors = 159 criteria in 8 composite groups: 94 mechanical blocking, 41 judgment blocking (38 conversion candidates kept blocking judgment with conversion owed named, never falsely mechanical), 24 tracked non-blocking; duplicate/platform/obsolete rows deleted, census/generation/security/closure remain blocking. |
+| 2027-01-01 | Criteria 160-161 check (am) no noop anywhere and no manual CI/CD step introduced, mechanical blocking with planted bypass fixtures; daily noop/manual census leg in SupraOps QA ratchets count on main. |
+| 2027-01-01 | Duty process documented in roles-and-review (director, assigned batches, exactly one CEO-aimp review, directing succession); criteria classified per row in registry and generated table: keep-mechanical 96, convert-to-mechanical 38, keep-judgment-blocking 3, demote-tracked 24; total 161, blocking 137, tracked 24. |

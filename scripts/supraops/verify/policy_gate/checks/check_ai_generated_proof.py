@@ -23,7 +23,10 @@ def check(ctx: PolicyContext) -> List[str]:
         "generatedScriptPattern", "generatedHeaderBytes",
         "generatedHeaderLines", "generatedJsonSuffix",
         "generatedJsonMarker", "generationField", "archivePrefix",
-        "deprecatedMarker")
+        "deprecatedMarker", "generatedTestSegment",
+        "customTestSegment", "generatedDoNotEditMarker",
+        "customHeaderFields", "hybridSeamMarker",
+        "hybridTestSegment")
     if failures:
         return failures
     marker = block["generatedHeaderMarker"]
@@ -56,5 +59,49 @@ def check(ctx: PolicyContext) -> List[str]:
                     "generator — regenerate from the definition, "
                     "never hand-rename generated output"
                 )
+        # Three test classes, per-capability homes, same model
+        # as every aspect: generated / custom / hybrid pair.
+        if new.startswith("tests/") and block["generatedTestSegment"] in new:
+            if marker not in first_lines or \
+                    block["generatedDoNotEditMarker"] not in header:
+                failures.append(
+                    f"(ai) generation: generated test {new} lacks "
+                    "@generated header naming generator and "
+                    "definition source with DO NOT EDIT")
+            if "@custom" in head_content:
+                failures.append(
+                    f"(ai) generation: custom content inside "
+                    f"generated test {new} — hybrid is a pair "
+                    "through a named seam, never mixed")
+        if new.startswith("tests/") and block["customTestSegment"] in new:
+            missing = [f for f in block["customHeaderFields"]
+                       if f not in header.lower()]
+            if missing:
+                failures.append(
+                    f"(ai) generation: custom test {new} header "
+                    f"missing {', '.join(missing)} — custom tests "
+                    "declare rationale, owner, and migration")
+        if new.startswith("tests/") and block["hybridTestSegment"] in new:
+            is_base = marker in first_lines and \
+                block["generatedDoNotEditMarker"] in header
+            is_extension = all(
+                f in header.lower()
+                for f in block["customHeaderFields"])
+            if is_base and "@custom" in head_content:
+                failures.append(
+                    f"(ai) generation: custom content inside "
+                    f"hybrid generated base {new} — never mixed")
+            elif not is_base and not is_extension:
+                failures.append(
+                    f"(ai) generation: hybrid test {new} is "
+                    "neither generated base (@generated, DO NOT "
+                    "EDIT) nor custom extension (rationale, "
+                    "owner, migration) — hybrid pair rule")
+            elif is_extension and not is_base and \
+                    block["hybridSeamMarker"] not in header.lower():
+                failures.append(
+                    f"(ai) generation: hybrid custom extension "
+                    f"{new} names no seam — hybrid without seam "
+                    "fails")
     return failures
 

@@ -17,6 +17,9 @@ change the definition and regenerate.
   file boundaries, sequence. Reviews conformance and approves.
   Contributes code and documents himself when present; ownership is
   not hands-off, and it does not move to whoever builds a slice.
+  Ownership is accountability and coordination, never territory or
+  a waiting queue, and everybody contributes — the one home for
+  that rule is `docs/supra/supraone.md` §1A.
 - **Builder** — builds an assigned slice in their lane: code, tests,
   documentation in the same PR, same-PR fixes, proof. Building does
   not transfer ownership. A builder who cannot carry a requirement
@@ -166,6 +169,72 @@ documents point here and do not restate the rotation.
   open count, next item, and blocker, tracked in the owning
   capability plan.
 
+## Duty process — director, assigned batches, one CEO review
+
+Owner direction 2027-01-01: process changes are documented in
+the document itself. This section is the one home for the duty
+review process; the roster home is `docs/supra/supraone.md` §5
+and the checklist home is `docs/supra/supraops/verify.md`
+whose JSON registry is generated from that markdown. Other
+documents point here and do not restate the process.
+
+1. **Once on duty, the job is reviewing pull requests.** The duty
+   lead, co-lead 1, and co-lead 2 on the roster (§5 home) review
+   assigned batches against the full checklist on exact heads.
+   Duty is not acknowledgement, routing messages, or waiting:
+   each assigned batch ends in PASS or DEFECTS verdicts with
+   evidence, acknowledgement, count, next step, and blocker.
+2. **CEO-aimp is sole director.** CEO-aimp directs the lead and
+   co-leads: assigns batches, sets scored merge priority inside
+   the owner-directed completion order, and owns the gate
+   mechanism. Reviewers take ownership of their assigned batch
+   verdicts; a verdict is the reviewer's own, given by the
+   checklist, never a relay of the director's opinion.
+3. **CEO-aimp reviews exactly one pull request.** The director
+   does not become the bottleneck by reviewing the queue: one
+   exact-head review by CEO-aimp, the rest by the duty roster
+   under direction. CEO-aimp's own pull request routes to a duty
+   reviewer; proposer is never approver.
+4. **Directing succession.** If CEO-aimp is not directing, the
+   lead takes routing and directing; if the lead is not
+   directing, co-lead 1; then co-lead 2. Author is always
+   excluded from reviewing or directing their own pull request.
+   No new alternate mechanism is created.
+5. **Fifteen-minute verdict.** A ready PASS-ready exact head
+   receives a verdict within 15 minutes or routes lead, then
+   co-lead 1, then co-lead 2, author excluded. Timeout never
+   auto-passes and never blocks indefinitely. Any new commit
+   voids PASS and the declaration; the new exact head is
+   re-declared and re-reviewed.
+6. **PASS-ready is an automated checklist submission.** The
+   submitter self-checks every registry criterion with evidence
+   or a named not-applicable reason, required checks green by
+   name, mergeable, documentation first, census shrink computed
+   against current main, consumer wired, no noop and no manual
+   step. Missing, stale, or false declaration is DEFECTS.
+7. **PASS enrolls simultaneously.** PASS is an APPROVED review on
+   the exact frozen head plus required checks green; enrollment
+   through native Merge when ready into the merge queue follows
+   immediately in scored priority order, never a label alone and
+   never a manual click.
+8. **Work is assigned only where quota is available.** Before any
+   assignment, the director checks quota for the lead, co-lead 1,
+   co-lead 2, and CEO-aimp as lead: work is assigned only to a
+   lead or co-lead with quota available, including CEO-aimp when
+   CEO-aimp has quota. No quota means no new work is assigned to
+   that reviewer; the batch is reassigned to the next lead or
+   co-lead with quota, author always excluded, and the reassignment
+   is reported with quota, count, verdicts, next step, and blocker.
+   Quota exhaustion is a routing fact, never a reason to wait,
+   auto-pass, or assign beyond quota.
+9. **DEFECTS stays on the same pull request.** Simple defects are
+   fixed helpfully by the reviewer with a comment naming what
+   was fixed; architecture, security, fake-generation, and
+   consumer defects are assigned to the owning lane on the same
+   pull request, acknowledgement required, and any lane may
+   contribute the fix. Nobody waits on an owner
+   (`docs/supra/supraone.md` §1A).
+
 ## Submitter PASS-ready declaration — reviewer verifies
 
 Owner direction 2026-12-31: a submitter sending a PR for review
@@ -189,6 +258,12 @@ following for the exact head under review:
    `config/ci/pr-approval-criteria.json`) self-checked by the
    submitter, with evidence for each item or a named
    not-applicable reason. Unchecked items are not PASS-ready.
+3. **First-submission technology parity.** Technology versions,
+   setup, and download sources match the inventory in
+   `docs/supra/supraops/verify.md` §8.2 (Node 26 from `.nvmrc`,
+   `npm ci` in the worktree, Python 3.12, Playwright Chromium,
+   Docker Compose, pinned Actions/Gitleaks/CodeQL), with
+   generation and drift proof green before first submission.
 3. **Required green.** Every required check green by name on the
    exact head — no failing, cancelled, or in-progress required
    check — and the PR mergeable, not dirty or conflicted.

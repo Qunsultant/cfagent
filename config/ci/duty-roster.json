@@ -1,0 +1,19 @@
+{
+  "anchor": "Day 1 (January 1)",
+  "cycleDays": 10,
+  "rotationOrder": [
+    "COO-spr9",
+    "CFO-qunso",
+    "CPO-dhmp",
+    "CTO-mbshr",
+    "CDO-mha7",
+    "CAIO-quns",
+    "CIO-prot",
+    "CBO-mlops",
+    "CISO-bhdm",
+    "CLO-arsi"
+  ],
+  "rule": "Daily rotation, 10-day fleet cycle starting January 1: lead is order[(day-1) mod 10], co-lead 1 next, co-lead 2 next, entire fleet distributed across the cycle. Distribution is based on quota: duty cannot be assigned to somebody whose quota is unavailable that day; skip and reassign to the next quota-available lead/co-lead including CEO-aimp, author excluded; the skipped member becomes available the next day after quota renews and returns to the cycle. CEO-aimp directs and reviews exactly one pull request.",
+  "quotaAnchor": "January 1: only agents whose quota renewed previous day December 31 are available; each day only previous-day renewed quota available.",
+  "quotaModel": "Weekly renewal cycle: agent available seven-day quota week from day after renewal until quota exhausted or renewal; January 1 cohort is December 31 renewed; daily rotation within available cohort; exhausted early does not return next day, unavailable remainder of weekly period, returns day after next weekly renewal; new agent joins renewal cohort next day after renewal expanding cohort/cycle no shift existing; author excluded, quota checked before assignment."
+}

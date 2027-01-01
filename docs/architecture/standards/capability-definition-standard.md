@@ -373,6 +373,9 @@ explicit `none`, or the definition is incomplete.
 | Governance | Catalogue, CODEOWNERS/owner-reviews, conformance census, deprecation checks | generated | From ownership (§2.6) + deprecations[] | — |
 | Governance | Ownership, hub, conformance-rule decisions | manual-custom | Census/routing generated from declaration | Decision itself, declared metadata |
 | Governance | Deprecation / migration judgment | hybrid | Notices, sunset/migration checks | Successor/sunset decision |
+| Tests | Mirrored operation/contract/component tests | generated | Every mirrored test from operation identity, schemas, permissions, errors, in tests/supra/<capability>/generated/<level>/ mirroring src/supra/<capability>/generated/ | — |
+| Tests | Judgment, algorithm, experience, and journey tests | manual-custom | Catalogue, classification, selection generated from declaration | Test itself in tests/supra/<capability>/custom/<level>/ mirroring src/supra/<capability>/custom/, rationale/owner/migration declared |
+| Tests | Generated base plus custom extension | hybrid | Generated base in tests/supra/<capability>/hybrid/<level>/ mirroring src/supra/<capability>/hybrid/, drift-checked, never edited | Custom extension in the same capability hybrid home through named seam only; pair rule, never mixed in one file; class homes per capability, never top-level generated/custom/hybrid |
 
 #### 2.8.5 Census counts
 
