@@ -22,7 +22,7 @@ function runLeg(name, command) {
 }
 for (const s of ["archive-census", "gen-check", "validate-definitions"])
   runLeg(s, `node scripts/ci/${s}.mjs`);
-for (const s of ["format-check", "knip-report", "architecture-check", "generated-tests"])
+for (const s of ["format-check", "knip-report", "architecture-check", "generated-tests", "noop-manual-census"])
   runLeg(s, `node scripts/supraops/${s}.mjs`);
 runLeg("ast-grep", "npx ast-grep scan --config config/sgconfig.yml");
 runLeg(

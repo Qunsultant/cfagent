@@ -152,6 +152,21 @@ below replace it.
     first, census shrink in the diff, consumer and acceptance
     proven, proof plan named — not a claim, a label, or an
     acknowledgement.
+11. **No noop, no manual step, mechanically checked.** Owner
+    direction 2027-01-01: PASS-ready includes no noop anywhere
+    and no manual CI/CD step introduced, checked mechanically
+    and reviewed daily, never only reported in chat. Policy Gate
+    check (am) fails added silent-success patterns — noop
+    identifier, empty handler, swallowed catch, notice-only
+    success, workflow step succeeding without acting, manual
+    claim — and hand-edited generated or baseline files without
+    their generator in the diff; patterns and the legitimate
+    allowlist are externalized in the gate configuration. Every
+    pull request declares its manual steps: none, none in scope,
+    or removed. The existing SupraOps QA census leg counts
+    noop/manual patterns on the tree against a ratchet baseline
+    that only falls, so a new introduction fails on the pull
+    request, on push to main, and in daily review.
 
 ## 2. SupraOne identification — required on every issue and every PR
 

@@ -56,7 +56,7 @@
       "title": "8. Ownership and Contribution \u2014 Nobody Waits on an Owner",
       "automation": "Judgment blocking",
       "from": 157,
-      "to": 159,
+      "to": 161,
       "note": "Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes; deflection without action is a defect; scored merge priority and independent slices."
     }
   ],
@@ -1331,6 +1331,20 @@
       "mechanism": "docs/supra/supraone.md section 1A rules 9-10; merge-order and slice reviewer judgment",
       "kind": "judgment",
       "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 160,
+      "criterion": "(am) no noop anywhere in diff: no noop identifier, empty handler, swallowed catch, notice-only success or workflow step succeeding without acting; legitimate default callback/test stub/gate detection only via externalized allowlist",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py",
+      "kind": "mechanical",
+      "blocking": true
+    },
+    {
+      "id": 161,
+      "criterion": "(am) no manual CI/CD step introduced: Manual steps declaration none/none in scope/removed, no hand-edited generated/baseline without generator in diff, no manual claim; every PR removes a manual step or gate verifies none in scope",
+      "mechanism": "scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py",
+      "kind": "mechanical",
       "blocking": true
     }
   ]

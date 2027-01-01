@@ -27,6 +27,7 @@ from scripts.supraops.verify.policy_gate.checks import (  # noqa: E402
     check_ai_generated_proof as ai,
     check_aj_consumer_proof as aj,
     check_ak_architecture as ak,
+    check_am_noop_manual as am,
 )
 from scripts.supraops.verify.policy_gate.context import PolicyContext  # noqa: E402
 from scripts.supraops.verify.policy_gate.policy_config import (  # noqa: E402
@@ -361,12 +362,82 @@ class CriteriaRegistryDriftTest(unittest.TestCase):
                                   "never force-close FAIL"]:
             self.assertTrue(by_name[blocking_required]["blocking"],
                             blocking_required)
-        self.assertEqual(len(d["criteria"]), 159)
+        self.assertEqual(len(d["criteria"]), 161)
         self.assertEqual(
-            sum(1 for c in d["criteria"] if c["blocking"]), 135)
+            sum(1 for c in d["criteria"] if c["blocking"]), 137)
         self.assertEqual(
             sum(1 for c in d["criteria"] if not c["blocking"]), 24)
         self.assertEqual(len(d["sections"]), 8)
+
+class NoopManualTest(RepoCase):
+    CLEAN = BODY + "Manual steps: none\n"
+
+    def _failures(self, path, content, body=None):
+        self.write(path, content)
+        self.commit()
+        return am.check(self.ctx(body=body or self.CLEAN))
+
+    def test_clean_passes(self):
+        failures = self._failures(
+            "src/supra/supraops/core.ts",
+            "export const x = 2;\nexport function run() { return x; }\n")
+        self.assertEqual(failures, [])
+
+    def test_planted_noop_identifier_fails(self):
+        failures = self._failures(
+            "src/supra/supraops/core.ts",
+            "export const onEvent = noop;\n")
+        self.assertTrue(any("noop-identifier" in f for f in failures))
+
+    def test_planted_empty_handler_fails(self):
+        failures = self._failures(
+            "src/supra/supraops/core.ts",
+            "export const onEvent = () => {};\n")
+        self.assertTrue(any("empty-handler" in f for f in failures))
+
+    def test_planted_swallowed_catch_fails(self):
+        failures = self._failures(
+            "src/supra/supraops/core.ts",
+            "export function run() { try { go(); } catch {} }\n")
+        self.assertTrue(any("swallowed-catch" in f for f in failures))
+
+    def test_planted_notice_only_success_fails(self):
+        failures = self._failures(
+            "scripts/ci/example.mjs",
+            "console.log('notice only: not implemented');\n")
+        self.assertTrue(any("notice-only" in f for f in failures))
+
+    def test_planted_workflow_step_without_acting_fails(self):
+        failures = self._failures(
+            ".github/workflows/example.yml",
+            "jobs:\n  x:\n    steps:\n      - run: echo done\n")
+        self.assertTrue(any("workflow-step" in f for f in failures))
+
+    def test_planted_manual_claim_fails(self):
+        failures = self._failures(
+            "scripts/ci/example.mjs",
+            "// requires manual click after merge\n")
+        self.assertTrue(any("manual-claim" in f for f in failures))
+
+    def test_planted_hand_edited_generated_fails(self):
+        failures = self._failures(
+            "src/generated/example.generated.ts",
+            "export const x = 1;\n")
+        self.assertTrue(any("hand-edited" in f for f in failures))
+
+    def test_planted_missing_manual_steps_declaration_fails(self):
+        failures = self._failures(
+            "src/supra/supraops/core.ts",
+            "export const x = 2;\n", body=BODY)
+        self.assertTrue(any("Manual steps" in f for f in failures))
+
+    def test_planted_remaining_manual_step_fails(self):
+        failures = self._failures(
+            "src/supra/supraops/core.ts",
+            "export const x = 2;\n",
+            body=BODY + "Manual steps: owner clicks merge when ready\n")
+        self.assertTrue(any("manual step remains" in f for f in failures))
+
 
 class PolicyGateTriggerTest(unittest.TestCase):
     def test_no_duplicate_cancelled_triggers(self):

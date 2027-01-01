@@ -648,13 +648,15 @@ Subtotal: 1 criteria. Shared checklist, duty rotation and submitter PASS-ready d
 
 ## 8. Ownership and Contribution — Nobody Waits on an Owner
 
-Subtotal: 3 criteria. Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes; deflection without action is a defect; scored merge priority and independent slices.
+Subtotal: 5 criteria. Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes; deflection without action is a defect; scored merge priority and independent slices.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
 | 157 | no deflection without action: no 'belongs to <lane/role/person>' statement in PR, review or assignment without a fix, a verdict, or a dated next action; deflection is DEFECTS assigned to the deflecting lane, not the lane named | `docs/supra/supraone.md section 1A ownership and contribution; deflection reviewer judgment` |
 | 158 | contribution over waiting: blocked or ready work waiting on an owner over 15 minutes routes to the next duty-roster contributor, author excluded; simple defects fixed helpfully on the same PR with comment; one builder per unit, no duplication or parallel work | `docs/supra/supraone.md section 1A + section 5 duty roster; waiting/routing reviewer judgment` |
 | 159 | scored merge priority and independent slices: enrollment order is (1) PASS-ready green mechanism-unblocking exact head, one named builder, (2) any PASS-ready green exact head smallest and most file-disjoint first, (3) closeness-to-zero tiebreaker only, inside owner-directed completion order; slices file-disjoint, one builder per requirement, shared surfaces generated in CI not hand-edited, census delta gate-computed vs current main, dependencies declared, WIP 2-3 per lane | `docs/supra/supraone.md section 1A rules 9-10; merge-order and slice reviewer judgment` |
+| 160 | (am) no noop anywhere in diff: no noop identifier, empty handler, swallowed catch, notice-only success or workflow step succeeding without acting; legitimate default callback/test stub/gate detection only via externalized allowlist | `scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py` |
+| 161 | (am) no manual CI/CD step introduced: Manual steps declaration none/none in scope/removed, no hand-edited generated/baseline without generator in diff, no manual claim; every PR removes a manual step or gate verifies none in scope | `scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py + config/ci/policy-gate.json premerge noopManualPatterns/allowlist; planted bypass fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py` |
 
 ## Automation summary
 
@@ -667,8 +669,8 @@ Subtotal: 3 criteria. Operating-model home is docs/supra/supraone.md section 1A:
 | 5. Tracked — Non-Blocking | 24 | Tracked non-blocking |
 | 6. Target State and Documentation — Blocking | 7 | Automated/partial blocking |
 | 7. Duty Review and PASS-Ready — Blocking | 1 | Automated/partial blocking |
-| 8. Ownership and Contribution — Nobody Waits on an Owner | 3 | Judgment blocking |
-| **Total** | **159** | |
+| 8. Ownership and Contribution — Nobody Waits on an Owner | 5 | Judgment blocking |
+| **Total** | **161** | |
 
 <!-- END GENERATED approval-criteria -->
 
@@ -734,3 +736,4 @@ census shrink same PR, docs updated here only.
 | 2026-12-31 | Criteria 184-191 submitter PASS-ready declaration: self-checked checklist, required green exact head, documentation first, census shrink, consumer, proof plan; reviewer verifies, false PASS-ready is DEFECTS. |
 | 2027-01-01 | Criteria 192-194 ownership, contribution, scored merge priority and independent slices: nobody waits on an owner, deflection without action is DEFECTS assigned to the deflecting lane, waiting routes to next duty-roster contributor, merge order scored by readiness inside owner-directed completion order, slices file-disjoint with shared surfaces generated in CI; operating-model home supraone section 1A, pointer only here. |
 | 2027-01-01 | Criteria reduction 191 to 154 plus 3 ownership rows and 2 retained full-verification registration anchors = 159 criteria in 8 composite groups: 94 mechanical blocking, 41 judgment blocking (38 conversion candidates kept blocking judgment with conversion owed named, never falsely mechanical), 24 tracked non-blocking; duplicate/platform/obsolete rows deleted, census/generation/security/closure remain blocking. |
+| 2027-01-01 | Criteria 160-161 check (am) no noop anywhere and no manual CI/CD step introduced, mechanical blocking with planted bypass fixtures; daily noop/manual census leg in SupraOps QA ratchets count on main. |

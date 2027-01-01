@@ -56,6 +56,23 @@
     "consumerPathPattern": "((?:src|tests|docs|scripts|playwright)/[\\w./-]+)",
     "capabilityPrefix": "src/supra/",
     "capabilityDocSuffix": ".md",
+    "noopManualPatterns": [
+      { "class": "noop-identifier", "pattern": "(?i)\\b(no-?op|noop|doNothing|emptyHandler)\\b" },
+      { "class": "empty-handler", "pattern": "(=>\\s*\\{\\s*\\}|function\\s+\\w+\\s*\\([^)]*\\)\\s*\\{\\s*\\})" },
+      { "class": "swallowed-catch", "pattern": "catch\\s*(\\([^)]*\\))?\\s*\\{\\s*(/\\*[^*]*\\*/|//[^\\n]*)?\\s*\\}" },
+      { "class": "notice-only-success", "pattern": "(?i)(console\\.log|echo|print|printf)[^\\n]*(notice.only|not implemented|skipping|no-op|noop)" },
+      { "class": "workflow-step-without-acting", "pattern": "(?i)^\\s*-?\\s*run:\\s*(echo\\b[^\\n]*|true\\s*$|exit\\s+0\\s*$|:\\s*$)" },
+      { "class": "manual-claim", "pattern": "(?i)\\b(manual(ly)?\\s+(step|click|merge|approval|run|edit|update)|requires?\\s+manual|human\\s+must\\s+(click|run|merge|approve))\\b" }
+    ],
+    "noopManualAllowlistPrefixes": ["archive/", "tests/ci/policy_gate/", "docs/supra/supraone.md", "docs/supra/supraops/verify.md", "config/ci/pr-approval-criteria.json", "config/ci/policy-gate.json", "scripts/supraops/verify/policy_gate/checks/check_am_noop_manual.py", "scripts/supraops/noop-manual-census.mjs", "scripts/supraops/run-all.mjs", "changelog.d/"],
+    "noopManualAllowlistContains": [".deprecated."],
+    "noopManualCodeExtensions": [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".yml", ".yaml", ".sh", ".json"],
+    "manualStepsField": "Manual steps",
+    "manualStepsNonePattern": "(?i)^(none|removed\\b.*|none in scope\\b.*)$",
+    "generatedPathPatterns": ["(^|/)generated/", "\\.generated\\.", "config/archive-census-baseline\\.json$", "docs/supra/supraops/verify\\.md$", "\\.github/CODEOWNERS$", "config/ci/owner-reviews\\.json$"],
+    "noopManualScanRoots": ["src", "scripts", ".github/workflows"],
+    "noopManualBaselineCount": 480,
+    "generatorPathPatterns": ["scripts/generate/", "scripts/ci/archive-census\\.mjs$", "config/ci/pr-approval-criteria\\.json$", "src/supra/suprareg/catalogue/definition/reviewOwners\\.ts$"],
     "process": {
       "_comment": "Pre-merge review process parameters (owner corrections 2026-12-30 23:30/23:32 EST, timeout 15 minutes owner 2026-12-31 00:24 EST). CEO reviews first; no verdict within reviewTimeoutMinutes (owner-set, at most reviewTimeoutMaxMinutes) of ready exact head routes review along reviewRoute (existing duty roster roles, author excluded per reviewAuthorExcluded), existing agents, one mechanism, no invented people. PASS is reviewer agreement on exact head (CEO or routed roster reviewer after timeout); timeout never auto-PASSes, proposer never approver, gate must not block indefinitely. Documented in docs/supra/supraops/verify.md.",
       "reviewTimeoutMinutes": 15,

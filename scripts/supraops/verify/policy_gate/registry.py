@@ -49,6 +49,7 @@ from .checks import (
     check_aj_consumer_proof,
     check_ak_architecture,
     check_al_criteria_registry,
+    check_am_noop_manual,
 )
 from .context import build_context
 
@@ -100,6 +101,7 @@ DIFF_CHECKS = [
     check_aj_consumer_proof.check,
     check_ak_architecture.check,
     check_al_criteria_registry.check,
+    check_am_noop_manual.check,
 ]
 
 
