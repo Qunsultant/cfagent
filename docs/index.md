@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 126. Documents listed in folder indexes: 851.
+Folders: 126. Documents listed in folder indexes: 854.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -358,7 +358,7 @@ Folders: 126. Documents listed in folder indexes: 851.
 | docs/specs/FEAT-105-research-card-report/ | 2 | [specs/FEAT-105-research-card-report/index.md](specs/FEAT-105-research-card-report/index.md) |
 | docs/specs/FEAT-106-think-wrapper-fallback/ | 2 | [specs/FEAT-106-think-wrapper-fallback/index.md](specs/FEAT-106-think-wrapper-fallback/index.md) |
 | docs/specs/FEAT-107-outcome-evaluation/ | 2 | [specs/FEAT-107-outcome-evaluation/index.md](specs/FEAT-107-outcome-evaluation/index.md) |
-| docs/supra/ | 39 | [supra/index.md](supra/index.md) |
+| docs/supra/ | 42 | [supra/index.md](supra/index.md) |
 | docs/supra/hubs/ | 12 | [supra/hubs/index.md](supra/hubs/index.md) |
 | docs/supra/supraops/ | 11 | [supra/supraops/index.md](supra/supraops/index.md) |
 | docs/supra/supraways/ | 35 | [supra/supraways/index.md](supra/supraways/index.md) |
