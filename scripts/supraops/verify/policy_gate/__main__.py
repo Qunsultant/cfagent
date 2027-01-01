@@ -122,6 +122,7 @@ def resolve_merge_group_prs(base: str, head: str) -> List[Dict[str, Any]]:
                 "labels": labels,
                 "head": pr_head_sha or head,
                 "author": (pr_data.get("user") or {}).get("login") or "",
+                "created_at": pr_data.get("created_at") or "",
             }
         )
     return prs
@@ -184,6 +185,7 @@ def main() -> int:
                 skip_stale_base=True,
                 pr_number=pr.get("number"),
                 pr_author=pr.get("author") or "",
+                pr_created_at=pr.get("created_at") or "",
             )
             for pf in pr_failures:
                 failures.append(f"[PR #{pr.get('number')}] {pf}")
@@ -209,6 +211,8 @@ def main() -> int:
             diff_only=args.diff_only,
             pr_number=int(pr_number_env) if pr_number_env.isdigit() else None,
             pr_author=os.environ.get("PR_AUTHOR") or "",
+            pr_created_at=os.environ.get("PR_CREATED_AT") or "",
+            pr_reopened=(os.environ.get("PR_EVENT_ACTION") or "") == "reopened",
         )
 
     if failures:

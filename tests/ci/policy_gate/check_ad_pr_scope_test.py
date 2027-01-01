@@ -46,6 +46,14 @@ CONFIG = {
         "Category-Status": ["triage", "ready", "in-progress", "in-review", "blocked", "done"],
     },
     "placeholderValues": ["tbd", "todo", "none"],
+    "categorization": {
+        "grandfather": {
+            "effectiveFrom": "2026-12-31T00:00:00Z",
+            "excludeBodyMarkers": ["Supersedes:", "Successor:"],
+            "missingCategoryFieldsOnly": True,
+            "presentFieldsAlwaysValidate": True,
+        }
+    },
 }
 
 BODY = (
@@ -65,11 +73,17 @@ BODY = (
 )
 
 
-def ctx(touched, body=BODY, diff_only=False):
+def ctx(touched, body=BODY, diff_only=False, created_at="", reopened=False):
     return PolicyContext(
         base="origin/main", head="HEAD", title="", labels=[], body=body,
         diff_only=diff_only, skip_stale_base=False, touched_files=touched,
+        pr_created_at=created_at, pr_reopened=reopened,
     )
+
+
+NO_CATEGORY = "\n".join(
+    line for line in BODY.splitlines() if not line.startswith("Category-")
+) + "\n"
 
 
 class CheckAdPrScopeTest(unittest.TestCase):
@@ -139,6 +153,59 @@ class CheckAdPrScopeTest(unittest.TestCase):
         body = BODY.replace("Category-Priority: P1", "Category-Priority: urgent")
         failures = ad.check(ctx(["config/ci/pr-scope.json"], body=body), config=CONFIG)
         self.assertTrue(any("Category-Priority" in f and "urgent" in f for f in failures))
+
+    def test_grandfather_pre_cutoff_missing_category_passes(self):
+        failures = ad.check(
+            ctx(["config/ci/pr-scope.json"], body=NO_CATEGORY,
+                created_at="2026-12-30T12:00:00Z"),
+            config=CONFIG,
+        )
+        self.assertEqual(failures, [])
+
+    def test_grandfather_present_invalid_category_still_fails(self):
+        body = NO_CATEGORY + "Category-Priority: urgent\n"
+        failures = ad.check(
+            ctx(["config/ci/pr-scope.json"], body=body,
+                created_at="2026-12-30T12:00:00Z"),
+            config=CONFIG,
+        )
+        self.assertTrue(any("Category-Priority" in f and "urgent" in f for f in failures))
+
+    def test_no_grandfather_post_cutoff_successor_reopened_unknown(self):
+        for kwargs, body in (
+            ({"created_at": "2026-12-31T00:00:00Z"}, NO_CATEGORY),
+            ({"created_at": "2026-12-30T12:00:00Z"}, NO_CATEGORY + "Supersedes: #1\n"),
+            ({"created_at": "2026-12-30T12:00:00Z", "reopened": True}, NO_CATEGORY),
+            ({}, NO_CATEGORY),
+        ):
+            failures = ad.check(
+                ctx(["config/ci/pr-scope.json"], body=body, **kwargs), config=CONFIG
+            )
+            self.assertTrue(
+                any("Category-Owner (Plan)" in f for f in failures), kwargs
+            )
+
+    def test_template_and_documented_lists_equal_canonical_config(self):
+        # Derived equality: controlledValues is the one canonical source;
+        # template/documented option lists are pinned equal to it.
+        import re
+
+        config = ad.load_config()
+        sources = [
+            ".github/ISSUE_TEMPLATE/task.yml",
+            ".github/pull_request_template.md",
+            "docs/agents/gitops.md",
+        ]
+        for source in sources:
+            text = (ROOT / source).read_text(encoding="utf-8")
+            for field, allowed in config["controlledValues"].items():
+                if field == "Category-Owner":
+                    continue  # documented as exactly-one-lane, no list
+                match = re.search(rf"{field}: <([^>]+)>", text)
+                self.assertIsNotNone(match, f"{source} {field}")
+                self.assertEqual(
+                    match.group(1).split("|"), allowed, f"{source} {field}"
+                )
 
     def test_missing_category_owner_fails_by_name(self):
         body = BODY.replace("Category-Owner: ciso-bhdm\n", "")

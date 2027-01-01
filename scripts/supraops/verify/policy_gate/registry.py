@@ -111,6 +111,8 @@ def evaluate_policy(
     skip_stale_base: bool = False,
     pr_number: Optional[int] = None,
     pr_author: str = "",
+    pr_created_at: str = "",
+    pr_reopened: bool = False,
 ) -> List[str]:
     """Run all policy gate evaluations and return any failure reasons."""
     ctx = build_context(
@@ -123,6 +125,8 @@ def evaluate_policy(
         skip_stale_base=skip_stale_base,
         pr_number=pr_number,
         pr_author=pr_author,
+        pr_created_at=pr_created_at,
+        pr_reopened=pr_reopened,
     )
     failures: List[str] = []
     if not diff_only and not ctx.is_pure_docs:
