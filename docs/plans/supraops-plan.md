@@ -77,3 +77,4 @@ blocker.
 | 2026-12-31 | Daily duty-rotation tracker duty; shared checklist standard, criteria 176-183.                                                 |
 
 | 2026-12-31 | Successor verification rerun with acceptance proof paths named. |
+| 2026-12-31 | Generated document indexes declared in scope; verification rerun. |
