@@ -13,5 +13,6 @@
     "CISO-bhdm",
     "CLO-arsi"
   ],
-  "rule": "Daily rotation, 10-day fleet cycle starting January 1: lead is order[(day-1) mod 10], co-lead 1 next, co-lead 2 next, entire fleet distributed across the cycle. Distribution is based on quota: duty cannot be assigned to somebody whose quota is unavailable that day; skip and reassign to the next quota-available lead/co-lead including CEO-aimp, author excluded; the skipped member becomes available the next day after quota renews and returns to the cycle. CEO-aimp directs and reviews exactly one pull request."
+  "rule": "Daily rotation, 10-day fleet cycle starting January 1: lead is order[(day-1) mod 10], co-lead 1 next, co-lead 2 next, entire fleet distributed across the cycle. Distribution is based on quota: duty cannot be assigned to somebody whose quota is unavailable that day; skip and reassign to the next quota-available lead/co-lead including CEO-aimp, author excluded; the skipped member becomes available the next day after quota renews and returns to the cycle. CEO-aimp directs and reviews exactly one pull request.",
+  "quotaAnchor": "January 1: only agents whose quota renewed previous day December 31 are available; each day only previous-day renewed quota available."
 }

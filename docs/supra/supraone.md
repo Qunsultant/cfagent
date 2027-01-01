@@ -335,8 +335,11 @@ order, never hand-maintained beyond the anchor declaration.
 CEO-aimp directs the lead and co-leads and reviews exactly one
 pull request.
 
-Distribution is based on quota. Duty cannot be assigned to
-somebody whose quota is unavailable that day: skip that member
+Distribution is based on quota, anchored January 1: on January 1
+only agents whose quota renewed the previous day, December 31,
+are available for roster duty. Each day only previous-day renewed
+quota is available for that day's duty. Duty cannot be assigned
+to somebody whose quota is unavailable that day: skip that member
 and reassign to the next quota-available lead or co-lead,
 including CEO-aimp when CEO-aimp has quota, author always
 excluded, reported with quota, count, verdicts, next step, and
