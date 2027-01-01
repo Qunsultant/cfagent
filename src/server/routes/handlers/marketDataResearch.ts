@@ -63,7 +63,7 @@ import {
 } from "../../../config/marketDataModes";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
-import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
+import { runStockScreenViaEngine } from "../../../supra/supraflo/workflows/runStockScreenViaEngine";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { AgentName, Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
@@ -96,7 +96,7 @@ export interface MarketDataResearchRouteDeps {
    * tests inject a fake. The field exists only so a test can
    * substitute the seam — it never selects a different engine.
    */
-  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../../supra/supraflo/workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — optional in Worker mode. */
   persistScreenerReportCanonical?: (result: {
     timestamp: string;

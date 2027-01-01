@@ -30,7 +30,7 @@
  * src/supra/supraflo/core/scheduledTasksPipeline.ts and
  * src/supra/supraflo/adapters/jobPipelineWorkflow.ts import the factory
  * through the generateJobs re-export path;
- * src/workflows/optionsCanonicalLeg.ts imports it from this
+ * src/supra/supraflo/workflows/optionsCanonicalLeg.ts imports it from this
  * module directly.
  */
 import type {

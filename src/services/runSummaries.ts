@@ -56,7 +56,7 @@ import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
 // Runs surface through this module's mapper, beside the DO stores.
 import { d1JobRunRecordId, listD1JobRunRecords } from "../supra/supraflo/core/jobRunRecordReads";
 import type { JobRunRecord } from "../data/jobRunRecordPorts";
-import { isInnerShardScanJobId } from "../workflows/optionsScreenEngine";
+import { isInnerShardScanJobId } from "../supra/supraflo/workflows/optionsScreenEngine";
 import { resolveStockReportFormatStatus } from "@supra/doc/client";
 
 export type RunKind = "screener" | "options_scanner" | "discovery" | "goal" | "report";
