@@ -26,20 +26,21 @@ jobs:
     env:
       BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || 'origin/main' }}
     steps:
+      # Checkout stays in the job: a local composite action is read from
+      # the workspace, so the repository must be checked out before it
+      # can run. The composite owns everything after checkout.
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - name: Setup Node workspace
+        uses: ./.github/actions/setup-node-workspace
         with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
+          checkout: "false"
+          npm-ci-args: "--ignore-scripts --no-audit --no-fund"
+          generate: "none"
 
       - name: gen:check
         run: npm run gen:check

@@ -98,19 +98,19 @@ jobs:
     env:
       APP_ENV: ${{ needs.load-environment.outputs.target_env }}
     steps:
+      # Checkout stays in the job (local composite actions are read from
+      # the workspace); the composite owns everything after checkout.
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.load-environment.outputs.deploy_sha }}
 
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - name: Setup Node workspace
+        uses: ./.github/actions/setup-node-workspace
         with:
-          node-version-file: .nvmrc
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
+          checkout: "false"
+          npm-ci-args: "--ignore-scripts"
+          generate: "none"
 
       - name: TypeScript type check
         run: npm run typecheck
@@ -334,18 +334,20 @@ jobs:
       group: qa-smoke
       cancel-in-progress: false
     steps:
+      # Checkout stays in the job (local composite actions are read from
+      # the workspace); the composite owns everything after checkout.
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.load-environment.outputs.deploy_sha }}
 
-      - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - name: Setup Node workspace
+        uses: ./.github/actions/setup-node-workspace
         with:
-          node-version-file: .nvmrc
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
+          checkout: "false"
+          cache-npm: "false"
+          npm-ci-args: "--ignore-scripts"
+          generate: "none"
 
       - name: Run QA checks against production
         env:
