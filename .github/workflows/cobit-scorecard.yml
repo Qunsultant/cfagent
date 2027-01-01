@@ -113,7 +113,7 @@ jobs:
           #clo-arsi-${agent_date}
 
           ## SupraHub title fields
-          SupraHub capability: supraops
+          SupraHub capability: SupraOps
           Product: SupraHub
           Feature: Org dashboard archive
           Verb: Archive
@@ -200,7 +200,7 @@ jobs:
           Process documentation impact: none — dashboard automation and archive landing are documented in docs/operations/cobit-balanced-scorecard.md and the workflow-output-archive registry.
 
           ## Relevant documents
-          Owning capability: supraops — Operations dashboard
+          Owning capability: SupraOps — Operations dashboard
           Doc-sync no-change: docs/supra/supraops.md — capability unchanged, dated snapshot only.
           Doc-sync no-change: docs/architecture/solution/supraops-solution.md — solution architecture unchanged.
           Doc-sync no-change: docs/supra/supraways/supraops-supraway.md — supraway unchanged.
@@ -253,6 +253,6 @@ jobs:
           fi
           git commit -m "docs(operations): archive org dashboard ${run_stamp}"
           git push origin "$branch"
-          pr_url="$(gh pr create --draft --base main --head "$branch" --title "[SupraHub: supraops][Product: SupraHub][Feature: Org dashboard archive] Archive org dashboard ${run_stamp} (#1872)" --body-file /tmp/pr-body.md --label lane:clo-arsi)"
+          pr_url="$(gh pr create --draft --base main --head "$branch" --title "[SupraHub: SupraOps][Product: SupraHub][Feature: Org dashboard archive] Archive org dashboard ${run_stamp} (#1872)" --body-file /tmp/pr-body.md --label lane:clo-arsi)"
           echo "Snapshot landing via ${pr_url}" >> "$GITHUB_STEP_SUMMARY"
           echo "Snapshot pull request: ${pr_url}"
