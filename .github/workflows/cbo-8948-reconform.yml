@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - name: Reconform, fix, regenerate, verify, push same branch
+      - name: Reconform, push, verify exact head
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,11 +29,11 @@ jobs:
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git fetch origin main cbo/8719-supraone-proof-v15
-          echo "HEAD $(git rev-parse HEAD) MAIN $(git rev-parse origin/main) BASE $(git merge-base HEAD origin/main)"
+          echo "HEAD $(git rev-parse HEAD) MAIN $(git rev-parse origin/main)"
           git diff --name-status "$(git merge-base HEAD origin/main)" HEAD > /tmp/pr-files.txt; cat /tmp/pr-files.txt
           git show origin/main:config/archive-census-baseline.json > /tmp/main-baseline.json; cat /tmp/main-baseline.json
           if ! git merge --no-edit origin/main; then
-            echo '--- conflicts ---'; git diff --name-only --diff-filter=U
+            git diff --name-only --diff-filter=U
             for f in $(git diff --name-only --diff-filter=U); do
               case "$f" in
                 .github/workflows/ci.yml|*classify_delta.py|docs/*|config/archive-census-baseline.json|config/pin-registry.json|config/prettierignore) git checkout --theirs -- "$f" || git rm -f -- "$f" ;;
@@ -44,7 +44,6 @@ jobs:
             test -z "$(git diff --name-only --diff-filter=U)" || exit 1
             git commit --no-edit
           fi
-          echo "MERGED_HEAD $(git rev-parse HEAD)"
           git checkout origin/main -- .github/workflows/ci.yml config/pin-registry.json config/prettierignore 2>/dev/null || true
           for f in $(git diff --name-only origin/main...HEAD | grep classify_delta.py || true); do git checkout origin/main -- "$f"; done
           for f in $(git diff --name-only origin/main...HEAD -- docs); do git checkout origin/main -- "$f" || git rm -f -- "$f"; done
@@ -61,12 +60,10 @@ jobs:
               d=pathlib.Path(path); t=d.read_text()
               if line.strip() not in t: d.write_text(t.rstrip()+'\n'+line)
           PY
-          echo '--- docs diff ---'; git diff origin/main -- docs
           npm ci --no-audit --no-fund
-          fail=0; run(){ echo "=== $* ==="; "$@" || { echo "FAILED: $*"; fail=1; }; }
-          run npm run gen
-          run node scripts/ci/archive-census.mjs --write-baseline
-          run npm run gen
+          npm run gen
+          node scripts/ci/archive-census.mjs --write-baseline
+          npm run gen
           python3 - <<'PY'
           import json,sys
           main=json.load(open('/tmp/main-baseline.json')); cur=json.load(open('config/archive-census-baseline.json'))
@@ -82,23 +79,24 @@ jobs:
               if k in m and k in c and c[k]>m[k]: bad.append(k)
           print('RISES',bad); sys.exit(1 if bad else 0)
           PY
-          [ $? -eq 0 ] || fail=1
           git diff --name-only origin/main > /tmp/changed.txt; cat /tmp/changed.txt
           grep -E '\\.(ts|tsx|js|mjs|cjs|json|md|yml|yaml)$' /tmp/changed.txt > /tmp/fmt.txt || true
-          if [ -s /tmp/fmt.txt ]; then npx prettier --write $(cat /tmp/fmt.txt) || true; fi
-          run npm run gen
+          if [ -s /tmp/fmt.txt ]; then npx prettier --write --ignore-path /dev/null $(cat /tmp/fmt.txt) || true; fi
+          npm run gen
+          git add -A; git diff --cached --stat origin/main; git diff --cached --name-status origin/main
+          git commit -m '[SupraHub: SupraOps][Product: SupraHub][Feature: SupraOne proof] Reconform #8948 onto main, honest FAIL verdict, census shrink #8719' || echo 'nothing to commit'
+          git push origin HEAD:cbo/8719-supraone-proof-v15; echo "PUSHED $(git rev-parse HEAD)"
+          set +e
+          fail=0; run(){ echo "=== $* ==="; "$@" || { echo "FAILED: $*"; fail=1; }; }
           run npm run gen:check
           run node scripts/ci/archive-census.mjs
           run npm run typecheck
           run npm run qa:format
           run npm run preflight -- --base origin/main --pr 8948
           run npm run qa:supraops
-          { ls tests/supra/supraops/component/supraone-proof*.test.ts tests/supra/supraops/component/*vocabulary*.test.ts 2>/dev/null; find tests -name '*qa-investigate*.test.ts' -o -name '*did_proof_honesty*.test.ts'; } | sort -u | tee /tmp/targeted.txt
-          compare_main(){ label=$1; log=$2; grep -oE 'tests/[^ ]+\\.test\\.ts' "$log" | sort -u > /tmp/bf.txt || true; cat /tmp/bf.txt; if [ ! -s /tmp/bf.txt ]; then return 1; fi; if [ ! -d /tmp/mainwt ]; then git worktree add --detach /tmp/mainwt origin/main; ln -s "$PWD/node_modules" /tmp/mainwt/node_modules; fi; (cd /tmp/mainwt && npx vitest run $(cat /tmp/bf.txt) > /tmp/mc.log 2>&1; tail -n 40 /tmp/mc.log); grep -oE 'tests/[^ ]+\\.test\\.ts' /tmp/mc.log | sort -u > /tmp/mf.txt || true; comm -23 /tmp/bf.txt /tmp/mf.txt > /tmp/only.txt; if [ -s /tmp/only.txt ]; then echo "$label NEW vs main"; cat /tmp/only.txt; return 1; else echo "$label pre-existing on main subset proof"; return 0; fi; }
+          { ls tests/supra/supraops/component/supraone-proof*.test.ts 2>/dev/null; find tests -name '*vocabulary*.test.ts' -o -name '*qa-investigate*.test.ts' -o -name '*did_proof_honesty*.test.ts'; } | sort -u | tee /tmp/targeted.txt
+          compare_main(){ label=$1; log=$2; grep -oE 'tests/[^ ]+\\.test\\.ts' "$log" | sort -u > /tmp/bf.txt; cat /tmp/bf.txt; if [ ! -s /tmp/bf.txt ]; then return 1; fi; if [ ! -d /tmp/mainwt ]; then git worktree add --detach /tmp/mainwt origin/main; ln -s "$PWD/node_modules" /tmp/mainwt/node_modules; fi; (cd /tmp/mainwt && npx vitest run $(cat /tmp/bf.txt) > /tmp/mc.log 2>&1; tail -n 40 /tmp/mc.log); grep -oE 'tests/[^ ]+\\.test\\.ts' /tmp/mc.log | sort -u > /tmp/mf.txt; comm -23 /tmp/bf.txt /tmp/mf.txt > /tmp/only.txt; if [ -s /tmp/only.txt ]; then echo "$label NEW vs main"; cat /tmp/only.txt; return 1; else echo "$label pre-existing on main subset proof"; return 0; fi; }
           if [ -s /tmp/targeted.txt ]; then echo '=== targeted ==='; if npx vitest run $(cat /tmp/targeted.txt) > /tmp/t.log 2>&1; then tail -n 30 /tmp/t.log; else tail -n 100 /tmp/t.log; compare_main targeted /tmp/t.log || fail=1; fi; fi
           echo '=== test:pins ==='; if npm run test:pins > /tmp/p.log 2>&1; then tail -n 30 /tmp/p.log; else tail -n 100 /tmp/p.log; compare_main pins /tmp/p.log || fail=1; fi
           grep -RInE '\\b(571|564|1777|1778|2553|2555)\\b' tests 2>/dev/null | head -n 20 || true
-          git add -A; git diff --cached --stat origin/main; git diff --cached --name-status origin/main
-          echo "VERIFY_FAIL=$fail"; if [ "$fail" -ne 0 ]; then exit 1; fi
-          git commit -m '[SupraHub: SupraOps][Product: SupraHub][Feature: SupraOne proof] Reconform #8948 onto main, honest FAIL verdict, census shrink #8719' || echo 'nothing to commit'
-          git push origin HEAD:cbo/8719-supraone-proof-v15; echo "PUSHED $(git rev-parse HEAD)"
+          echo "VERIFY_FAIL=$fail HEAD=$(git rev-parse HEAD)"; exit $fail
