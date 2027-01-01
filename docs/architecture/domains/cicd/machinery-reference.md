@@ -709,3 +709,10 @@ carry the existing `stock-hub` route id. The allow
 and the generated catalogue/nav-config paths, with reason and expiry;
 it authorizes no new StockHub naming and expires with the EquityHub
 route rename successor.
+
+## Modular script bound
+
+Scripts are bounded modules; oversized entrypoints split along
+existing seams into modules of at most 300 lines with a thin
+re-export entrypoint preserving path and export surface, proven
+by golden byte-identical output.
