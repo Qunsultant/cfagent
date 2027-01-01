@@ -43,7 +43,7 @@ describe("supraflo slice7 #7948 DO census", () => {
 
   it("archived screener workflow legacy is out of src, path-mirrored in archive", () => {
     for (const f of ["screenerWorkflow.deprecated.ts", "screenerWorkflowFlow.deprecated.ts"]) {
-      expect(existsSync(`src/workflows/${f}`)).toBe(false);
+      expect(existsSync(`src/supra/supraflo/workflows/${f}`)).toBe(false);
       expect(existsSync(`archive/src/workflows/${f}`)).toBe(true);
     }
   });
