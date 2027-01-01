@@ -187,12 +187,12 @@ export {
   STOCK_SCREEN_PROVIDERS,
   isStockScreenProvider,
   type StockScreenProvider,
-} from "../shared/stockScreenProviders";
+} from "../supra/suprareg/client/stockScreenProviders";
 import {
   STOCK_SCREEN_PROVIDERS,
   isStockScreenProvider,
   type StockScreenProvider,
-} from "../shared/stockScreenProviders";
+} from "../supra/suprareg/client/stockScreenProviders";
 
 /**
  * Issue #5516 — the configured default screen provider, read on every call

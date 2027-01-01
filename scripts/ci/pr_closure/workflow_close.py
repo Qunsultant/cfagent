@@ -20,10 +20,10 @@ from pr_closure.workflow_common import (
     POLICY,
     comment_pr,
     delete_stale_branch,
+    discover_trigger_old_prs,
     ensure_superseded_label,
     pr_json,
-    pr_text_and_comments,
-    unique_ints,
+    resolve_successor_resolution,
     write_temp,
 )
 from shared.gh import run_gh
@@ -57,7 +57,8 @@ def strip_superseded_from_successor(repo: str, pr: int,
     PASS (close door). Automation removes a misapplied label and
     names it; returns True when it removed one.
     """
-    if not parse_supersedes(body):
+    # A joint-only declaration is still a successor claim (J2).
+    if not parse_supersedes(body) and not parse_joint_successors(body):
         return False
     labels = {str(l.get("name") or "")
               for l in pr_json(repo, pr).get("labels") or []}
@@ -84,10 +85,13 @@ def run_label_superseded(args: LabelArgs) -> int:
     strip_superseded_from_successor(
         args.repo, args.successor_pr, args.pr_body)
     declared = parse_supersedes(args.pr_body)
-    if declared:
+    joint = parse_joint_successors(args.pr_body)
+    if declared or joint:
         log(f"Successor #{args.successor_pr} declares supersedes "
-            f"{declared}; predecessors labelled only after merge "
-            "+ proof PASS.")
+            f"{declared} joint-successors {joint}; predecessors "
+            "labelled only after merge + proof PASS (joint-only "
+            "predecessors are discovered via joint members at "
+            "close time).")
     return 0
 
 
@@ -108,47 +112,85 @@ def run_close_superseded(args: CloseArgs) -> int:
 
     Every declared old PR gets its own successor-proof verdict
     (posted audit bundle + named PASS/FAIL), whether replayed by
-    workflow_dispatch or on successor merge. Close only on PASS
-    with successor merged and old PR open; exceptions fail closed.
+    workflow_dispatch or on successor merge. A merged trigger
+    carrying only Joint-Successors discovers its old PRs through
+    the joint members (J2). The successor set is the one shared
+    resolution (J1: old named refs + joint + trigger, expanded
+    through candidate body/comments, author-filtered); the union
+    set is tried first, then the singleton trigger as fallback.
+    Close only on PASS with successor merged and old PR open;
+    exceptions fail closed.
     """
     successor = pr_json(args.repo, args.successor_pr)
     successor_merged = successor.get("merged") is True
     body = successor.get("body") or ""
     write_temp(POLICY["workflow"]["successor_body_file"], body)
-    for old in parse_supersedes(body):
+    olds, _joint_members, _trigger_text = discover_trigger_old_prs(
+        args.repo, args.successor_pr, trigger_raw=successor)
+    if not olds:
+        log(f"Successor #{args.successor_pr} declares no Supersedes "
+            "and no joint member declares one; nothing to close.")
+    for old in olds:
         old_json = pr_json(args.repo, old)
         old_open = (old_json.get("state") or "missing") == "open"
-        old_text = pr_text_and_comments(args.repo, old)
-        write_temp(POLICY["workflow"]["old_text_file"], old_text)
-        joint_set = unique_ints(
-            [args.successor_pr]
-            + parse_joint_successors(body)
-            + parse_joint_successors(old_text)
-        ) or [args.successor_pr]
-        joint_label = ",".join(str(n) for n in joint_set)
-        log(f"Successor set for PR #{old}: {joint_label}")
-        try:
-            bundle = build_bundle(args.repo, old, joint_set)
-        except Exception:
-            # Bundle-builder failure fails closed with a held
-            # alert, never a silent job crash (#8346).
+        resolution = resolve_successor_resolution(
+            args.repo, old, trigger_pr=args.successor_pr)
+        write_temp(
+            POLICY["workflow"]["old_text_file"],
+            resolution.authoritative_text
+            + "\n" + resolution.candidate_text,
+        )
+        joint_set = resolution.successors or [args.successor_pr]
+        log(f"Successor set for PR #{old}: "
+            f"{','.join(str(n) for n in joint_set)}")
+        for error in resolution.errors:
+            log(f"Successor discovery for PR #{old}: {error}")
+        attempts = [joint_set]
+        if joint_set != [args.successor_pr]:
+            attempts.append([args.successor_pr])
+        chosen = None
+        first_failure = None
+        bundle_failure = None
+        for attempt in attempts:
+            try:
+                bundle = build_bundle(args.repo, old, attempt)
+            except Exception as exc:
+                # Bundle-builder failure fails closed with a held
+                # alert, never a silent job crash (#8346); the
+                # singleton fallback still gets its attempt.
+                bundle_failure = (attempt, exc)
+                log(f"Proof bundle failed for PR #{old} successor "
+                    f"set {attempt}: {type(exc).__name__}: {exc}")
+                continue
+            write_temp(
+                POLICY["workflow"]["bundle_file"], json.dumps(bundle)
+            )
+            result = verify_successor_proof(bundle)
+            log(json.dumps(result, indent=2))
+            for error in bundle.get("bundle_errors") or []:
+                log(f"Bundle error for PR #{old}: {error}")
+            if result["safe_to_close"]:
+                chosen = (attempt, bundle, result)
+                break
+            if first_failure is None:
+                first_failure = (attempt, bundle, result)
+        if chosen is None and first_failure is None:
+            attempt, exc = bundle_failure or (joint_set, None)
+            joint_label = ",".join(str(n) for n in attempt)
             _alert(
                 old, args.successor_pr,
                 f"Superseded proof bundle failed for PR #{old} "
                 f"(successor set {joint_label}); alerting, not closing.",
                 f"Successor PR #{args.successor_pr} merged declaring "
                 f"`Supersedes #{old}`, but the successor-proof bundle "
-                "builder failed (see the close-superseded job log). "
+                f"builder failed ({type(exc).__name__}: {exc}). "
                 "This PR stays open; fix the bundle builder or "
                 "harvest the delta, then replay via workflow_dispatch "
                 f"naming #{args.successor_pr}.",
             )
             continue
-        write_temp(
-            POLICY["workflow"]["bundle_file"], json.dumps(bundle)
-        )
-        result = verify_successor_proof(bundle)
-        log(json.dumps(result, indent=2))
+        attempt, bundle, result = chosen or first_failure
+        joint_label = ",".join(str(n) for n in attempt)
         proof = proof_markdown(result)
         write_temp(POLICY["workflow"]["proof_comment_file"], proof)
         log(f"Supersedes verdict PR #{old} via successor "
@@ -161,6 +203,8 @@ def run_close_superseded(args: CloseArgs) -> int:
                 # Verdict recorded; nothing to close yet/anymore.
                 comment_pr(old, POLICY["workflow"]["proof_comment_file"])
                 continue
+            bundle_errors = [
+                str(e) for e in bundle.get("bundle_errors") or []]
             _alert(
                 old, args.successor_pr,
                 f"Superseded proof mismatch for PR #{old} "
@@ -168,8 +212,11 @@ def run_close_superseded(args: CloseArgs) -> int:
                 "not closing.",
                 f"Successor PR #{args.successor_pr} merged declaring "
                 f"`Supersedes #{old}`, but successor-proof "
-                "verification failed. This PR stays open; harvest "
-                "the unabsorbed delta or fix the declaration.",
+                "verification failed for successor set "
+                f"{joint_label}. This PR stays open; harvest "
+                "the unabsorbed delta or fix the declaration."
+                + (" Bundle errors: " + "; ".join(bundle_errors)
+                   if bundle_errors else ""),
                 proof=proof,
             )
             continue
@@ -188,8 +235,10 @@ def run_close_superseded(args: CloseArgs) -> int:
         code, _, err = run_gh(
             ["pr", "close", str(old), "--comment",
              "Closed automatically: superseded by merged PR "
-             f"#{args.successor_pr}; successor proof verified "
-             "above (#8112)."]
+             f"#{args.successor_pr}"
+             + (f" (joint successor set {joint_label})"
+                if len(attempt) > 1 else "")
+             + "; successor proof verified above (#8112)."]
         )
         if code != 0:
             raise RuntimeError(

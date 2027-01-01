@@ -3,17 +3,18 @@
 // in config/ci/enrollment.json; the generated workflow is a thin caller.
 // Consumed from the default branch, never PR code (bootstrap fallback only).
 import { execFileSync } from "node:child_process";
-import { allContextsFromState, evaluateEnrollmentVerdict } from "./verdict.mjs";
+import {
+  allContextsFromState,
+  allReviewsFromState,
+  enrollmentDecision,
+  prStateQuery,
+} from "./verdict.mjs";
 
-export function enrollDecision(contexts, config) {
-  const verdict = evaluateEnrollmentVerdict(
-    contexts,
-    config.requiredChecks,
-    config.enrollment ?? {},
-  );
-  if (verdict.verdict === "SUCCESS") return { action: "enroll", ...verdict };
-  if (verdict.pending) return { action: "wait-pending", ...verdict };
-  return { action: "skip-not-green", ...verdict };
+// Enroll only on required-green AND reviewer PASS exact head
+// (enrollment.reviewGate, verdict.mjs shared core). Green + label
+// without PASS is skip-no-pass, neutral — the gate-escape fix.
+export function enrollDecision(contexts, config, reviewInput) {
+  return enrollmentDecision(contexts, config.requiredChecks, config.enrollment ?? {}, reviewInput);
 }
 
 // Wait-not-fail (#8837): pending required checks poll in-job within the
@@ -47,14 +48,12 @@ export function buildGraphqlArgs(query, vars = {}) {
 function graphql(query, vars = {}) {
   return JSON.parse(gh(buildGraphqlArgs(query, vars)));
 }
-export function stateQuery(pageSize) {
-  return `query($id: ID!) { node(id: $id) { ... on PullRequest {
-  isInMergeQueue mergeStateStatus autoMergeRequest { mergeMethod }
-  commits(last: 1) { nodes { commit { statusCheckRollup {
-    contexts(first: ${pageSize}) { nodes { __typename
-      ... on CheckRun { name status conclusion }
-      ... on StatusContext { context state } }
-    pageInfo { hasNextPage endCursor } } } } } } } } }`;
+export function stateQuery(pageSize, reviewsPageSize) {
+  return prStateQuery(
+    pageSize,
+    reviewsPageSize,
+    "isInMergeQueue mergeStateStatus autoMergeRequest { mergeMethod }",
+  );
 }
 
 export async function enrollOne(pr, config, repo) {
@@ -73,12 +72,25 @@ export async function enrollOne(pr, config, repo) {
         "config/ci/enrollment.json enrollment.contextsPageSize missing; failing closed",
       );
     }
-    const stateResponse = graphql(stateQuery(pageSize), { id: pr.id });
+    const reviewsPageSize = config.enrollment?.reviewGate?.reviewsPageSize;
+    if (!Number.isInteger(reviewsPageSize) || reviewsPageSize < 1) {
+      throw new Error(
+        "config/ci/enrollment.json enrollment.reviewGate.reviewsPageSize missing; failing closed",
+      );
+    }
+    const stateResponse = graphql(stateQuery(pageSize, reviewsPageSize), { id: pr.id });
     const state = stateResponse.data.node;
     if (state.isInMergeQueue) return "already-queued";
     // Paginated to exhaustion: required checks past page one are seen.
     const contexts = allContextsFromState(stateResponse, pr.id, pageSize, graphql);
-    const decision = enrollDecision(contexts, config);
+    const reviews = allReviewsFromState(stateResponse, pr.id, reviewsPageSize, graphql);
+    const decision = enrollDecision(contexts, config, {
+      reviews,
+      pr: {
+        headRefOid: state.headRefOid ?? pr.headRefOid,
+        author: state.author ?? pr.author,
+      },
+    });
     console.log(
       `PR #${pr.number}: ${JSON.stringify(decision)} mergeState=${state.mergeStateStatus}`,
     );
@@ -144,7 +156,7 @@ export async function enrollOne(pr, config, repo) {
       throw e;
     }
     await sleep(config.enrollment?.settleSeconds ?? 8);
-    const after = graphql(stateQuery(pageSize), { id: pr.id }).data.node;
+    const after = graphql(stateQuery(pageSize, reviewsPageSize), { id: pr.id }).data.node;
     if (!after.isInMergeQueue) throw new Error(`PR #${pr.number} enqueued then evicted`);
     return "enrolled";
   }
@@ -152,7 +164,15 @@ export async function enrollOne(pr, config, repo) {
 
 function prByNumber(repo, number) {
   return JSON.parse(
-    gh(["pr", "view", String(number), "--repo", repo, "--json", "number,id,isDraft,labels,author"]),
+    gh([
+      "pr",
+      "view",
+      String(number),
+      "--repo",
+      repo,
+      "--json",
+      "number,id,isDraft,labels,author,headRefOid",
+    ]),
   );
 }
 function prByBranch(repo, branch) {
@@ -167,7 +187,7 @@ function prByBranch(repo, branch) {
       "--state",
       "open",
       "--json",
-      "number,id,isDraft,labels,author",
+      "number,id,isDraft,labels,author,headRefOid",
     ]),
   );
   return list[0];
@@ -226,7 +246,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
         "--limit",
         String(config.sweepLimit),
         "--json",
-        "number,id,isDraft,labels,author",
+        "number,id,isDraft,labels,author,headRefOid",
       ]),
     );
     let failed = 0;

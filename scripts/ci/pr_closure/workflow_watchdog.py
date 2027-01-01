@@ -9,46 +9,32 @@ when the head branch is gone.
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 from typing import List, Tuple
 
 from pr_closure.bundle import build_bundle
 from pr_closure.diff import check_unmerged_diff
-from pr_closure.generated_source import generated_only_changes
 from pr_closure.disposition import verify_closure_disposition
-from pr_closure.parsers import (
-    parse_harvest_refs,
-    parse_joint_successors,
-    parse_successor_refs,
-)
+from pr_closure.parsers import is_allowance_file, parse_harvest_refs
 from pr_closure.proof import verify_successor_proof
 from pr_closure.proof_markdown import proof_markdown
 from pr_closure.workflow_common import (
     POLICY,
+    SuccessorResolution,
     comment_pr,
-    enforcement,
-    marker_comment,
-    upsert_marker_comment,
     delete_stale_branch,
     pr_comments,
     pr_json,
-    pr_text_and_comments,
-    unique_ints,
+    resolve_successor_resolution,
+    stale_marker_reasons,
     write_temp,
 )
+from pr_closure.workflow_watchdog_verdict import (
+    ClosureVerdict, build_alert_body, evaluate_closure,
+    reopen_unproven, run_watchdog,
+)
 from shared.gh import run_gh
-from shared.git import run_git
 from shared.logging import log
-
-_MARKER_RE = re.compile(
-    r"superseded-proof: old=(\d+) successor=(\d+) verdict=PASS"
-)
-_BOUND_RE = re.compile(
-    r"closure-proof-bound: old=(\d+) successor=(\d+) "
-    r"verdict=PASS head=([0-9a-f]+) main=([0-9a-f]+)"
-)
-
 
 @dataclass(frozen=True)
 class WatchdogArgs:
@@ -61,124 +47,147 @@ class WatchdogArgs:
     pr_url: str
 
 
+def allowance_only_changes(changes: list) -> bool:
+    """G4 (#8843): every changed file is a docs/changelog/generated
+    allowance file (is_allowance_file), so the closed PR holds no
+    functional delta to lose. Empty is not allowance-only."""
+    paths = [
+        c.get("path", "") if isinstance(c, dict) else c
+        for c in changes or []
+    ]
+    return bool(paths) and all(
+        isinstance(path, str) and path and is_allowance_file(path)
+        for path in paths
+    )
+
+
 def _proof_passes(
     args: WatchdogArgs, successors: List[int]
-) -> Tuple[bool, List[str]]:
-    """(passes, failure reasons). Reasons travel to the alert (#8843):
-    a reopen with no named reason is a mechanism defect."""
+) -> Tuple[bool, List[str], dict]:
+    """(passes, failure reasons, proof result). Reasons travel to
+    the alert (#8843): a reopen with no named reason is a mechanism
+    defect. The result carries verdict + bundle_hash (v2) for the
+    disposition bundle."""
     bundle = build_bundle(args.repo, args.pr_number, successors)
+    bundle_errors = [str(e) for e in bundle.get("bundle_errors") or []]
+    for error in bundle_errors:
+        log(f"Bundle error for PR #{args.pr_number}: {error}")
     result = verify_successor_proof(bundle)
     log(json.dumps(result, indent=2))
     if not result["safe_to_close"]:
         reasons = [str(r) for r in result.get("reasons") or []]
-        return False, reasons or [str(result.get("message") or "proof failed")]
+        reasons.extend(f"bundle: {e}" for e in bundle_errors)
+        return False, reasons or [
+            str(result.get("message") or "proof failed")], result
     write_temp(
         POLICY["workflow"]["proof_comment_file"], proof_markdown(result)
     )
-    return True, []
+    return True, [], result
 
 
-def _successor_proof(args: WatchdogArgs) -> Tuple[bool, List[str]]:
-    old_text = pr_text_and_comments(args.repo, args.pr_number)
-    write_temp(POLICY["workflow"]["old_text_file"], old_text)
-    marker = 0
-    for match in _MARKER_RE.finditer(old_text):
-        if int(match.group(1)) == args.pr_number:
-            marker = int(match.group(2))
-    candidates = unique_ints(
-        ([marker] if marker else []) + parse_successor_refs(old_text)
+def _successor_proof(
+    args: WatchdogArgs, resolution=None
+) -> Tuple[bool, List[str]]:
+    """Union set first, singleton fallback (J1, #8843).
+
+    The set comes from the one shared resolve_successor_resolution
+    (also close/preview/sweep): old named refs + joint + recorded
+    marker sets, expanded through candidate body/comments to a
+    fixed point, author-filtered (C1). A stale recorded marker head
+    is named and the proof re-verified fresh (R2); the marker is a
+    candidate seed, never proof.
+    """
+    if resolution is None:
+        resolution = resolve_successor_resolution(
+            args.repo, args.pr_number)
+    write_temp(
+        POLICY["workflow"]["old_text_file"],
+        resolution.authoritative_text
+        + "\n" + resolution.candidate_text,
     )
-    reasons: List[str] = []
-    for bound in _BOUND_RE.finditer(old_text):
-        if int(bound.group(1)) == args.pr_number and (
-            bound.group(3) != args.head_sha
-        ):
-            reasons.append(
-                "recorded proof expired: bound head "
-                f"{bound.group(3)} != current head {args.head_sha}; "
-                "re-verifying fresh, survivor claim ignored"
-            )
-    joint_set = unique_ints(parse_joint_successors(old_text))
-    if joint_set:
-        joint_label = ",".join(str(n) for n in joint_set)
-        log(f"Declared joint successors for PR #{args.pr_number}: "
-            f"{joint_label}")
-        try:
-            passes, joint_reasons = _proof_passes(args, joint_set)
-            reasons.extend(
-                f"joint successors {joint_label}: {r}" for r in joint_reasons
-            )
-        except Exception as exc:
-            passes = False
-            reasons.append(
-                f"joint successors {joint_label}: "
-                f"{type(exc).__name__}: {exc}"
-            )
-            log(f"Joint successor proof raised: {reasons[-1]}")
-        if passes:
-            log(f"Joint successor proof verified by watchdog: PR "
-                f"#{args.pr_number} superseded jointly by {joint_label}.")
-            comment_pr(
-                args.pr_number, POLICY["workflow"]["proof_comment_file"]
-            )
-            delete_stale_branch(args.repo, args.head_ref, args.is_fork)
-            return True, []
-        log(f"Joint successor proof for {joint_label} did NOT verify "
-            "(fail closed); falling through to classic verification.")
-    for successor in candidates:
-        if successor == args.pr_number:
-            continue
-        raw = pr_json(args.repo, successor)
-        if raw.get("merged") is not True:
-            log(f"Named successor PR #{successor} is not merged; superseded closure cannot stand yet.")
-            reasons.append(f"successor #{successor} is not merged")
+    reasons: List[str] = stale_marker_reasons(
+        resolution.markers, args.head_sha)
+    reasons.extend(resolution.errors)
+    successors = resolution.successors
+    if not successors:
+        reasons.append("no successor reference parsed from PR text/comments")
+        return False, reasons
+    attempts = [successors]
+    if len(successors) > 1:
+        attempts.extend([n] for n in successors)
+    for attempt in attempts:
+        label = ",".join(str(n) for n in attempt)
+        unmerged = [
+            n for n in attempt if resolution.merged.get(n) is not True
+        ]
+        if unmerged:
+            for number in unmerged:
+                log(f"Named successor PR #{number} is not merged; "
+                    "superseded closure cannot stand yet.")
+                reasons.append(
+                    f"successor #{number} is not merged"
+                    if len(attempt) == 1
+                    else f"successor set {label}: successor "
+                         f"#{number} is not merged"
+                )
             continue
         try:
-            passes, proof_reasons = _proof_passes(args, [successor])
-            reasons.extend(
-                f"successor #{successor}: {r}" for r in proof_reasons
-            )
+            passes, proof_reasons, proof_result = _proof_passes(
+                args, attempt)
+            # Union verdict is the disposition corroboration record;
+            # a passing singleton replaces a failing union record.
+            if passes or resolution.proof_result is None:
+                resolution.proof_result = proof_result
         except Exception as exc:
             reasons.append(
-                f"successor #{successor}: {type(exc).__name__}: {exc}"
+                f"successor set {label}: {type(exc).__name__}: {exc}"
             )
-            log(f"Could not build successor proof bundle for PR "
-                f"#{successor}: {reasons[-1]}; falling through.")
+            log(f"Could not build successor proof bundle for set "
+                f"{label}: {reasons[-1]}; falling through.")
             continue
         if passes:
             log(f"Successor proof verified by watchdog: PR "
-                f"#{args.pr_number} superseded by merged PR "
-                f"#{successor}.")
-            if marker != successor:
+                f"#{args.pr_number} superseded by merged "
+                f"successor set {label}.")
+            already_recorded = any(
+                marker.get("verdict") == "PASS"
+                and sorted(marker.get("successors") or [])
+                == sorted(attempt)
+                and str(marker.get("head") or "") in ("", args.head_sha)
+                for marker in resolution.markers
+            )
+            if not already_recorded:
                 comment_pr(
                     args.pr_number,
                     POLICY["workflow"]["proof_comment_file"],
                 )
             delete_stale_branch(args.repo, args.head_ref, args.is_fork)
             return True, []
-        log(f"Successor proof for PR #{successor} did NOT verify; "
+        reasons.extend(
+            f"successor set {label}: {r}" for r in proof_reasons)
+        log(f"Successor proof for set {label} did NOT verify; "
             "falling through to classic verification.")
-    if not candidates and not joint_set:
-        reasons.append("no successor reference parsed from PR text/comments")
     return False, reasons
 
 
-def _harvest(args: WatchdogArgs) -> Tuple[bool, List[str]]:
+def _harvest(args: WatchdogArgs, resolution=None) -> Tuple[bool, List[str]]:
     """Self-close with harvested residue (owner 2026-12-26).
 
     Stays closed iff a named successor is merged AND a structured
     Harvested:/Residue: issue is still open carrying the delta.
-    No collaborator approval; fail closed otherwise.
+    The Harvested declaration must be authoritative (C1: old author
+    or MEMBER/OWNER/COLLABORATOR; bot/alert text cannot declare a
+    harvest). No collaborator approval; fail closed otherwise.
     """
-    old_text = pr_text_and_comments(args.repo, args.pr_number)
-    harvest = parse_harvest_refs(old_text)
+    if resolution is None:
+        resolution = resolve_successor_resolution(
+            args.repo, args.pr_number)
+    harvest = parse_harvest_refs(resolution.authoritative_text)
     if not harvest:
         return False, ["no Harvested:/Residue: issue declaration"]
-    successors = [
-        n for n in parse_successor_refs(old_text) if n != args.pr_number
-    ]
     merged = [
-        n for n in successors if pr_json(args.repo, n).get("merged") is True
+        n for n in resolution.successors
+        if resolution.merged.get(n) is True
     ]
     if not merged:
         return False, ["harvest declared but no merged successor named"]
@@ -200,13 +209,46 @@ def _harvest(args: WatchdogArgs) -> Tuple[bool, List[str]]:
     ]
 
 
-def _disposition(args: WatchdogArgs) -> Tuple[bool, List[str]]:
+def _disposition(
+    args: WatchdogArgs, resolution=None
+) -> Tuple[bool, List[str]]:
     old = pr_json(args.repo, args.pr_number)
+    if resolution is None:
+        try:
+            resolution = resolve_successor_resolution(
+                args.repo, args.pr_number)
+        except Exception:
+            resolution = SuccessorResolution()
     bundle = {
         "old_pr": args.pr_number,
         "old_author": (old.get("user") or {}).get("login") or "",
         "old_comments": pr_comments(args.repo, args.pr_number),
+        # Discovery inputs the disposition verifier binds on: a
+        # self disposition naming a merged successor, and the head
+        # a disposition may be bound to (stale head fails named).
+        "old_head_sha": args.head_sha,
+        "merged_successors": [
+            n for n in resolution.successors
+            if resolution.merged.get(n) is True
+        ],
     }
+    proof = resolution.proof_result
+    if isinstance(proof, dict) and proof:
+        # Successor proof verdict/hash when the proof leg ran:
+        # self-disposition corroborates against exactly this.
+        bundle["successor_proof"] = {
+            "safe_to_close": proof.get("safe_to_close") is True,
+            "verdict": (
+                "PASS" if proof.get("safe_to_close") is True else "FAIL"),
+            "successor_prs": [
+                int(n) for n in proof.get("successor_prs") or []],
+            "bundle_hash": str(proof.get("bundle_hash") or ""),
+        }
+        if bundle["successor_proof"]["bundle_hash"]:
+            bundle["bundle_hash"] = bundle["successor_proof"]["bundle_hash"]
+        if bundle["successor_proof"]["safe_to_close"]:
+            bundle["proof_pass_successors"] = list(
+                bundle["successor_proof"]["successor_prs"])
     write_temp(
         POLICY["workflow"]["disposition_bundle_file"],
         json.dumps(bundle),
@@ -219,155 +261,3 @@ def _disposition(args: WatchdogArgs) -> Tuple[bool, List[str]]:
         delete_stale_branch(args.repo, args.head_ref, args.is_fork)
         return True, []
     return False, [str(result.get("message") or "disposition failed")]
-
-
-def build_alert_body(changes: list, reasons: List[str]) -> str:
-    """Anti-work-loss alert naming the exact proof verdict (#8843)."""
-    files_list = "\n".join(
-        f"- `{c['status']}` `{c['path']}`" for c in changes
-    ) or "See commit diff"
-    verdict = "\n".join(f"- {r}" for r in reasons) or (
-        "- no proof verdict recorded (mechanism defect, #8843)"
-    )
-    return (
-        "## ⚠️ Anti-Work-Loss Guardrail Alert "
-        "(gitops §11, §24, #3437)\n\n"
-        "This pull request was closed without being merged, but "
-        "**contains unmerged functional changes relative to "
-        "`main`**:\n\n"
-        f"{files_list}\n\n"
-        "### Closure proof verdict\n"
-        "Successor/disposition proof did not verify:\n"
-        f"{verdict}\n\n"
-        "Closing without integrating this delta results in lost "
-        "engineering effort.\n\n"
-        "### Required action\n"
-        "1. **Update and merge**: Update this branch onto latest "
-        "main and merge via the queue (method per "
-        "config/ci/enrollment.json mergeMethod) to merge the additive "
-        "changes, OR\n"
-        "2. **Harvest the delta**: Carve out the unmerged files "
-        "into a follow-up issue before closure.\n\n"
-        "*Automated check performed by PR Closure Watchdog "
-        "(#3444).*\n"
-    )
-
-
-@dataclass(frozen=True)
-class ClosureVerdict:
-    """One verdict core, parameterized by mode (door/watchdog/sweep)."""
-    safe: bool
-    changes: list
-    reasons: List[str]
-    mode: str
-
-
-def evaluate_closure(args: WatchdogArgs, mode: str) -> ClosureVerdict:
-    """Shared verdict: zero-diff, else successor proof, else disposition.
-
-    Labels and survivor claims are never proof (policy
-    enforcement.label_bypasses is empty, validated in shared.config).
-    Any verifier exception fails closed with the reason named.
-    """
-    if mode not in enforcement()["modes"]:
-        raise ValueError(f"unknown closure mode: {mode}")
-    import subprocess
-    fetched = subprocess.run(
-        ["git", "fetch", "origin", args.head_sha],
-        capture_output=True, text=True)
-    if fetched.returncode != 0:
-        subprocess.run(
-            ["git", "fetch", "origin",
-             f"+refs/pull/{args.pr_number}/head:pr-{args.pr_number}"],
-            capture_output=True, text=True)
-    safe, changes, message = check_unmerged_diff(
-        args.head_sha, base="origin/main", ignore_changelog=True)
-    log(json.dumps({"mode": mode, "target": args.head_sha,
-                    "safe_to_close": safe,
-                    "changed_files_count": len(changes),
-                    "message": message}, indent=2))
-    if safe:
-        return ClosureVerdict(True, changes, [], mode)
-    if generated_only_changes(changes):
-        return ClosureVerdict(True, changes, [], mode)
-    reasons: List[str] = []
-    try:
-        proof_ok, proof_reasons = _successor_proof(args)
-    except Exception as exc:
-        proof_ok, proof_reasons = False, [
-            f"successor proof raised {type(exc).__name__}: {exc}"]
-    if proof_ok:
-        return ClosureVerdict(True, changes, [], mode)
-    reasons.extend(proof_reasons)
-    try:
-        harvest_ok, harvest_reasons = _harvest(args)
-    except Exception as exc:
-        harvest_ok, harvest_reasons = False, [
-            f"harvest raised {type(exc).__name__}: {exc}"]
-    if harvest_ok:
-        return ClosureVerdict(True, changes, [], mode)
-    reasons.extend(f"harvest: {r}" for r in harvest_reasons)
-    try:
-        disposition_ok, disposition_reasons = _disposition(args)
-    except Exception as exc:
-        disposition_ok, disposition_reasons = False, [
-            f"disposition raised {type(exc).__name__}: {exc}"]
-    if disposition_ok:
-        return ClosureVerdict(True, changes, [], mode)
-    reasons.extend(f"disposition: {r}" for r in disposition_reasons)
-    return ClosureVerdict(False, changes, reasons, mode)
-
-
-def reopen_unproven(args: WatchdogArgs, verdict: ClosureVerdict) -> int:
-    """Fail-closed remediation shared by watchdog and sweep.
-
-    Reopen, apply the policy blocked label, and upsert one marker
-    comment naming missing files/reasons. If reopen is impossible
-    (head branch gone), file the salvage incident instead.
-    """
-    limits = enforcement()["alert"]
-    changes = verdict.changes[: limits["max_files_listed"]]
-    reasons = verdict.reasons[: limits["max_reasons_listed"]]
-    marker = marker_comment(args.pr_number, args.head_sha, verdict.mode)
-    body = marker + "\n" + build_alert_body(changes, reasons)
-    code, _, _ = run_gh(["pr", "reopen", str(args.pr_number)])
-    if code == 0:
-        run_gh(["pr", "edit", str(args.pr_number), "--add-label",
-                (enforcement()["blocked_label"] or POLICY["labels"]["unmerged_work_detected"])])
-        upsert_marker_comment(args.repo, args.pr_number, marker, body)
-        log(f"Reopened unproven closure PR #{args.pr_number} "
-            f"(mode={verdict.mode}).")
-        return 0
-    files_list = "\n".join(
-        f"- `{c['status']}` `{c['path']}`" for c in changes
-    ) or "See commit diff"
-    issue_body = (
-        "## Anti-Work-Loss Watchdog Incident (#3444)\n\n"
-        f"Pull request [PR #{args.pr_number}: {args.pr_title}]"
-        f"({args.pr_url}) was closed unmerged at commit "
-        f"`{args.head_sha}`, and could not be automatically reopened.\n\n"
-        f"### Unmerged functional files:\n{files_list}\n\n"
-        "### Salvage command:\n```bash\n"
-        f"git fetch origin {args.head_sha}\n"
-        f"git checkout -b rescue/{args.pr_number} {args.head_sha}\n```\n")
-    code, out, _ = run_gh([
-        "api", f"repos/{args.repo}/issues",
-        "-f", f"title=[watchdog] PR #{args.pr_number} closed "
-              f"with unmerged work: {args.pr_title}",
-        "-f", f"body={issue_body}",
-        "-f", "labels=anomaly," + (enforcement()["blocked_label"] or POLICY["labels"]["unmerged_work_detected"]),
-        "--jq", ".html_url"])
-    if out.strip():
-        log(out.strip())
-    return 0 if code == 0 else 1
-
-
-def run_watchdog(args: WatchdogArgs) -> int:
-    verdict = evaluate_closure(args, mode="watchdog")
-    if verdict.safe:
-        log("PR closure verified: proof/disposition/zero-diff PASS.")
-        delete_stale_branch(args.repo, args.head_ref, args.is_fork)
-        return 0
-    log(f"Unmerged functional differences in closed PR "
-        f"#{args.pr_number}; reopening (fail closed).")
-    return reopen_unproven(args, verdict)

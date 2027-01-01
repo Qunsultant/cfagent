@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
 /**
  * #7793 — SupraDoc operation declarations for SupraReg, derived
  * in-home from the one SUPRADOC_OPERATIONS definition (doors/schema.ts).

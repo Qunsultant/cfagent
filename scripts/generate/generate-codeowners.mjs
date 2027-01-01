@@ -2,8 +2,8 @@
 /**
  * Issue #9007 — review-owner artifacts in the one gen:all/gen:check set.
  *
- * The registered codeowners generator (SupraOps generation
- * pipeline) derives `.github/CODEOWNERS` and
+ * The registered codeowners generator (SupraKit generators,
+ * #9170) derives `.github/CODEOWNERS` and
  * `config/ci/owner-reviews.json` from the one review-owner
  * definition (src/supra/supraops/generation/reviewOwners.ts).
  * This script is only its file entrypoint: regenerate, or --check
@@ -18,7 +18,7 @@ import { build } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { generatedOutputMatches } from "./generated-output-compare.mjs";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
@@ -32,7 +32,7 @@ try {
     stdin: {
       contents: [
         'import { DUTY_ROSTER, MANUAL_APPROVAL_ENABLED, REVIEW_OWNERS } from "./src/supra/supraops/generation/reviewOwners.ts";',
-        'import { codeownersGenerator } from "./src/supra/supraops/generation/codeownersGenerator.ts";',
+        'import { codeownersGenerator } from "./src/supra/suprakit/generators/codeownersGenerator.ts";',
         "export const artifacts = codeownersGenerator.generate({",
         "  definitions: [],",
         "  reviewOwners: REVIEW_OWNERS,",

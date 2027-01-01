@@ -13,7 +13,8 @@
     "moved-evolved",
     "obsolete-generated",
     "generated-evolved",
-    "generated-source-proof"
+    "generated-source-proof",
+    "absorbed-by-installation"
   ],
   "allowance": {
     "prefixes": ["changelog.d/", "docs/"],
@@ -21,6 +22,8 @@
     "generated_infixes": [".generated."]
   },
   "gh_retry_delays_seconds": [2, 5, 15],
+  "fetch_timeout_seconds": 120,
+  "module_line_bound": 300,
   "labels": {
     "superseded": {
       "color": "ededed",
@@ -29,7 +32,15 @@
     },
     "unmerged_work_detected": "unmerged-work-detected"
   },
-  "sensitive_path_pattern": "(auth|secur|crypto|credential|password|secret|token|session|permission|billing|payment|paywall|ledger|invoice|subscription|pricing|wallet|stripe|money|suprapay|suprarev|suprasub|checkout|monetiz|cfpay|paid|charge)",
+  "sensitive_path_pattern": "(auth|secur|crypto|credential|password|secret|token|session|permission|billing|payment|paywall|ledger|invoice|subscription|pricing|wallet|stripe|money|suprapay|suprarev|suprasub|checkout|monetiz|cfpay|paid|charge|^\\.github/workflows/|(^|/)Dockerfile(\\.|$)|(^|/)(docker-)?compose(\\.[\\w-]+)?\\.ya?ml$)",
+  "staged_installations": {
+    "tmp/*docker*.yml": ".github/workflows/ci.yml",
+    "tmp/*docker*.yaml": ".github/workflows/ci.yml",
+    "docs/ci-staged/*docker*.yml": ".github/workflows/ci.yml",
+    "docs/ci-staged/*docker*.yaml": ".github/workflows/ci.yml",
+    "tmp/*quality-gates*.json": "config/ci/quality-gates.json",
+    "docs/ci-staged/*quality-gates*.json": "config/ci/quality-gates.json"
+  },
   "version": 1,
   "workflow": {
     "alert_file": "/tmp/superseded-alert.md",
@@ -89,15 +100,15 @@
       },
       "src/client/v2/operationClient.generated.ts": {
         "sources": ["src/supra"],
-        "generator": "scripts/generate/operations/generate-operations.mjs"
+        "generator": "src/supra/suprakit/generators/operations/generate-operations.mjs"
       },
       "src/supra/suprareg/operations.generated.ts": {
         "sources": ["src/supra"],
-        "generator": "scripts/generate/operations/generate-operations.mjs"
+        "generator": "src/supra/suprakit/generators/operations/generate-operations.mjs"
       },
       "src/supra/suprareg/catalogue/navSurfaces.generated.ts": {
         "sources": ["src/supra"],
-        "generator": "scripts/generate/operations/generate-operations.mjs"
+        "generator": "src/supra/suprakit/generators/operations/generate-operations.mjs"
       },
       "src/supra/suprareg/seeding/seedIndex.generated.ts": {
         "sources": ["src/supra"],
@@ -105,7 +116,7 @@
       },
       "tests/**.generated.*": {
         "sources": [],
-        "generator": "scripts/generate/operations/generate-operations.mjs"
+        "generator": "src/supra/suprakit/generators/operations/generate-operations.mjs"
       }
     }
   }
