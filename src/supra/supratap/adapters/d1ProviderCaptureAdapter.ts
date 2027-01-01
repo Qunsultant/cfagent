@@ -20,8 +20,8 @@ import { agentDataCaptures } from "../../../data/drizzleSchema";
 import type {
   DataProviderCapability,
   DataProviderId,
-} from "../../../trading/dataProviders/contract";
-import type { FetchOutcomeRecorder } from "../../../trading/dataProviders/fetchOutcome";
+} from "../core/providers/providerContract";
+import type { FetchOutcomeRecorder } from "../core/providers/fetchOutcome";
 import {
   canonicalJson,
   createFetchOutcomeRecorderWithStore,

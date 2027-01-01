@@ -3,7 +3,7 @@ import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import { appBaseUrl } from "../../../config/envBindings";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { defaultStockScreenProvider } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { resolveScheduledLogin } from "./screenerBaselineBinding";

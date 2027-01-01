@@ -30,7 +30,7 @@ import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
 import { createResearchTaskLedgerFromD1 } from "../../../data/d1ResearchTaskLedgerAdapter";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import type { ResearchFeedStageOutput } from "../../../services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../../../services/researchEnrichHandoff";

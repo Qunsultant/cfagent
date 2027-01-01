@@ -22,11 +22,11 @@ import type {
   DataProvider,
   DataRunContext,
   OptionsChainRequest,
-} from "../../../../../trading/dataProviders/contract";
-import { resolveRunContext } from "../../../../../trading/dataProviders/captureStore";
-import type { FetchOutcomeRecorder } from "../../../../../trading/dataProviders/fetchOutcome";
-import { runDataProviderConformance } from "../../../../../trading/dataProviders/conformance";
-import type { DataCaptureRawKind } from "../../../../../trading/dataProviders/captureStore";
+} from "../../../core/providers/providerContract";
+import { resolveRunContext } from "../../../ports/providerCapturePorts";
+import type { FetchOutcomeRecorder } from "../../../core/providers/fetchOutcome";
+import { runDataProviderConformance } from "../../../core/providers/providerConformance";
+import type { DataCaptureRawKind } from "../../../ports/providerCapturePorts";
 import {
   tag,
   trackedFetch,
