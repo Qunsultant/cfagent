@@ -28,8 +28,9 @@ registered by the current measures registry are the recorded 100% residency
 target and zero targets for the two convergence measures. Production
 deployment, complete capability maturity assessments, full
 generation/gateway denominators, and full framework conformance remain not
-recorded. Structured provenance evidence is JSON-serialized in the dashboard
-table instead of being coerced to an object label.
+recorded. The rendering regression came from JavaScript coercing structured
+provenance into `[object Object]`; the renderer now serializes that evidence as
+JSON, with a generated contract regression test.
 
 The ECharts renderer and collectors are repository code; production
 publication and live behavior are not claimed here. Dashboard evidence and
@@ -45,9 +46,11 @@ collector counted 153 existing door files across 32 directories; this change
 does not retire them. The correction moves the calibration-dashboard and
 calibration-route manual tests into generated contracts with all titles
 preserved, lowering `manualTest` from main's 2554 to 2552; the baseline is
-regenerated from that census. The PR links rendered output from its exact
-head. A post-merge workflow dispatch remains pending while this PR is kept
-draft; no production-live claim is made.
+regenerated from that census. The exact-head local render was checked for
+provenance and unknown values, but its screenshot could not be attached because
+the current GitHub credential lacks repository attachment write access. A
+post-merge workflow dispatch remains pending while this PR is kept draft; no
+production-live claim is made.
 
 ## ECharts build-versus-adopt record
 
