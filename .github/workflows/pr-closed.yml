@@ -6,25 +6,26 @@ name: PR Closed
 # come from the BASE branch (pull_request_target), never the PR head.
 #   close-merged     merged -> close named issues (#4565)
 #   closure-watchdog closed unmerged -> proof/disposition/diff, alert+reopen
-#   label-superseded opened/reopened/edited -> label declared old PRs
-#   close-superseded merged/dispatch -> verify proof, auto-close old PRs
+#   label-superseded opened/reopened/edited -> successor mislabel guard
+#   close-superseded successor merged -> proof verdict, auto-close old PRs
+#   reconcile-declared declaration comment/body after successors merged
+#                      -> same verdict core, auto-close on PASS (#8843)
+# No manual dispatch: merge, declaration, and the scheduled sweep
+# (watchdog.yml closed-pr-sweep) are the only triggers. Nobody
+# dispatches and nobody relays a verdict; proof decides.
 
 on:
   pull_request_target:
     types: [opened, reopened, edited, closed]
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: "Pull request number to reconcile (a replay)"
-        required: true
-        type: string
+  issue_comment:
+    types: [created, edited]
 
 permissions: {}
 
 jobs:
   close-merged:
     name: Close the issues this merge named
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -32,7 +33,7 @@ jobs:
       issues: write
       pull-requests: read
     concurrency:
-      group: close-merged-issues-${{ github.event.pull_request.number || inputs.pr }}
+      group: close-merged-issues-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     steps:
       - name: 📥 Checkout repository
@@ -43,7 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/ci/enrollment/close-issues.mjs --pr "$PR_NUMBER" --repo "$REPO"
 
   closure-watchdog:
@@ -120,7 +121,7 @@ jobs:
 
   close-superseded:
     name: Auto-close superseded PRs on successor merge
-    if: github.event_name == 'workflow_dispatch' || (github.event.action == 'closed' && github.event.pull_request.merged == true)
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -128,7 +129,7 @@ jobs:
       pull-requests: write
       issues: write
     concurrency:
-      group: close-superseded-${{ github.event.pull_request.number || inputs.pr }}
+      group: close-superseded-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     steps:
       - name: Check out repository
@@ -146,5 +147,45 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           PYTHONPATH: scripts/ci
-          SUCCESSOR_PR: ${{ github.event.pull_request.number || inputs.pr }}
+          SUCCESSOR_PR: ${{ github.event.pull_request.number }}
         run: python3 -m pr_closure close-superseded
+
+  reconcile-declared:
+    name: Reconcile declared superseded PR on declaration
+    if: >-
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request != null &&
+       github.event.comment.user.type != 'Bot' &&
+       (contains(github.event.comment.body, 'Joint-Successors') ||
+        contains(github.event.comment.body, 'Superseded by'))) ||
+      (github.event_name == 'pull_request_target' &&
+       github.event.action == 'edited' &&
+       (contains(github.event.pull_request.body, 'Joint-Successors') ||
+        contains(github.event.pull_request.body, 'Superseded by')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: reconcile-declared-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+      - name: Mint App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+      - name: Verify declared successor proof and auto-close on PASS
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          PYTHONPATH: scripts/ci
+          OLD_PR: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: python3 -m pr_closure reconcile-superseded

@@ -1,18 +1,64 @@
 """Absorption-evidence judging for successor proof (#8112/#8758).
 
-Extracted verbatim from verify_pr_closure.py verify_successor_proof:
-every old functional file needs named merge-tree absorption evidence;
+Every old functional file needs named merge-tree absorption evidence;
 anything else is unabsorbed and fails closed.
-"""
-import json
-from typing import Dict, List, Set, Tuple
 
-from pr_closure.parsers import is_generated_file, generated_inputs
+#8843 proof/identity slice:
+- C1: one cross-source conflict registry over absorption /
+  old_only_absorbed (legacy) / generated_obsolete / old_delta,
+  compared by normalized semantic fingerprint (evidence wording,
+  successor_pr vs successor_prs, volatile facts and record ids do
+  not create or hide conflicts). A generated_obsolete discard
+  record coexisting with a passing absorption claim conflicts.
+- R1: record_id v2, stable across volatile facts
+  (present_on_main / touched / patch counts) and evidence wording,
+  binding old head/base, path, kind, successors, merge commits,
+  moved_to and the normalized delta hash. A presented v2 id that
+  does not recompute fails closed.
+- G5: missing absorption is a per-file named reason; malformed
+  bundle entries surface as bundle_errors.
+- G1: mapped generated paths are judged here on source/generator
+  proof, never as allowance and never on artifact hunks.
+"""
+from typing import Dict, List, Optional, Set, Tuple
+
 from pr_closure.parsers import (
     ABSORPTION_KINDS,
+    generated_inputs,
     is_allowance_file,
+    is_generated_file,
+    is_mapped_generated_path,
     is_sensitive_path,
 )
+from pr_closure.proof_claim import (
+    _MAPPED_GENERATED_KINDS,
+    _generated_input_proven,
+    absorption_problem,
+)
+from pr_closure.proof_identity import (
+    _COUNT_FIELDS,
+    _bundle_successors,
+    _int_or_none,
+    _legacy_kind,
+    _normalized_inputs,
+    _successor_prs_of,
+    VOLATILE_KEYS,
+    normalized_delta_hash,
+    record_id_v2,
+    semantic_fingerprint,
+)
+from pr_closure.proof_registry import build_claim_registry
+
+# Moved names are re-exported so every existing import from
+# pr_closure.proof_absorption keeps working unchanged.
+__all__ = [
+    "ABSORPTION_KINDS", "VOLATILE_KEYS", "_COUNT_FIELDS",
+    "_MAPPED_GENERATED_KINDS", "_bundle_successors",
+    "_generated_input_proven", "_int_or_none", "_legacy_kind",
+    "_normalized_inputs", "_successor_prs_of", "absorption_problem",
+    "build_claim_registry", "generated_inputs", "judge_absorption",
+    "normalized_delta_hash", "record_id_v2", "semantic_fingerprint",
+]
 
 
 def judge_absorption(
@@ -22,223 +68,139 @@ def judge_absorption(
     successor_prs: List[int],
     old_only: List[str],
 ) -> Tuple[List[Dict[str, object]], List[str], List[str],
-           Dict[str, Dict[str, object]], List[str]]:
-    # Duplicate records for one path must never shadow silently
-    # (#8843): an identical duplicate is harmless, a conflicting
-    # duplicate is ambiguity the proof fails closed on, named.
-    conflicts: Dict[str, List[str]] = {}
+           Dict[str, Dict[str, object]], List[str], List[str]]:
+    registry, conflicts, bundle_errors = build_claim_registry(bundle)
 
-    def note_duplicate(source: str, path: str, seen: Dict[str, str],
-                       entry: Dict[str, object]) -> bool:
-        fingerprint = json.dumps(entry, sort_keys=True, default=str)
-        if path in seen and seen[path] != fingerprint:
-            conflicts.setdefault(path, []).append(
-                f"duplicate conflicting {source} entries for {path}: "
-                "shadowing fails closed, no last-wins"
-            )
-            return True
-        seen.setdefault(path, fingerprint)
-        return False
+    def claim(path: str, source: str) -> Optional[Dict[str, object]]:
+        return registry.get(path, {}).get(source)
 
-    # Old-delta summary (hunks vs old base) the bundle builder computed;
-    # successor-evolved entries must agree with it when present.
-    old_delta: Dict[str, Dict[str, object]] = {}
-    seen_old_delta: Dict[str, str] = {}
-    for entry in bundle.get("old_delta") or []:
-        if isinstance(entry, dict) and entry.get("path"):
-            note_duplicate("old_delta", str(entry["path"]),
-                           seen_old_delta, entry)
-            old_delta.setdefault(str(entry["path"]), entry)
+    old_pr = int(bundle.get("old_pr") or 0)  # type: ignore[arg-type]
+    old_head = str(bundle.get("old_head_sha") or "")
+    old_base = str(bundle.get("old_base_sha") or "")
+    bundle_prs, merge_commits = _bundle_successors(bundle)
+    if not bundle_prs:
+        bundle_prs = list(successor_prs)
 
-    # Absorption evidence by path. Legacy old_only_absorbed counts only
-    # for the files it names, with its reason as the named evidence.
-    absorption: Dict[str, Dict[str, object]] = {}
-    seen_legacy: Dict[str, str] = {}
-    for entry in bundle.get("old_only_absorbed") or []:
-        if isinstance(entry, dict) and entry.get("path"):
-            note_duplicate("old_only_absorbed", str(entry["path"]),
-                           seen_legacy, entry)
-            reason = str(entry.get("reason") or "")
-            kind = "deleted" if "absent" in reason else "identical"
-            absorption.setdefault(str(entry["path"]), {
-                "path": str(entry["path"]),
-                "kind": kind,
-                "evidence": reason,
-            })
-    seen_absorption: Dict[str, str] = {}
-    _absorption_paths: Set[str] = set()
-    for entry in bundle.get("absorption") or []:
-        if isinstance(entry, dict) and entry.get("path"):
-            record: Dict[str, object] = {
-                "path": str(entry["path"]),
-                "kind": str(entry.get("kind") or ""),
-                "evidence": str(entry.get("evidence") or ""),
-                "moved_to": str(entry.get("moved_to") or ""),
-                "record_id": str(entry.get("record_id") or ""),
-                # Structured absent symbols must survive into the
-                # sensitive gate below; dropping them here made the
-                # #8475 absent_symbols check dead code (the entry it
-                # read never carried the field).
-                "inputs": entry.get("inputs") or [], "generator": entry.get("generator") or "",
-                "absent_symbols": [
-                    str(v) for v in entry.get("absent_symbols") or []
-                ],
-            }
-            named: List[int] = []
-            if entry.get("successor_pr"):
-                named.append(int(entry["successor_pr"]))  # type: ignore[arg-type]
-            for value in entry.get("successor_prs") or []:
-                if int(value) not in named:  # type: ignore[arg-type]
-                    named.append(int(value))  # type: ignore[arg-type]
-            record["successor_prs"] = named
-            for field in (
-                "hunks_total",
-                "hunks_covered",
-                "delta_lines_total",
-                "delta_lines_covered",
-            ):
-                if entry.get(field) is not None:
-                    record[field] = int(entry[field])  # type: ignore[arg-type]
-            note_duplicate("absorption", str(entry["path"]),
-                           seen_absorption, entry)
-            # First absorption record wins; it still supersedes a
-            # legacy old_only_absorbed record for the same path.
-            if str(entry["path"]) not in _absorption_paths:
-                absorption[str(entry["path"])] = record
-                _absorption_paths.add(str(entry["path"]))
+    def v2_for(
+        path: str, kind: str, named: List[int], moved_to: str,
+        entry: Optional[Dict[str, object]],
+    ) -> str:
+        prs = named or bundle_prs
+        delta_entry = claim(path, "old_delta")
+        delta_hash = normalized_delta_hash(entry) or (
+            normalized_delta_hash(delta_entry)
+        )
+        return record_id_v2(
+            old_pr=old_pr, old_head_sha=old_head, old_base_sha=old_base,
+            path=path, kind=kind, successor_prs=prs,
+            merge_commits=[merge_commits.get(pr, "") for pr in prs],
+            moved_to=moved_to, delta_hash=delta_hash,
+        )
+
+    # Generated records surface with their v2 identity; a presented
+    # v2 id that does not recompute is a conflict (R1).
     generated_records: Dict[str, Dict[str, object]] = {}
-    seen_generated: Dict[str, str] = {}
-    for entry in bundle.get("generated_obsolete") or []:
-        if isinstance(entry, dict) and entry.get("path"):
-            note_duplicate("generated_obsolete", str(entry["path"]),
-                           seen_generated, entry)
-            generated_records.setdefault(str(entry["path"]), entry)
+    for path, sources in registry.items():
+        entry = sources.get("generated_obsolete")
+        if entry is None:
+            continue
+        record = dict(entry)
+        expected = v2_for(path, "obsolete-generated", [], "", entry)
+        record["record_id_v2"] = expected
+        presented = str(entry.get("record_id") or "")
+        if presented.startswith("v2-") and presented != expected:
+            conflict(
+                path,
+                f"generated_obsolete record_id {presented} does not "
+                f"recompute as {expected} for {path}; stale or "
+                "forged record identity fails closed",
+            )
+        generated_records[path] = record
 
     absorbed: List[Dict[str, object]] = []
     unabsorbed: List[str] = []
     absorption_reasons: List[str] = []
     for path in old_files:
-        if is_allowance_file(path):
+        # Allowance covers docs/changelog in successor proof; a
+        # generated path is judged on generator/source proof
+        # (mapped) or header-generator proof (unmapped), never
+        # allowance-skipped (#8843 G2). The watchdog allowance-only
+        # leg is a separate zero-functional-delta verdict.
+        if is_allowance_file(path) and not is_generated_file(path):
             continue
-        entry = absorption.get(path)
-        # Zero approval (#8818, Mars 2026-12-26): no comment, claim or
-        # approval satisfies absorption. Discard exceptions below fail
-        # closed until harvested or proven absorbed mechanically.
+        mapped_generated = is_mapped_generated_path(path)
         if path in conflicts:
             unabsorbed.append(path)
-            absorption_reasons.append(
-                f"{path}: " + "; ".join(conflicts[path])
+            absorption_reasons.extend(
+                f"{path}: {message}" if not message.startswith(path)
+                else message
+                for message in conflicts[path]
             )
             continue
+        entry = claim(path, "absorption")
+        legacy = claim(path, "old_only_absorbed")
+        if entry is None and legacy is not None:
+            entry = {
+                "path": path,
+                "kind": _legacy_kind(legacy),
+                "evidence": str(legacy.get("reason") or ""),
+                "moved_to": str(legacy.get("moved_to") or ""),
+            }
         if entry is None:
+            # G5: per-file named missing-absorption reason.
             unabsorbed.append(path)
+            if mapped_generated:
+                absorption_reasons.append(
+                    f"{path}: missing absorption evidence for mapped "
+                    "generated path; generated-source-proof naming "
+                    "its mapped generator and inputs is required, "
+                    "allowance does not cover mapped generated files"
+                )
+            elif claim(path, "generated_obsolete") is not None:
+                absorption_reasons.append(
+                    f"{path}: missing absorption evidence; only a "
+                    "generated_obsolete discard record is present, "
+                    "which is not proven absorption"
+                )
+            else:
+                absorption_reasons.append(
+                    f"{path}: missing absorption evidence in the "
+                    "proof bundle; every old functional file needs "
+                    "named successor merge-tree absorption"
+                )
             continue
-        kind = str(entry["kind"])
+        kind = str(entry.get("kind") or "")
         evidence = str(entry.get("evidence") or "").strip()
-        named = [int(n) for n in entry.get("successor_prs") or []]  # type: ignore[union-attr]
-        problem = ""
-        if kind not in ABSORPTION_KINDS:
-            problem = f"unknown absorption kind '{kind}'"
-        elif named and any(n not in successor_prs for n in named):
-            problem = (
-                "absorption names successor(s) "
-                f"{[n for n in named if n not in successor_prs]} outside "
-                f"the bundle successor set {successor_prs}"
-            )
-        elif kind == "moved" and (
-            not entry.get("moved_to") or entry["moved_to"] == path
+        named = _successor_prs_of(entry)
+        moved_to = str(entry.get("moved_to") or "")
+        problem = absorption_problem(
+            path=path, entry=entry, kind=kind, evidence=evidence,
+            named=named, moved_to=moved_to,
+            mapped_generated=mapped_generated,
+            successor_set=successor_set, successor_prs=successor_prs,
+            delta=claim(path, "old_delta"),
+        )
+        # R1: a presented v2 record_id must recompute exactly.
+        expected_v2 = v2_for(path, kind, named, moved_to, entry)
+        presented = str(entry.get("record_id") or "")
+        if (
+            not problem
+            and presented.startswith("v2-")
+            and presented != expected_v2
         ):
-            problem = "moved absorption must name a different successor merge-tree path (moved_to)"
-        elif kind in ("identical", "moved", "deleted") and not evidence:
-            problem = f"{kind} absorption must name its evidence"
-        elif kind in ("successor-evolved", "obsolete-import", "import-rewire", "census-evolved", "main-absorbed", "archived", "moved-evolved", "generated-evolved"):
-            hunks_total = int(entry.get("hunks_total") or 0)  # type: ignore[arg-type]
-            hunks_covered = int(entry.get("hunks_covered") or 0)  # type: ignore[arg-type]
-            lines_total = int(entry.get("delta_lines_total") or 0)  # type: ignore[arg-type]
-            lines_covered = int(entry.get("delta_lines_covered") or 0)  # type: ignore[arg-type]
-            delta = old_delta.get(path)
-            if kind in ("archived", "moved-evolved") and (
-                not entry.get("moved_to") or entry["moved_to"] == path
-            ):
-                problem = (
-                    f"{kind} absorption must name the archive/moved "
-                    "path (moved_to) whose text covers the old delta"
-                )
-            elif kind == "main-absorbed" and "main" not in evidence.lower():
-                problem = (
-                    "main-absorbed absorption must name current main "
-                    "(sha) in its evidence"
-                )
-            elif kind == "successor-evolved" and path not in successor_set:
-                problem = (
-                    "successor-evolved absorption is shared-file evidence: "
-                    "no successor in the set changed this file"
-                )
-            elif not named and kind in (
-                "successor-evolved", "obsolete-import",
-                "import-rewire", "census-evolved",
-            ):
-                problem = (
-                    "successor-evolved absorption must name the "
-                    "contributing successor PR(s)"
-                )
-            elif kind == "generated-evolved" and (
-                not evidence
-                or "generator" not in evidence.lower()
-                or "hunk" not in evidence.lower()
-            ):
-                problem = (
-                    "generated-evolved absorption must name its "
-                    "generator and old-delta hunk evidence; proof "
-                    "compares source/generator, never the artifact"
-                )
-            elif not evidence or "hunk" not in evidence.lower():
-                problem = (
-                    "successor-evolved absorption must name its "
-                    "old-delta hunk evidence"
-                )
-            elif hunks_total <= 0 or hunks_covered != hunks_total:
-                problem = (
-                    f"successor-evolved old-delta hunks uncovered: "
-                    f"{hunks_covered}/{hunks_total} hunks covered in the "
-                    "successor merge-tree union; unabsorbed delta fails closed"
-                )
-            elif lines_total <= 0 or lines_covered != lines_total:
-                problem = (
-                    f"successor-evolved old-delta lines uncovered: "
-                    f"{lines_covered}/{lines_total} substantive delta "
-                    "lines covered; unabsorbed delta fails closed"
-                )
-            elif delta is not None and (
-                int(delta.get("hunks_total") or 0) != hunks_total  # type: ignore[arg-type]
-                or int(delta.get("delta_lines_total") or 0) != lines_total  # type: ignore[arg-type]
-            ):
-                problem = (
-                    "successor-evolved counts disagree with the bundle "
-                    f"old-delta for this path ({delta})"
-                )
-        elif kind == "generated-source-proof":
-            ins = entry.get("inputs") or []
-            if not is_generated_file(path) or not generated_inputs(path) or not ins or not entry.get("generator"):
-                problem = "generated-source-proof requires mapped generated path, generator and inputs"
-            elif not all((i.get("old_blob") and i.get("old_blob")==i.get("absorbed_blob")) or i.get("via")=="untouched-by-old" for i in ins):
-                problem = "generated-source-proof input hashes unproven; fails closed"
-            elif "hunk" not in evidence.lower():
-                problem = "generated-source-proof must name hunk evidence"
-        elif kind in ("obsolete-generated", "obsolete"):
             problem = (
-                "discard exception fails closed (zero approval, #8818): "
-                f"{kind} is not proven absorption; harvest the delta or "
-                "prove it absorbed in the successor merge tree; no "
-                "approval or claim closes it"
+                f"record_id {presented} does not recompute as "
+                f"{expected_v2}; stale or forged record identity "
+                "fails closed"
             )
         if (
             not problem
             and (
+                # Structured facts decide discard, never evidence
+                # wording: import-rewire evidence legitimately says
+                # "old local usage absent or renamed" (#8307).
                 kind in ("deleted", "obsolete-import")
                 or bool(entry.get("absent_symbols"))
-                or "obsolete" in evidence.lower()
-                or "absent" in evidence.lower()
             )
             and is_sensitive_path(path)
         ):
@@ -252,25 +214,31 @@ def judge_absorption(
             unabsorbed.append(path)
             absorption_reasons.append(f"{path}: {problem}")
         else:
-            record = {"path": path, "kind": kind, "evidence": evidence}
-            if entry.get("moved_to"):
-                record["moved_to"] = entry["moved_to"]
+            record: Dict[str, object] = {
+                "path": path, "kind": kind, "evidence": evidence,
+                "record_id_v2": expected_v2,
+            }
+            if moved_to:
+                record["moved_to"] = moved_to
             if named:
                 record["successor_prs"] = named
-            for field in (
-                "hunks_total",
-                "hunks_covered",
-                "delta_lines_total",
-                "delta_lines_covered",
-            ):
+            for field in _COUNT_FIELDS:
                 if entry.get(field) is not None:
-                    record[field] = entry[field]
-            if entry.get("record_id"):
-                record["record_id"] = entry["record_id"]
+                    record[field] = int(entry[field])  # type: ignore[arg-type]
+            if presented:
+                record["record_id"] = presented
             absorbed.append(record)
+
+    # Conflicts on paths outside old_files still surface as bundle
+    # errors: the bundle contradicts itself even off the old delta.
+    old_set = set(old_files)
+    for path, messages in sorted(conflicts.items()):
+        if path not in old_set:
+            for message in messages:
+                bundle_errors.append(message)
 
     old_only_functional = [f for f in unabsorbed if f in old_only]
     return (
         absorbed, unabsorbed, absorption_reasons,
-        generated_records, old_only_functional,
+        generated_records, old_only_functional, bundle_errors,
     )

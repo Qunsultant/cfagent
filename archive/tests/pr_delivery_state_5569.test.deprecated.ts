@@ -1,3 +1,5 @@
+/* superseded-by: tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts
+   Harvested: delivery-state classifier contract in generated enrollment contract (generator scripts/ci/enrollment/generate-enrollment-automation-test.ts), titles preserved; Residue: none — manual flat test retired on generated equivalence (#8643). */
 /**
  * Issue #5569 — the delivery-state classifier and its CLI contract.
  *

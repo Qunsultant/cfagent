@@ -53,6 +53,7 @@ Parent epic:
 Blocks / Blocked by:
 Related:
 Supersedes:
+Joint-Successors:
 
 ## Full report
 The full report for this PR — implementation, test evidence, change management, value and impact, risk, delivery, and release — lives in the linked issue's completion report (gitops §15). This PR body is a pointer, not a second record.

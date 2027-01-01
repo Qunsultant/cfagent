@@ -16,7 +16,7 @@
 ## GitHub delivery
 
 - [`gitops.md`](gitops.md) — GitHub activity only: issues, branches, PRs, CI, merge queue, releases, lane labels, Policy Gate enforcement. Non-GitHub sections are pointers to their process documents below.
-- Pre-merge review gate process: [`../supra/supraops/verify.md`](../supra/supraops/verify.md) "Pre-merge review gate" (one home, pointer only).
+- Pre-merge review gate process + native Merge when ready (protectmain approval + required green + merge queue; custom enqueue retired/archived, queue.mjs label/summary only) + generated 162-criteria approval table: [`../supra/supraops/verify.md`](../supra/supraops/verify.md) "Pre-merge review gate" (one home, pointer only).
 
 ## Process documents
 

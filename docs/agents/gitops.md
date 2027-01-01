@@ -1140,24 +1140,22 @@ Do not change merge strategy unilaterally.
 
 If a merge queue is required, enqueue the PR. Ensure GitHub Actions workflows handle `merge_group` events so queue-created integration commits receive their required checks. [docs.github](https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
 
-**Merge-queue auto-merge enrollment (moved from repo AGENTS.md, #3816; corrected by #4305/#4313).**
-
-Enrollment is the **queue entry**, and the entry is made with the `enqueuePullRequest` GraphQL mutation (issue #5569):
-
-```bash
-gh api graphql -F id="$(gh pr view <n> --json id --jq .id)" -f query='mutation($id: ID!) {
-  enqueuePullRequest(input: { pullRequestId: $id }) { mergeQueueEntry { position state } }
-}'
-```
-
-`gh pr merge <n>` without flags is **not** equivalent. On a PR whose checks are still running the CLI falls back to `enablePullRequestAutoMerge`, which records the repository's default method — SQUASH — even though enrollment is queue entry, not an auto-merge request. A request outside `allowedMergeMethods` can never merge, the queue does not have the PR, and nothing reports the difference (observed on #5531 on 2026-11-18: the CLI printed nothing, `autoMergeRequest.mergeMethod` was `SQUASH`, and the explicit mutation then enqueued the same head at position 5). Check with `gh pr view <n> --json autoMergeRequest`: a method outside SQUASH/REBASE is a dead request. `node scripts/ci/enrollment/delivery-state-cli.mjs` reads one PR's payload and names the state.
-
-Do **not** rely on GitHub's auto-merge request to merge here, and never pass strategy flags to `gh pr merge --auto`:
-
-- The flags make the CLI exit without enqueuing.
-- Worse, an auto-merge request records the repository's **default** merge method — SQUASH on this repo — even when the mutation asks for `mergeMethod: REBASE` (verified 2026-11-12 on a live PR: the mutation returned SQUASH). Historically under the rebase-only ruleset that request could never merge, so the PR sat green, `CLEAN` and unmerged (#4267, #4219, #4244, #4283, #4285, #4297, #4303); enrollment remains queue entry regardless of allowed method.
-
-The trusted workflow (`auto-merge-trusted.yml`) is GENERATED from `config/ci/enrollment.json` by `scripts/ci/enrollment/generate.mjs` (#8618, SupraOps #8109; drift test fails CI on disagreement, never hand-edit YAML). It is a thin caller of the one enrollment mechanism `scripts/ci/enrollment/queue.mjs` (verdict + decision + enqueue + read-back/settle), fetched from the default branch, never PR code. Triggers: every gate completion (`workflow_run`), `pull_request`, single-PR `check_run` completion (no 100-PR watchdog sweep, no head-age grace), and manual dispatch sweep. Policy declared once in config `enrollment`: missing-check pending, per-head-branch concurrency, zero watchdog grace, declared enqueue retry/backoff for UNPROCESSABLE in-progress races retried in-job. Pending required checks wait, not fail (#8837): `enrollOne` polls in-job within the declared `enrollment.pendingWait {attempts, backoffSeconds}` budget (sized with enqueue retry inside `timeoutMinutes`), then returns `wait-pending` neutrally — the enroll job does not go red for a fresh PR, and gate-completion retrigger + sweep guarantee later enrollment. Red required checks still never enroll and an empty `requiredChecks` config still fails closed. Required checks by name; advisory excluded. Excluded authors never automated. Queue call on short-lived App token.
+**Merge entry is GitHub native (owner 2026-12-31, #8116) — pointer only.**
+Ruleset `protectmain` (1 approving review, stale approvals dismissed
++ required checks green + merge queue) plus native **Merge when ready** (auto-merge, enabled on the PASS verdict) is the successor
+to custom enqueue; the retired `enqueuePullRequest` polling/retry/
+read-back is commented out in `scripts/ci/enrollment/queue.mjs` and
+archived at `archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs`,
+nothing deleted. Root cause and full process: one home
+[`docs/supra/supraops/verify.md`](../supra/supraops/verify.md)
+"Pre-merge review gate" stage 4 — do not restate it here. What
+stays custom is only the PASS-only auto-merge label + explicit
+decision summary (`queue.mjs` label mode; `pr`/`branch`/`sweep`
+are a native-queue notice/no-op so `auto-merge-trusted.yml` does
+not break; simplifying that workflow to label-only is the named
+follow-up). `node scripts/ci/enrollment/delivery-state-cli.mjs`
+still reads one PR's payload and names the state; a dead
+auto-merge method outside `allowedMergeMethods` still never merges.
 
 Queue grouping (issue #4088): the queue groups at most 5 entries per group with ALLGREEN. The grouping value is an owner setting, recorded here when changed; a larger group size is tried and observed on a busy window, and reverted if a red entry blocks groups more than it helps. ALLGREEN and the required checks are unchanged by grouping. **Live settings (verified 2026-12-02 from ruleset 25543527, #7096):** min entries to merge 1, max entries to merge 5, **wait 0 min**, **check-response timeout 15 min**, merge method REBASE then; **2026-12-15 owner flip: queue SQUASH, allowed Rebase+Squash (#7712)**. (Earlier text recorded wait 5 min / timeout 60 min from a 2026-10-30 user report; the live values are 0 / 15 — either the settings changed with no record, or the report was a misreport. Owner to confirm.)
 
