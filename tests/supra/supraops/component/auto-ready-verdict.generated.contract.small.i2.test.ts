@@ -75,8 +75,10 @@ describe("4315-P01 gating workflows", () => {
 
 describe("4315-P02 eligibility", () => {
   it("requires an open draft carrying the configured label", () => {
-    expect(workflow).toContain('"--label",');
-    expect(workflow).toContain("config.label,");
+    // Owner 2026-12-31: label added only on PASS verdict, never a
+    // discovery precondition — open drafts are listed unlabelled.
+    expect(workflow).not.toContain('"--label",');
+    expect(workflow).toContain("skip-sequence");
     expect(workflow).toContain('"--state",');
     expect(workflow).toContain('"open",');
     expect(workflow).toContain("pr.isDraft === true");

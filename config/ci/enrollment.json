@@ -1,5 +1,5 @@
 {
-  "_comment": "Merge-queue automation tunables \u2014 the single source for both workflow halves (auto-merge-trusted.yml and auto-ready-drafts.yml). Edit here, not in the workflow YAML: .github/workflows/* is not writable through the GitHub connector, config/ is. See docs/agents/gitops.md \u00a711.",
+  "_comment": "Merge-queue automation tunables — single source for label/summary + auto-ready halves (auto-merge-trusted.yml label mode, auto-ready-drafts.yml). Merge entry is GitHub native configuration (protectmain approval + required green + merge queue, native Merge when ready); custom enqueue retired/archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs, queue.mjs pr/branch/sweep = native-queue notice/no-op. Edit here, not workflow YAML. See docs/supra/supraops/verify.md stage 4.",
   "_mergeMethod_comment": "Queue merge method (SQUASH default; REBASE also allowed by ruleset for linear branches). Owner flip 2026-12-15 after PR #7752: squash avoids rebase replay failure on merge-commit/large branches; rebase remains allowed. Workflows/scripts read this + allowedMergeMethods.",
   "mergeMethod": "SQUASH",
   "_deadMethodHandling_comment": "Auto-merge request whose method is not in allowedMergeMethods can never merge. disable-and-enroll: disable dead request, enroll via merge queue.",
@@ -32,7 +32,7 @@
     "SupraOps QA",
     "Fast gates (typecheck + build)"
   ],
-  "_enrollment_comment": "Enrollment policy declaration (#8454, Venus 2026-12-24: no custom solutions, generation/declaration only). The verdict mechanism and its test derive behavior from this block; changing policy is a declaration edit here, not code. Custom, named and justified: the workflow YAML concurrency expression and verdict fallback string cannot read this file (GitHub evaluates concurrency before checkout; fallback covers verdict-script fetch failure) \u2014 they mirror this declaration and the starvation test pins them to it.",
+  "_enrollment_comment": "Enrollment policy declaration (#8454, Venus 2026-12-24: no custom solutions, generation/declaration only). The verdict mechanism and its test derive behavior from this block; changing policy is a declaration edit here, not code. Custom, named and justified: the workflow YAML concurrency expression and verdict fallback string cannot read this file (GitHub evaluates concurrency before checkout; fallback covers verdict-script fetch failure) — they mirror this declaration and the starvation test pins them to it.",
   "enrollment": {
     "missingRequiredCheck": "pending",
     "emptyRequiredChecks": "fail-closed-not-pending",
@@ -55,14 +55,14 @@
       "attempts": 18,
       "backoffSeconds": 20
     },
-    "_bootstrap_comment": "Bootstrap versioning (#8619): the generated workflow fetches config + verdict + enrollment mechanism from ONE ref matching the workflow version GitHub loaded \u2014 same-repo pull_request (job-gated, fork PRs never run it) uses the PR head SHA; workflow_run/check_run/workflow_dispatch use the default branch. Never per-file fallback across refs (mixed versions).",
+    "_bootstrap_comment": "Bootstrap versioning (#8619): the generated workflow fetches config + verdict + enrollment mechanism from ONE ref matching the workflow version GitHub loaded — same-repo pull_request (job-gated, fork PRs never run it) uses the PR head SHA; workflow_run/check_run/workflow_dispatch use the default branch. Never per-file fallback across refs (mixed versions).",
     "bootstrap": {
       "pullRequestSameRepo": "head-sha",
       "workflowRun": "default-branch",
       "checkRun": "default-branch",
       "workflowDispatch": "default-branch"
     },
-    "_reviewGate_comment": "Enrollment PASS gate (owner 2026-12-31 01:05 EST): required-green alone never enrolls or flips a draft ready. One shared verdict core (scripts/ci/enrollment/verdict.mjs evaluateReviewGate) consumed by queue.mjs enroll and auto-ready.mjs draft flip: a non-author review in passReviewState whose commit equals the current head (exactHead) is required, and no reviewer's latest decisive review may be in blockingStates. No PASS, stale-head PASS, self-approval, or missing review data/config skips neutrally (skip-no-pass), never enrolls, never red. Documented in docs/supra/supraops/verify.md.",
+    "_reviewGate_comment": "PASS gate (owner 2026-12-31): required-green alone never flips a draft ready or adds the auto-merge label. One shared verdict core (scripts/ci/enrollment/verdict.mjs evaluateReviewGate) consumed by queue.mjs label/summary and auto-ready.mjs draft flip: non-author APPROVED exact head, no standing changes-requested. No PASS/stale/self/missing skips neutrally (skip-no-pass). Merge entry itself is native Merge when ready under protectmain, not custom enqueue. Documented docs/supra/supraops/verify.md.",
     "reviewGate": {
       "required": true,
       "passReviewState": "APPROVED",
@@ -71,6 +71,12 @@
       "exactHead": true,
       "reviewsPageSize": 100,
       "reviewTriggerEvent": "pull_request_review"
+    },
+    "_sequence_comment": "No sequencing wait (owner 2026-12-31 12:56 EST): ready PASS exact head + required green merges first; sequence gate disabled.",
+    "sequence": {
+      "required": false,
+      "order": [],
+      "othersAfterListed": false
     },
     "contextsPageSize": 100,
     "_contextsPageSize_comment": "Rollup contexts page size; enrollment/auto-ready paginate to exhaustion via verdict.mjs collectContexts, so required checks past the first page are seen (never MISSING forever). 100 is the GraphQL connection maximum."
