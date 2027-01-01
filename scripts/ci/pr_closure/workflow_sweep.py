@@ -1,4 +1,4 @@
-"""Closed-unmerged reconciliation sweep (mode=sweep).
+"""Reconciliation sweep (mode=sweep): closed-unmerged + declared-open.
 
 Backstop for the event-driven watchdog: rechecks every PR closed
 unmerged inside the policy window with the one shared verdict core
@@ -118,6 +118,71 @@ def _successor_chains(args: SweepArgs) -> list:
     return chains
 
 
+def superseded_open_candidates(args: SweepArgs) -> list:
+    """Declared superseded-open PRs the sweep reconciles itself.
+
+    Candidates: open PRs found by declaration search (comment or
+    body), carrying the superseded label, or declaring a successor
+    set in their body. A PR declaring `Supersedes #<old>` is a
+    successor, never a candidate. Terms/cap externalized in
+    config/ci/pr-closure.json enforcement.sweep.superseded_open.
+    """
+    from urllib.parse import quote
+
+    from pr_closure.parsers import (
+        parse_joint_successors, parse_successor_refs, parse_supersedes,
+    )
+    cfg = enforcement()["sweep"]["superseded_open"]
+    page_size = int(enforcement()["sweep"]["page_size"])
+    code, out, err = gh_api(
+        f"repos/{args.repo}/pulls?state=open&per_page={page_size}")
+    if code != 0:
+        raise RuntimeError(f"list open PRs failed: {err.strip()}")
+    open_prs = {int(pr["number"]): pr for pr in json.loads(out or "[]")}
+    found = set()
+    for term in cfg["search_terms"]:
+        query = quote(f'repo:{args.repo} is:pr is:open "{term}"',
+                      safe="")
+        code, out, err = gh_api(
+            f"search/issues?q={query}&per_page={page_size}")
+        if code != 0:
+            raise RuntimeError(f"declaration search failed: {err.strip()}")
+        for item in json.loads(out or "{}").get("items") or []:
+            if "pull_request" in item:
+                found.add(int(item["number"]))
+    label = superseded_label()
+    for number, pr in open_prs.items():
+        body = str(pr.get("body") or "")
+        labels = {str(l.get("name") or "")
+                  for l in pr.get("labels") or []}
+        if label in labels or parse_joint_successors(body) \
+                or parse_successor_refs(body):
+            found.add(number)
+    candidates = []
+    for number in sorted(found):
+        pr = open_prs.get(number)
+        if pr is None:
+            continue
+        if parse_supersedes(str(pr.get("body") or "")):
+            continue  # successor claim, never proof-close itself
+        candidates.append(number)
+    return candidates[: int(cfg["max_candidates"])]
+
+
+def _reconcile_declared_open(args: SweepArgs) -> dict:
+    """Scheduled backstop: declared-open PRs prove/close themselves."""
+    from pr_closure.workflow_reconcile import (
+        ReconcileArgs, run_reconcile_superseded,
+    )
+    candidates = superseded_open_candidates(args)
+    if candidates:
+        log(f"Declared superseded-open candidates: {candidates}")
+    run_reconcile_superseded(ReconcileArgs(
+        repo=args.repo, old_prs=tuple(candidates),
+        dry_run=args.dry_run))
+    return {"candidates": candidates}
+
+
 def run_sweep(args: SweepArgs) -> int:
     policy = enforcement()["sweep"]
     window = args.window_days or int(policy["window_days"])
@@ -158,7 +223,9 @@ def run_sweep(args: SweepArgs) -> int:
             reopen_unproven(watch, verdict)
     mislabelled = _mislabelled_successors(args)
     chains = _successor_chains(args)
+    declared = _reconcile_declared_open(args)
     print(f"sweep: checked={checked} reopened={reopened} "
           f"mislabelled_successors={mislabelled} chains={chains} "
+          f"declared_open={declared['candidates']} "
           f"window_days={window} dry_run={args.dry_run}")
     return 0

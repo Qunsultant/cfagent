@@ -10,6 +10,7 @@ import re
 from pr_closure.classify import (
     blank_comments,
     canonical_specifier,
+    deprecated_archive_mirror,
     module_statements,
     specifier_resolves,
 )
@@ -63,8 +64,11 @@ class MergeImports:
         }
 
     def _resolves(self, text_index, specifier):
+        # Archive mirror (#8964 A1): resolve from the
+        # original location; target must exist in successor tree.
         return specifier_resolves(
-            self.path, specifier, self.tree_paths[text_index]
+            deprecated_archive_mirror(self.path), specifier,
+            self.tree_paths[text_index],
         ) is not False
 
     def _used(self, local):

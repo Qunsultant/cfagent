@@ -161,7 +161,7 @@ Solution delta (#8141): catalogue surface is one defineOperation definition gene
 
 ## 2. Execution model (one tree, one id convention)
 
-Moved 2026-12-30 (#9148) from the capability document `docs/supra/supraflo.md`, where it had been folded by #9141; execution-model design detail lives in this design document, and the durable invariants are stated in the capability document. The former `docs/supra/supraflo-exe.md` pointer stub now points here.
+Moved 2026-12-30 (#9148) from the capability document `docs/supra/supraflo.md`, where it had been folded by #9141; execution-model design detail lives in this design document, and the durable invariants are stated in the capability document. The former `docs/supra/supraflo-exe.md` pointer stub was archived path-mirrored 2026-12-30 (#9159); this section is its successor.
 
 ### 2.1 SupraFlo execution model: one tree, one id convention
 
