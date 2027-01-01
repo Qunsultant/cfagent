@@ -49,6 +49,13 @@ SupraRef follows the SupraWay pattern catalogue (src/supra/supraway/, stewarded 
 ## 6. Controls and evidence
  
 Every published reference is traceable to its recorded input and supplying party. Changes are versioned through normal repository review; consumers cite the version relied on. Untraceable assessments are not recorded, not passes or failures.
+
+The wired consumer is `scripts/metrics/scorecard/collect.mjs`: it reads the
+capability ownership row in `docs/supra/suprahub.md`, and the generated OrgHub
+dashboard/test pipeline verifies that `SupraRef` is owned by OrgHub and cited
+in the capability inventory. `docs/architecture/solution/supraref-solution.md`
+owns the solution pointer, `docs/plans/supraref-plan.md` owns delivery status,
+and `docs/supra/supraways/supraref-supraway.md` owns the use pattern.
  
 ## 7. Measures
  
