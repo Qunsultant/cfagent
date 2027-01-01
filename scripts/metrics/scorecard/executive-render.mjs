@@ -3,7 +3,12 @@ import { escapeHtml } from "./core.mjs";
 
 const NOT_RECORDED = "not recorded";
 const htmlJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
-const printable = (value) => (value === null || value === undefined ? NOT_RECORDED : value);
+const printable = (value) =>
+  value === null || value === undefined
+    ? NOT_RECORDED
+    : typeof value === "object"
+      ? JSON.stringify(value)
+      : value;
 
 function formatMeasureValue(value, unit) {
   if (value === null || value === undefined) return NOT_RECORDED;

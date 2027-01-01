@@ -28,7 +28,8 @@ registered by the current measures registry are the recorded 100% residency
 target and zero targets for the two convergence measures. Production
 deployment, complete capability maturity assessments, full
 generation/gateway denominators, and full framework conformance remain not
-recorded.
+recorded. Structured provenance evidence is JSON-serialized in the dashboard
+table instead of being coerced to an object label.
 
 The ECharts renderer and collectors are repository code; production
 publication and live behavior are not claimed here. Dashboard evidence and

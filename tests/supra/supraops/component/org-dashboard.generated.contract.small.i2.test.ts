@@ -345,6 +345,20 @@ describe("buildScorecardHtml", () => {
     expect(html).toContain("window.echarts.init");
     expect(html).toContain("accessible fallback");
     expect(html).toContain("not recorded");
+    const evidenceHtml = buildOrgDashboardHtml({
+      dashboard: {
+        measures: [
+          {
+            id: "delivery.capability-attributed-prs",
+            evidence: [{ capability: "SupraOps", count: 1 }],
+          },
+        ],
+      },
+    });
+    expect(evidenceHtml).toContain(
+      "[{&quot;capability&quot;:&quot;SupraOps&quot;,&quot;count&quot;:1}]",
+    );
+    expect(evidenceHtml).not.toContain("[object Object]");
     expect(html).not.toContain("<svg");
     expect(html).not.toContain("McKinsey");
     expect(html).not.toContain("BCG");
