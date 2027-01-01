@@ -176,7 +176,7 @@ src/supra/supraobs/core/otelMetrics.ts: @opentelemetry/core
 src/supra/supraobs/core/otelTraces.ts: @opentelemetry/core
 Unlisted binaries (1)
 scripts/ci/security/gitleaks.mjs: sha256sum
-Unresolved imports (70)
+Unresolved imports (67)
 archive/tests/ibkr_mcp_4676.test.ts: ./mock-d1, ../src/config/ibkr, ../src/agents/orchestrator/meshMcpClient, ../src/types
 archive/tests/mesh_mcp_client_2496.test.ts: ./mock-sql, ./mock-d1, ../src/agents/orchestrator/meshMcpClient, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/chatTurnHelpers, ../src/mcps/openaimp/commands, ../src/data/createMeshTracePorts, ../src/observability/observabilityPorts, ../src/types, ../src/mcps/openaimp/handler
 archive/tests/mesh_screen_door_2488.test.ts: ../src/agents/orchestrator/chatTurnHelpers, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/meshMcpClient, ./mesh-mcp-testkit, ../src/mcps/openaimp/commands, ../src/config/chatNlqModes, ../src/agents/chatPrompt, ../src/supra/supraflo/seeds/vocabulary, ../src/agents/orchestrator/meshDoors, ../src/services/meshGoldenTasks, ../src/data/inMemoryMeshEvalAdapter, ../src/workflows/inMemoryWorkflowAdapter, ../src/data/inMemoryShardJobAdapter, ../src/data/inMemoryMeshTraceAdapter, ../src/observability/meshTrace, ../src/mcps/openaimp/agentDbReadCommands, ../src/observability/observabilityPorts, ../src/workflows/screenerCollation, ../src/workflows/workflowPorts, ../src/types, ./mock-sql, ./mock-d1, ../src/workflows/paymentWorkflowFlow, ../src/supra/supraflo/adapters/paymentWorkflow, ../src/services/nativeMonetization, ../src/services/checkoutPorts, ../src/data/commercialPorts, ../src/data/subscriptionPorts, ../src/services/paidScreenSubmission, ../src/workflows/screenerWorkflowRoutes, ../src/mcps/openaimp/handler
@@ -231,12 +231,9 @@ tests/social_live_transport_pipeline_wiring.test.ts: ../src/agents/scheduled-age
 tests/social_live_transport_wiring.test.ts: ../src/agents/scheduled-agent
 tests/strategy_scan_schedule.test.ts: ../src/agents/scheduled-agent
 tests/supra/supraexe/component/execute-order.generated.contract.small.i2.test.ts: ../../../src/orm, ./helpers/fakeD1, ../../../src/mcps/openaimp/commands, ../../../src/types, ../../../src/trading/alpaca/credentialStore
-tests/supra/supraexp/component/chat-contract.generated.contract.small.i2.test.ts: ../../../src/client/restEndpointsData
-tests/supra/supraflo/component/pipeline-jobs.generated.contract.small.i2.test.ts: ../../../src/data/inMemoryJobPipelineAdapter, ../../../src/data/inMemoryJobRunRecordAdapter, ../../../src/data/inMemoryEnrichedDatasetAdapter, ../../../src/data/inMemoryAnalyzedDatasetAdapter, ../../../src/data/inMemoryIndexListAdapter, ../../../src/data/jobPipelinePorts, ../../../src/supra/supraflo/core/jobPipelineEngine, ../../../src/supra/supraflo/core/jobPipelineConfig, ../../../src/messaging/inMemoryMessagingAdapter, ../../../src/messaging/messagingPorts, ../../../src/services/enrichJobs, ../../../src/services/analyzeJobs, ../../../src/supra/supraflo/adapters/enrichPipelineJobs, ../../../src/supra/supraflo/adapters/analyzePipelineJobs, ../../../src/trading/dataProviders/contract, ../../../src/types
 tests/supra/suprakno/component/agent-skills.generated.contract.small.i2.test.ts: ../../../src/supra/supravia/adapters/orchestratorWorkerHost, ../../../src/supra/suprakno/core/skillPacks, ../../../src/agents/registry
 tests/supra/suprapub/component/slack-agents.generated.contract.small.i2.test.ts: ../../../src/agents/browserA2aDispatch, ../../../src/supra/suprapub/doors/slackA2aDispatch, ../../../src/trading/slack/agent, ../../../src/trading/channels/intake, ../../../src/services/cryptoUtils, ../../../src/orm, ./helpers/fakeD1, ../../../src/agents/did, ../../../src/trading/etrade/client, ../../../src/types
 tests/supra/supratik/component/copilot-schedules.generated.contract.small.i2.test.ts: ../../../src/server, ../../../src/types, ./mock-d1, ./d1-session-seed
-tests/supra/supravia/component/chat-await-budget.generated.contract.small.i2.test.ts: ../../../src/supra/supravia/config/chatAwaitBudget, ../../../src/services/durableFibers
 tests/supratik_phase1_item1_schedules_routes.test.ts: ../src/agents/scheduled-agent
 tests/supratik_phase1_item2_callback_dispatch.test.ts: ../src/agents/scheduled-agent
 tests/supratik_phase1_item3_reconcile_watchdog.test.ts: ../src/agents/scheduled-agent
@@ -976,7 +973,7 @@ src/supra/supratik/ports/scheduleStore.ts: createD1UnifiedSchedulePortsFromEnv
 src/supra/supratik/ports/tick.ts: dispatchTickRiders
 src/supra/supratik/seeds/index.ts: getBuiltinScheduledGoals, isBuiltinScheduledGoalId, getSystemSchedules, isSystemScheduleId, SEED_SET
 src/supra/supratik/supratikCatalogue.ts: SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS, SupraTikAsyncJobAlarmCatalogueSchema, supraTikAsyncJobAlarmCatalogue, SUPRATIK_REGISTRY_ENTRY
-src/supra/supravia/config/chatAwaitBudget.ts: CHAT_AWAIT_BUDGET_ENV_KEY, CHAT_AWAIT_POLL_ENV_KEY, DEFAULT_CHAT_AWAIT_DEADLINE_MS, MAX_CHAT_AWAIT_DEADLINE_MS, MIN_CHAT_AWAIT_DEADLINE_MS, MIN_CHAT_AWAIT_POLL_MS, MAX_CHAT_AWAIT_POLL_MS
+src/supra/supravia/config/chatAwaitBudget.ts: MIN_CHAT_AWAIT_POLL_MS, MAX_CHAT_AWAIT_POLL_MS
 src/supra/supravia/core/a2aDispatch.ts: A2AOperation, A2ADataResult, OrchestratorMasFactory, A2ADeps
 src/supra/supravia/core/a2aDispatchContract.ts: A2A_CATALOG_CODES
 src/supra/supravia/core/a2aOperationDispatch.ts: executeOperation
