@@ -274,6 +274,9 @@ failure-issue loop: merge -> proof -> failure issue -> fix ->
 re-proof, closing only on a passing verdict. The OrgHub
 scorecard/dashboard consumes the verdict and counts into the
 daily trend (orghub.md §6.8, pointer only there).
+CI execution (#9152): pointer only — one home
+`docs/supra/supraops.md` (Docker leg execution); SupraIVV owns
+the verdict, evidence in `tests/supra/supraivv/playwright/proof/`.
 
 **Named gaps (carried in evidence, never hidden).**
 Signed-in CI session (#8549): signed-in UI/paid journeys require

@@ -1,0 +1,45 @@
+# STAGED workflow delta — NOT live CI until applied (#9152).
+# Blocker exact: GitHub App lacks workflows permission (403 on tree
+# containing .github/workflows/ci.yml, verified 2026-12-30) and
+# git-over-SSH is connection-reset from the VM. Same blocker class
+# as CISO #8549. Do not claim CI execution until applied + run green
+# by name.
+#
+# Apply (owner/parent, GitHub web UI or Codespace, on branch
+# feat/9152-docker-proof-live): in .github/workflows/ci.yml, job
+# docker-build, insert the three steps below immediately after the
+# "Build Docker image (compose)" step and before test-and-verify.
+# Then delete this staged file in the same branch and push. CI then
+# runs step "proof:live (Docker leg execution)" inside required
+# check "Docker image build (compose)".
+name: ci (staged delta #9152: proof:live in docker-build job)
+jobs:
+  docker-build:
+    steps:
+      # ── Docker leg execution (#9152, SupraOps/SupraIVV) ──
+      # Build alone never proved the system runs. proof:live composes
+      # the rebuilt service up, waits on health, runs the one
+      # live-proof harness (Scalar/MCP/journeys/counts), writes
+      # evidence under tests/supra/supraivv/playwright/proof/, and
+      # tears down -v. Fail-closed: no continue-on-error. Signed-in
+      # leg via LIVE_PROOF_COOKIE secret; absent = named gap #8549
+      # in evidence, never silent skip. Knobs: ci.docker.proof +
+      # ci.ivv in config/ci/quality-gates.json.
+      - name: ⚙️ Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: proof:live (Docker leg execution)
+        env:
+          LIVE_PROOF_COOKIE: ${{ secrets.LIVE_PROOF_COOKIE }}
+        run: node scripts/ci/docker-proof.mjs
+
+      - name: 📤 Upload Docker proof evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: docker-proof-evidence
+          path: tests/supra/supraivv/playwright/proof/*.json
+          if-no-files-found: error
+          retention-days: ${{ fromJSON(needs.load-environment.outputs.ci_artifact_retention_days) }}

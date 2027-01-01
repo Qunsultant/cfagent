@@ -11,3 +11,7 @@ Paths are externalized in `config/ci/quality-gates.json`
 (fixtures) live in `tests/supra/supraivv/playwright/fixtures/`.
 Structure defined in
 `docs/architecture/solution/suprahub-solution.md` section 8.2.
+
+Docker leg (#9152): pointer only — one home
+`docs/supra/supraops.md` (Docker leg execution); evidence JSON
+here uploads as `docker-proof-evidence`, never committed.

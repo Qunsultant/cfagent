@@ -332,6 +332,10 @@ the pending SupraTap and documentation slices merge.
 
 ## Docker/deploy relationship
 
+Docker proof leg (#9152): pointer only — one home
+`docs/supra/supraops.md` (Docker leg execution); required
+`Docker image build (compose)` job, named `proof:live` step.
+
 **None — the delivery-machinery changes do not touch Docker or deploy.**
 Evidence (verified 2026-12-13):
 
