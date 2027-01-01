@@ -10,7 +10,9 @@
  * derived from the tree census. An unnamed/unowned gap fails the
  * proof verdict; a gap count that rises vs the baseline fails
  * the verdict and the drift check; absolute gaps are named in
- * failures while verdict PASS means proof integrity + no rise in the generate script.
+ * failures. Verdict PASS only at zero failures/gaps (fail-on-unnamed-gap):
+ * any failure, gap, or rise vs baseline is an honest FAIL. gen:check passes
+ * on an honest FAIL artifact when there is no ratchet rise and no drift.
  */
 export interface SupraOneCensus {
   entries: number;

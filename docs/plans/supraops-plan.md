@@ -78,3 +78,5 @@ blocker.
 
 | 2026-12-31 | Successor verification rerun with acceptance proof paths named. |
 | 2026-12-31 | Generated document indexes declared in scope; verification rerun. |
+
+SupraOne proof plan note (#8719): daily proof stays honest FAIL until failures/gaps reach zero; predecessor proof-close happens only after the successor merges, the automated verifier passes, and predecessors stay closed.

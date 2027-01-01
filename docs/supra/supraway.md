@@ -1406,10 +1406,6 @@ Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 
 EquityHub definition residency: `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts` (#8399).
 Operations generator also emits `src/generated/openapi/platformV2.json` (generated OpenAPI, drift-checked, Spectral-linted unmasked, #8109).
-- Generation way (#8157): screener door definitions joined the one generator (37 migrated, legacy census shrink-only at 512 api + 298 mcp); definitions are authored once and the API, MCP, client, and registry surfaces are generated from them.
-
-
-Generation way (#8719): one generator, one census, one artifact. Suite definitions in the SupraOps generation home generate the mirrored suites; drift between definition and generated output fails `gen:check`, and manual equivalents retire in the same PR on title-preserved equivalence.
 
 **Addition 2026-12-28:** OrgHub dashboard contract proof is generated from
 the one dashboard template in `scripts/metrics/scorecard/render.mjs` by

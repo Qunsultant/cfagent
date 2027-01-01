@@ -90,6 +90,11 @@
       ]
     },
     {
+      "test": "tests/context_census_6998.test.ts",
+      "kind": "census",
+      "triggers": []
+    },
+    {
       "test": "tests/cross_store_consistency_pin_4935.test.ts",
       "kind": "pin",
       "triggers": [

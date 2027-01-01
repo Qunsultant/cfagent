@@ -58,8 +58,6 @@ PR closure process — one home: [`docs/supra/supraops/verify.md`](../supraops/v
 
 Way: one generator, one census, one artifact; lanes enhance this component instead of building parallel proofs (#8719).
 
-
-SupraOps way (#8719): enhance the existing census and generator, never a parallel proof. Daily duty consumes the generated artifact; evidence-record gaps count in the ratchet like every other gap metric.
 ## Generated-folder way (#7772, owner 2026-12-30)
 
 Way: generated output lives with its capability, separated by kind;
