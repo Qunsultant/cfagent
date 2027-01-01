@@ -1031,6 +1031,18 @@ export function apiSocManageTenants(
   } as never) as Promise<OperationResult<"api_soc_manage_tenants">>;
 }
 
+/** POST /api/v2/tap/api_tap_acquisition_run — api_tap_acquisition_run / mcp_tap_acquisition_run. */
+export function apiTapAcquisitionRun(
+  init: OperationCallInit<"api_tap_acquisition_run"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tap/api_tap_acquisition_run", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tap_acquisition_run">>;
+}
+
 /** GET /api/v2/tap/api_tap_data_modes_list — api_tap_data_modes_list / mcp_tap_data_modes_list. */
 export function apiTapDataModesList(
   init: OperationCallInit<"api_tap_data_modes_list"> = {},
