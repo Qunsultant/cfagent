@@ -79,3 +79,5 @@ blocker.
 | 2026-12-31 | Successor verification rerun with acceptance proof paths named. |
 | 2026-12-31 | Generated document indexes declared in scope; verification rerun. |
 | 2026-12-31 | Merged main after #9181/#9197 landed; duplicate Policy Gate trigger removal (#9192) rebased onto current plan, conflict resolved to this tracker. |
+
+SupraOne proof plan note (#8719): daily proof stays honest FAIL until failures/gaps reach zero; predecessor proof-close happens only after the successor merges, the automated verifier passes, and predecessors stay closed.
