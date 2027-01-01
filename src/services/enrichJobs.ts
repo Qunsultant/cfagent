@@ -47,13 +47,15 @@ import {
   computeSma,
   computeTechnicals,
   marketDataResearchBarsToDailyBars,
-  scrubFailureMessage,
-  type DataProviderId,
   type IndexId,
-  type QuoteResult,
   type ScreeningIndicators,
   type YahooDailyBar,
 } from "../trading";
+import {
+  scrubFailureMessage,
+  type DataProviderId,
+  type QuoteResult,
+} from "@supra/tap";
 import {
   feedDatasetRowCount,
   type FeedDatasetArtifact,

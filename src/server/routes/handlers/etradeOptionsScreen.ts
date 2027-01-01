@@ -36,7 +36,7 @@ import {
 } from "../../../workflows/strategyScreenPorts";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import {
   recordOptionsRunOutcome,
   storeOptionsCanonicalReport,

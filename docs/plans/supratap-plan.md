@@ -37,3 +37,20 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## Slice A — residency and one configuration (#7665)
+
+Delivered in this slice: provider/routing/config logic resident
+in `src/supra/supratap` meaningful folders, consumers migrated
+to the one barrel, originals archived proof-based, cadence
+removed from definitions (freshness budget only, SupraTik owns
+schedule), one configuration declaration with SupraSet
+resolution. Named residue for later slices: direct source
+endpoints in `src/services` (market-data research, quote
+source setting), the E*TRADE client/platform outside the home
+(`src/trading/etrade`, execution-adjacent — split data from
+execution before moving), remaining config homes
+(`src/config` broker/mode/universe files), and the cadence
+config view in the client/route surface converging onto the
+SupraTik schedule surface. Merged is not live: Docker/live
+proof after serial merge.

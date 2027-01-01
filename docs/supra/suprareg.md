@@ -480,3 +480,9 @@ deleted, never carried forward. Seeding is canonical seed only
 (18 seed sets), history restarts, and Policy Gate check (ab)
 rejects reintroduction and requires an owner-consultation
 reference on capability-touching diffs.
+
+SupraTap slice A (#7665) removes cadence from feed seed
+definitions (freshness budget only; SupraTik owns schedule) and
+keeps provider identity in the SupraReg catalogue: the moved
+provider contract derives ids, kinds, and capabilities from
+catalogue data, with no private registry beside SupraReg.

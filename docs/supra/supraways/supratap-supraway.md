@@ -102,3 +102,15 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## Slice A operating rule (#7665)
+
+Reach a data source only through the `@supra/tap` barrel; never
+import a provider, routing, or config module by its old trading
+or data path. Declare parameters in the one configuration
+declaration and resolve values through SupraSet; declare
+freshness budgets in definitions and leave schedule interval to
+SupraTik. A new source adapter lands in
+`adapters/providers/` or `adapters/brokers/` with its identity
+in the SupraReg catalogue — no private registry, no private
+configuration resolution, no cadence in a definition.

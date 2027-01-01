@@ -46,9 +46,9 @@ import {
 } from "../../../services/agenticPayments";
 import { MarketDataResearchService } from "../../../services/marketDataResearch";
 import { UnifiedOptionsService } from "../../../trading";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { parseOptionsScreenRequest } from "../../../trading";
-import type { CaptureBlobStorage } from "../../../trading";
+import { CaptureBlobStorage } from "@supra/tap";
 import { getCuratedStockBySymbol } from "../../../config/curatedStockUniverse";
 import type { NasdaqStockListing } from "@supra/tap";
 import { sha256Hex } from "../../../services/scheduledReports";

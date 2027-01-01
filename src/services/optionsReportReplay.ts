@@ -10,8 +10,8 @@
 import {
   createD1ProviderCaptureDb,
   D1ProviderCaptureAdapter,
-} from "../data/d1ProviderCaptureAdapter";
-import type { DataCaptureRecord } from "../data/providerCapturePorts";
+} from "@supra/tap";
+import type { DataCaptureRecord } from "@supra/tap";
 import {
   resolveCanonicalReportBody,
   type ScheduledReportHit,

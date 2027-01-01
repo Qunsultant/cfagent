@@ -247,3 +247,21 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## Residency and one configuration — slice A (#7665)
+
+Business rule: a consumer never reaches a data source except
+through SupraTap. The provider contract, primary-plus-gap-fill
+routing registry, lifecycle, conformance, health, fetch-outcome
+tracking, and source adapters now live in the capability home
+(`core/providers/`, `core/routing/`, `adapters/providers/`),
+consumed through the one `@supra/tap` barrel; the former
+`src/trading/dataProviders` home and the `src/data` provider
+delegate stubs are archived path-mirrored with superseded-by
+markers, never deleted. Provider identity remains SupraReg
+catalogue data. Configuration is declared once
+(`config/feedJobConfiguration.ts`): SupraTap declares parameters
+and defaults, SupraSet owns values and the one resolution path.
+Definitions declare a freshness budget only — schedule interval
+is SupraTik's, declared in the scheduling capability, so a feed
+definition can never silently dictate how often it runs.

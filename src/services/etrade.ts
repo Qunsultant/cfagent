@@ -55,8 +55,8 @@ import {
   type NasdaqUniverseDeps,
   type NasdaqUniverseSeam,
 } from "../trading";
-import type { DataProviderPorts } from "../data/buildDataProviderPorts";
-import { buildRegisteredDataProviderPorts } from "../data/dataProviderPortsProvider";
+import type { DataProviderPorts } from "@supra/tap";
+import { buildRegisteredDataProviderPorts } from "@supra/tap";
 import { buildRegisteredTradePorts } from "../data/tradePortsProvider";
 import { sessionScopeWhere, type TradePort } from "../data/tradePorts";
 import { getCuratedStockBySymbol } from "../config/curatedStockUniverse";
