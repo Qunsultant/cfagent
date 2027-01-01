@@ -100,16 +100,12 @@ export interface ScreenerEventsWork {
  * work for this queue: the handler drops it (redelivery would
  * only loop — there is no handler that could ever process it).
  */
-export function extractScreenerEventsWork(
-  envelope: MessageEnvelope
-): ScreenerEventsWork | null {
+export function extractScreenerEventsWork(envelope: MessageEnvelope): ScreenerEventsWork | null {
   const data =
     envelope.data && typeof envelope.data === "object"
       ? (envelope.data as Record<string, unknown>)
       : null;
-  const isWork =
-    envelope.type === "options_analysis" ||
-    data?.taskType === "options_analysis";
+  const isWork = envelope.type === "options_analysis" || data?.taskType === "options_analysis";
   if (!isWork) return null;
   const rawPayload = data?.payload;
   const payload =
@@ -136,7 +132,7 @@ export interface ScreenerEventsWorkHandlerDeps {
   dispatchOptionsAnalysis: (
     payload: Record<string, unknown>,
     runId: string,
-    unitId: string
+    unitId: string,
   ) => Promise<"dispatched" | "denied">;
   /**
    * Issue #1764 — dead-letter sink for terminal drops. Defaults
@@ -154,10 +150,7 @@ export interface ScreenerEventsWorkHandlerDeps {
    * it here cannot change the drop disposition. Absent, drops
    * stay console-only — today's behavior.
    */
-  persistDeadLetter?: (
-    record: DeadLetterRecord,
-    envelope: MessageEnvelope | null,
-  ) => Promise<void>;
+  persistDeadLetter?: (record: DeadLetterRecord, envelope: MessageEnvelope | null) => Promise<void>;
   /**
    * #7890 slice C (#7859) — failed-delivery retry dispatch
    * (SupraPub consumer over the claim-check envelope,
@@ -165,9 +158,7 @@ export interface ScreenerEventsWorkHandlerDeps {
    * the queue composition root; absent, retry envelopes
    * dead-letter as unhandled like any unknown type.
    */
-  dispatchDeliveryRetry?: (
-    envelope: MessageEnvelope,
-  ) => Promise<ConsumeOutcome>;
+  dispatchDeliveryRetry?: (envelope: MessageEnvelope) => Promise<ConsumeOutcome>;
 }
 
 /**
@@ -179,7 +170,7 @@ export interface ScreenerEventsWorkHandlerDeps {
  * time-sensitive — the #2331 rule).
  */
 export function createScreenerEventsWorkHandler(
-  deps: ScreenerEventsWorkHandlerDeps
+  deps: ScreenerEventsWorkHandlerDeps,
 ): MessageHandler {
   const sink = deps.onDeadLetter ?? consoleDeadLetterSink;
   const persist = deps.persistDeadLetter;
@@ -207,11 +198,7 @@ export function createScreenerEventsWorkHandler(
       await persist?.(record, envelope);
       return "drop";
     }
-    const outcome = await deps.dispatchOptionsAnalysis(
-      work.payload,
-      work.runId,
-      work.unitId
-    );
+    const outcome = await deps.dispatchOptionsAnalysis(work.payload, work.runId, work.unitId);
     if (outcome === "denied") {
       const actorLogin = isLoginShaped(work.payload.userLogin)
         ? (work.payload.userLogin as string)

@@ -6,7 +6,7 @@
  * factory and the FeatureFlagPort interface, never the concrete adapters.
  *
  * Pattern:
- * 1. Live Cloudflare runtime with Flagship (`env.FLAGS`): returns CfFlagshipAdapter.
+ * 1. Live Cloudflare runtime with Flagship (`config.FLAGS`): returns CfFlagshipAdapter.
  * 2. Standard Cloudflare runtime without Flagship: returns EnvFeatureFlagAdapter.
  * 3. In-memory / unit testing: returns InMemoryFeatureFlagAdapter.
  */
@@ -26,9 +26,10 @@ class FailClosedProductionFlagPort implements FeatureFlagPort {
   }
 
   async getAllFlags(): Promise<Record<FeatureFlag, boolean>> {
-    return Object.fromEntries(
-      ALL_FEATURE_FLAGS.map((flag) => [flag, false]),
-    ) as Record<FeatureFlag, boolean>;
+    return Object.fromEntries(ALL_FEATURE_FLAGS.map((flag) => [flag, false])) as Record<
+      FeatureFlag,
+      boolean
+    >;
   }
 }
 
@@ -44,7 +45,7 @@ export interface CreateFeatureFlagPortOptions {
  */
 export function createFeatureFlagPort(
   envOrRuntime?: unknown,
-  options?: CreateFeatureFlagPortOptions
+  options?: CreateFeatureFlagPortOptions,
 ): FeatureFlagPort {
   // 1. Explicit in-memory runtime
   if (options?.runtime === "in-memory" || envOrRuntime === "in-memory") {
@@ -74,4 +75,3 @@ export function createFeatureFlagPort(
   // 3. Fallback to empty env adapter in local/test only
   return new EnvFeatureFlagAdapter({});
 }
-

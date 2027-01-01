@@ -1,7 +1,7 @@
 /**
  * Issue #1815: Cloudflare Flagship Adapter for FeatureFlagPort.
  *
- * Implements FeatureFlagPort against the native Cloudflare Flagship binding (`env.FLAGS`),
+ * Implements FeatureFlagPort against the native Cloudflare Flagship binding (`bindings.FLAGS`),
  * conforming to OpenFeature evaluation semantics.
  *
  * If Flagship fails or throws, it logs a warning and fails closed (returns false)
@@ -29,7 +29,7 @@ export interface FlagshipBindingLike {
   getBooleanValue(
     flag: string,
     defaultValue: boolean,
-    context?: Record<string, unknown>
+    context?: Record<string, unknown>,
   ): Promise<boolean>;
 }
 
@@ -46,10 +46,10 @@ export class CfFlagshipAdapter implements FeatureFlagPort {
     // flag explicitly turns it off. Every other flag keeps the
     // historic default (false). A provider error still fails closed
     // to false below, including for payment_assurance.
-      // Issue #2051: goal_workflow defaults ON — the default covers
-      // the missing-flag case (the dashboard flag is still the
-      // authoritative control; an explicit Flagship value wins, and
-      // an evaluation failure still fails closed below).
+    // Issue #2051: goal_workflow defaults ON — the default covers
+    // the missing-flag case (the dashboard flag is still the
+    // authoritative control; an explicit Flagship value wins, and
+    // an evaluation failure still fails closed below).
     // Issue #7476: resolve uniform defaults from externalized configuration
     // (environment.config.json defaults.features) across both production Flagship
     // fallback and local runtimes; Flagship dashboard values still take precedence.
@@ -70,7 +70,7 @@ export class CfFlagshipAdapter implements FeatureFlagPort {
       const result = await this.flags.getBooleanValue(
         flag,
         inheritedDefault,
-        context as Record<string, unknown> | undefined
+        context as Record<string, unknown> | undefined,
       );
       if (typeof result === "boolean") {
         return result;
@@ -92,7 +92,7 @@ export class CfFlagshipAdapter implements FeatureFlagPort {
       ALL_FEATURE_FLAGS.map(async (flag) => {
         const enabled = await this.isEnabled(flag, context);
         return [flag, enabled] as const;
-      })
+      }),
     );
 
     return Object.fromEntries(entries) as Record<FeatureFlag, boolean>;

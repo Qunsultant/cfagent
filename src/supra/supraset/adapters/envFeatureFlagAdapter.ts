@@ -2,8 +2,8 @@
  * Issue #1815: Environment Variable Adapter for FeatureFlagPort.
  *
  * Implements FeatureFlagPort against environment variables:
- * 1. Bulk JSON map (`env.FEATURE_FLAGS`)
- * 2. Named direct variables (`env.FEATURE_<FLAG>`)
+ * 1. Bulk JSON map (`config.FEATURE_FLAGS`)
+ * 2. Named direct variables (`config.FEATURE_<FLAG>`)
  * 3. Documented legacy variables (e.g. `SOCIAL_POSTING_ENABLED` for `social_publishing`)
  * 4. Screener-first rollout defaults:
  *    - `screener` is strictly default-closed (OFF)
@@ -46,8 +46,10 @@ export function isProductionFlagRuntime(env?: unknown): boolean {
     typeof globalThis !== "undefined" &&
     (globalThis as { process?: { env?: Record<string, unknown> } }).process?.env;
   if (procEnv) {
-    const procNodeEnv = typeof procEnv.NODE_ENV === "string" ? procEnv.NODE_ENV.trim().toLowerCase() : "";
-    const procAppEnv = typeof procEnv.ENVIRONMENT === "string" ? procEnv.ENVIRONMENT.trim().toLowerCase() : "";
+    const procNodeEnv =
+      typeof procEnv.NODE_ENV === "string" ? procEnv.NODE_ENV.trim().toLowerCase() : "";
+    const procAppEnv =
+      typeof procEnv.ENVIRONMENT === "string" ? procEnv.ENVIRONMENT.trim().toLowerCase() : "";
     if (PRODUCTION_ENV_NAMES.has(procNodeEnv) || PRODUCTION_ENV_NAMES.has(procAppEnv)) {
       return true;
     }
@@ -71,7 +73,7 @@ function parseOnOffFlagValue(value: unknown): boolean | undefined {
 }
 
 export class EnvFeatureFlagAdapter implements FeatureFlagPort {
-  constructor(private readonly env?: Record<string, unknown> | null) {}
+  constructor(private readonly config?: Record<string, unknown> | null) {}
 
   /**
    * Phase 3 (#6550): the first EXPLICIT (bulk JSON / direct env var)
@@ -84,18 +86,22 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
   private explicitAncestorValue(flag: string): boolean | undefined {
     let parent = getFeatureFlagParent(flag);
     while (parent) {
-      const bulkVar = this.env?.FEATURE_FLAGS;
+      const bulkVar = this.config?.FEATURE_FLAGS;
       if (bulkVar) {
         try {
           const parsed = typeof bulkVar === "string" ? JSON.parse(bulkVar) : bulkVar;
-          if (parsed && typeof parsed === "object" && typeof (parsed as Record<string, unknown>)[parent] === "boolean") {
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            typeof (parsed as Record<string, unknown>)[parent] === "boolean"
+          ) {
             return (parsed as Record<string, boolean>)[parent];
           }
         } catch {
           // Malformed JSON continues to the direct var.
         }
       }
-      const parsedDirect = parseOnOffFlagValue(this.env?.[`FEATURE_${parent.toUpperCase()}`]);
+      const parsedDirect = parseOnOffFlagValue(this.config?.[`FEATURE_${parent.toUpperCase()}`]);
       if (parsedDirect !== undefined) return parsedDirect;
       parent = getFeatureFlagParent(parent);
     }
@@ -103,19 +109,19 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
   }
 
   async isEnabled(flag: string, _context?: FeatureEvaluationContext): Promise<boolean> {
-    if (isProductionFlagRuntime(this.env)) {
+    if (isProductionFlagRuntime(this.config)) {
       return false;
     }
     if (!isKnownFeatureFlag(flag)) {
       return false;
     }
 
-    if (!this.env) {
+    if (!this.config) {
       return false;
     }
 
     // 1. Bulk JSON env var fallback (`FEATURE_FLAGS='{"screener": true}'`)
-    const bulkVar = this.env.FEATURE_FLAGS;
+    const bulkVar = this.config.FEATURE_FLAGS;
     if (bulkVar) {
       try {
         const parsed = typeof bulkVar === "string" ? JSON.parse(bulkVar) : bulkVar;
@@ -140,7 +146,7 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
     // file default, exactly as it beat the old code default. Reading
     // the file here would let it shadow the legacy env var.
     const envKey = `FEATURE_${flag.toUpperCase()}`;
-    const rawDirectVar = this.env[envKey];
+    const rawDirectVar = this.config[envKey];
     const parsedDirect = parseOnOffFlagValue(rawDirectVar);
     if (parsedDirect !== undefined) return parsedDirect;
 
@@ -149,7 +155,7 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
       // Phase 3 (#6550): SOCIAL_POSTING_ENABLED lives in
       // environment.config.json (defaults.social.postingEnabled);
       // a still-set env var wins over the file value below.
-      const parsedLegacySocial = parseOnOffFlagValue(this.env.SOCIAL_POSTING_ENABLED);
+      const parsedLegacySocial = parseOnOffFlagValue(this.config.SOCIAL_POSTING_ENABLED);
       if (parsedLegacySocial !== undefined) return parsedLegacySocial;
     }
 
@@ -161,7 +167,7 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
     // value of FEATURE_MONETIZATION — an explicit
     // MONETIZATION_ENABLED="false" still turns monetization off.
     if (flag === "monetization") {
-      const parsedLegacyMonetization = parseOnOffFlagValue(this.env.MONETIZATION_ENABLED);
+      const parsedLegacyMonetization = parseOnOffFlagValue(this.config.MONETIZATION_ENABLED);
       if (parsedLegacyMonetization !== undefined) return parsedLegacyMonetization;
     }
 
@@ -181,10 +187,7 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
     // fileBackedEnvValue is env-wins; env was already consulted
     // above, so a defined value here is the file value.
     const parsedFileDirect = parseOnOffFlagValue(
-      fileBackedEnvValue(
-        this.env as unknown as Partial<Env> | undefined,
-        envKey,
-      ),
+      fileBackedEnvValue(this.config as unknown as Partial<Env> | undefined, envKey),
     );
     if (parsedFileDirect !== undefined) return parsedFileDirect;
 
@@ -194,7 +197,7 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
     if (flag === "social_publishing") {
       const parsedFileLegacySocial = parseOnOffFlagValue(
         fileBackedEnvValue(
-          this.env as unknown as Partial<Env> | undefined,
+          this.config as unknown as Partial<Env> | undefined,
           "SOCIAL_POSTING_ENABLED",
         ),
       );
@@ -227,7 +230,7 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
       ALL_FEATURE_FLAGS.map(async (flag) => {
         const enabled = await this.isEnabled(flag, context);
         return [flag, enabled] as const;
-      })
+      }),
     );
 
     return Object.fromEntries(entries) as Record<FeatureFlag, boolean>;

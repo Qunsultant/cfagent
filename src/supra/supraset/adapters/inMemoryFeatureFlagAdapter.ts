@@ -62,10 +62,7 @@ export class InMemoryFeatureFlagAdapter implements FeatureFlagPort {
    * adapter with a writable backing, so the schedules-home toggle
    * takes effect through it. Unknown flags are refused, never stored.
    */
-  async setEnabled(
-    flag: string,
-    enabled: boolean,
-  ): Promise<FeatureFlagWriteResult> {
+  async setEnabled(flag: string, enabled: boolean): Promise<FeatureFlagWriteResult> {
     if (!isKnownFeatureFlag(flag)) {
       return {
         ok: false,

@@ -30,9 +30,8 @@ function toCamelCaseKey(snakeKey: string): string {
  * Returns `undefined` when the flag has no explicit entry in config.
  */
 export function getConfiguredFeatureDefault(flag: string): boolean | undefined {
-  const features = (
-    environmentConfig as { defaults?: { features?: Record<string, unknown> } }
-  )?.defaults?.features;
+  const features = (environmentConfig as { defaults?: { features?: Record<string, unknown> } })
+    ?.defaults?.features;
   if (!features || typeof features !== "object") {
     return undefined;
   }
