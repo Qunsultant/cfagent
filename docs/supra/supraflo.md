@@ -7,8 +7,8 @@ ledger. This document is the capability account: what SupraFlo is, where
 its boundary lies, what it operates, what data it keeps, how it is
 secured, what it depends on, and where it stands. Programme tracking,
 design detail and decision history live in their own documents, linked
-from §14; the governed way of building and consuming SupraFlo is a
-separate document, also linked from §14.
+from §15; the governed way of building and consuming SupraFlo is a
+separate document, also linked from §15.
 
 ## Contents
 
@@ -27,8 +27,9 @@ separate document, also linked from §14.
 | 11 | [11. Reference implementation and coverage](#11-reference-implementation-and-coverage) |
 | 12 | [12. Directory structure](#12-directory-structure) |
 | 13 | [13. Status](#13-status) |
-| 14 | [14. Related documents](#14-related-documents) |
-| 15 | [15. Changelog](#15-changelog) |
+| 14 | [14. Open items](#14-open-items) |
+| 15 | [15. References](#15-references) |
+| 16 | [16. Changelog](#16-changelog) |
 
 **Index:** this table of contents is the index of this document; the
 generated folder index is [`index.md`](index.md).
@@ -80,6 +81,26 @@ engine, the stage runner, journal ports and aspects (retry, pacing,
 delivery, shape). The whole capability is never called j-stack. The
 engine account is
 [`../architecture/domains/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md).
+
+### 2.1 Dependencies
+
+SupraFlo depends on its neighbours for everything except execution
+itself. Each dependency is consumed through the neighbour's contract;
+none is re-implemented inside SupraFlo, and a missing dependency
+refuses by name rather than falling back (§9).
+
+| Dependency | What SupraFlo needs from it | If absent |
+|---|---|---|
+| Ingress | Admitted, validated work through explicit routes and the one gateway | Nothing dispatches; no hand-built door substitutes |
+| Execution context | The validated identity and context each run executes under | The run refuses; a self-asserted identity is never accepted |
+| Scheduling | The decision of when work fires | Work runs only when dispatched by another admitted cause |
+| Registry | Registered identities, catalogues, vocabulary, step registration and the generated seed index | Definitions do not resolve; the run refuses by name |
+| Configuration | Resolved values for every constant, default and parameter (§8) | Missing configuration refuses by name; no code default |
+| Ledger | The one-ledger contract for checkpoint, run and stage records (§5) | Records do not satisfy the contract; the run has not proven itself |
+| Publishing | Channel outcomes, duplicate suppression and delivery evidence (§7) | Delivery reports a named skip, never silence |
+| Reporting | The report-generation engine the generate stage runs | The generate stage has no engine to run |
+| Workflow runtime | The R2 host, step journal and checkpoints (§4) | The run cannot claim workflow residency or its proof |
+| Database and object storage | Durable records in the database; report and format bodies in object storage (§5) | Unbound stores refuse by name |
 
 ## 3. Concepts
 
@@ -190,7 +211,7 @@ says.
 **Execution modes** have four axes — concurrency, pacing, delivery and
 shape — set at the definition root and overridable per node. The named
 operating patterns over dispatch, residency, execution mode and
-determinism are the governed ways (§14); SupraFlo executes the chosen
+determinism are the governed ways (§15); SupraFlo executes the chosen
 way.
 
 **Lifecycle** is engine-owned on every residency: run, pause, resume,
@@ -279,63 +300,35 @@ literals.
 
 ## 10. Execution model
 
-One execution tree per run. The run is the root; the job instance, stage
-executions, step executions, events, generations, transactions and
-deliveries hang off it, and the task that caused the run sits outside
-the tree. A chain step is a nested job, which is the recursion in the
-tree. Given any id, its segments resolve to the run, and the run
-resolves to its job, family and task.
+The execution model is defined once, in the design document
+([`../architecture/solution/supraflo-solution.md`](../architecture/solution/supraflo-solution.md)
+§2: terminology, the one execution tree per run, entity and
+relationship tables, the id convention per entity, and a worked
+example). This section states only the invariants the capability
+account depends on; it does not restate the definition.
 
-```mermaid
-flowchart TB
-    FAM["Family"]
-    JOBDEF["Job definition"]
-    TASK["Task (cause)"]
-    RUN["Run"]
-    JOB["Job instance"]
-    STAGE["Stage execution"]
-    STEP["Step execution"]
-    EVENT["Stage-action event"]
-    GEN["Generation (report)"]
-    TXN["Transaction (ledger record)"]
-    DELIV["Delivery"]
-    FAM --> JOBDEF
-    JOBDEF --> RUN
-    TASK --> RUN
-    RUN --> JOB
-    JOB --> STAGE
-    STAGE --> STEP
-    STAGE --> EVENT
-    RUN --> GEN
-    RUN --> TXN
-    RUN --> DELIV
-    STEP -. "a chain step is a nested job" .-> JOB
-```
+- **One execution tree per run.** The run is the root; the job
+  instance, stage executions, step executions, events, generations,
+  transactions and deliveries hang off it, and the task that caused
+  the run sits outside the tree. A chain step is a nested job, which
+  is the recursion in the tree.
+- **One id convention.** Every generated id is colon-separated
+  segments, the first segment is the type, no body contains a colon,
+  and the segment count is fixed per type, so splitting is always
+  unambiguous. The short id is the body; the system id is the full
+  type-and-body form — one id per thing. Derived ids embed their
+  ancestors' bodies, so given any id its segments resolve to the run,
+  and the run resolves to its job, family and task.
+- **Provider ids are derived, never raw.** Provider instance ids are
+  never a raw colon-segment job or run id: every start derives
+  through the one `workflowInstanceIdForJob` derivation, and delivery,
+  status and ownership reads map through the same derivation.
+  External ids assigned by others are stored as-is and declared by
+  source; legacy formats survive only as aliases to the canonical
+  form and are never minted again.
 
-**One id convention.** Every generated id is colon-separated segments;
-the first segment is the type and no body ever contains a colon. The
-segment count is fixed per type, so splitting is always unambiguous.
-The short id is the body; the system id is the full type-and-body form —
-one id per thing. Derived ids embed their ancestors' bodies: a stage id
-contains the run body, a step id contains the run body and node path.
-Only a few ids per run are minted with fresh entropy — the run body and
-its cause; stage, step, event, generation and delivery ids are
-deterministic paths computed from the run body and coordinates.
-Correlation is by construction and by query.
-
-Provider instance ids are never a raw colon-segment job or run id:
-every start derives through the one `workflowInstanceIdForJob`
-derivation (`screen-` for screener jobs, `pay-` for payment runs;
-already-safe payment run ids address themselves), and delivery, status
-and ownership reads map through the same derivation. External ids assigned
-by others are stored as-is and declared by source; tracing ids keep
-their standard form; storage surrogate keys never leak out as platform
-ids; legacy formats survive only as aliases to the canonical form and
-are never minted again.
-
-The full design — terminology, entity and relationship tables, id forms
-per entity and a worked example — is in the design document (§14). The
-decisions behind the model are recorded in the decision record (§14).
+The decisions behind the model are recorded in the decision record
+(§15).
 
 ## 11. Reference implementation and coverage
 
@@ -435,10 +428,31 @@ per-stage delivery notifications are not built; catalogue-to-database
 seeding with operator stage editing and combinatorial conformance
 across controls, dispatch and execution modes are outstanding; and the standalone
 codebase-boundary proof is outstanding. Programme state, priorities,
-slices and remainders are tracked in the plan (§14), which is the
+slices and remainders are tracked in the plan (§15), which is the
 working record; this section states standing only.
 
-## 14. Related documents
+## 14. Open items
+
+Open items are named here so the capability account is complete;
+their programme tracking, priorities and slices live in the plan
+(§15), which is the working record. An item leaves this list only
+when it is built and proven, not when it is filed or merged.
+
+| Open item | Standing |
+|---|---|
+| Scheduled-pipeline stages beyond feed on the workflow residency | Still execute on the sync host by default (§13) |
+| Scheduled-goal machinery on the workflow residency | Still host-resident (§13) |
+| Per-family live proof on the workflow residency | Complete for feed; owed for the on-demand families (§13) |
+| Configuration externalization | Incomplete; zero configuration in code is the rule (§8) |
+| Human-in-the-loop stage type | Not built (§11) |
+| Per-stage delivery notifications | Not built (§11) |
+| Catalogue-to-database seeding with operator stage editing | Outstanding (§13) |
+| Combinatorial conformance across controls, dispatch and execution modes | Outstanding (§13) |
+| Standalone codebase-boundary proof | Outstanding (§13) |
+| Bespoke screener step family retirement | Still runs in the reference spec (§11) |
+| Legacy async-job row as a second ledger | Retirement outstanding under the one-ledger contract (§11) |
+
+## 15. References
 
 | Document | What it holds |
 |---|---|
@@ -456,12 +470,13 @@ working record; this section states standing only.
 | [`suprawho.md`](suprawho.md) | Execution-context carrier |
 | [`supravia.md`](supravia.md) | Ingress discipline |
 
-## 15. Changelog
+## 16. Changelog
 
 One entry per change to this document, newest first. Earlier history is
-recorded in the plan document (§14).
+recorded in the plan document (§15).
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Interim-template defects fixed: §2.1 Dependencies and §14 Open items added, §14 Related documents renamed §15 References, changelog renumbered §16; §10 reduced to invariants with the execution-model definition held once in the design document §2 and linked, not restated |
 | 2026-12-30 | Merged pointer stubs archived path-mirrored with successor markers; capability, plan, design and decision record are the only live SupraFlo documents beside the governed way document |
 | 2026-12-30 | Capability document cleaned to a professional business account: purpose, boundary, concepts, residency, definitions and records, operations, delivery, configuration, security and control, execution-model invariants, coverage, structure and status. Programme tracking moved to the plan, design detail to the design document, decisions to the decision record; no inline programme, design or decision history remains, links only |
