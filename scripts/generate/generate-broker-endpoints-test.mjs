@@ -1,13 +1,13 @@
-import { readFileSync, writeFileSync } from "node:fs";
+#!/usr/bin/env node
+// Compatibility entrypoint; generation is implemented once in TypeScript.
+import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
-const repo = resolve(import.meta.dirname, "../..");
-const target = resolve(
-  repo,
-  "tests/supra/supraops/component/broker-endpoints.generated.contract.small.i2.test.ts",
-);
-const generated = readFileSync(target, "utf8");
-if (!generated.includes("the option screen endpoint follows the selection")) {
-  throw new Error("Broker endpoint generated test changed without its generator.");
-}
-writeFileSync(target, generated);
+const root = resolve(import.meta.dirname, "../..");
+const generator = resolve(root, "scripts/generate/generate-broker-contract-tests.ts");
+const result = spawnSync(process.execPath, [generator, ...process.argv.slice(2)], {
+  stdio: "inherit",
+});
+
+if (result.error) throw result.error;
+process.exitCode = result.status ?? 1;
