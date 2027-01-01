@@ -232,6 +232,9 @@ class CloseDiscoveryTest(unittest.TestCase):
                 mock.patch.object(
                     close_module, "run_gh",
                     side_effect=lambda args: gh_calls.append(args)
+                    or (prs.__getitem__(int(args[2])).__setitem__(
+                        "state", "closed")
+                        if args[:2] == ["pr", "close"] else None)
                     or (0, "", "")):
             result = close_module.run_close_superseded(
                 close_module.CloseArgs(repo="o/r", successor_pr=501))
@@ -801,6 +804,137 @@ class ProofSliceIntegrationTest(unittest.TestCase):
                 }
                 ok, reasons = watchdog._disposition(args, resolution)
             self.assertEqual(ok, expected, reasons)
+
+
+class ReconcileDeclaredTest(unittest.TestCase):
+    """Declaration after successors merged: mechanism runs itself.
+
+    No dispatch, no lane waiting: reconcile-superseded resolves the
+    declared set from the old PR, verdict decides, PASS closes and
+    stayed-closed is re-verified, FAIL names residue and stays open,
+    rerun is idempotent (recorded marker, no duplicate verdict).
+    """
+
+    def run_reconcile(self, prs, comments, verdicts):
+        from pr_closure import workflow_reconcile as reconcile_module
+        bundles, gh_calls, comments_posted = [], [], []
+
+        def fake_bundle(repo, old, successors):
+            bundles.append((old, list(successors)))
+            return {"old_pr": old, "successors": list(successors)}
+
+        def fake_verify(bundle):
+            safe = verdicts.get(tuple(bundle["successors"]), False)
+            return {"safe_to_close": safe, "bundle_hash": "h1",
+                    "old_head_sha": "headsha",
+                    "reasons": [] if safe else ["unabsorbed: src/x.ts"]}
+
+        def fake_gh(args):
+            gh_calls.append(args)
+            if args[:2] == ["pr", "close"]:
+                prs[int(args[2])]["state"] = "closed"
+            return (0, "", "")
+
+        close = close_module
+        with FakeGitHub(prs, comments), \
+                mock.patch.object(close, "pr_json",
+                                  side_effect=lambda r, n: dict(
+                                      prs.get(n) or {})), \
+                mock.patch.object(close, "build_bundle",
+                                  side_effect=fake_bundle), \
+                mock.patch.object(close, "verify_successor_proof",
+                                  side_effect=fake_verify), \
+                mock.patch.object(close, "proof_markdown",
+                                  return_value="proof"), \
+                mock.patch.object(close, "write_temp",
+                                  side_effect=lambda p, c: p), \
+                mock.patch.object(
+                    close, "comment_pr",
+                    side_effect=lambda n, f: comments_posted.append(n)
+                    or (0, "", "")), \
+                mock.patch.object(close, "ensure_superseded_label"), \
+                mock.patch.object(close, "delete_stale_branch"), \
+                mock.patch.object(close, "run_gh", side_effect=fake_gh):
+            result = reconcile_module.run_reconcile_superseded(
+                reconcile_module.ReconcileArgs(repo="o/r", old_prs=(100,)))
+        return result, bundles, gh_calls, comments_posted
+
+    def declared(self, extra_comments=None):
+        prs = {
+            100: pr("", author="alice"),
+            501: pr("Supersedes #100", author="bob", merged=True,
+                    state="closed"),
+            502: pr("Supersedes #100", author="carol", merged=True,
+                    state="closed"),
+        }
+        comments = {100: [comment(
+            "Joint-Successors: #501, #502", author="alice")]}
+        if extra_comments:
+            comments[100] += extra_comments
+        return prs, comments
+
+    def test_declaration_comment_pass_closes_stayed_closed(self):
+        prs, comments = self.declared()
+        result, bundles, gh_calls, _ = self.run_reconcile(
+            prs, comments, {(501, 502): True})
+        self.assertEqual(result, 0)
+        self.assertEqual(bundles[0][0], 100)
+        self.assertTrue(any(c[:3] == ["pr", "close", "100"]
+                            for c in gh_calls), gh_calls)
+        self.assertEqual(prs[100]["state"], "closed")
+
+    def test_declaration_comment_fail_stays_open_names_residue(self):
+        prs, comments = self.declared()
+        result, _, gh_calls, posted = self.run_reconcile(
+            prs, comments, {})
+        self.assertEqual(result, 0)
+        self.assertFalse(any(c[:2] == ["pr", "close"]
+                             for c in gh_calls), gh_calls)
+        self.assertEqual(prs[100]["state"], "open")
+        self.assertIn(100, posted)
+
+    def test_rerun_with_recorded_fail_marker_is_idempotent(self):
+        marker = comment(
+            "<!-- superseded-proof: old=100 successor=501 "
+            "verdict=FAIL successors=501,502 head=headsha -->",
+            author="github-actions[bot]", association="NONE")
+        prs, comments = self.declared([marker])
+        _, _, _, posted = self.run_reconcile(prs, comments, {})
+        self.assertEqual(posted, [])
+
+    def test_undeclared_old_is_noop(self):
+        prs = {100: pr("", author="alice")}
+        result, bundles, gh_calls, posted = self.run_reconcile(
+            prs, {}, {})
+        self.assertEqual((result, bundles, gh_calls, posted),
+                         (0, [], [], []))
+
+
+class SweepSupersededOpenTest(unittest.TestCase):
+    def test_candidates_exclude_successors_include_declared(self):
+        search = {"items": [
+            {"number": 100, "pull_request": {}},
+            {"number": 501, "pull_request": {}},
+            {"number": 700},
+        ]}
+        open_prs = [
+            {"number": 100, "body": "", "labels": []},
+            {"number": 501, "body": "Supersedes #100\n"
+             "Joint-Successors: #501, #502", "labels": []},
+            {"number": 600, "body": "", "labels": [
+                {"name": "superseded"}]},
+        ]
+
+        def fake_api(path):
+            if path.startswith("search/issues"):
+                return (0, json.dumps(search), "")
+            return (0, json.dumps(open_prs), "")
+
+        with mock.patch.object(sweep_module, "gh_api",
+                               side_effect=fake_api):
+            found = sweep_module.superseded_open_candidates(
+                sweep_module.SweepArgs(repo="o/r"))
+        self.assertEqual(found, [100, 600])
 
 
 if __name__ == "__main__":

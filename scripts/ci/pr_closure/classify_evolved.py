@@ -17,6 +17,8 @@ from pr_closure.classify import (
     KEYWORDS,
     census_key,
     code_tokens,
+    is_long_json_entry,
+    json_entry_superset_count,
     parse_binding_spec,
     parse_module_statement,
     target_of,
@@ -169,6 +171,16 @@ def evolved_covered(hunks, merge_text, merge_lines, base_lines,
                 for variant in variants
             ):
                 continue
+            # Long JSON string entry (#8964 A2): covered only by a
+            # same-key command superset in one text; never by the
+            # census key alone (key excludes ':', quoted script is
+            # one token) or same-site. Removed lines unchanged.
+            if is_long_json_entry(line):
+                if json_entry_superset_count(
+                    texts, line
+                ) >= max(required, 1):
+                    continue
+                return False
             key = census_key(line)
             if key and key in merge_census_keys:
                 continue
