@@ -339,16 +339,34 @@ class CriteriaRegistryDriftTest(unittest.TestCase):
         d = json.loads(Path("config/ci/pr-approval-criteria.json").read_text())
         names = {c["criterion"] for c in d["criteria"]}
         for required in ["no NLQ surface", "no intermediary layer",
-                         "one gateway only, no doors",
+                         "doors architecture law",
                          "deprecate/archive decided items same PR",
                          "API generated from single capability definition",
                          "MCP generated from single capability definition",
                          "UI generated from single capability definition",
                          "tests generated from single capability definition",
-                         "documentation generated from single capability definition",
-                         "all capability surfaces generated, no hand surface"]:
+                         "documentation generated from single capability definition"]:
             self.assertIn(required, names)
         self.assertNotIn("handDoor", names)
+        # Criteria reduction must not weaken census, generation,
+        # security or closure: those rows stay blocking, demoted
+        # rows are the only non-blocking rows, counts sum exactly.
+        by_name = {c["criterion"]: c for c in d["criteria"]}
+        for blocking_required in ["manualTest", "nonResident",
+                                  "baseline regenerated same PR",
+                                  "gen-check", "security semantics",
+                                  "permission expansion",
+                                  "successor merged first",
+                                  "verifier PASS", "watchdog PASS",
+                                  "never force-close FAIL"]:
+            self.assertTrue(by_name[blocking_required]["blocking"],
+                            blocking_required)
+        self.assertEqual(len(d["criteria"]), 159)
+        self.assertEqual(
+            sum(1 for c in d["criteria"] if c["blocking"]), 135)
+        self.assertEqual(
+            sum(1 for c in d["criteria"] if not c["blocking"]), 24)
+        self.assertEqual(len(d["sections"]), 8)
 
 class PolicyGateTriggerTest(unittest.TestCase):
     def test_no_duplicate_cancelled_triggers(self):
