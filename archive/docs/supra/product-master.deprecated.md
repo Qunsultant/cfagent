@@ -1,3 +1,8 @@
+<!-- superseded-by: docs/supra/suprasku.md -->
+> **Deprecated and archived 2026-12-30 (#9159, owner direction).** Product master combined losslessly into the SupraSku document §2 (listing only).
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/supra/suprasku.md
+
 # Product master — every SupraHub product, by code
 
 **Status:** Product master, 2026-12-01. Issue: #7019.

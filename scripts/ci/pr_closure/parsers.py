@@ -11,7 +11,6 @@ from shared.config import load_pr_closure_policy
 
 _POLICY = load_pr_closure_policy()
 
-
 _REF = r"(?:[\w.-]+/[\w.-]+)?#\d+"
 _LIST = _REF + r"(?:\s*(?:/|,|\band\b)\s*" + _REF + r")*"
 SUPERSEDES_DECL_RE = re.compile(
@@ -32,7 +31,6 @@ ISSUE_REF_RE = re.compile(
 # same-issue failed on a genuinely same-issue successor pair).
 TITLE_ISSUE_RE = re.compile(r"\(#(\d+)(?:\s[^)]*)?\)")
 
-
 def parse_supersedes(body: str) -> List[int]:
     """Old PR numbers declared by structured `Supersedes` declarations."""
     seen: List[int] = []
@@ -44,7 +42,6 @@ def parse_supersedes(body: str) -> List[int]:
                 seen.append(number)
     return seen
 
-
 SUCCESSOR_REF_RES = (
     re.compile(
         r"(?i)\bsuperseded\s+by\s+(?:prs?\s+)?(" + _LIST + r")"
@@ -54,7 +51,6 @@ SUCCESSOR_REF_RES = (
         r"\s*(?:prs?\s+)?(" + _LIST + r")"
     ),
 )
-
 
 def parse_successor_refs(text: str) -> List[int]:
     """Successor PR numbers an old PR names in its body/comments.
@@ -72,7 +68,6 @@ def parse_successor_refs(text: str) -> List[int]:
         if number not in refs:
             refs.append(number)
     return refs
-
 
 JOINT_SUCCESSORS_RE = re.compile(
     r"(?im)(?:^\s*|[.!?;]\s+)joint[-\s]successors?\s*:\s*"
@@ -92,7 +87,6 @@ JOINTLY_WITH_RE = re.compile(
     r"((?:(?:pr\s+)?#\d+[\s,]*)+)"
 )
 
-
 def parse_joint_successors(text: str) -> List[int]:
     """Joint successor PR numbers from structured declarations.
 
@@ -109,7 +103,6 @@ def parse_joint_successors(text: str) -> List[int]:
                 if value not in refs:
                     refs.append(value)
     return refs
-
 
 def extract_issue_refs(text: str, exclude: Optional[List[int]] = None) -> List[int]:
     """Issue numbers a PR references: closing/refs keywords + title `(#N)`.
@@ -130,7 +123,6 @@ def extract_issue_refs(text: str, exclude: Optional[List[int]] = None) -> List[i
                 refs.append(number)
     return refs
 
-
 # One generated predicate (#8843 G1): every generated test in the
 # mechanism -- allowance, generated-source proof, watchdog leg --
 # goes through is_generated_path, driven entirely by the config
@@ -146,7 +138,6 @@ _GENERATOR_PATH_RE = re.compile(
     _GENERATED.get("generator_path_pattern") or r"(?!x)x"
 )
 
-
 def generated_inputs(path: str):
     """Config input mapping for a generated path, or None if unmapped."""
     import fnmatch
@@ -155,6 +146,16 @@ def generated_inputs(path: str):
         if pat == path or fnmatch.fnmatch(path, pat):
             return spec
     return None
+
+
+def generated_generator_candidates(spec):
+    """Mapped generator + config predecessors (#8964 B), in order:
+    the one home is generated.generator_predecessors in config."""
+    gen = str((spec or {}).get("generator") or "")
+    if not gen:
+        return []
+    preds = (_GENERATED.get("generator_predecessors") or {}).get(gen) or []
+    return list(dict.fromkeys([gen, *(str(x) for x in preds if x)]))
 
 
 def is_mapped_generated_path(path: str) -> bool:
