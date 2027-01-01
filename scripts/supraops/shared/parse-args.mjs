@@ -17,11 +17,16 @@ export function parseFlagArgs(argv, spec = {}) {
   }
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
-    if (!flag.startsWith("--")) throw new Error(`unexpected argument: ${flag}`);
+    if (!flag.startsWith("--")) {
+      if (spec.ignorePositional) continue;
+      throw new Error(spec.messages?.unexpected?.(flag) ?? `unexpected argument: ${flag}`);
+    }
     const name = flag.slice(2);
     const def = flags[name];
     if (!def) {
-      if (!spec.allowUnknown) throw new Error(`unknown flag: ${flag}`);
+      if (!spec.allowUnknown) {
+        throw new Error(spec.messages?.unknown?.(flag) ?? `unknown flag: ${flag}`);
+      }
       const next = argv[i + 1];
       args[name] = next && !next.startsWith("--") ? argv[(i += 1)] : "true";
       continue;
@@ -33,7 +38,7 @@ export function parseFlagArgs(argv, spec = {}) {
     }
     const value = argv[i + 1];
     if (value === undefined || value.startsWith("--")) {
-      throw new Error(`missing value for ${flag}`);
+      throw new Error(spec.messages?.missingValue?.(flag) ?? `missing value for ${flag}`);
     }
     i += 1;
     if (def.type === "integer") {

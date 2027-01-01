@@ -105,6 +105,11 @@ export function parseArgs(argv) {
       runs: { type: "integer", default: DEFAULT_RUNS },
       config: { default: DEFAULT_CONFIG },
     },
+    messages: {
+      unknown: (flag) => `unknown argument: ${flag}`,
+      unexpected: (flag) => `unknown argument: ${flag}`,
+      missingValue: (flag) => `${flag} requires a value`,
+    },
   });
 }
 

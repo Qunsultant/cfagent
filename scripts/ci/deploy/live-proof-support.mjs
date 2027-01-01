@@ -133,7 +133,7 @@ export function dryRunPlan({ suites = [], root = process.cwd() } = {}) {
 }
 
 export function parseArgs(argv) {
-  return parseFlagArgs(argv, { allowUnknown: true });
+  return parseFlagArgs(argv, { allowUnknown: true, ignorePositional: true });
 }
 
 export function formatFailureIssue(evidence) {
