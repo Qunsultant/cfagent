@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { census } from "../ci/archive-census.mjs";
-import { generatedOutputMatches } from "./generated-output-compare.mjs";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
