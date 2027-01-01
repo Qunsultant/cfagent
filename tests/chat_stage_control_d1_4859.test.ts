@@ -58,13 +58,16 @@ import {
   optionsStageStorageFromArtifactsDeferred,
   runOptionsScreenViaEngine,
   type OptionsEngineStores,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   createOptionsScreenPorts,
   optionsArtifactKey,
   type OptionsStageStorage,
-} from "../src/workflows/optionsScreenPorts";
-import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenPorts";
+import {
+  memoryStageClaims,
+  memoryStageStorage,
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import {
   controlOptionsStage,
   OptionsStageControlError,
@@ -73,11 +76,11 @@ import {
   controlOptionsStageViaGateway,
   meshOptionsStageControlDoorContextFromMcp,
 } from "../src/supra/suprares/doors/optionsStageControlDoor";
-import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
+import { createGoalOptionsLegDelivery } from "../src/supra/supraflo/workflows/goalOptionsLeg";
 import {
   createScannerScreenPorts,
   createStrategyScreenAgents,
-} from "../src/workflows/strategyScreenPorts";
+} from "../src/supra/supraflo/workflows/strategyScreenPorts";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";

@@ -37,7 +37,7 @@
  * picking, task owner filtering, quota tenant resolution, artifact
  * keys, the strategy-report leg plan, the regenerated-PDF outcome —
  * lives in core/ (screenerRunSelection, screenerArtifactPlan) and
- * is pinned by tests/suprares_core_convergence_8007.test.ts.
+ * is pinned by tests/supra/suprares/component/core-convergence.generated.contract.medium.i2.test.ts.
  */
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { createD1ScreenerTaskStore } from "../../../data/d1ScreenerTaskStoreAdapter";
