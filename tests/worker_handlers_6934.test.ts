@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const ROOTS = ["src/server", "src/services", "src/api", "src/workflows", "src/mcps"];
+const ROOTS = ["src/server", "src/services", "src/api", "src/supra/supraflo/workflows", "src/mcps"];
 
 function walkTs(dir: string): string[] {
   const fullDir = path.resolve(process.cwd(), dir);
