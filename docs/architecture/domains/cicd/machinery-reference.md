@@ -718,8 +718,3 @@ types, defaults, required fields, and caller-compatible error
 messages; no script copies a local parseArgs implementation.
 Replay proof: `tests/ci/shared/parse_args_replay_test.mjs`.
 
-Policy Gate check (ai) renamed-generated leg reads the PR body
-Generation declaration, so it is enforced per-PR only; the
-merge_group diff-only aggregate (empty body) skips that leg, the
-same split as check (r) leg 5, and never ejects a queued PR for a
-declaration it cannot read.

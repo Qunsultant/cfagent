@@ -48,12 +48,7 @@ def check(ctx: PolicyContext) -> List[str]:
                     "exists at head — generated files name their "
                     "generator and source; a marker is not proof"
                 )
-        # Rename leg is body-dependent: the merge_group aggregate runs
-        # diff-only with empty title/body/labels, so it cannot read the
-        # Generation declaration and must not eject queued PRs for it.
-        # Per-PR evaluation in the same merge_group run carries the real
-        # body and enforces this leg (same split as check (r) leg 5).
-        if not ctx.diff_only and status in ("R", "C") and generated_name in new:
+        if status in ("R", "C") and generated_name in new:
             if not generator.search(generation_line):
                 failures.append(
                     f"(ai) generation: generated file renamed to "
