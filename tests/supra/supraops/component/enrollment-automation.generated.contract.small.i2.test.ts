@@ -8,6 +8,9 @@ import {
   stateQuery,
   enrollDecision,
   isRetryableEnqueueError,
+  DISABLE_NATIVE_AUTO_MERGE_MUTATION,
+  ENABLE_NATIVE_AUTO_MERGE_MUTATION,
+  nativeAutoMergeAction,
   nativeQueueNotice,
   nextPendingAction,
   // @ts-expect-error script module has no types
@@ -170,6 +173,37 @@ describe("enrollment automation (#8618)", () => {
     expect(enrollDecision(rerun, config, reviewInput([passReview])).action).toBe("wait-pending");
     expect(nativeQueueNotice("sweep", null, {})).toBe("native-queue");
     expect(nativeQueueNotice("pr", 9180, {})).toBe("native-queue");
+  });
+
+  it("PASS enables native Merge when ready; no-PASS disables stale request (#9196 planted)", () => {
+    // Regression: custom enqueue retired to a notice/no-op and
+    // nothing enabled native auto-merge, so PASS+green #9196 sat
+    // open auto_merge null, empty queue, enroll jobs green.
+    const policy = config.enrollment.nativeAutoMerge;
+    expect(policy.enableOnPass).toBe(true);
+    expect(policy.disableOnNoPass).toBe(true);
+    const pass = { action: "add-label" };
+    const noPass = { action: "strip-label" };
+    const idle = { isDraft: false, isInMergeQueue: false, autoMergeRequest: null };
+    expect(nativeAutoMergeAction(pass, idle, policy)).toBe("enable");
+    expect(nativeAutoMergeAction(pass, { ...idle, isDraft: true }, policy)).toBe("none");
+    expect(nativeAutoMergeAction(pass, { ...idle, isInMergeQueue: true }, policy)).toBe("none");
+    expect(
+      nativeAutoMergeAction(pass, { ...idle, autoMergeRequest: { mergeMethod: "SQUASH" } }, policy),
+    ).toBe("none");
+    expect(
+      nativeAutoMergeAction(pass, idle, { enableOnPass: false, disableOnNoPass: false }),
+    ).toBe("none");
+    expect(
+      nativeAutoMergeAction(noPass, { ...idle, autoMergeRequest: { mergeMethod: "SQUASH" } }, policy),
+    ).toBe("disable");
+    expect(nativeAutoMergeAction(noPass, idle, policy)).toBe("none");
+    expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("enablePullRequestAutoMerge");
+    expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).not.toContain("enqueuePullRequest");
+    expect(DISABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("disablePullRequestAutoMerge");
+    expect(decisionSummaryLine(9196, { action: "enable-native-auto-merge" })).toContain(
+      "**enable-native-auto-merge**",
+    );
   });
 
   it("enqueue in-progress rejection is retryable in-job", () => {
