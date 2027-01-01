@@ -3,7 +3,7 @@
 // from archive/tests/nav_registry_7320.test.deprecated.ts
 // from archive/tests/research_tab_wiring_2027.test.deprecated.ts
 // from archive/tests/segmented_navigation.test.deprecated.ts
-// — do not hand-edit; regenerate with npm run gen:all.
+// — do not hand-edit; regenerate with npm run gen:all; drift-checked by scripts/ci/gen-check.mjs.
 // @vitest-environment node
 /**
  * Derived invariant (SW-23): every deepLinkSurface value in the one
