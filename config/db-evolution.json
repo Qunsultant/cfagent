@@ -1,5 +1,5 @@
 {
-  "_comment": "Complete DB evolution (#8399): persistent DB, immutable Drizzle Kit tool migrations only (expand-contract), backup before migrate, restore=rollback, clean+upgrade+partial-failure proof in CI. No hand SQL, no custom migration engine.",
+  "_comment": "Complete DB evolution (#8399, #9153): persistent DB, immutable Drizzle Kit tool migrations only (expand-contract), backup before migrate, scheduled backup with retention/external copy/status/verify-restore, restore=rollback, clean+upgrade+partial-failure proof in CI. No hand SQL, no custom migration engine.",
   "backupDir": ".wrangler/db-backups",
   "codes": {
     "adopted": "DB_EVOLUTION_JOURNAL_ADOPTED",
@@ -20,5 +20,15 @@
     "idempotent": true,
     "schemaPatterns": ["src/data/drizzleSchema.ts", "drizzle.config.ts"]
   },
-  "bookkeepingTables": ["__drizzle_migrations", "_migrations"]
+  "bookkeepingTables": ["__drizzle_migrations", "_migrations"],
+  "backupRetention": {
+    "maxBackups": 14,
+    "maxBackupsEnv": "DB_BACKUP_MAX_BACKUPS",
+    "maxAgeDays": 30,
+    "maxAgeDaysEnv": "DB_BACKUP_MAX_AGE_DAYS",
+    "externalDirEnv": "DB_BACKUP_EXTERNAL_DIR",
+    "statusFile": "backup-status.json",
+    "scheduleIntervalSeconds": 86400,
+    "scheduleIntervalEnv": "DB_BACKUP_INTERVAL_SECONDS"
+  }
 }

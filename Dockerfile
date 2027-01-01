@@ -48,7 +48,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 # Single-stage parity (#7763): every .dockerignore-whitelisted path must be
 # copied into runtime below — the whitelist was the old single-stage image
 # contents, and silently dropping an entry breaks runtime file reads.
-# tests/docker_miniflare_container.test.ts pins this mechanically.
+# tests/supra/supraops/component/docker-miniflare-container.generated.contract.small.i2.test.ts pins this mechanically.
 COPY --from=build /app/src ./src
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/config ./config

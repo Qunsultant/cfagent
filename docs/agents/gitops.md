@@ -1998,3 +1998,5 @@ Architecture QA: a capability barrel re-exporting its own generated definition h
 ## Baseline idempotence (#8399)
 
 Delivery rule: a PR touching schema regenerates the baseline in the same PR; mechanism and gate codes live in `docs/supra/supraops.md` (Baseline idempotence).
+
+Pointer only (#9153): DB backup mechanism, cadence, retention and proof live in the one home `docs/supra/supraops.md` (Backup completion); this rulebook adds no second description.
