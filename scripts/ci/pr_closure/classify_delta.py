@@ -18,6 +18,7 @@ from pr_closure.classify import (
     census_key,
     imported_symbols,
     is_comment,
+    is_long_json_entry,
     parse_hunks,
     parse_module_statement,
 )
@@ -123,8 +124,12 @@ def classify_delta(path, patch, merge_texts, base_text="",
         return outcome
 
     # Clause 4: census/count-only delta, same key, value may differ.
+    # A long JSON string added entry (#8964 A2) is never census-only:
+    # evolved judging must prove its command superset, so a gen-only
+    # changed value cannot pass on the key alone.
     census_keys = []
-    census_only = True
+    census_only = not any(
+        is_long_json_entry(line) for line in all_added)
     for line in (all_added if added_only
                  else all_added + all_removed):
         key = census_key(line)

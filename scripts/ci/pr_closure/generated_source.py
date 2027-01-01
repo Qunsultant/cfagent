@@ -11,6 +11,7 @@ take the header-generator route below, also blob-proven, never
 presence-only (#8843 G3). Sensitive paths take neither route.
 """
 from pr_closure.parsers import (
+    generated_generator_candidates,
     generated_generator_refs,
     generated_inputs,
     is_generated_file,
@@ -25,7 +26,8 @@ def _blob(ctx, path, ref, tree):
         return ""
 
 
-def _input_verdict(ctx, path, successor_trees, main_tree):
+def _input_verdict(ctx, path, successor_trees, main_tree,
+                   absorbed_paths=None):
     """(via, old_blob, absorbed_blob, successor_prs) or None.
 
     via: absorbed | untouched-by-old | evolved-judged-separately.
@@ -33,24 +35,33 @@ def _input_verdict(ctx, path, successor_trees, main_tree):
     (its delta is judged on its own path in the same bundle, so a
     failure there still blocks closure) and the input present in a
     successor/main tree; a changed input the old PR does not carry
-    is unjudged and fails closed.
+    is unjudged and fails closed. Untouched/evolved both require a
+    non-empty absorbed blob (#8964 B): an input removed from every
+    successor tree and main is never proven. absorbed_paths are
+    the successor-tree locations that may carry the absorbed blob
+    (generator current + predecessor names); old/base blobs are
+    always read at path, the era identity being judged.
     """
     old = _blob(ctx, path, ctx.old_head_sha, "old-head") \
         if getattr(ctx, "old_head_sha", "") else ""
     base = _blob(ctx, path, ctx.old_base_sha, "old-base") \
         if getattr(ctx, "old_base_sha", "") else ""
+    paths = list(absorbed_paths or [path])
     # Scan every successor tree + main; a stale blob in an earlier
     # joint tree must not shadow the absorbed blob in a later one.
-    candidates = [(pr, tree.get(path, ""))
-                  for pr, _, tree in successor_trees]
-    absorbed_prs = [pr for pr, blob in candidates if old and blob == old]
+    candidates = [(pr, tree.get(candidate, ""))
+                  for pr, _, tree in successor_trees
+                  for candidate in paths]
+    main_blobs = [main_tree.get(candidate, "") for candidate in paths]
+    absorbed_prs = list(dict.fromkeys(
+        pr for pr, blob in candidates if old and blob == old))
     absorbed = old if absorbed_prs or (
-        old and main_tree.get(path, "") == old) else next(
+        old and old in main_blobs) else next(
             (blob for _, blob in candidates if blob),
-            main_tree.get(path, ""))
+            next((blob for blob in main_blobs if blob), ""))
     if old and absorbed and old == absorbed:
         return "absorbed", old, absorbed, absorbed_prs
-    if old and base and old == base:
+    if old and absorbed and base and old == base:
         return "untouched-by-old", old, absorbed, []
     if old and absorbed and path in (getattr(ctx, "old_files", None) or []):
         return "evolved-judged-separately", old, absorbed, []
@@ -67,6 +78,19 @@ def _source_verdict(ctx, source, successor_trees, main_tree):
     if "." in source.rpartition("/")[2]:
         return _input_verdict(ctx, source, successor_trees, main_tree)
     prefix = source.rstrip("/") + "/"
+    # Presence tightening (#8964 B): some path under the prefix
+    # must exist in a successor tree or main; a removed source
+    # directory is never proven, touched or not.
+    present = any(
+        blob for _, _, tree in successor_trees
+        for candidate, blob in tree.items()
+        if candidate.startswith(prefix)
+    ) or any(
+        blob for candidate, blob in main_tree.items()
+        if candidate.startswith(prefix)
+    )
+    if not present:
+        return None
     touched = [p for p in (getattr(ctx, "old_files", None) or [])
                if p.startswith(prefix)]
     if touched:
@@ -84,9 +108,33 @@ def generated_source_entry(ctx, path, hunks, lines_total,
     gen = spec["generator"]
     if is_sensitive_path(gen):
         return None
+    # Generator era resolution (#8964 B): the mapped (current)
+    # generator present at the old head is judged alone -- a
+    # predecessor can never rescue a changed current generator.
+    # Absent at the old head (it moved later), the first config
+    # predecessor present at the old head is judged, with the
+    # absorbed blob allowed at any candidate name in the
+    # successor/main trees; evidence names the predecessor.
+    candidates = generated_generator_candidates(spec)
+    current_blob = _blob(ctx, gen, ctx.old_head_sha, "old-head") \
+        if getattr(ctx, "old_head_sha", "") else ""
+    if current_blob:
+        judged, absorbed_paths = gen, [gen]
+    else:
+        judged = next(
+            (candidate for candidate in candidates[1:]
+             if getattr(ctx, "old_head_sha", "")
+             and _blob(ctx, candidate, ctx.old_head_sha, "old-head")),
+            gen,
+        )
+        absorbed_paths = candidates
+    if is_sensitive_path(judged):
+        return None
     inputs = []
     successor_prs = []
-    verdicts = [(gen, _input_verdict(ctx, gen, successor_trees, main_tree))]
+    verdicts = [(judged, _input_verdict(
+        ctx, judged, successor_trees, main_tree,
+        absorbed_paths=absorbed_paths))]
     verdicts += [
         (source, _source_verdict(ctx, source, successor_trees, main_tree))
         for source in spec.get("sources") or []
@@ -107,12 +155,15 @@ def generated_source_entry(ctx, path, hunks, lines_total,
         f"absorbed_blob={i['absorbed_blob']}" for i in inputs)
     return {
         "path": path, "kind": "generated-source-proof",
-        "generator": gen, "inputs": inputs,
+        "generator": judged, "inputs": inputs,
         "successor_prs": successor_prs,
         "hunks_total": n, "hunks_covered": n,
         "delta_lines_total": lines, "delta_lines_covered": lines,
         "evidence": (
-            f"generated-source-proof: generator {gen} and mapped "
+            f"generated-source-proof: generator {judged}"
+            + (f" (predecessor of mapped generator {gen})"
+               if judged != gen else "")
+            + " and mapped "
             f"sources judged ({detail}); {n} old-delta hunk(s) are "
             "generated output, source/generator proven"),
     }
@@ -161,7 +212,9 @@ def header_generated_entry(ctx, path, hunks, lines_total,
             or bool(main_tree.get(ref))
         if absorbed_prs or main_tree.get(ref, "") == old:
             via, prs = "absorbed", absorbed_prs
-        elif base and old == base:
+        elif present and base and old == base:
+            # Presence tightening (#8964 B): untouched requires the
+            # generator still present in successor/main.
             via, prs = "untouched-by-old", []
         elif present and ref in (getattr(ctx, "old_files", None) or []):
             via, prs = "evolved-judged-separately", []

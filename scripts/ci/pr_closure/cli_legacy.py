@@ -82,7 +82,7 @@ def _legacy_main(argv=None) -> int:
         default="",
         help="Head branch name for a SHA target (e.g. the watchdog's "
         "github.event.pull_request.head.ref); included in issue extraction. "
-        "Empty (workflow_dispatch runs) is ignored.",
+        "Empty is ignored.",
     )
 
     args = parser.parse_args(argv)
