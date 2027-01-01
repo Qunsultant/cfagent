@@ -46,17 +46,17 @@ blocker.
 
 ## 2. Sequence
 
-| Order | Item                                                                                                                                       | Issue / PR          |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| 1     | Native Merge when ready queued merges                                                                                                      | #9167, #9183        |
-| 2     | Remove duplicate Policy Gate triggers                                                                                                      | #9192               |
-| 3     | Enrollment review retrigger                                                                                                                | #9181               |
-| 4     | Criteria registry, native queue, GitOps audit, documentation-first capability standard and shared duty-review checklist (criteria 163-183) | #9180, issue #8116  |
-| 5     | Proof-close superseded gate PR after retrigger lands                                                                                       | #9163               |
-| 6     | Workflow cleanup and probe restoration                                                                                                     | #9113, issue #9109  |
-| 7     | Closure replay residue                                                                                                                     | #8964, #8843        |
-| 8     | Daily generated SupraOne proof                                                                                                             | #8719, #8290        |
-| 9     | Generation pipeline completion                                                                                                             | #8163, #8109, #7665 |
+| Order | Item                                                                                                                                       | Issue / PR                |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| 1     | Native Merge when ready queued merges                                                                                                      | #9167, #9183              |
+| 2     | Remove duplicate Policy Gate triggers                                                                                                      | #9192                     |
+| 3     | Enrollment review retrigger (merged)                                                                                                       | #9181                     |
+| 4     | Criteria registry, native queue, GitOps audit, documentation-first capability standard and shared duty-review checklist (criteria 163-183) | #9197 merged, issue #8116 |
+| 5     | Proof-close superseded gate PR after retrigger lands                                                                                       | #9163                     |
+| 6     | Workflow cleanup and probe restoration                                                                                                     | #9113, issue #9109        |
+| 7     | Closure replay residue                                                                                                                     | #8964, #8843              |
+| 8     | Daily generated SupraOne proof                                                                                                             | #8719, #8290              |
+| 9     | Generation pipeline completion                                                                                                             | #8163, #8109, #7665       |
 
 ## 3. Retirement sequence
 
@@ -78,5 +78,4 @@ blocker.
 
 | 2026-12-31 | Successor verification rerun with acceptance proof paths named. |
 | 2026-12-31 | Generated document indexes declared in scope; verification rerun. |
-
-SupraOne proof plan note (#8719): daily proof stays honest FAIL until failures/gaps reach zero; predecessor proof-close happens only after the successor merges, the automated verifier passes, and predecessors stay closed.
+| 2026-12-31 | Merged main after #9181/#9197 landed; duplicate Policy Gate trigger removal (#9192) rebased onto current plan, conflict resolved to this tracker. |
