@@ -200,7 +200,13 @@ describe("metricEventForSeries — one aggregated metric series → one AE event
       unit: "1",
       kind: "gauge",
       value: 50000,
-      labels: { ns: "SessionQuota", op: "get", caller: "login", trigger: "user", day: "2026-11-16" },
+      labels: {
+        ns: "SessionQuota",
+        op: "get",
+        caller: "login",
+        trigger: "user",
+        day: "2026-11-16",
+      },
       timestampMs: 1_700_000_000_000,
     });
     expect(event).not.toBeNull();
