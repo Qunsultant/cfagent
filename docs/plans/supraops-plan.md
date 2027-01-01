@@ -22,3 +22,4 @@ Plan: ship the generated proof artifact and ratchet first, then daily duty consu
 | --- | --- |
 | 2026-12-31 | Added sequencing tracker and duplicate-trigger removal work. |
 | 2026-12-31 | Corrected pull-request body and reran verification on synchronize. |
+| 2026-12-31 | Corrected doc-sync and scope declarations; verification rerun on synchronize. |
