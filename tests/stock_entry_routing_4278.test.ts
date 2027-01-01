@@ -1223,7 +1223,10 @@ describe("allow list: no direct runScreen/runShardedRetired5828 remains in route
   });
 
   it("the seam module itself starts workflows, never the agent", () => {
-    const text = readFileSync(join("src", "supra/supraflo/workflows/runStockScreenViaEngine.ts"), "utf8");
+    const text = readFileSync(
+      join("src", "supra/supraflo/workflows/runStockScreenViaEngine.ts"),
+      "utf8",
+    );
     expect(text).not.toMatch(/\.runScreen\(/);
     expect(text).not.toMatch(/\.runShardedRetired5828\(/);
     expect(text).toContain("createWorkflowPorts");

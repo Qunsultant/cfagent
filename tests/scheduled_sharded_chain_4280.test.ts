@@ -885,7 +885,9 @@ describe("no live chain calls (#4280)", () => {
   it("scheduledTasks and the broker contain no chain-start reference", () => {
     expect(read("services/scheduledTasks.ts")).not.toContain("startScheduledShardedChain");
     expect(read("services/scheduledTasks.ts")).not.toContain("planFeedStart");
-    expect(read("supra/supraflo/workflows/screenExecutionBroker.ts")).not.toContain("startScheduledShardedChain");
+    expect(read("supra/supraflo/workflows/screenExecutionBroker.ts")).not.toContain(
+      "startScheduledShardedChain",
+    );
   });
 
   it("planFeedStart is called only from the deprecated module (and its own file)", () => {

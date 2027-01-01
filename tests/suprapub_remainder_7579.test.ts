@@ -34,8 +34,7 @@ const MOVES: Record<string, string> = {
   "src/services/channelRecipientVerification.ts":
     "src/supra/suprapub/adapters/channelRecipientVerification.ts",
   "src/services/followupChainServices.ts": "src/supra/suprapub/adapters/followupChainServices.ts",
-  "src/workflows/sagaOutcomeNotice.ts":
-    "src/supra/suprapub/adapters/sagaOutcomeNotice.ts",
+  "src/workflows/sagaOutcomeNotice.ts": "src/supra/suprapub/adapters/sagaOutcomeNotice.ts",
   "src/agents/social/approvalActions.ts": "src/supra/suprapub/adapters/socialApprovalActions.ts",
   "src/agents/social/ledger.ts": "src/supra/suprapub/adapters/socialLedger.ts",
   "src/agents/social/goalExecutor.ts": "src/supra/suprapub/adapters/socialGoalExecutor.ts",
