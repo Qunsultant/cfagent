@@ -1,3 +1,8 @@
+<!-- superseded-by: docs/architecture/solution/supraflo-solution.md -->
+> **Deprecated and archived 2026-12-30 (#9159, owner direction).** Execution-model design merged into the SupraFlo design document §2; durable invariants in docs/supra/supraflo.md §10.
+> Archived path-mirrored; original preserved verbatim below.
+> superseded-by: docs/architecture/solution/supraflo-solution.md
+
 # SupraFlo execution model — moved
 
 The execution-model design lives in

@@ -196,10 +196,11 @@ def judge_absorption(
         if (
             not problem
             and (
+                # Structured facts decide discard, never evidence
+                # wording: import-rewire evidence legitimately says
+                # "old local usage absent or renamed" (#8307).
                 kind in ("deleted", "obsolete-import")
                 or bool(entry.get("absent_symbols"))
-                or "obsolete" in evidence.lower()
-                or "absent" in evidence.lower()
             )
             and is_sensitive_path(path)
         ):

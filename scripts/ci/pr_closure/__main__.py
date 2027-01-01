@@ -15,6 +15,7 @@ pr-closed.yml is thin (trigger + permissions + env + one call):
     PYTHONPATH=scripts/ci python3 -m pr_closure watchdog --pr N ...
     PYTHONPATH=scripts/ci python3 -m pr_closure label-superseded --pr N
     PYTHONPATH=scripts/ci python3 -m pr_closure close-superseded --pr N
+    PYTHONPATH=scripts/ci python3 -m pr_closure reconcile-superseded --pr OLD
     PYTHONPATH=scripts/ci python3 -m pr_closure preview --pr OLD  # post audit bundle, close nothing
 
 Legacy flags/verdicts are behavior-identical to
@@ -41,6 +42,10 @@ from pr_closure.workflow_close import (
     run_label_superseded,
 )
 from pr_closure.workflow_preview import PreviewArgs, run_preview
+from pr_closure.workflow_reconcile import (
+    ReconcileArgs,
+    run_reconcile_superseded,
+)
 from pr_closure.workflow_sweep import SweepArgs, run_sweep
 from pr_closure.workflow_watchdog import WatchdogArgs, run_watchdog
 
@@ -142,6 +147,22 @@ def _sweep_main(argv: List[str]) -> int:
                                dry_run=args.dry_run))
 
 
+def _reconcile_main(argv: List[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="pr_closure reconcile-superseded")
+    parser.add_argument("--repo", default=None)
+    parser.add_argument("--pr", type=int, action="append",
+                        default=None,
+                        help="declared old PR (repeatable)")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    olds = args.pr or [int(_env("OLD_PR", "0") or 0)]
+    return run_reconcile_superseded(ReconcileArgs(
+        repo=_repo(args.repo),
+        old_prs=tuple(n for n in olds if n),
+        dry_run=args.dry_run))
+
+
 def _preview_main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(prog="pr_closure preview")
     parser.add_argument("--repo", default=None)
@@ -157,6 +178,7 @@ _SUBCOMMANDS = {
     "watchdog": _watchdog_main,
     "label-superseded": _label_main,
     "close-superseded": _close_main,
+    "reconcile-superseded": _reconcile_main,
     "preview": _preview_main,
     "sweep": _sweep_main,
 }
