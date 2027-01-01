@@ -10,7 +10,7 @@
  *   SupraFlo (job execution), SupraTik (scheduling), SupraVia (the
  *   one gateway transport), SupraReg (generated operation catalogue
  *   identity — refs carry the catalogue fields), SupraSet and
- *   SupraLin through their served operation surfaces (set_*/lin_*,
+ *   SupraLin through their served operation surfaces (set_/lin_,
  *   recorded verbatim until their definitions generate api_/mcp_
  *   names), SupraSec governed-halt read (api_sec_get_governed_halt).
  * - Hook ports, bound by the host when the owning capability's
@@ -34,7 +34,7 @@ import {
   type OperationRef,
 } from "../ports/gatewayOperationClient";
 import { SUPRATAP_CONSUMED_OPERATIONS } from "./capabilityLeverageRegistry";
-import type { CapabilityLeverageDeps } from "./leverageHooks";
+import type { CapabilityLeverageDeps, LeveragedOutcome } from "./leverageHooks";
 import {
   parseValidatedClaims,
   type ValidatedClaims,
@@ -65,7 +65,12 @@ export async function executeLeveragedOperation<T = unknown>(
     sourceId?: string;
     dataset?: string;
     universe?: string;
-    run?: { runId?: string; jobId?: string; scheduleId?: string; traceId?: string };
+    run?: {
+      runId?: string;
+      jobId?: string;
+      scheduleId?: string;
+      traceId?: string;
+    };
     eventType?: string;
   },
 ): Promise<LeveragedOutcome<T>> {
@@ -161,9 +166,7 @@ export async function executeLeveragedOperation<T = unknown>(
  * a capability is adding its generated operation ref, not new
  * transport code.
  */
-export function createSupraTapCapabilityClients(
-  deps: CapabilityLeverageDeps,
-) {
+export function createSupraTapCapabilityClients(deps: CapabilityLeverageDeps) {
   const call = <T>(
     ref: OperationRef,
     input: unknown,
@@ -185,7 +188,11 @@ export function createSupraTapCapabilityClients(
     },
     tik: {
       scheduleCreate: (input: unknown, claims: ValidatedClaims) =>
-        call(SUPRATAP_CONSUMED_OPERATIONS.supratik.scheduleCreate, input, claims),
+        call(
+          SUPRATAP_CONSUMED_OPERATIONS.supratik.scheduleCreate,
+          input,
+          claims,
+        ),
       scheduleList: (input: unknown, claims: ValidatedClaims) =>
         call(SUPRATAP_CONSUMED_OPERATIONS.supratik.scheduleList, input, claims),
     },
@@ -201,11 +208,19 @@ export function createSupraTapCapabilityClients(
     },
     lin: {
       recordAuditEvent: (input: unknown, claims: ValidatedClaims) =>
-        call(SUPRATAP_CONSUMED_OPERATIONS.supralin.recordAuditEvent, input, claims),
+        call(
+          SUPRATAP_CONSUMED_OPERATIONS.supralin.recordAuditEvent,
+          input,
+          claims,
+        ),
     },
     sec: {
       governedHaltRead: (claims: ValidatedClaims) =>
-        call(SUPRATAP_CONSUMED_OPERATIONS.suprasec.governedHaltRead, {}, claims),
+        call(
+          SUPRATAP_CONSUMED_OPERATIONS.suprasec.governedHaltRead,
+          {},
+          claims,
+        ),
     },
   };
 }
@@ -215,6 +230,7 @@ export type {
   BreakerAdmissionPort,
   CapabilityLeverageDeps,
   IngestEventPublisherPort,
+  LeveragedOutcome,
   PreExecutionPort,
   RunLedgerPort,
   SliRecorderPort,

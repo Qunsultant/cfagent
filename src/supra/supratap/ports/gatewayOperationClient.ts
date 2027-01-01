@@ -52,7 +52,7 @@ export function generatedOperationRef(input: {
 }
 
 /**
- * Served-but-not-yet-generated operation ref (legacy set_*/lin_*
+ * Served-but-not-yet-generated operation ref (legacy set_/lin_
  * surfaces): records the actual name/path verbatim so the boundary
  * is honest until that capability's definition generates it.
  */

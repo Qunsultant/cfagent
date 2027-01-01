@@ -8,7 +8,8 @@
 import type { UniversalEnvContext } from "../../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors";
 import {
-  composePlatformContext, routeProviderIds,
+  composePlatformContext,
+  routeProviderIds,
 } from "../../../supraset/core/composePlatformContext";
 import type { PlatformContext } from "../../../supraset/core/platformContext";
 import { FEED_JOB_CODES } from "../catalog/feedJobCodes";
@@ -53,7 +54,8 @@ export function feedPlatformContextFor(
     jobId: def.id,
     providerId: def.sourceId,
     providerIds: routeProviderIds(
-      DATASET_CAPABILITY[def.dataset] ?? def.dataset, def.sourceId,
+      DATASET_CAPABILITY[def.dataset] ?? def.dataset,
+      def.sourceId,
     ),
     brokerId: def.sourceId,
     platformContext: opts.platformContext,

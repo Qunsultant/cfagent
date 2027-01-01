@@ -46,7 +46,9 @@ describe("SupraTap slice D capability leverage", () => {
   });
 
   it("served legacy surfaces are recorded verbatim, never claimed generated", () => {
-    expect(SUPRATAP_CONSUMED_OPERATIONS.supraset.getSetting.generated).toBe(false);
+    expect(SUPRATAP_CONSUMED_OPERATIONS.supraset.getSetting.generated).toBe(
+      false,
+    );
     expect(SUPRATAP_CONSUMED_OPERATIONS.supraset.getSetting.apiName).toBe(
       "set_get_setting",
     );
@@ -59,10 +61,23 @@ describe("SupraTap slice D capability leverage", () => {
     const names = CAPABILITY_LEVERAGE_REGISTRY.map((e) => e.capability);
     expect(new Set(names).size).toBe(names.length);
     for (const expected of [
-      "SupraSet", "SupraReg", "SupraFlo", "SupraTik", "SupraBrk",
-      "SupraObs", "SupraQue", "SupraRec", "SupraLin", "SupraPre",
-      "SupraAud", "SupraIVV", "SupraExp", "SupraVia", "SupraOps",
-      "SupraSec", "SupraWho",
+      "SupraSet",
+      "SupraReg",
+      "SupraFlo",
+      "SupraTik",
+      "SupraBrk",
+      "SupraObs",
+      "SupraQue",
+      "SupraRec",
+      "SupraLin",
+      "SupraPre",
+      "SupraAud",
+      "SupraIVV",
+      "SupraExp",
+      "SupraVia",
+      "SupraOps",
+      "SupraSec",
+      "SupraWho",
     ]) {
       expect(names).toContain(expected);
     }
@@ -85,10 +100,16 @@ describe("SupraTap slice D capability leverage", () => {
       "src/supra/supratap/adapters/gatewayOperationHttpClient.ts",
     ]) {
       const source = readFileSync(`${root}${path}`, "utf8");
-      const imports = [...source.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+      const imports = [...source.matchAll(/from\s+"([^"]+)"/g)].map(
+        (m) => m[1],
+      );
       for (const specifier of imports) {
-        expect(specifier.startsWith("@supra/"), `${path}: ${specifier}`).toBe(false);
-        expect(specifier.includes("supra"), `${path}: ${specifier}`).toBe(false);
+        expect(specifier.startsWith("@supra/"), `${path}: ${specifier}`).toBe(
+          false,
+        );
+        expect(specifier.includes("supra"), `${path}: ${specifier}`).toBe(
+          false,
+        );
       }
     }
   });
@@ -100,9 +121,9 @@ describe("SupraTap slice D capability leverage", () => {
         new Date("2026-01-01T00:00:00.000Z"),
       ),
     ).toThrow(/FAILURE_SUPRATAP_CLAIMS_INVALID/);
-    expect(() =>
-      parseValidatedClaims({ ...claims, secret: "nope" }),
-    ).toThrow(/FAILURE_SUPRATAP_CLAIMS_INVALID/);
+    expect(() => parseValidatedClaims({ ...claims, secret: "nope" })).toThrow(
+      /FAILURE_SUPRATAP_CLAIMS_INVALID/,
+    );
   });
 
   it("claims derive from a stable context shape without importing its owner", () => {

@@ -30,9 +30,10 @@ export interface GatewayHttpClientOptions {
   fetchImpl?: typeof fetch;
 }
 
-function substitutePath(
-  request: GatewayOperationRequest,
-): { path: string; rest: Record<string, unknown> } {
+function substitutePath(request: GatewayOperationRequest): {
+  path: string;
+  rest: Record<string, unknown>;
+} {
   const input =
     request.input && typeof request.input === "object"
       ? { ...(request.input as Record<string, unknown>) }
@@ -69,7 +70,8 @@ export function createGatewayOperationHttpClient(
       request: GatewayOperationRequest,
     ): Promise<GatewayOperationResult<T>> {
       const { path, rest } = substitutePath(request);
-      const isRead = request.ref.method === "GET" || request.ref.method === "DELETE";
+      const isRead =
+        request.ref.method === "GET" || request.ref.method === "DELETE";
       const query = isRead
         ? new URLSearchParams(
             Object.entries(rest)
