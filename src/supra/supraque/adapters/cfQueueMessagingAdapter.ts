@@ -47,11 +47,7 @@ import {
   type PublishReport,
   type SubscriberHandlers,
 } from "../ports/messagingPorts";
-import {
-  createDeadLetterRecord,
-  logDeadLetter,
-  type DeadLetterRecord,
-} from "../core/deadLetter";
+import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../core/deadLetter";
 
 /** Minimal structural shape of a provider queue producer binding. */
 export interface QueueSendBinding {
@@ -79,11 +75,7 @@ export interface CfQueueAdapterOpts {
 }
 
 export class CfQueueMessagingAdapter
-  implements
-    MessageProducer,
-    MessageConsumer,
-    MessagePublisher,
-    MessageSubscriber
+  implements MessageProducer, MessageConsumer, MessagePublisher, MessageSubscriber
 {
   private seen: Set<string>;
   private subSeen: Set<string>;
@@ -92,7 +84,7 @@ export class CfQueueMessagingAdapter
 
   constructor(
     private queue: QueueSendBinding,
-    opts?: CfQueueAdapterOpts
+    opts?: CfQueueAdapterOpts,
   ) {
     this.seen = opts?.seenIds ?? new Set<string>();
     // Broadcast dedup is per subscriber, a different scope from
@@ -124,16 +116,13 @@ export class CfQueueMessagingAdapter
         // sees a neutral failure, not a partial-batch provider state.
         throw new MessagingError(
           "send_failed",
-          "Provider queue send failed partway through a batch."
+          "Provider queue send failed partway through a batch.",
         );
       }
     }
   }
 
-  async consume(
-    envelopes: readonly unknown[],
-    handler: MessageHandler
-  ): Promise<ConsumeReport> {
+  async consume(envelopes: readonly unknown[], handler: MessageHandler): Promise<ConsumeReport> {
     return deliverEnvelopes(envelopes, this.seen, handler);
   }
 
@@ -152,11 +141,7 @@ export class CfQueueMessagingAdapter
     return { deliveredTo, failedTo };
   }
 
-  subscribe(
-    subscriber: string,
-    type: string,
-    handler: MessageHandler
-  ): () => void {
+  subscribe(subscriber: string, type: string, handler: MessageHandler): () => void {
     let byType = this.handlers.get(subscriber);
     if (!byType) {
       byType = new Map();
@@ -171,10 +156,7 @@ export class CfQueueMessagingAdapter
     };
   }
 
-  async dispatch(
-    subscriber: string,
-    envelope: MessageEnvelope
-  ): Promise<ConsumeOutcome> {
+  async dispatch(subscriber: string, envelope: MessageEnvelope): Promise<ConsumeOutcome> {
     return dispatchEnvelope(this.handlers, this.subSeen, subscriber, envelope);
   }
 }
@@ -209,8 +191,7 @@ export async function consumeCfBatch(
       const record = createDeadLetterRecord({
         queue: batch.queue,
         reason: "undecodable",
-        detail:
-          "Dropping undecodable queue message (no valid envelope) (#1764).",
+        detail: "Dropping undecodable queue message (no valid envelope) (#1764).",
       });
       logDeadLetter(record);
       // Slice 1 (#2000): persist the drop (no envelope) before
@@ -256,8 +237,7 @@ export async function dispatchSubscriberBatch(
         queue: batch.queue,
         reason: "undecodable",
         subscriber,
-        detail:
-          "Dropping undecodable subscriber message (no valid envelope) (#1764).",
+        detail: "Dropping undecodable subscriber message (no valid envelope) (#1764).",
       });
       logDeadLetter(record);
       // Slice 1 (#2000): persist the drop (no envelope) before

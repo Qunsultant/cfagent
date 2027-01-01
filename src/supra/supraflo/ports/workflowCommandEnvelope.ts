@@ -22,14 +22,8 @@
  * already caps symbols before an envelope is ever built.
  */
 
-import {
-  isMessageEnvelope,
-  type MessageEnvelope,
-} from "@supra/que";
-import {
-  assertWorkflowJobCommand,
-  type WorkflowJobCommand,
-} from "./workflowPorts";
+import { isMessageEnvelope, type MessageEnvelope } from "@supra/que";
+import { assertWorkflowJobCommand, type WorkflowJobCommand } from "./workflowPorts";
 
 /** Build the envelope for a run-screen command. */
 export function toWorkflowCommandEnvelope(
@@ -57,9 +51,7 @@ export function toWorkflowCommandEnvelope(
  * envelope is not a valid run-screen command. Null means
  * "drop": the message can never become a workflow start.
  */
-export function fromWorkflowCommandEnvelope(
-  envelope: MessageEnvelope,
-): WorkflowJobCommand | null {
+export function fromWorkflowCommandEnvelope(envelope: MessageEnvelope): WorkflowJobCommand | null {
   if (!isMessageEnvelope(envelope)) return null;
   if (envelope.type !== "run-screen") return null;
   try {

@@ -22,11 +22,7 @@ import {
   DELIVERY_RETRY_DLQ,
 } from "@supra/que";
 import type { DeliveryOutcomeReader } from "@supra/rec/ports";
-import type {
-  ConsumeOutcome,
-  MessageEnvelope,
-  MessageProducer,
-} from "@supra/que";
+import type { ConsumeOutcome, MessageEnvelope, MessageProducer } from "@supra/que";
 import { supraPubSend, type SupraPubSendDeps } from "../doors/sendDoors";
 
 export { DELIVERY_RETRY_DLQ };

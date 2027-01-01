@@ -24,10 +24,7 @@
  * The optional shared seen set lets a host dedup across batches
  * within one isolate (module-level state in the worker).
  */
-import {
-  CfQueueMessagingAdapter,
-  type QueueSendBinding,
-} from "./cfQueueMessagingAdapter";
+import { CfQueueMessagingAdapter, type QueueSendBinding } from "./cfQueueMessagingAdapter";
 import type { MessagingPorts } from "../ports/messagingPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -61,12 +58,12 @@ function asSendBinding(value: unknown): QueueSendBinding | null {
  * crashing.
  */
 export function createMessagingPorts(
-  env: MessagingEnv,
-  opts?: { seenIds?: Set<string> }
+  bindings: MessagingEnv,
+  opts?: { seenIds?: Set<string> },
 ): MessagingPorts | null {
-  const workQueue = asSendBinding(env.SCREENER_EVENTS);
+  const workQueue = asSendBinding(bindings.SCREENER_EVENTS);
   if (!workQueue) {
-    if (env.SCREENER_EVENTS) {
+    if (bindings.SCREENER_EVENTS) {
       structuredLog.warn("messaging.ports_unavailable", {
         message:
           "[messaging] SCREENER_EVENTS binding is present but has no send capability — messaging ports unavailable.",
@@ -75,10 +72,10 @@ export function createMessagingPorts(
     return null;
   }
   const subscribers: Record<string, QueueSendBinding> = {};
-  const delivery = asSendBinding(env.SCREENER_EVENTS_DELIVERY);
+  const delivery = asSendBinding(bindings.SCREENER_EVENTS_DELIVERY);
   if (delivery) {
     subscribers.delivery = delivery;
-  } else if (env.SCREENER_EVENTS_DELIVERY) {
+  } else if (bindings.SCREENER_EVENTS_DELIVERY) {
     structuredLog.warn("messaging.delivery_subscriber_not_fanned_out", {
       message:
         "[messaging] SCREENER_EVENTS_DELIVERY binding is present but has no send capability — delivery subscriber not fanned out.",

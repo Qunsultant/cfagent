@@ -162,3 +162,111 @@ def target_of(line):
     if match:
         return match.group(1)
     return None
+
+
+def _split_commands(value):
+    """Shell command chain split on &&/||/; outside quotes, as
+    [(operator_before, exact_token_tuple), ...]; first operator
+    is None. Empty commands make the chain unparseable (None)."""
+    parts, buf, quote, i = [], [], None, 0
+    operator = None
+    while i < len(value):
+        char = value[i]
+        if quote:
+            buf.append(char)
+            if char == "\\" and quote == '"' and i + 1 < len(value):
+                buf.append(value[i + 1])
+                i += 1
+            elif char == quote:
+                quote = None
+            i += 1
+            continue
+        if char in "'\"":
+            quote = char
+            buf.append(char)
+            i += 1
+            continue
+        pair = value[i:i + 2]
+        if pair in ("&&", "||") or char == ";":
+            parts.append((operator, "".join(buf)))
+            operator = pair if char != ";" else ";"
+            buf = []
+            i += 2 if char != ";" else 1
+            continue
+        buf.append(char)
+        i += 1
+    if quote:
+        return None
+    parts.append((operator, "".join(buf)))
+    commands = [
+        (op, tuple(command.split())) for op, command in parts
+    ]
+    if any(not tokens for _, tokens in commands):
+        return None
+    return commands
+
+
+def _json_entry(line, long_only=True):
+    """(key, commands) for a JSON string entry (#8964 A2): one
+    "key": "value" pair; with long_only, value >= 32 chars and
+    >= 2 commands. Anything else is None and keeps its existing
+    judging. Successor candidates parse without the length gate
+    so whitespace compaction cannot un-cover a superset."""
+    import json
+
+    text = (line or "").strip()
+    text = text[:-1] if text.endswith(",") else text
+    try:
+        parsed = json.loads("{" + text + "}")
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(parsed, dict) or len(parsed) != 1:
+        return None
+    (key, value), = parsed.items()
+    if not isinstance(value, str) or (long_only and len(value) < 32):
+        return None
+    commands = _split_commands(value)
+    if not commands or (long_only and len(commands) < 2):
+        return None
+    return key, commands
+
+
+def is_long_json_entry(line):
+    return _json_entry(line) is not None
+
+
+def json_entry_superset_count(texts, line):
+    """Per-text max count of same-key entries in ONE successor
+    text whose command chain is a superset of the old entry's
+    (#8964 A2): old commands an exact-token subsequence, in
+    order, each (after the first) under its original operator;
+    extra commands may be inserted anywhere. Never summed or
+    joined across texts or entries."""
+    entry = _json_entry(line)
+    if entry is None:
+        return 0
+    key, old_commands = entry
+    best = 0
+    for text in texts or []:
+        count = 0
+        for candidate_line in (text or "").splitlines():
+            candidate = _json_entry(candidate_line.strip(), False)
+            if candidate is None or candidate[0] != key:
+                continue
+            new_commands = candidate[1]
+            pos, matched = 0, True
+            for index, (operator, tokens) in enumerate(old_commands):
+                while pos < len(new_commands) and not (
+                    new_commands[pos][1] == tokens
+                    and (index == 0
+                         or new_commands[pos][0] == operator)
+                ):
+                    pos += 1
+                if pos >= len(new_commands):
+                    matched = False
+                    break
+                pos += 1
+            if matched:
+                count += 1
+        best = max(best, count)
+    return best

@@ -42,11 +42,7 @@ import {
 } from "../ports/messagingPorts";
 
 export class InMemoryMessagingAdapter
-  implements
-    MessageProducer,
-    MessageConsumer,
-    MessagePublisher,
-    MessageSubscriber
+  implements MessageProducer, MessageConsumer, MessagePublisher, MessageSubscriber
 {
   private queued: MessageEnvelope[] = [];
   private seen: Set<string>;
@@ -69,10 +65,7 @@ export class InMemoryMessagingAdapter
     this.queued.push(...valid);
   }
 
-  async consume(
-    envelopes: readonly unknown[],
-    handler: MessageHandler
-  ): Promise<ConsumeReport> {
+  async consume(envelopes: readonly unknown[], handler: MessageHandler): Promise<ConsumeReport> {
     return deliverEnvelopes(envelopes, this.seen, handler);
   }
 
@@ -81,12 +74,7 @@ export class InMemoryMessagingAdapter
     const deliveredTo: string[] = [];
     const failedTo: string[] = [];
     for (const subscriber of this.handlers.keys()) {
-      const outcome = await dispatchEnvelope(
-        this.handlers,
-        this.subSeen,
-        subscriber,
-        valid
-      );
+      const outcome = await dispatchEnvelope(this.handlers, this.subSeen, subscriber, valid);
       if (outcome === "processed") deliveredTo.push(subscriber);
       else if (outcome === "retry") failedTo.push(subscriber);
       // "drop" (no handler for this type, or terminal refusal)
@@ -95,11 +83,7 @@ export class InMemoryMessagingAdapter
     return { deliveredTo, failedTo };
   }
 
-  subscribe(
-    subscriber: string,
-    type: string,
-    handler: MessageHandler
-  ): () => void {
+  subscribe(subscriber: string, type: string, handler: MessageHandler): () => void {
     let byType = this.handlers.get(subscriber);
     if (!byType) {
       byType = new Map();
@@ -116,10 +100,7 @@ export class InMemoryMessagingAdapter
     };
   }
 
-  async dispatch(
-    subscriber: string,
-    envelope: MessageEnvelope
-  ): Promise<ConsumeOutcome> {
+  async dispatch(subscriber: string, envelope: MessageEnvelope): Promise<ConsumeOutcome> {
     return dispatchEnvelope(this.handlers, this.subSeen, subscriber, envelope);
   }
 

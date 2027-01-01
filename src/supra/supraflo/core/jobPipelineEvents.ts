@@ -11,11 +11,7 @@
  * publishes its completion and the next stage's subscription is
  * the pub/sub wiring J3–J6 build on.
  */
-import {
-  assertMessageEnvelope,
-  type MessageEnvelope,
-  type MessagePublisher,
-} from "@supra/que";
+import { assertMessageEnvelope, type MessageEnvelope, type MessagePublisher } from "@supra/que";
 import { stageIdempotencyKey } from "./stageMessage";
 import { stageActionEventId } from "../../../services/executionTreeIds";
 import type { JobRunState } from "../../../data/jobPipelinePorts";

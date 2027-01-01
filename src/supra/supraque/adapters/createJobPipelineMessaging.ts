@@ -22,10 +22,7 @@
  * production — tests construct InMemoryMessagingAdapter
  * explicitly.
  */
-import {
-  CfQueueMessagingAdapter,
-  type QueueSendBinding,
-} from "./cfQueueMessagingAdapter";
+import { CfQueueMessagingAdapter, type QueueSendBinding } from "./cfQueueMessagingAdapter";
 import type { MessagingPorts } from "../ports/messagingPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -62,12 +59,12 @@ function asSendBinding(value: unknown): QueueSendBinding | null {
  * binding is absent or malformed.
  */
 export function createJobPipelineMessaging(
-  env: JobPipelineMessagingEnv,
+  bindings: JobPipelineMessagingEnv,
   opts?: { seenIds?: Set<string> },
 ): JobPipelineMessaging {
-  const queue = asSendBinding(env.JOB_PIPELINE_EVENTS);
+  const queue = asSendBinding(bindings.JOB_PIPELINE_EVENTS);
   if (!queue) {
-    if (env.JOB_PIPELINE_EVENTS) {
+    if (bindings.JOB_PIPELINE_EVENTS) {
       structuredLog.warn("job_pipeline.queue_not_configured", {
         message:
           "[job-pipeline] JOB_PIPELINE_EVENTS binding is present but has no send capability — pipeline messaging unavailable (job_pipeline_queue_not_configured).",
@@ -75,7 +72,9 @@ export function createJobPipelineMessaging(
     }
     return { state: JOB_PIPELINE_QUEUE_NOT_CONFIGURED, ports: null };
   }
-  const adapter = new CfQueueMessagingAdapter(queue, { seenIds: opts?.seenIds });
+  const adapter = new CfQueueMessagingAdapter(queue, {
+    seenIds: opts?.seenIds,
+  });
   return {
     state: "configured",
     ports: {
