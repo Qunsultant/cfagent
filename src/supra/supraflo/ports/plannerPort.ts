@@ -21,8 +21,8 @@
 
 import { parseOptionScreenerFilter } from "../../../trading/screeningSchemas";
 import type { StockScreenProvider } from "@supra/reg/client";
-import { planFromSpec, planGoalStockLeg } from "../../../workflows/stockScreenPlanner";
-import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";
+import { planFromSpec, planGoalStockLeg } from "../workflows/stockScreenPlanner";
+import { type StockScreenRunSpec } from "../workflows/stockScreenSpecTypes";
 export type { Plan, PlanBlock, PlanDelivery, PlannerInput, PlannerPort } from "./plannerTypes";
 import type { Plan, PlanBlock, PlanDelivery, PlannerInput, PlannerPort } from "./plannerTypes";
 
