@@ -70,7 +70,7 @@
       "title": "11. Ownership and Contribution \u2014 Nobody Waits on an Owner",
       "automation": "Judgment",
       "from": 192,
-      "to": 193,
+      "to": 194,
       "note": "Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes to define, implement and verify; deflection without action is a defect assigned to the deflecting lane."
     }
   ],
@@ -1615,6 +1615,14 @@
       "id": 193,
       "criterion": "contribution over waiting: blocked or ready work waiting on an owner over 15 minutes routes to the next duty-roster contributor, author excluded; simple defects fixed helpfully on the same PR with comment; one builder per unit, no duplication or parallel work",
       "mechanism": "docs/supra/supraone.md section 1A + section 5 duty roster; waiting/routing reviewer judgment",
+      "kind": "judgment",
+      "reviewer": "duty reviewer (CEO-aimp or roster)",
+      "blocking": true
+    },
+    {
+      "id": 194,
+      "criterion": "scored merge priority and independent slices: enrollment order is (1) PASS-ready green mechanism-unblocking exact head, one named builder, (2) any PASS-ready green exact head smallest and most file-disjoint first, (3) closeness-to-zero tiebreaker only, inside owner-directed completion order; slices file-disjoint, one builder per requirement, shared surfaces generated in CI not hand-edited, census delta gate-computed vs current main, dependencies declared, WIP 2-3 per lane",
+      "mechanism": "docs/supra/supraone.md section 1A rules 9-10; merge-order and slice reviewer judgment",
       "kind": "judgment",
       "reviewer": "duty reviewer (CEO-aimp or roster)",
       "blocking": true

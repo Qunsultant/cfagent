@@ -121,6 +121,37 @@ below replace it.
    outside a lane's own pull requests. A non-zero waiting or
    deflection count is reported as a defect with a named
    contributor and next action, never as an ownership discussion.
+9. **Scored merge priority.** Owner direction 2027-01-01: merge
+   order is scored by readiness, never by lane ownership, in this
+   order. First, a PASS-ready, required-green exact head that
+   unblocks a mechanism, built by one named builder. Second, any
+   PASS-ready, required-green exact head, smallest and most
+   file-disjoint first. Third, closeness of a lane's count to
+   zero is a tiebreaker only and never outranks readiness. This
+   scoring operates inside any completion order the owner has
+   directed — currently CAIO first, then CFO, nobody else — until
+   the owner changes it; scoring never merges work out of that
+   order. The lane in front creates no new pull requests except a
+   successor or fix that closes existing work.
+10. **Independent slices.** Work is cut into independent,
+    file-disjoint slices with one builder per requirement, small
+    vertical slices with the consumer wired and actually using
+    the change, and dependencies declared in the pull request.
+    Shared surfaces — catalogues, registries, census baselines,
+    generated tables — are generated in CI from their one
+    definition, never hand-edited or hand-committed by competing
+    slices; the census delta is computed by the gate against
+    current main, not claimed from a stale base. Work in
+    progress is limited to two or three open pull requests per
+    lane, gate-enforced: finish, merge, or close existing work
+    before creating new work, successor and fix pull requests
+    closing existing work excepted. PASS-ready is a mechanical
+    definition — exact frozen head, every checklist criterion
+    self-checked with evidence or a named not-applicable reason,
+    required checks green by name, mergeable, documentation
+    first, census shrink in the diff, consumer and acceptance
+    proven, proof plan named — not a claim, a label, or an
+    acknowledgement.
 
 ## 2. SupraOne identification — required on every issue and every PR
 
