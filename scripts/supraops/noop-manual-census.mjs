@@ -14,9 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const policy = JSON.parse(
-  readFileSync(path.join(root, "config/ci/policy-gate.json"), "utf8"),
-);
+const policy = JSON.parse(readFileSync(path.join(root, "config/ci/policy-gate.json"), "utf8"));
 const block = policy.premerge;
 const patterns = block.noopManualPatterns.map((entry) => ({
   klass: entry.class,
@@ -71,14 +69,17 @@ try {
   for (const file of walk(path.join(root, "tests"), [])) {
     const rel = path.relative(root, file);
     if (!/\.(test|spec)\./.test(rel)) continue;
-    const klass = ["generated", "custom", "hybrid"].find((k) =>
-      rel.includes(`/supra/`) && rel.split("/")[3] === k);
+    const klass = ["generated", "custom", "hybrid"].find(
+      (k) => rel.includes(`/supra/`) && rel.split("/")[3] === k,
+    );
     provenance[klass ?? "unclassified"] += 1;
   }
 } catch {}
 console.log(
   "TEST_PROVENANCE_CENSUS " +
-    Object.entries(provenance).map(([k, n]) => `${k}=${n}`).join(" "),
+    Object.entries(provenance)
+      .map(([k, n]) => `${k}=${n}`)
+      .join(" "),
 );
 const baseline = block.noopManualBaselineCount;
 console.log(

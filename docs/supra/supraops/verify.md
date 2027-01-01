@@ -439,6 +439,39 @@ Approval is mechanical checks first, reviewer judgment on top, PASS on exact hea
 
 Each criterion has a stable number, category, and implementing code/config. **NO CODE** means reviewer judgment today and is a candidate for automation. Blocking means PASS/merge must not proceed; tracked means recorded in existing PR/issue without blocking.
 
+### 8.2 First-submission-ready technology parity
+
+Owner direction 2027-01-01: everybody sets up the same technology
+CI actually uses, with versions, setup, and download source named,
+before first submission, so the first submission is PASS-ready
+instead of discovering the environment through red checks. This
+section is the one inventory home; the PASS-ready declaration
+template in `docs/agents/roles-and-review.md` points here. No
+duplicate technology list is maintained elsewhere.
+
+| Technology | Version CI uses | Setup before first submission | Download source |
+|---|---|---|---|
+| Node.js | 26 (`.nvmrc`, engines >=26.0.0) | `nvm install` then `nvm use` in the worktree; CI uses actions/setup-node v4 with node-version-file `.nvmrc` | nodejs.org or nvm |
+| npm dependencies | `package-lock.json` exact | `npm ci` in the worktree, never reuse a stale checkout node_modules | npm registry via lockfile |
+| Python | 3.12 | CI uses actions/setup-python v5 with python-version 3.12; Policy Gate and planted suites run on it | python.org |
+| TypeScript | 5.9.3 | Installed by `npm ci`; typecheck through Fast gates | npm registry via lockfile |
+| Vitest | ^5.1.2 | Installed by `npm ci`; related tests only on pull requests | npm registry via lockfile |
+| Playwright | @playwright/test ^1.66.0, Chromium | `npx playwright install chromium` matching the lockfile; CI caches ~/.cache/ms-playwright by lockfile hash | Playwright CDN via npm package |
+| Docker Compose | Runner Docker with compose | `docker compose config --quiet` then build the declared service before submission | docker.com |
+| Wrangler | 4.173.1 | Installed by `npm ci`; dry-run only, deployment disabled | npm registry via lockfile |
+| Drizzle | drizzle-orm ^0.45.4, drizzle-kit ^0.31.11, drizzle-zod ^0.8.3 | Installed by `npm ci`; drizzle-kit only for schema generation | npm registry via lockfile |
+| GitHub Actions | checkout v4, setup-node v4, setup-python v5, cache v4, upload-artifact v4, download-artifact v4, create-github-app-token v3.3.0, dependency-review v4, CodeQL action v4, all SHA-pinned in workflows | Read the workflow pins; never float a version locally that CI pins | github.com/actions |
+| Gitleaks | 8.24.2 pinned in `.github/workflows/gitleaks.yml` | Download the pinned release tarball exactly as the workflow does and run `gitleaks version` | github.com/gitleaks/gitleaks releases |
+| CodeQL | github/codeql-action v4 SHA-pinned | CI-only analysis; local parity is typecheck plus Policy Gate, never a second local CodeQL setup | github.com/github/codeql-action |
+
+First-submission proof, stated in the PASS-ready declaration:
+technology versions match this inventory, `npm ci` completed in the
+worktree, generation and drift proof green (`gen:check` including
+the approval-criteria registry generated from this document),
+Tier 1 full Policy Gate with exact title, body, and labels, and
+blast-radius tests for changed modules. A version or setup that
+differs from CI is DEFECTS before review, not a discovery during it.
+
 <!-- BEGIN approval-criteria requirements (this markdown is the source; config/ci/pr-approval-criteria.json is generated from it by scripts/generate/generate-approval-criteria.mjs) -->
 
 ## 1. Policy Gate — Mechanical Blocking
@@ -648,7 +681,7 @@ Subtotal: 1 criteria. Shared checklist, duty rotation and submitter PASS-ready d
 
 ## 8. Ownership and Contribution — Nobody Waits on an Owner
 
-Subtotal: 9 criteria. Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes; deflection without action is a defect; scored merge priority and independent slices.
+Subtotal: 10 criteria. Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes; deflection without action is a defect; scored merge priority and independent slices.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
@@ -661,6 +694,7 @@ Subtotal: 9 criteria. Operating-model home is docs/supra/supraone.md section 1A:
 | 163 | (r) test naming standard: tests/supra/<capability>/generated/custom/hybrid/<level>/<subject>.<type>.<size>.<integrity>.test.ts mirroring src/supra/<capability>/generated/custom/hybrid, subject kebab operation/code subject, no issue/PR number in test filename (comment only), no flat root, top-level class home, or unclassified test, generated only truly generated with @generated header naming definition source | `scripts/supraops/verify/policy_gate/checks/check_r_mirrored_tests.py + config/ci/policy-gate.json premerge testIssueNumberPattern; standard home docs/architecture/standards/quality-assurance-standard.md; planted fixtures in tests/ci/policy_gate/check_ae_ak_premerge_test.py; category: keep-mechanical, blocking; check: generation` |
 | 164 | (r)/(ai) three test classes same generated/custom/hybrid model in per-capability homes: generated header generator+definition DO NOT EDIT drift-checked, custom resident one capability rationale/owner/migration, hybrid generated base plus custom extension pair seam never mixed; catalogue provenance census split, unclassified zero | `scripts/supraops/verify/policy_gate/checks/check_ai_generated_proof.py + check_r_mirrored_tests.py + scripts/supraops/noop-manual-census.mjs provenance counts; standards quality-assurance, naming, generation, capability-definition 2.8.4; planted fixtures; category: keep-mechanical, blocking; check: generation` |
 | 165 | (ak) per-capability generated/custom/hybrid residency: new code only in src/supra/<capability>/generated/custom/hybrid, touched code outside class home moves whole consumer-wired with original archived on successor proof or named dedicated conversion slice/dispensation; unclassified/non-resident census ratchet gate-computed daily | `scripts/supraops/verify/policy_gate/checks/check_ak_architecture.py + config/ci/policy-gate.json premerge capabilityClassHomes; census scripts/supraops/noop-manual-census.mjs provenance; planted fixtures; category: keep-mechanical, blocking; check: generation` |
+| 166 | first-submission-ready technology parity: versions, setup, and download sources match CI inventory before first submission, generation/drift proof green, no duplicate technology list | `docs/supra/supraops/verify.md section 8.2 + docs/agents/roles-and-review.md PASS-ready template; Policy (al) inventory presence check; category: keep-mechanical, blocking; check: optimization` |
 
 ## Automation summary
 
@@ -673,8 +707,8 @@ Subtotal: 9 criteria. Operating-model home is docs/supra/supraone.md section 1A:
 | 5. Tracked — Non-Blocking | 24 | Tracked non-blocking |
 | 6. Target State and Documentation — Blocking | 7 | Automated/partial blocking |
 | 7. Duty Review and PASS-Ready — Blocking | 1 | Automated/partial blocking |
-| 8. Ownership and Contribution — Nobody Waits on an Owner | 9 | Judgment blocking |
-| **Total** | **165** | |
+| 8. Ownership and Contribution — Nobody Waits on an Owner | 10 | Judgment blocking |
+| **Total** | **166** | |
 
 <!-- END approval-criteria requirements -->
 

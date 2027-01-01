@@ -320,6 +320,39 @@ this section is the roster home and points there:
    #8604). Decision recorded only in chat, Slack, or an issue comment is
    not documented.
 
+### Duty roster schedule — starting January 1, rotation sequence
+
+Listing starting January 1: Day 1 is January 1, and the sequence
+below is the rotation from Day 1 onward, repeating every eleven
+days — not a date-specific table. Schedule source is
+`config/ci/duty-roster.json`: anchor Day 1 (January 1), anchor
+lead COO-spr9, rotation order COO-spr9,
+CFO-qunso, CPO-dhmp, CTO-mbshr, CDO-mha7, CAIO-quns, CEO-aimp,
+CIO-prot, CBO-mlops, CISO-bhdm, CLO-arsi. Each day lead advances
+one position, co-lead 1 is next, co-lead 2 is next after that; the
+table below is generated from that anchor and order, never
+hand-maintained beyond the anchor declaration. Work is assigned
+only to the lead or co-leads with quota available, including
+CEO-aimp as lead when CEO-aimp has quota; no quota means no new
+work, the batch reassigns to the next roster member with quota,
+author excluded, reported with quota, count, verdicts, next step,
+and blocker. Process home is `docs/agents/roles-and-review.md`;
+process index points here.
+
+| Day | Lead | Co-lead 1 | Co-lead 2 |
+|---|---|---|---|
+| Day 1 | COO-spr9 | CFO-qunso | CPO-dhmp |
+| Day 2 | CFO-qunso | CPO-dhmp | CTO-mbshr |
+| Day 3 | CPO-dhmp | CTO-mbshr | CDO-mha7 |
+| Day 4 | CTO-mbshr | CDO-mha7 | CAIO-quns |
+| Day 5 | CDO-mha7 | CAIO-quns | CEO-aimp |
+| Day 6 | CAIO-quns | CEO-aimp | CIO-prot |
+| Day 7 | CEO-aimp | CIO-prot | CBO-mlops |
+| Day 8 | CIO-prot | CBO-mlops | CISO-bhdm |
+| Day 9 | CBO-mlops | CISO-bhdm | CLO-arsi |
+| Day 10 | CISO-bhdm | CLO-arsi | COO-spr9 |
+| Day 11 | CLO-arsi | COO-spr9 | CFO-qunso |
+
 ### Decision register (owner decisions, 2026-12-25, #8604)
 
 Every discussion/decision is documented, relevant docs updated, decision
@@ -347,8 +380,8 @@ recorded here and in its one home (ADR per domain where cross-cutting):
   shared checklist standard, so no single reviewer (including
   CEO-aimp) is the bottleneck. Review process home:
   `docs/agents/roles-and-review.md`; checklist home:
-  `docs/supra/supraops/verify.md` generated from the single criteria
-  registry. Proposer is never approver (own work routes to the next
+  `docs/supra/supraops/verify.md`, whose JSON registry is generated
+  from that markdown. Proposer is never approver (own work routes to the next
   roster reviewer, author excluded); no verdict within 15 minutes of
   a ready exact head routes lead → co-lead 1 → co-lead 2, never
   auto-PASS. Daily handover carries acknowledgement, open count,

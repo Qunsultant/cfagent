@@ -258,6 +258,12 @@ following for the exact head under review:
    `config/ci/pr-approval-criteria.json`) self-checked by the
    submitter, with evidence for each item or a named
    not-applicable reason. Unchecked items are not PASS-ready.
+3. **First-submission technology parity.** Technology versions,
+   setup, and download sources match the inventory in
+   `docs/supra/supraops/verify.md` §8.2 (Node 26 from `.nvmrc`,
+   `npm ci` in the worktree, Python 3.12, Playwright Chromium,
+   Docker Compose, pinned Actions/Gitleaks/CodeQL), with
+   generation and drift proof green before first submission.
 3. **Required green.** Every required check green by name on the
    exact head — no failing, cancelled, or in-progress required
    check — and the PR mergeable, not dirty or conflicted.

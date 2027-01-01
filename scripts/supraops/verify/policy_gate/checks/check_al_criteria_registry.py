@@ -74,6 +74,15 @@ def validate(root: Path) -> List[str]:
                 f"(al) criterion {c['id']} category {category} "
                 "inconsistent with kind/blocking — classification "
                 "drift, demotion or conversion must be explicit")
+    doc_text = (root / "docs/supra/supraops/verify.md").read_text(
+        encoding="utf-8", errors="replace")
+    for phrase in ("First-submission-ready technology parity",
+                   "Node.js", "Python", "Playwright", "Gitleaks",
+                   "CodeQL", "download"):
+        if phrase not in doc_text:
+            failures.append(
+                f"(al) first-submission technology inventory "
+                f"missing {phrase!r} in verify.md section 8.2")
     mechanisms = " ".join(c["mechanism"] for c in criteria)
     checks_dir = root / "scripts/supraops/verify/policy_gate/checks"
     for module in sorted(checks_dir.glob("check_*.py")):

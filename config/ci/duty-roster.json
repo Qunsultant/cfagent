@@ -1,0 +1,18 @@
+{
+  "anchorDate": "Day 1 (January 1)",
+  "anchorLead": "COO-spr9",
+  "rotationOrder": [
+    "COO-spr9",
+    "CFO-qunso",
+    "CPO-dhmp",
+    "CTO-mbshr",
+    "CDO-mha7",
+    "CAIO-quns",
+    "CEO-aimp",
+    "CIO-prot",
+    "CBO-mlops",
+    "CISO-bhdm",
+    "CLO-arsi"
+  ],
+  "rule": "Rotation sequence Day 1 onward repeating every 11 days: lead is order[(day-1) mod 11], co-lead 1 next, co-lead 2 next; work assigned only to lead/co-leads with quota available including CEO-aimp as lead; author excluded; no quota no new work, reassign next with quota and report quota/count/verdicts/next/blocker."
+}

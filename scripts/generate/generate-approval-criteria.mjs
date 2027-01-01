@@ -36,7 +36,13 @@ let section = null;
 for (const line of doc.slice(start, end).split("\n")) {
   const heading = line.match(/^## (\d+\. .+)$/);
   if (heading) {
-    section = { title: heading[1], automation: "", from: null, to: null, note: "" };
+    section = {
+      title: heading[1],
+      automation: "",
+      from: null,
+      to: null,
+      note: "",
+    };
     sections.push(section);
     continue;
   }
@@ -51,7 +57,9 @@ for (const line of doc.slice(start, end).split("\n")) {
   const category = mechanism.match(/; category: ([a-z-]+), (blocking|tracked)/);
   const checkCategory = mechanism.match(/; check: ([a-z]+)$/);
   if (!category || !checkCategory) {
-    console.error(`criterion ${row[1]} missing category/check classification in ${docRel}; failing closed`);
+    console.error(
+      `criterion ${row[1]} missing category/check classification in ${docRel}; failing closed`,
+    );
     process.exit(1);
   }
   const entry = {

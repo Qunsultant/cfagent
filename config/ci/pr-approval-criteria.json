@@ -55,7 +55,7 @@
       "title": "8. Ownership and Contribution — Nobody Waits on an Owner",
       "automation": "Judgment blocking",
       "from": 157,
-      "to": 165,
+      "to": 166,
       "note": "Operating-model home is docs/supra/supraone.md section 1A: ownership is accountability and coordination, never territory or a waiting queue; everybody contributes; deflection without action is a defect; scored merge priority and independent slices."
     }
   ],
@@ -1609,6 +1609,15 @@
       "category": "keep-mechanical",
       "blocking": true,
       "checkCategory": "generation"
+    },
+    {
+      "id": 166,
+      "criterion": "first-submission-ready technology parity: versions, setup, and download sources match CI inventory before first submission, generation/drift proof green, no duplicate technology list",
+      "mechanism": "docs/supra/supraops/verify.md section 8.2 + docs/agents/roles-and-review.md PASS-ready template; Policy (al) inventory presence check; category: keep-mechanical, blocking; check: optimization",
+      "kind": "mechanical",
+      "category": "keep-mechanical",
+      "blocking": true,
+      "checkCategory": "optimization"
     }
   ]
 }

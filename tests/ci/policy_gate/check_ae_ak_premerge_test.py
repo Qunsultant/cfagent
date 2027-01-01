@@ -374,9 +374,9 @@ class CriteriaRegistryDriftTest(unittest.TestCase):
                                   "never force-close FAIL"]:
             self.assertTrue(by_name[blocking_required]["blocking"],
                             blocking_required)
-        self.assertEqual(len(d["criteria"]), 165)
+        self.assertEqual(len(d["criteria"]), 166)
         self.assertEqual(
-            sum(1 for c in d["criteria"] if c["blocking"]), 141)
+            sum(1 for c in d["criteria"] if c["blocking"]), 142)
         self.assertEqual(
             sum(1 for c in d["criteria"] if not c["blocking"]), 24)
         self.assertEqual(len(d["sections"]), 8)
