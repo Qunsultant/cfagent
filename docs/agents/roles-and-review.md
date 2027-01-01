@@ -175,7 +175,7 @@ Owner direction 2027-01-01: process changes are documented in
 the document itself. This section is the one home for the duty
 review process; the roster home is `docs/supra/supraone.md` §5
 and the checklist home is `docs/supra/supraops/verify.md`
-generated from `config/ci/pr-approval-criteria.json`. Other
+whose JSON registry is generated from that markdown. Other
 documents point here and do not restate the process.
 
 1. **Once on duty, the job is reviewing pull requests.** The duty
@@ -217,7 +217,17 @@ documents point here and do not restate the process.
    through native Merge when ready into the merge queue follows
    immediately in scored priority order, never a label alone and
    never a manual click.
-8. **DEFECTS stays on the same pull request.** Simple defects are
+8. **Work is assigned only where quota is available.** Before any
+   assignment, the director checks quota for the lead, co-lead 1,
+   co-lead 2, and CEO-aimp as lead: work is assigned only to a
+   lead or co-lead with quota available, including CEO-aimp when
+   CEO-aimp has quota. No quota means no new work is assigned to
+   that reviewer; the batch is reassigned to the next lead or
+   co-lead with quota, author always excluded, and the reassignment
+   is reported with quota, count, verdicts, next step, and blocker.
+   Quota exhaustion is a routing fact, never a reason to wait,
+   auto-pass, or assign beyond quota.
+9. **DEFECTS stays on the same pull request.** Simple defects are
    fixed helpfully by the reviewer with a comment naming what
    was fixed; architecture, security, fake-generation, and
    consumer defects are assigned to the owning lane on the same
