@@ -57,7 +57,7 @@ import {
   nasdaqUniverseRouteBundle,
   type NasdaqUniverseDeps,
 } from "../trading";
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { buildTrackRecord } from "./researchTrackRecord";
 import { loadResearchConfig } from "./researchConfig";
 import { type ResearchDeliverDeps } from "@supra/pub/delivery";

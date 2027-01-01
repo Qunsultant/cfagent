@@ -48,7 +48,7 @@ import {
   shardProvenanceIds,
 } from "../supra/supraflo/core/shardJobs";
 import { resolvePipelinePolicy } from "@supra/set";
-import { buildDataProviderPorts, type DataProviderPorts } from "../data/buildDataProviderPorts";
+import { buildDataProviderPorts, type DataProviderPorts } from "@supra/tap";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import { withRetry, type WithRetryOptions } from "./resilience";
 import {
@@ -280,7 +280,7 @@ async function feedNasdaq(
 ): Promise<{ listings: unknown }> {
   const policy = resolvePipelinePolicy(deps.env).retry[SHARD_RETRY_BUCKET.feed];
   if (deps.fetchListings) {
-    const { createNasdaqDataProvider } = await import("../trading");
+    const { createNasdaqDataProvider } = await import("@supra/tap");
     const ports = await shardPorts(deps);
     await ports.config.bootstrapDataProviders();
     const adapter = createNasdaqDataProvider(deps.fetchListings as never, {
@@ -338,12 +338,8 @@ async function feedEtrade(
   // route's named provider for this feed (#7743), and bind the etrade-only deps over it.
   // The chain id is the run id, so every quote the shard acquires
   // is captured under the chain's run.
-  const {
-    createETradeDataProvider,
-    DataProviderRegistry,
-    etradeQuoteProviderFromRoute,
-    bindEtradeQuoteDeps,
-  } = await import("../trading");
+  const { createETradeDataProvider, DataProviderRegistry } = await import("@supra/tap");
+  const { etradeQuoteProviderFromRoute, bindEtradeQuoteDeps } = await import("../trading");
   const ports = await shardBootstrap(deps);
   const service = deps.createETradeService(chain.userLogin, chain.environment);
   const adapter = createETradeDataProvider(service as any, {
@@ -387,8 +383,8 @@ async function feedYahoo(
   }
   const symbols = await symbolsForUniverse(chain, nasdaq.listings);
   const { YahooFinanceProvider } = await import("./marketDataResearch");
-  const { createYahooDataProvider, bindYahooHistoryDeps, fetchPlatformTechnicalsBatch } =
-    await import("../trading");
+  const { createYahooDataProvider } = await import("@supra/tap");
+  const { bindYahooHistoryDeps, fetchPlatformTechnicalsBatch } = await import("../trading");
   // Issue #2144 (owner ruling): the Yahoo shard fills COLUMNS only.
   // It no longer fetches quotes for E*TRADE-missed symbols and no
   // longer returns gapFillQuotes — E*TRADE-missed symbols go missing
