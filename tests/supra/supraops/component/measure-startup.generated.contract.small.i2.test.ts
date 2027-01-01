@@ -1,3 +1,4 @@
+// Generation: generated measure-startup contract retired equivalent manual tests/measure_startup_6281.test.ts titles preserved
 /**
  * Tests for scripts/metrics/startup/measure-startup.mjs (Issue #6281, code-splitting Slice 0).
  *
