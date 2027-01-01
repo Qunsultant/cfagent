@@ -12,7 +12,7 @@
  *   identity — refs carry the catalogue fields), SupraSet and
  *   SupraLin through their served operation surfaces (set_/lin_,
  *   recorded verbatim until their definitions generate api_/mcp_
- *   names), SupraSec governed-halt read (api_sec_get_governed_halt).
+ *   names), SupraSec governed-halt read (api_sec_get_governed_halt, served verbatim until catalogue generation includes it).
  * - Hook ports, bound by the host when the owning capability's
  *   operation lands: SupraBrk breaker admission and SupraObs SLI
  *   recording (homes are in draft PR #9171, not on main — not
@@ -20,7 +20,7 @@
  *   ledger, SupraPre pre-execution refusal, SupraAud/SupraIVV
  *   audit and conformance verdicts. Unbound hooks are named in the
  *   outcome, never silently assumed.
- * - Not consumed directly, boundary stated in the registry:
+ * - Not consumed directly, boundary stated in the solution disposition table:
  *   SupraWho (identity arrives as validated claims), SupraExp
  *   (presents the generated interface; no data path back),
  *   SupraOps (generation/QA pipeline, not a runtime call).
@@ -31,23 +31,97 @@
  */
 import {
   GatewayOperationError,
+  generatedOperationRef,
+  servedOperationRef,
   type OperationRef,
 } from "../ports/gatewayOperationClient";
-import { SUPRATAP_CONSUMED_OPERATIONS } from "./capabilityLeverageRegistry";
 import type { CapabilityLeverageDeps, LeveragedOutcome } from "./leverageHooks";
-import {
-  parseValidatedClaims,
-  type ValidatedClaims,
-} from "../ports/validatedClaims";
+import { parseValidatedClaims, type ValidatedClaims } from "../ports/validatedClaims";
 
-const HOOK_NAMES = [
-  "breaker",
-  "sli",
-  "events",
-  "ledger",
-  "preExecution",
-  "audit",
-] as const;
+/**
+ * Consumed-operation refs: the client bindings for the operations
+ * SupraTap actually calls. This is not a catalogue or registry —
+ * operation identity truth is the SupraReg generated catalogue,
+ * and the generated mirrored contract test pins every generated
+ * ref below against it (name, MCP name, path, method). The
+ * per-capability leverage disposition (consumed operation, hook
+ * port, or not-consumed boundary) is documented once in
+ * docs/architecture/solution/supratap-solution.md, not duplicated
+ * as a hand-maintained registry in code. Served set_/lin_ surfaces
+ * are recorded verbatim with generated: false until their owning
+ * definitions generate canonical api_/mcp_ names.
+ */
+export const SUPRATAP_CONSUMED_OPERATION_REFS = {
+  supraflo: {
+    runFeedJob: generatedOperationRef({
+      capability: "supraflo",
+      slug: "flo",
+      operation: "run_feed_job",
+    }),
+    getFeedJobStatus: generatedOperationRef({
+      capability: "supraflo",
+      slug: "flo",
+      operation: "get_feed_job_status",
+      method: "GET",
+    }),
+  },
+  supratik: {
+    scheduleCreate: generatedOperationRef({
+      capability: "supratik",
+      slug: "tik",
+      operation: "schedule_create",
+    }),
+    scheduleList: generatedOperationRef({
+      capability: "supratik",
+      slug: "tik",
+      operation: "schedule_list",
+      method: "GET",
+    }),
+  },
+  supraset: {
+    getSetting: servedOperationRef({
+      capability: "supraset",
+      slug: "set",
+      operation: "get_setting",
+      servedName: "set_get_setting",
+      method: "GET",
+      path: "/api/v2/set/managed-settings/{key}",
+    }),
+    getResearchConfig: servedOperationRef({
+      capability: "supraset",
+      slug: "set",
+      operation: "get_research_config",
+      servedName: "set_get_research_config",
+      method: "GET",
+      path: "/api/v2/set/research-config",
+    }),
+  },
+  supralin: {
+    recordAuditEvent: servedOperationRef({
+      capability: "supralin",
+      slug: "lin",
+      operation: "record_audit_event",
+      servedName: "lin_record_audit_event",
+      method: "POST",
+      path: "/api/v2/lin/audit/event",
+    }),
+  },
+  suprasec: {
+    // Served name derived by the SupraSec door definition but not
+    // yet in the SupraReg generated catalogue: recorded verbatim,
+    // generated: false, until catalogue generation includes it.
+    governedHaltRead: servedOperationRef({
+      capability: "suprasec",
+      slug: "sec",
+      operation: "get_governed_halt",
+      servedName: "api_sec_get_governed_halt",
+      method: "GET",
+      path: "/api/v2/sec/governance/halt",
+    }),
+  },
+} as const;
+
+const HOOK_NAMES = ["breaker", "sli", "events", "ledger", "preExecution", "audit"] as const;
 
 /**
  * One leveraged operation call, in contract order: validate claims
@@ -162,7 +236,7 @@ export async function executeLeveragedOperation<T = unknown>(
 
 /**
  * Typed capability clients over the one gateway client. Each method
- * is exactly one consumed operation from the registry above; adding
+ * is exactly one consumed operation ref above; adding
  * a capability is adding its generated operation ref, not new
  * transport code.
  */
@@ -176,51 +250,31 @@ export function createSupraTapCapabilityClients(deps: CapabilityLeverageDeps) {
   return {
     flo: {
       runFeedJob: (input: unknown, claims: ValidatedClaims) =>
-        call(SUPRATAP_CONSUMED_OPERATIONS.supraflo.runFeedJob, input, claims, {
+        call(SUPRATAP_CONSUMED_OPERATION_REFS.supraflo.runFeedJob, input, claims, {
           eventType: "supratap.feed_job.submitted",
         }),
       getFeedJobStatus: (input: unknown, claims: ValidatedClaims) =>
-        call(
-          SUPRATAP_CONSUMED_OPERATIONS.supraflo.getFeedJobStatus,
-          input,
-          claims,
-        ),
+        call(SUPRATAP_CONSUMED_OPERATION_REFS.supraflo.getFeedJobStatus, input, claims),
     },
     tik: {
       scheduleCreate: (input: unknown, claims: ValidatedClaims) =>
-        call(
-          SUPRATAP_CONSUMED_OPERATIONS.supratik.scheduleCreate,
-          input,
-          claims,
-        ),
+        call(SUPRATAP_CONSUMED_OPERATION_REFS.supratik.scheduleCreate, input, claims),
       scheduleList: (input: unknown, claims: ValidatedClaims) =>
-        call(SUPRATAP_CONSUMED_OPERATIONS.supratik.scheduleList, input, claims),
+        call(SUPRATAP_CONSUMED_OPERATION_REFS.supratik.scheduleList, input, claims),
     },
     set: {
       getSetting: (key: string, claims: ValidatedClaims) =>
-        call(SUPRATAP_CONSUMED_OPERATIONS.supraset.getSetting, { key }, claims),
+        call(SUPRATAP_CONSUMED_OPERATION_REFS.supraset.getSetting, { key }, claims),
       getResearchConfig: (claims: ValidatedClaims) =>
-        call(
-          SUPRATAP_CONSUMED_OPERATIONS.supraset.getResearchConfig,
-          {},
-          claims,
-        ),
+        call(SUPRATAP_CONSUMED_OPERATION_REFS.supraset.getResearchConfig, {}, claims),
     },
     lin: {
       recordAuditEvent: (input: unknown, claims: ValidatedClaims) =>
-        call(
-          SUPRATAP_CONSUMED_OPERATIONS.supralin.recordAuditEvent,
-          input,
-          claims,
-        ),
+        call(SUPRATAP_CONSUMED_OPERATION_REFS.supralin.recordAuditEvent, input, claims),
     },
     sec: {
       governedHaltRead: (claims: ValidatedClaims) =>
-        call(
-          SUPRATAP_CONSUMED_OPERATIONS.suprasec.governedHaltRead,
-          {},
-          claims,
-        ),
+        call(SUPRATAP_CONSUMED_OPERATION_REFS.suprasec.governedHaltRead, {}, claims),
     },
   };
 }
@@ -235,9 +289,3 @@ export type {
   RunLedgerPort,
   SliRecorderPort,
 } from "./leverageHooks";
-export {
-  CAPABILITY_LEVERAGE_REGISTRY,
-  SUPRATAP_CONSUMED_OPERATIONS,
-  type CapabilityLeverageEntry,
-  type LeverageDisposition,
-} from "./capabilityLeverageRegistry";

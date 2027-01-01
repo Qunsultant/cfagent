@@ -101,21 +101,14 @@ export interface GatewayOperationResult<T = unknown> {
  * SupraTap core depends only on this port.
  */
 export interface GatewayOperationClient {
-  invoke<T = unknown>(
-    request: GatewayOperationRequest,
-  ): Promise<GatewayOperationResult<T>>;
+  invoke<T = unknown>(request: GatewayOperationRequest): Promise<GatewayOperationResult<T>>;
 }
 
 export class GatewayOperationError extends Error {
   readonly code: string;
   readonly ref: OperationRef;
   readonly status?: number;
-  constructor(
-    code: string,
-    ref: OperationRef,
-    message: string,
-    status?: number,
-  ) {
+  constructor(code: string, ref: OperationRef, message: string, status?: number) {
     super(`${code}: ${ref.apiName} ${message}`);
     this.name = "GatewayOperationError";
     this.code = code;

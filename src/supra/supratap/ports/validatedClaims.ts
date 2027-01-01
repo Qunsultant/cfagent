@@ -72,10 +72,7 @@ export class ValidatedClaimsError extends Error {
  * name before any operation is invoked. `now` is injectable so the
  * expiry verdict is deterministic under test.
  */
-export function parseValidatedClaims(
-  input: unknown,
-  now: Date = new Date(),
-): ValidatedClaims {
+export function parseValidatedClaims(input: unknown, now: Date = new Date()): ValidatedClaims {
   const parsed = validatedClaimsSchema.safeParse(input);
   if (!parsed.success) {
     throw new ValidatedClaimsError(
@@ -144,9 +141,7 @@ export function validatedClaimsFromContext(
   selection: { providerId?: string; brokerId?: string } = {},
 ): ValidatedClaims {
   if (context.version !== 1) {
-    throw new ValidatedClaimsError(
-      `unsupported context version ${context.version}`,
-    );
+    throw new ValidatedClaimsError(`unsupported context version ${context.version}`);
   }
   const broker = selection.brokerId
     ? context.brokers.find((b) => b.brokerId === selection.brokerId)

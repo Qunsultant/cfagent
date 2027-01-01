@@ -13,10 +13,7 @@ import {
 } from "../../../supraset/core/composePlatformContext";
 import type { PlatformContext } from "../../../supraset/core/platformContext";
 import { FEED_JOB_CODES } from "../catalog/feedJobCodes";
-import {
-  validatedClaimsFromContext,
-  type ValidatedClaims,
-} from "../../ports/validatedClaims";
+import { validatedClaimsFromContext, type ValidatedClaims } from "../../ports/validatedClaims";
 
 export interface FeedRunInput {
   tenantId?: string;
@@ -53,10 +50,7 @@ export function feedPlatformContextFor(
     runId: opts.runId,
     jobId: def.id,
     providerId: def.sourceId,
-    providerIds: routeProviderIds(
-      DATASET_CAPABILITY[def.dataset] ?? def.dataset,
-      def.sourceId,
-    ),
+    providerIds: routeProviderIds(DATASET_CAPABILITY[def.dataset] ?? def.dataset, def.sourceId),
     brokerId: def.sourceId,
     platformContext: opts.platformContext,
     mismatchCode: FEED_JOB_CODES.providerMismatch,

@@ -263,19 +263,21 @@ shared in-process context object. Run identifiers are operation
 parameters and run records, not claims.
 
 The leverage contract in code is
-`src/supra/supratap/core/capabilityLeverage.ts`: one registry row
-per capability with its disposition — consumed operation, hook
-port, or not-consumed boundary — plus typed clients over the one
+`src/supra/supratap/core/capabilityLeverage.ts`: typed clients
+over the one
 gateway operation client port
 (`ports/gatewayOperationClient.ts`, HTTP adapter in
 `adapters/gatewayOperationHttpClient.ts`). Consumed generated
 operations on main: SupraFlo `api_flo_run_feed_job` /
 `api_flo_get_feed_job_status`, SupraTik `api_tik_schedule_create` /
-`api_tik_schedule_list`, SupraSec `api_sec_get_governed_halt`;
+`api_tik_schedule_list`, SupraSec `api_sec_get_governed_halt` served verbatim (`generated: false`, not yet in the generated catalogue);
 SupraSet and SupraLin are consumed through their served
 `set_*`/`lin_*` operation surfaces, recorded verbatim until their
 definitions generate canonical names. SupraReg identity rides on
 every operation reference; SupraTap keeps no private registry.
+The per-capability disposition — consumed operation, hook port,
+or not-consumed boundary — is stated once in the solution
+document's leverage disposition table.
 
 Hook ports bound by the host as owning operations land:
 SupraBrk breaker admission per source operation and SupraObs SLI

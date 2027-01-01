@@ -23,9 +23,7 @@ export interface GatewayHttpClientOptions {
    * credential reference. Host-bound to SupraSec; optional where
    * the gateway session already authenticates the caller.
    */
-  credentialFor?: (
-    request: GatewayOperationRequest,
-  ) => Promise<string | undefined>;
+  credentialFor?: (request: GatewayOperationRequest) => Promise<string | undefined>;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
@@ -70,8 +68,7 @@ export function createGatewayOperationHttpClient(
       request: GatewayOperationRequest,
     ): Promise<GatewayOperationResult<T>> {
       const { path, rest } = substitutePath(request);
-      const isRead =
-        request.ref.method === "GET" || request.ref.method === "DELETE";
+      const isRead = request.ref.method === "GET" || request.ref.method === "DELETE";
       const query = isRead
         ? new URLSearchParams(
             Object.entries(rest)
@@ -82,10 +79,7 @@ export function createGatewayOperationHttpClient(
       const url = `${base}${path}${query ? `?${query}` : ""}`;
       const credential = await options.credentialFor?.(request);
       const controller = new AbortController();
-      const timer = setTimeout(
-        () => controller.abort(),
-        options.timeoutMs ?? 30_000,
-      );
+      const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 30_000);
       let response: Response;
       try {
         response = await fetchImpl(url, {
@@ -94,9 +88,7 @@ export function createGatewayOperationHttpClient(
             "content-type": "application/json",
             "x-validated-claims": claimsHeader(request),
             "x-operation-name": request.ref.apiName,
-            ...(request.run?.traceId
-              ? { "x-trace-id": request.run.traceId }
-              : {}),
+            ...(request.run?.traceId ? { "x-trace-id": request.run.traceId } : {}),
             ...(credential ? { authorization: `Bearer ${credential}` } : {}),
           },
           body: isRead ? undefined : JSON.stringify(rest),

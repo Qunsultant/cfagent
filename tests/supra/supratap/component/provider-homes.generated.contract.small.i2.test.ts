@@ -59,7 +59,6 @@ const SHIMS = [
   "src/config/ibkr.ts",
   "src/data/providerConfigPorts.ts",
   "src/data/providerCapturePorts.ts",
-  "src/data/dataProviderPortsProvider.ts",
   "src/data/buildDataProviderPorts.ts",
   "src/data/createProviderConfigPorts.ts",
   "src/data/createProviderCapturePorts.ts",
@@ -159,6 +158,28 @@ describe("supratap broker/provider-port homes #8042 (derived census)", () => {
     const exe = read("src/supra/supraexe/adapters/brokers/tastytrade/platform.ts");
     for (const m of ["previewOrder", "executeOrder", "placeOrderRemote", "cancelOrderRemote"]) {
       expect(exe, m).toContain(m);
+    }
+  });
+
+  it("retired delegate shim is archived path-mirrored, importers repointed", () => {
+    expect(existsSync(join(root, "src/data/dataProviderPortsProvider.ts"))).toBe(false);
+    const archived = read(
+      "archive/src/data/dataProviderPortsProvider.deprecated.ts",
+    );
+    expect(archived).toContain(
+      "superseded-by: src/supra/supratap/ports/dataProviderPortsProvider.ts",
+    );
+    for (const importer of [
+      "src/services/etrade.ts",
+      "src/trading/etrade/platform.ts",
+      "src/data/registerServerPortBuilders.ts",
+    ]) {
+      expect(read(importer), importer).toContain(
+        "supra/supratap/ports/dataProviderPortsProvider",
+      );
+      expect(read(importer), importer).not.toContain(
+        "data/dataProviderPortsProvider",
+      );
     }
   });
 

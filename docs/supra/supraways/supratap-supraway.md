@@ -102,3 +102,18 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## Way: capability leverage by contract
+
+Consume another capability only by generated operation through
+the one gateway, by published event, or by persisted artifact —
+never by import, shared context object, or private table. Claims
+travel validated and fail-closed, carrying a credential reference
+and never a secret. A capability with no generated operation yet
+is leveraged by hook port bound at the host, or its boundary is
+stated as not consumed; it is never duplicated inside SupraTap
+and never silently assumed. Served legacy operation names are
+recorded verbatim until their owning definition generates the
+canonical name. The disposition table lives once in the solution
+document; code carries only the client bindings, pinned against
+the generated catalogue by the generated mirrored contract test.

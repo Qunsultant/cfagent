@@ -4,10 +4,7 @@
  * main yet; the host binds the adapter when it lands. Unbound hooks
  * are named in outcomes, never silently assumed.
  */
-import type {
-  GatewayOperationClient,
-  OperationRef,
-} from "../ports/gatewayOperationClient";
+import type { GatewayOperationClient, OperationRef } from "../ports/gatewayOperationClient";
 import type { ValidatedClaims } from "../ports/validatedClaims";
 
 /** SupraBrk admission decision per source operation. */
