@@ -602,7 +602,7 @@ Subtotal: 43 criteria.
 
 ## 8. Target State — Future Architecture
 
-Subtotal: 10 criteria. Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition — API, MCP, UI, tests, documentation, all surfaces.
+Subtotal: 15 criteria. Checklist itself conforming/converging/optimizing: deprecate/archive decided items, no NLQ, no doors, no intermediary, one gateway, everything generated from single capability definition — API, MCP, UI, tests, documentation, all surfaces.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
@@ -616,6 +616,11 @@ Subtotal: 10 criteria. Checklist itself conforming/converging/optimizing: deprec
 | 160 | tests generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
 | 161 | documentation generated from single capability definition | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
 | 162 | all capability surfaces generated, no hand surface | `scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py + check_ai_generated_proof.py + config/full-verification.json gen-check` |
+| 163 | every issue/PR updates owning capability documentation same PR | `scripts/supraops/verify/policy_gate/checks/check_o_doc_sync.py + check_e_docs_scope.py` |
+| 164 | plan is tracker: done over time, capability evolution, functions/features added | `check_o_doc_sync.py doc-sync fields; tracker completeness reviewer judgment` |
+| 165 | definition/design/verify zero issue/PR refs; issues only in plan sequencing | `check_o_doc_sync.py + reviewer grep proof in PR body` |
+| 166 | documentation/code sync, gen:check drift fails | `config/full-verification.json gen-check + check_al_criteria_registry.py` |
+| 167 | professional docs: changelog, index, table of contents, numbered headings/subheadings | `check_h_process_documentation.py + reviewer judgment` |
 
 ## Automation summary
 
@@ -628,8 +633,8 @@ Subtotal: 10 criteria. Checklist itself conforming/converging/optimizing: deprec
 | 5. Branch Ruleset — Automated | 13 | Automated/partial |
 | 6. Superseded Closure — Automated/Partial | 11 | Automated/partial |
 | 7. Reviewer Judgment — Not Automated | 43 | Judgment |
-| 8. Target State — Future Architecture | 10 | Automated/partial |
-| **Total** | **162** | |
+| 8. Target State — Future Architecture | 15 | Automated/partial |
+| **Total** | **167** | |
 
 <!-- END GENERATED approval-criteria -->
 
@@ -689,3 +694,4 @@ census shrink same PR, docs updated here only.
 | Date       | Change                                                                        |
 | ---------- | ----------------------------------------------------------------------------- |
 | 2026-12-31 | Professional structure and numbered headings; issue references moved to plan. |
+| 2026-12-31 | Criteria 163-167: every issue/PR updates owning capability docs same PR; plan tracker/evolution; zero issue/PR refs outside plan; docs/code sync gen:check. Phase stubs retained as generated-index placeholders, content home supraops.md/verify.md, archive only with generated-index successor. gitops.md issue refs are process provenance, removal tracked in plan, not capability design. |
