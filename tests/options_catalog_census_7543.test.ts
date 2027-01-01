@@ -75,7 +75,7 @@ const DEEP_IMPORT_RULES: Array<[RegExp, string[]]> = [
  * slice 3's merge.
  */
 const STOCK_REMAINDER = [
-  "src/workflows/stockPatternCatalog.ts",
+  "src/supra/supraflo/workflows/stockPatterns.ts",
   "src/client/PatternsPanel.tsx", // SetupCatalogPanel successor surface
   "/api/trading/setup-catalog",
   "rsi_reversal", // false sandbox label, retired in slice 3
@@ -170,12 +170,12 @@ describe("options catalog census (#7543)", () => {
 
   it("stock remainder is exactly the enumerated slice-3 list", () => {
     expect(STOCK_REMAINDER).toEqual([
-      "src/workflows/stockPatternCatalog.ts",
+      "src/supra/supraflo/workflows/stockPatterns.ts",
       "src/client/PatternsPanel.tsx",
       "/api/trading/setup-catalog",
       "rsi_reversal",
     ]);
     expect(existsSync("src/trading/setupCatalog.ts")).toBe(false); // #7955 deleted, suprares/seeds/setups derives
-    expect(existsSync("src/workflows/stockPatternCatalog.ts")).toBe(true);
+    expect(existsSync("src/supra/supraflo/workflows/stockPatterns.ts")).toBe(true);
   });
 });

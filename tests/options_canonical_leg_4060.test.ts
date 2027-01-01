@@ -28,12 +28,12 @@ import {
   createOptionsScreenPorts,
   optionsArtifactKey,
   type OptionsStageStorage,
-} from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   createManualOptionsCanonicalLeg,
   OPTIONS_CANONICAL_LEG_REASONS,
   recordUnifiedOptionsRunThroughLeg,
-} from "../src/workflows/optionsCanonicalLeg";
+} from "../src/supra/supraflo/workflows/optionsCanonicalLeg";
 import type { UnifiedOptionsRunRecord } from "../src/services/optionsServeRecord";
 import type { PlannerInput } from "../src/supra/supraflo/ports/plannerPort";
 import { MockSqlStorage } from "./mock-sql";

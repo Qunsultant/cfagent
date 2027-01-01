@@ -7,8 +7,8 @@
  * Slice 1 spec, not re-literalised here.
  */
 import { describe, expect, it, vi } from "vitest";
-import { startStockScreenWorkflowOrNull } from "../src/workflows/screenExecutionBroker";
-import type { StockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
+import { startStockScreenWorkflowOrNull } from "../src/supra/supraflo/workflows/screenExecutionBroker";
+import type { StockScreenRunSpec } from "../src/supra/supraflo/workflows/stockScreenRunSpec";
 
 function spec(overrides: Partial<StockScreenRunSpec> = {}): StockScreenRunSpec {
   return {

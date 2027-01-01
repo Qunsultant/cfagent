@@ -157,7 +157,7 @@ describe("sharded-chain logging / classification (#2860)", () => {
   });
 
   it("the aspects map names the chain submission join points", () => {
-    const src = readFileSync("src/workflows/screenRunAspects.ts", "utf8");
+    const src = readFileSync("src/supra/supraflo/workflows/screenRunAspects.ts", "utf8");
     expect(src).toContain("chain submission");
   });
 });

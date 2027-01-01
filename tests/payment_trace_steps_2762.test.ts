@@ -34,7 +34,7 @@ import {
   type PaymentWorkflowEvent,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import { paymentTraceHop } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import { buildPaymentWorkflowParams } from "../src/supra/supraflo/ports/paymentWorkflowSubmission";
 import { buildPaidScreenSubmission } from "../src/services/paidScreenSubmission";

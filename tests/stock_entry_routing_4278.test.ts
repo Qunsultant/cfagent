@@ -3,7 +3,7 @@
  *
  * Every direct ScreenerAgent.runScreen / runShardedRetired5828 call site drives the
  * engine-routed workflow through the ONE shared seam
- * (src/workflows/runStockScreenViaEngine.ts): start via the broker's
+ * (src/supra/supraflo/workflows/runStockScreenViaEngine.ts): start via the broker's
  * spec -> command machinery, pre-start gates (quota charge),
  * awaited collation, and assembly back to ScreenerRunResult.
  * No direct agent call remains in production code outside the agent's
@@ -38,7 +38,7 @@ import {
   aggregateShardResults,
   runStockScreenViaEngine,
   type EngineScreenRunOutcome,
-} from "../src/workflows/runStockScreenViaEngine";
+} from "../src/supra/supraflo/workflows/runStockScreenViaEngine";
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenAlreadyRunningError } from "../src/services/screenInFlight";
 import { UserRequestQuotaExceededError } from "@supra/sec/throttle/userRequestQuota";
@@ -1223,7 +1223,7 @@ describe("allow list: no direct runScreen/runShardedRetired5828 remains in route
   });
 
   it("the seam module itself starts workflows, never the agent", () => {
-    const text = readFileSync(join("src", "workflows/runStockScreenViaEngine.ts"), "utf8");
+    const text = readFileSync(join("src", "supra/supraflo/workflows/runStockScreenViaEngine.ts"), "utf8");
     expect(text).not.toMatch(/\.runScreen\(/);
     expect(text).not.toMatch(/\.runShardedRetired5828\(/);
     expect(text).toContain("createWorkflowPorts");

@@ -21,7 +21,7 @@ import { MockSqlStorage } from "./mock-sql";
 import {
   runOptionsScreenWorkflow,
   type OptionsStagePort,
-} from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { stageIdempotencyKey } from "../src/supra/supraflo/core/stageMessage";
 

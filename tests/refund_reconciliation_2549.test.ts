@@ -53,7 +53,7 @@ import {
   type PaymentWorkflowDeps,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import {
   handleAgenticPaymentsRoutes,
@@ -174,7 +174,7 @@ describe("automatic failure path issues a credit and has no cash channel (#2549)
 
   it("structural pin: the flow and both gates hold no refund-execution capability", () => {
     for (const file of [
-      "workflows/paymentWorkflowFlow.ts",
+      "supra/supraflo/workflows/paymentWorkflowFlow.ts",
       "services/cfpayMonetization.ts",
       "services/nativeMonetization.ts",
     ]) {
