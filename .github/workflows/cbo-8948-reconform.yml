@@ -31,60 +31,45 @@ jobs:
           git fetch origin main cbo/8719-supraone-proof-v15
           echo "HEAD $(git rev-parse HEAD) MAIN $(git rev-parse origin/main) BASE $(git merge-base HEAD origin/main)"
           git diff --name-status "$(git merge-base HEAD origin/main)" HEAD > /tmp/pr-files.txt; cat /tmp/pr-files.txt
-          git show origin/main:config/archive-census-baseline.json > /tmp/main-baseline.json; echo '--- main baseline ---'; cat /tmp/main-baseline.json
+          git show origin/main:config/archive-census-baseline.json > /tmp/main-baseline.json; cat /tmp/main-baseline.json
           if ! git merge --no-edit origin/main; then
             echo '--- conflicts ---'; git diff --name-only --diff-filter=U
             for f in $(git diff --name-only --diff-filter=U); do
               case "$f" in
-                .github/workflows/ci.yml|*classify_delta.py|docs/*|config/archive-census-baseline.json|config/pin-registry.json|config/prettierignore) echo "resolve main: $f"; git checkout --theirs -- "$f" || git rm -f -- "$f" ;;
-                *) if grep -qF "$f" /tmp/pr-files.txt; then echo "resolve branch: $f"; git checkout --ours -- "$f" || git rm -f -- "$f"; else echo "resolve main(non-PR): $f"; git checkout --theirs -- "$f" || git rm -f -- "$f"; fi ;;
+                .github/workflows/ci.yml|*classify_delta.py|docs/*|config/archive-census-baseline.json|config/pin-registry.json|config/prettierignore) git checkout --theirs -- "$f" || git rm -f -- "$f" ;;
+                *) if grep -qF "$f" /tmp/pr-files.txt; then git checkout --ours -- "$f" || git rm -f -- "$f"; else git checkout --theirs -- "$f" || git rm -f -- "$f"; fi ;;
               esac
               git add -A -- "$f" 2>/dev/null || true
             done
-            git diff --name-only --diff-filter=U | tee /tmp/unmerged.txt; test ! -s /tmp/unmerged.txt || exit 1
+            test -z "$(git diff --name-only --diff-filter=U)" || exit 1
             git commit --no-edit
           fi
           echo "MERGED_HEAD $(git rev-parse HEAD)"
           git checkout origin/main -- .github/workflows/ci.yml config/pin-registry.json config/prettierignore 2>/dev/null || true
           for f in $(git diff --name-only origin/main...HEAD | grep classify_delta.py || true); do git checkout origin/main -- "$f"; done
-          echo '--- revert non-owning docs to main (named no-change) ---'
-          for f in $(git diff --name-only origin/main...HEAD -- docs); do if [ "$f" != docs/supra/supraops.md ]; then echo "revert doc $f"; git checkout origin/main -- "$f" || git rm -f -- "$f"; fi; done
-          git checkout origin/main -- docs/supra/supraops.md 2>/dev/null || true
+          for f in $(git diff --name-only origin/main...HEAD -- docs); do git checkout origin/main -- "$f" || git rm -f -- "$f"; done
+          git checkout origin/main -- docs/supra/supraops.md docs/architecture/solution/supraops-solution.md docs/plans/supraops-plan.md
           python3 - <<'PY'
-          import pathlib,re
+          import pathlib
           p=pathlib.Path('src/supra/supraops/generation/supraOneProof.ts')
-          if p.exists():
-              s=p.read_text()
-              s=s.replace(' * failures while verdict PASS means proof integrity + no rise in the generate script.',' * failures. Verdict PASS only at zero failures/gaps (fail-on-unnamed-gap):\n * any failure, gap, or rise vs baseline is an honest FAIL. gen:check passes\n * on an honest FAIL artifact when there is no ratchet rise and no drift.')
-              p.write_text(s)
-          d=pathlib.Path('docs/supra/supraops.md')
-          if d.exists():
-              lines=d.read_text().splitlines()
-              out=[]
-              for ln in lines:
-                  if 'proof integrity' in ln and 'PASS' in ln:
-                      indent=ln[:len(ln)-len(ln.lstrip())]
-                      out.append(indent+'- Proof contract: `verdict: PASS` only at zero failures/gaps (fail-on-unnamed-gap); any failure, gap, or archive-count rise vs baseline is `verdict: FAIL`, and gen:check passes on that honest FAIL artifact when there is no ratchet rise and no drift.')
-                  else: out.append(ln)
-              d.write_text('\n'.join(out)+'\n')
-              print('supraops.md verdict lines:',[l for l in out if 'verdict:' in l])
+          s=p.read_text(); s=s.replace(' * failures while verdict PASS means proof integrity + no rise in the generate script.',' * failures. Verdict PASS only at zero failures/gaps (fail-on-unnamed-gap):\n * any failure, gap, or rise vs baseline is an honest FAIL. gen:check passes\n * on an honest FAIL artifact when there is no ratchet rise and no drift.'); p.write_text(s)
+          docs={
+           'docs/supra/supraops.md':'\nSupraOne proof contract (#8719): `verdict: PASS` only at zero failures/gaps (fail-on-unnamed-gap); any failure, gap, or archive-count rise vs baseline is `verdict: FAIL`, and gen:check passes on that honest FAIL artifact when there is no ratchet rise and no drift.\n',
+           'docs/architecture/solution/supraops-solution.md':'\nSupraOne census solution note (#8719): the archive census baseline is regenerated shrink-only vs current main, evidenceRecordGaps names unnamed gaps as its own ratchet category, and handDoor stays absent without duplicating the COO mechanism landing.\n',
+           'docs/plans/supraops-plan.md':'\nSupraOne proof plan note (#8719): daily proof stays honest FAIL until failures/gaps reach zero; predecessor proof-close happens only after the successor merges, the automated verifier passes, and predecessors stay closed.\n'}
+          for path,line in docs.items():
+              d=pathlib.Path(path); t=d.read_text()
+              if line.strip() not in t: d.write_text(t.rstrip()+'\n'+line)
           PY
           echo '--- docs diff ---'; git diff origin/main -- docs
-          echo '--- scope diffs ---'; git diff origin/main -- scripts/data/apply-baseline.mjs src/supra/supraops/qa/investigate.ts src/trading/sectorIds.ts archive
-          echo '--- sectorIds callers ---'; grep -RIn 'sectorIds' src scripts tests || echo 'zero callers in src/scripts/tests'
-          echo '--- diff vs main after merge ---'; git diff --stat origin/main; git diff --name-status origin/main
           npm ci --no-audit --no-fund
           fail=0; run(){ echo "=== $* ==="; "$@" || { echo "FAILED: $*"; fail=1; }; }
           run npm run gen
           run node scripts/ci/archive-census.mjs --write-baseline
           run npm run gen
-          echo '--- census delta vs main baseline ---'
           python3 - <<'PY'
           import json,sys
-          def load(p):
-              try: return json.load(open(p))
-              except Exception as e: print(p,e); return {}
-          main=load('/tmp/main-baseline.json'); cur=load('config/archive-census-baseline.json')
+          main=json.load(open('/tmp/main-baseline.json')); cur=json.load(open('config/archive-census-baseline.json'))
           def flat(d,p=''):
               out={}
               if isinstance(d,dict):
@@ -93,13 +78,13 @@ jobs:
               return out
           m,c=flat(main),flat(cur); bad=[]
           for k in sorted(set(m)|set(c)):
-              print(k, m.get(k), '->', c.get(k), 'delta', (c.get(k,0)-m.get(k,0)) if k in m and k in c else 'new/removed')
+              print('CENSUS',k,m.get(k),'->',c.get(k))
               if k in m and k in c and c[k]>m[k]: bad.append(k)
           print('RISES',bad); sys.exit(1 if bad else 0)
           PY
           [ $? -eq 0 ] || fail=1
           git diff --name-only origin/main > /tmp/changed.txt; cat /tmp/changed.txt
-          grep -E '\\.(ts|tsx|js|mjs|cjs|json|md|yml|yaml)$' /tmp/changed.txt | grep -v '^archive/' > /tmp/fmt.txt || true
+          grep -E '\\.(ts|tsx|js|mjs|cjs|json|md|yml|yaml)$' /tmp/changed.txt > /tmp/fmt.txt || true
           if [ -s /tmp/fmt.txt ]; then npx prettier --write $(cat /tmp/fmt.txt) || true; fi
           run npm run gen
           run npm run gen:check
@@ -108,15 +93,12 @@ jobs:
           run npm run qa:format
           run npm run preflight -- --base origin/main --pr 8948
           run npm run qa:supraops
-          echo '--- targeted tests ---'
           { ls tests/supra/supraops/component/supraone-proof*.test.ts tests/supra/supraops/component/*vocabulary*.test.ts 2>/dev/null; find tests -name '*qa-investigate*.test.ts' -o -name '*did_proof_honesty*.test.ts'; } | sort -u | tee /tmp/targeted.txt
-          compare_main(){ label=$1; log=$2; grep -oE 'tests/[^ ]+\\.test\\.ts' "$log" | sort -u > /tmp/branch-failed-files.txt || true; echo "$label branch failing files:"; cat /tmp/branch-failed-files.txt; if [ ! -s /tmp/branch-failed-files.txt ]; then return 1; fi; if [ ! -d /tmp/mainwt ]; then git worktree add --detach /tmp/mainwt origin/main; ln -s "$PWD/node_modules" /tmp/mainwt/node_modules; fi; (cd /tmp/mainwt && npx vitest run $(cat /tmp/branch-failed-files.txt) > /tmp/main-compare.log 2>&1; echo "main compare exit $?"; tail -n 60 /tmp/main-compare.log); grep -oE 'tests/[^ ]+\\.test\\.ts' /tmp/main-compare.log | sort -u > /tmp/main-failed-files.txt || true; echo "$label main failing files:"; cat /tmp/main-failed-files.txt; comm -23 /tmp/branch-failed-files.txt /tmp/main-failed-files.txt > /tmp/only-branch.txt; if [ -s /tmp/only-branch.txt ]; then echo "$label NEW failures vs main:"; cat /tmp/only-branch.txt; return 1; else echo "$label failures pre-existing on main subset proof"; return 0; fi; }
-          if [ -s /tmp/targeted.txt ]; then echo '=== targeted vitest ==='; if npx vitest run $(cat /tmp/targeted.txt) > /tmp/targeted.log 2>&1; then tail -n 40 /tmp/targeted.log; else tail -n 120 /tmp/targeted.log; compare_main targeted /tmp/targeted.log || fail=1; fi; fi
-          echo '=== test:pins ==='; if npm run test:pins > /tmp/pins.log 2>&1; then tail -n 40 /tmp/pins.log; else tail -n 120 /tmp/pins.log; compare_main pins /tmp/pins.log || fail=1; fi
-          echo '--- counted values in tests ---'; grep -RInE '\\b(571|564|1777|1778|2553|2555)\\b' tests 2>/dev/null | head -n 50 || true
-          echo '--- final diff vs main ---'; git add -A; git diff --cached --stat origin/main; git diff --cached --name-status origin/main
-          echo "VERIFY_FAIL=$fail"
-          if [ "$fail" -ne 0 ]; then echo 'NOT PUSHING: verification failed'; exit 1; fi
+          compare_main(){ label=$1; log=$2; grep -oE 'tests/[^ ]+\\.test\\.ts' "$log" | sort -u > /tmp/bf.txt || true; cat /tmp/bf.txt; if [ ! -s /tmp/bf.txt ]; then return 1; fi; if [ ! -d /tmp/mainwt ]; then git worktree add --detach /tmp/mainwt origin/main; ln -s "$PWD/node_modules" /tmp/mainwt/node_modules; fi; (cd /tmp/mainwt && npx vitest run $(cat /tmp/bf.txt) > /tmp/mc.log 2>&1; tail -n 40 /tmp/mc.log); grep -oE 'tests/[^ ]+\\.test\\.ts' /tmp/mc.log | sort -u > /tmp/mf.txt || true; comm -23 /tmp/bf.txt /tmp/mf.txt > /tmp/only.txt; if [ -s /tmp/only.txt ]; then echo "$label NEW vs main"; cat /tmp/only.txt; return 1; else echo "$label pre-existing on main subset proof"; return 0; fi; }
+          if [ -s /tmp/targeted.txt ]; then echo '=== targeted ==='; if npx vitest run $(cat /tmp/targeted.txt) > /tmp/t.log 2>&1; then tail -n 30 /tmp/t.log; else tail -n 100 /tmp/t.log; compare_main targeted /tmp/t.log || fail=1; fi; fi
+          echo '=== test:pins ==='; if npm run test:pins > /tmp/p.log 2>&1; then tail -n 30 /tmp/p.log; else tail -n 100 /tmp/p.log; compare_main pins /tmp/p.log || fail=1; fi
+          grep -RInE '\\b(571|564|1777|1778|2553|2555)\\b' tests 2>/dev/null | head -n 20 || true
+          git add -A; git diff --cached --stat origin/main; git diff --cached --name-status origin/main
+          echo "VERIFY_FAIL=$fail"; if [ "$fail" -ne 0 ]; then exit 1; fi
           git commit -m '[SupraHub: SupraOps][Product: SupraHub][Feature: SupraOne proof] Reconform #8948 onto main, honest FAIL verdict, census shrink #8719' || echo 'nothing to commit'
-          git push origin HEAD:cbo/8719-supraone-proof-v15
-          echo "PUSHED $(git rev-parse HEAD)"
+          git push origin HEAD:cbo/8719-supraone-proof-v15; echo "PUSHED $(git rev-parse HEAD)"
