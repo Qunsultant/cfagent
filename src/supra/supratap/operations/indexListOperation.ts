@@ -14,21 +14,10 @@
  * never a silent inline substitute. No command layer.
  */
 import { z } from "zod";
-import {
-  defineOperation,
-  type AnyOperationDeclaration,
-} from "@supra/via/gateway";
 import type { Env } from "../../../types";
 import { INDEX_LIST_ADAPTER_KINDS } from "../ports/indexListStrategy";
 import { indicesForRefreshOperation } from "../core/indexListJob";
-import {
-  SUPRATAP_OPERATIONS_SOURCE,
-  SUPRATAP_SLUG,
-  SUPRATAP_SURFACE_PERMISSION,
-  tapApiNameFor,
-  tapMcpNameFor,
-  tapPathFor,
-} from "./operationIdentity";
+import { SUPRATAP_SLUG, tapApiNameFor, tapMcpNameFor } from "./operationIdentity";
 
 export { SUPRATAP_SLUG, tapApiNameFor, tapMcpNameFor };
 
@@ -53,9 +42,7 @@ export const indexListRefreshOutputSchema = z.object({
   mcpName: z.string(),
   data: z.unknown(),
 });
-export type IndexListRefreshOutput = z.infer<
-  typeof indexListRefreshOutputSchema
->;
+export type IndexListRefreshOutput = z.infer<typeof indexListRefreshOutputSchema>;
 
 /** Seed job row per operation — definitions/data only (seeds/feedJobs.ts). */
 export const INDEX_LIST_SEED_JOB_BY_OPERATION = {
@@ -75,13 +62,11 @@ export type IndexListOperationExecutor = (
 ) => Promise<unknown>;
 
 let executor: IndexListOperationExecutor | undefined;
-export function configureIndexListOperationExecutor(
-  next: IndexListOperationExecutor,
-): void {
+export function configureIndexListOperationExecutor(next: IndexListOperationExecutor): void {
   executor = next;
 }
 
-async function execute(
+export async function executeIndexListRefresh(
   env: Env,
   input: IndexListRefreshInput,
 ): Promise<IndexListRefreshOutput> {
@@ -108,32 +93,3 @@ async function execute(
     }),
   );
 }
-
-export const INDEX_LIST_REFRESH_OPERATION = defineOperation({
-  capability: "supratap",
-  slug: SUPRATAP_SLUG,
-  operation: "index_list_refresh",
-  method: "post",
-  path: tapPathFor("index_list_refresh"),
-  description:
-    "Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo",
-  schema: {
-    input: { body: indexListRefreshInputSchema },
-    output: indexListRefreshOutputSchema,
-  },
-  permission: {
-    scope: "mcp:write",
-    mode: "session",
-    hitl: "none",
-    ...SUPRATAP_SURFACE_PERMISSION,
-  },
-  service: {
-    name: "supraTapService.indexListRefresh",
-    execute: (input: IndexListRefreshInput, context: { env: Env }) =>
-      execute(context.env, input),
-  },
-  execution: "sync",
-  audit: { event: "supratap.index_list_refresh" },
-  limits: { rateLimit: { max: 60, windowMs: 60_000 } },
-  source: SUPRATAP_OPERATIONS_SOURCE,
-}) as AnyOperationDeclaration;

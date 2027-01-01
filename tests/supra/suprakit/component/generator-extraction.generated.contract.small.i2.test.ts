@@ -11,11 +11,13 @@
  * in CI over the existing generated outputs).
  */
 import { readFileSync } from "node:fs";
+import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import {
   GenerationRunner,
   capabilityCatalogueGenerator,
   defaultGeneratorRegistry,
+  generateOperationContractCases,
   projectCapabilityCatalogue,
 } from "../../../../src/supra/suprakit/generators/index";
 import { STOCK_SCREENER_DEFINITION } from "../../../../src/supra/suprares/core/stockScreenerDefinition";
@@ -56,23 +58,16 @@ describe("SupraKit generator extraction (#9170)", () => {
     expect(entry.operations).toHaveLength(STOCK_SCREENER_DEFINITION.operations.length);
     for (const [index, operation] of STOCK_SCREENER_DEFINITION.operations.entries()) {
       expect(entry.operations[index].operationId).toBe(operation.operationId);
-      expect(entry.operations[index].mcpName).toBe(
-        operation.operationId.replace(/^api_/, "mcp_"),
-      );
+      expect(entry.operations[index].mcpName).toBe(operation.operationId.replace(/^api_/, "mcp_"));
       expect(entry.operations[index].permissionScope).toBe(operation.permission.scope);
     }
     // Deterministic: same definition, byte-identical artifact.
-    expect(projectCapabilityCatalogue([STOCK_SCREENER_DEFINITION]).content).toBe(
-      artifact.content,
-    );
+    expect(projectCapabilityCatalogue([STOCK_SCREENER_DEFINITION]).content).toBe(artifact.content);
   });
 
   it("generated catalogue on disk matches the projection (drift gate)", () => {
     const artifact = projectCapabilityCatalogue([STOCK_SCREENER_DEFINITION]);
-    const onDisk = readFileSync(
-      new URL(`../../../../${artifact.path}`, import.meta.url),
-      "utf8",
-    );
+    const onDisk = readFileSync(new URL(`../../../../${artifact.path}`, import.meta.url), "utf8");
     expect(onDisk).toBe(artifact.content);
   });
 
@@ -96,9 +91,7 @@ describe("SupraKit generator extraction (#9170)", () => {
   });
 
   it("catalogue generator emits nothing when no definition is injected", () => {
-    expect(
-      capabilityCatalogueGenerator.generate({ definitions: [], options }),
-    ).toEqual([]);
+    expect(capabilityCatalogueGenerator.generate({ definitions: [], options })).toEqual([]);
   });
 
   // Generated fail-closed mutations of the reference definition:
@@ -106,14 +99,8 @@ describe("SupraKit generator extraction (#9170)", () => {
   for (const [name, mutate] of [
     ["identity slug", (def: any) => (def.identity.slug = "")],
     ["operations", (def: any) => (def.operations = [])],
-    [
-      "operation permission",
-      (def: any) => delete def.operations[0].permission,
-    ],
-    [
-      "operation identity",
-      (def: any) => (def.operations[0].operationId = "hand_named"),
-    ],
+    ["operation permission", (def: any) => delete def.operations[0].permission],
+    ["operation identity", (def: any) => (def.operations[0].operationId = "hand_named")],
   ] as const) {
     it(`fail-closed: missing/invalid ${name} refuses projection`, () => {
       const def = JSON.parse(JSON.stringify(STOCK_SCREENER_DEFINITION));
@@ -135,5 +122,36 @@ describe("SupraKit generator extraction (#9170)", () => {
     );
     expect(residue.length).toBeGreaterThan(0);
     expect(residue.every((entry) => entry.aspectId !== catalogue?.aspectId)).toBe(true);
+  });
+});
+
+describe("generated valid cases respect exclusive numeric bounds", () => {
+  it("zod positive() fields never generate zero", () => {
+    const inputSchema = z
+      .object({
+        shardSize: z.number().int().positive(),
+        freshnessBudgetMs: z.number().int().positive(),
+        ratio: z.number().positive().max(1),
+      })
+      .strict();
+    const definitions = [
+      {
+        method: "post",
+        path: "/api/v2/probe/positive",
+        inputSchema,
+        outputSchema: z.object({ ok: z.boolean() }),
+        scope: "write",
+      },
+    ] as never;
+    for (let seed = 0; seed < 50; seed++) {
+      const cases = generateOperationContractCases(definitions, {
+        seed,
+        validCasesPerOperation: 3,
+        strictSecurityMetadata: false,
+      });
+      for (const testCase of cases.filter((c) => c.kind === "valid")) {
+        expect(inputSchema.safeParse(testCase.input).success).toBe(true);
+      }
+    }
   });
 });

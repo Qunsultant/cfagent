@@ -20,22 +20,11 @@
  * unbound execution refuses named, never a silent inline substitute.
  */
 import { z } from "zod";
-import {
-  defineOperation,
-  type AnyOperationDeclaration,
-} from "@supra/via/gateway";
 import type { Env } from "../../../types";
 import { UNIVERSE_DEFINITIONS } from "../seeds/universes";
 import { PROVIDER_DEFINITIONS } from "../seeds/providers";
 import { FEED_JOB_SEEDS } from "../seeds/feedJobs";
-import {
-  SUPRATAP_OPERATIONS_SOURCE,
-  SUPRATAP_SLUG,
-  SUPRATAP_SURFACE_PERMISSION,
-  tapApiNameFor,
-  tapMcpNameFor,
-  tapPathFor,
-} from "./operationIdentity";
+import { tapApiNameFor, tapMcpNameFor } from "./operationIdentity";
 
 export const acquisitionRunInputSchema = z
   .object({
@@ -77,15 +66,10 @@ export type AcquisitionRunOutput = z.infer<typeof acquisitionRunOutputSchema>;
  * acquisition job once. Manual invocation and SupraTik scheduling
  * reach this same seam under the identical operation name.
  */
-export type AcquisitionRunExecutor = (
-  env: Env,
-  input: AcquisitionRunInput,
-) => Promise<unknown>;
+export type AcquisitionRunExecutor = (env: Env, input: AcquisitionRunInput) => Promise<unknown>;
 
 let executor: AcquisitionRunExecutor | undefined;
-export function configureAcquisitionRunExecutor(
-  next: AcquisitionRunExecutor,
-): void {
+export function configureAcquisitionRunExecutor(next: AcquisitionRunExecutor): void {
   executor = next;
 }
 
@@ -113,10 +97,7 @@ function validateAgainstDefinitions(
       };
     }
   }
-  if (
-    input.gapFillSource != null &&
-    input.gapFillSource === input.primarySource
-  ) {
+  if (input.gapFillSource != null && input.gapFillSource === input.primarySource) {
     return {
       code: "FAILURE_ACQUISITION_GAP_FILL_EQUALS_PRIMARY",
       message: "Gap-fill source must differ from the primary source.",
@@ -125,7 +106,7 @@ function validateAgainstDefinitions(
   return null;
 }
 
-async function execute(
+export async function executeAcquisitionRun(
   env: Env,
   input: AcquisitionRunInput,
 ): Promise<AcquisitionRunOutput> {
@@ -157,32 +138,3 @@ async function execute(
   }
   return envelope(true, null, await executor(env, input));
 }
-
-export const ACQUISITION_RUN_OPERATION = defineOperation({
-  capability: "supratap",
-  slug: SUPRATAP_SLUG,
-  operation: "acquisition_run",
-  method: "post",
-  path: tapPathFor("acquisition_run"),
-  description:
-    "Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation",
-  schema: {
-    input: { body: acquisitionRunInputSchema },
-    output: acquisitionRunOutputSchema,
-  },
-  permission: {
-    scope: "mcp:write",
-    mode: "session",
-    hitl: "none",
-    ...SUPRATAP_SURFACE_PERMISSION,
-  },
-  service: {
-    name: "supraTapService.acquisitionRun",
-    execute: (input: AcquisitionRunInput, context: { env: Env }) =>
-      execute(context.env, input),
-  },
-  execution: "supraflo",
-  audit: { event: "supratap.acquisition_run" },
-  limits: { rateLimit: { max: 60, windowMs: 60_000 } },
-  source: SUPRATAP_OPERATIONS_SOURCE,
-}) as AnyOperationDeclaration;

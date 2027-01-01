@@ -13,14 +13,14 @@ import {
   INDEX_LIST_ADAPTER_KINDS,
   type IndexListStrategy,
 } from "@supra/tap";
-import { indexListRefreshInputSchema } from "@supra/tap/doors";
+import { indexListRefreshInputSchema } from "@supra/tap/operations";
 import { FEED_JOB_SEEDS } from "../../../../src/supra/supratap/seeds/feedJobs";
 import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
 
 /**
  * Generated mirrored contract (#8621): cases generated from the one
  * SUPRATAP_OPERATIONS definitions (#7800) — uniform fields and
- * generated doors manifest parity.
+ * generated operations manifest parity.
  */
 
 import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/operations";
@@ -71,7 +71,6 @@ describe("#8045 parameterized index-list job", () => {
       "src/supra/supratap/ports/indexListStrategy.ts",
       "src/supra/supratap/adapters/providers/wikipedia/indexHtmlFetcher.ts",
       "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
-      "src/supra/supratap/doors/index.ts",
       "src/supra/supratap/seeds/feedJobs.ts",
       "src/supra/supratap/operations.ts",
       "src/supra/supratap/operations/indexListOperation.ts",
@@ -79,15 +78,14 @@ describe("#8045 parameterized index-list job", () => {
       "src/supra/supratap/index.ts",
     ])
       expect(existsSync(`${root}${p}`), p).toBe(true);
-    // services remainder delegates only (iShares section stays for #8040)
-    const svc = read("src/services/indexListJob.ts");
-    expect(svc).not.toContain("executeIndexListRefreshJob(args");
-    expect(svc).not.toContain("fetchWikipediaIndexHtml(url");
+    // services delegate shim archived; core/adapter homes are the one definition.
+    expect(existsSync(`${root}src/services/indexListJob.ts`)).toBe(false);
+    expect(existsSync(`${root}src/supra/supratap/doors/index.ts`)).toBe(false);
     // #7827: the services shim is gone; the adapter home is the one definition.
     expect(existsSync(`${root}src/services/nasdaqListings.ts`)).toBe(false);
   });
 
-  it("one Zod door definition generates api_/mcp_ identical remainder", () => {
+  it("one Zod operation definition generates api_/mcp_ identical remainder", () => {
     const indexListOps = SUPRATAP_OPERATIONS.filter(
       (candidate) => candidate.operation === "index_list_refresh",
     );

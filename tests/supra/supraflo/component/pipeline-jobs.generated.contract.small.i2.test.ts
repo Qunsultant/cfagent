@@ -424,3 +424,19 @@ describe("analyze modes + management (#3537)", () => {
     await expect(h.control.pauseJob(ANALYZE_ID)).rejects.toThrow(/pausable|can pause/i);
   });
 });
+
+describe("SupraFlo consumers use capability homes, no services shim", () => {
+  it("wikipedia fetcher imported from SupraTap adapter home", async () => {
+    const { readFileSync, existsSync } = await import("node:fs");
+    for (const f of [
+      "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
+      "src/supra/supraflo/core/scheduledTasksPipeline.ts",
+    ]) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).toContain("fetchWikipediaIndexHtml");
+      expect(src, f).toContain('from "@supra/tap"');
+      expect(src, f).not.toContain("services/indexListJob");
+    }
+    expect(existsSync("src/services/indexListJob.ts")).toBe(false);
+  });
+});

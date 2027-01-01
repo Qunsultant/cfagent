@@ -13,7 +13,7 @@ import type { Env } from "../types";
 import type { IndexListStore } from "../data/indexListPorts";
 import type { IndexId } from "../trading";
 import { resolveStoredIndexList } from "./indexListConsumer";
-import { INDEX_REFRESH_INDICES } from "./indexListJob";
+import { INDEX_REFRESH_INDICES } from "../supra/supratap/core/indexListJob";
 import { UNIVERSE_DEFINITIONS } from "../supra/supratap/seeds/universes";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { SANDBOX_STRATEGY_IDS, type SandboxStrategyId } from "./patternSignals";

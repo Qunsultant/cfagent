@@ -9,17 +9,10 @@
  * name), SupraFlo executes, ExpHub renders — this service names no
  * cadence, cron, or next-run field.
  */
-import {
-  UNIVERSE_DEFINITIONS,
-  type UniverseKind,
-  type UniverseSource,
-} from "../seeds/universes";
+import { UNIVERSE_DEFINITIONS, type UniverseKind, type UniverseSource } from "../seeds/universes";
 import { PROVIDER_DEFINITIONS } from "../seeds/providers";
 import { FEED_JOB_SEEDS } from "../seeds/feedJobs";
-import {
-  yahooDataModeLabel,
-  type YahooDataMode,
-} from "../adapters/providers/yahoo/yahooDataMode";
+import { yahooDataModeLabel, type YahooDataMode } from "../adapters/providers/yahoo/yahooDataMode";
 import {
   feedDatasetRowCount,
   type FeedDatasetArtifact,
@@ -90,12 +83,10 @@ export interface TapDataModeRow {
  * mode). Broker ids are the adapter-backed broker definitions —
  * never a hand list.
  */
-export function listDataModes(input: {
-  mode?: TapDataModeId;
-}): TapDataModeRow[] {
-  const brokerIds = PROVIDER_DEFINITIONS.filter(
-    (p) => p.kind === "broker" && p.adapterBacked,
-  ).map((p) => p.id);
+export function listDataModes(input: { mode?: TapDataModeId }): TapDataModeRow[] {
+  const brokerIds = PROVIDER_DEFINITIONS.filter((p) => p.kind === "broker" && p.adapterBacked).map(
+    (p) => p.id,
+  );
   const rows: TapDataModeRow[] = [
     {
       id: "yahoo-only",
@@ -137,23 +128,21 @@ export interface ProviderRow {
 }
 
 /** Provider/broker census from the one definition list; no credential reference or config is served. */
-export function listProviders(input: {
-  kind?: "broker" | "pure";
-}): ProviderRow[] {
-  return PROVIDER_DEFINITIONS.filter(
-    (p) => input.kind === undefined || p.kind === input.kind,
-  ).map((p) => ({
-    id: p.id,
-    displayName: p.displayName,
-    kind: p.kind,
-    adapterKind: p.adapterKind,
-    lifecycleState: p.lifecycleState,
-    precedence: p.precedence,
-    capability: p.capability,
-    description: p.description,
-    adapterBacked: p.adapterBacked,
-    executionAdapter: p.executionAdapter,
-  }));
+export function listProviders(input: { kind?: "broker" | "pure" }): ProviderRow[] {
+  return PROVIDER_DEFINITIONS.filter((p) => input.kind === undefined || p.kind === input.kind).map(
+    (p) => ({
+      id: p.id,
+      displayName: p.displayName,
+      kind: p.kind,
+      adapterKind: p.adapterKind,
+      lifecycleState: p.lifecycleState,
+      precedence: p.precedence,
+      capability: p.capability,
+      description: p.description,
+      adapterBacked: p.adapterBacked,
+      executionAdapter: p.executionAdapter,
+    }),
+  );
 }
 
 export interface FeedJobRow {
@@ -170,10 +159,7 @@ export interface FeedJobRow {
 }
 
 /** Feed-job catalogue from the seed definitions; scheduling fields are deliberately absent. */
-export function listFeedJobs(input: {
-  sourceId?: string;
-  dataset?: string;
-}): FeedJobRow[] {
+export function listFeedJobs(input: { sourceId?: string; dataset?: string }): FeedJobRow[] {
   return FEED_JOB_SEEDS.filter(
     (j) =>
       (input.sourceId === undefined || j.sourceId === input.sourceId) &&
@@ -238,8 +224,7 @@ function provenanceRow(artifact: FeedDatasetArtifact): RunProvenanceRow {
     universe: {
       kind: artifact.universe.kind,
       label: artifact.universe.label,
-      index:
-        artifact.universe.kind === "index" ? artifact.universe.index : null,
+      index: artifact.universe.kind === "index" ? artifact.universe.index : null,
       snapshotDate: artifact.universe.snapshotDate,
       sourceLabel: artifact.universe.sourceLabel,
       size: artifact.universe.size,

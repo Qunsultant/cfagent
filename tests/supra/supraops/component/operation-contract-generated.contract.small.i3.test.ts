@@ -34,10 +34,7 @@ import {
   missingSecurityMetadata,
   type OperationDefinition,
 } from "../../../../src/supra/suprakit/generators/index";
-import {
-  SUPRATAP_CATALOGUE,
-  SUPRATAP_OPERATIONS,
-} from "../../../../src/supra/supratap/operations";
+import { SUPRATAP_CATALOGUE, SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/operations";
 import { PANEL_CONTRACTS } from "../../../../src/supra/supraexp/hubs/exphub/security/panelContracts.contractDefinition";
 
 // One context (#8645): the same definitions + options the

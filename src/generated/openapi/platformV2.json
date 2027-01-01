@@ -87627,7 +87627,7 @@
     "/api/v2/tap/api_tap_index_list_refresh": {
       "post": {
         "tags": [
-          "SupraTap"
+          "supratap"
         ],
         "summary": "Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo",
         "requestBody": {
@@ -87735,7 +87735,7 @@
     "/api/v2/tap/api_tap_acquisition_run": {
       "post": {
         "tags": [
-          "SupraTap"
+          "supratap"
         ],
         "summary": "Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation",
         "requestBody": {
@@ -87958,7 +87958,7 @@
     "/api/v2/tap/api_tap_universes_list": {
       "get": {
         "tags": [
-          "SupraTap"
+          "supratap"
         ],
         "summary": "List stored-data universes (indices, sectors, listings-derived) from the one SupraTap universe definition list",
         "responses": {
@@ -88099,7 +88099,7 @@
     "/api/v2/tap/api_tap_data_modes_list": {
       "get": {
         "tags": [
-          "SupraTap"
+          "supratap"
         ],
         "summary": "List SupraTap manual data modes: Yahoo-only full-dataset (no broker) and Broker + Yahoo gap-fill, with the run-record mode labels",
         "responses": {
@@ -88221,7 +88221,7 @@
     "/api/v2/tap/api_tap_providers_list": {
       "get": {
         "tags": [
-          "SupraTap"
+          "supratap"
         ],
         "summary": "List SupraTap provider and broker definitions (one home per source; brokers never under providers) without credential references",
         "responses": {
@@ -88345,7 +88345,7 @@
     "/api/v2/tap/api_tap_feed_jobs_list": {
       "get": {
         "tags": [
-          "SupraTap"
+          "supratap"
         ],
         "summary": "List parameterized SupraTap feed jobs from the seed definitions; scheduling is SupraTik-owned and no cadence is served here",
         "responses": {
@@ -88485,7 +88485,7 @@
     "/api/v2/tap/api_tap_runs_list": {
       "get": {
         "tags": [
-          "SupraTap"
+          "supratap"
         ],
         "summary": "List feed run provenance (run record, universe snapshot, provider, rows persisted) from stored artifacts; dataset rows are never served",
         "responses": {

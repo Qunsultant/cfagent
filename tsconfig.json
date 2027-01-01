@@ -31,7 +31,7 @@
       "@supra/via/path-grammar": ["./src/supra/supravia/gateway/pathGrammar.ts"],
       "@supra/via/define-operation": ["./src/supra/supravia/gateway/defineOperation.ts"],
       "@supra/via/a2a-projection": ["./src/supra/supravia/gateway/registerA2aOperations.ts"],
-      "@supra/tap/doors": ["src/supra/supratap/doors/index.ts"],
+      "@supra/tap/operations": ["src/supra/supratap/operations.ts"],
       "@supra/tap/registry": ["./src/supra/supratap/feed/registry.ts"],
       "@supra/tap/brokers/alpaca": ["./src/supra/supratap/adapters/brokers/alpaca/index.ts"],
       "@supra/tap/seed-definitions": ["./src/supra/supratap/seeds/definitions.ts"],

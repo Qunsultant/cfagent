@@ -7,12 +7,10 @@
 export const SUPRATAP_SLUG = "tap" as const;
 export const tapApiNameFor = (operation: string) => "api_tap_" + operation;
 export const tapMcpNameFor = (operation: string) => "mcp_tap_" + operation;
-export const tapPathFor = (operation: string) =>
-  "/api/v2/tap/" + tapApiNameFor(operation);
+export const tapPathFor = (operation: string) => "/api/v2/tap/" + tapApiNameFor(operation);
 
 /** Registry source every SupraTap definition carries (generator scan). */
-export const SUPRATAP_OPERATIONS_SOURCE =
-  "supratap/operations.ts:SUPRATAP_OPERATIONS" as const;
+export const SUPRATAP_OPERATIONS_SOURCE = "supratap/operations.ts:SUPRATAP_OPERATIONS" as const;
 
 /** Minimum persona/audience for the DataHub manual tabs (ExpHub renders). */
 export const SUPRATAP_SURFACE_PERMISSION = {

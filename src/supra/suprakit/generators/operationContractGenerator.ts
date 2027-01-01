@@ -252,8 +252,21 @@ function generateValue(schema: JsonSchema, rand: () => number, at: string): unkn
     }
     case "integer":
     case "number": {
-      const min = typeof schema.minimum === "number" ? schema.minimum : 0;
-      const max = typeof schema.maximum === "number" ? schema.maximum : min + 100;
+      // exclusiveMinimum/exclusiveMaximum (zod positive()/negative())
+      // bound the generated value strictly inside the schema range.
+      const step = schema.type === "integer" ? 1 : Number.EPSILON;
+      const min =
+        typeof schema.minimum === "number"
+          ? schema.minimum
+          : typeof schema.exclusiveMinimum === "number"
+            ? schema.exclusiveMinimum + step
+            : 0;
+      const max =
+        typeof schema.maximum === "number"
+          ? schema.maximum
+          : typeof schema.exclusiveMaximum === "number"
+            ? schema.exclusiveMaximum - step
+            : min + 100;
       const value = min + rand() * Math.min(max - min, 100);
       return schema.type === "integer" ? Math.floor(value) : value;
     }

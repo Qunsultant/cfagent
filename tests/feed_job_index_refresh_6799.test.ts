@@ -25,7 +25,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   executeIndexListRefreshJob,
   INDEX_REFRESH_INDICES,
-} from "../src/services/indexListJob";
+} from "../src/supra/supratap/core/indexListJob";
 import {
   buildHoldingsCsvUrl,
   createHoldingsCsvFetcher,

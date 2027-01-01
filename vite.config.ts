@@ -119,8 +119,8 @@ export default defineConfig({
         replacement: configPath("./src/supra/supravia/index.ts"),
       },
       {
-        find: "@supra/tap/doors",
-        replacement: configPath("./src/supra/supratap/doors/index.ts"),
+        find: "@supra/tap/operations",
+        replacement: configPath("./src/supra/supratap/operations.ts"),
       },
       {
         find: "@supra/tap/registry",
@@ -1082,7 +1082,7 @@ export default defineConfig({
         "./src/supra/supravia/gateway/registerA2aOperations.ts",
       ),
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
-      "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
+      "@supra/tap/operations": configPath("./src/supra/supratap/operations.ts"),
       "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),
       "@supra/tap/brokers/alpaca": configPath(
         "./src/supra/supratap/adapters/brokers/alpaca/index.ts",
