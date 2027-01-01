@@ -72,7 +72,7 @@ consumer and the decision it feeds (no-field-without-a-consumer).
 
 Committed path: `docs/operations/artifacts/workflow-output-archive/` — the single non-root folder for all workflow outputs. Bound: one dated HTML+JSON snapshot per day in that folder, permanent archive by owner direction. Size growth is monitored as a dashboard KRI; archive review is triggered when the folder exceeds the stated threshold `archiveReviewThresholdMB=500` (500 MB), at which point owners review retention before further growth.
 
-Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013), so each run lands its dated snapshot through a branch draft pull request with no auto-merge label or enrollment; the snapshot is persistent only after CEO exact-head PASS, green required checks, ready state, merge queue, and verification and the dated HTML/JSON are verified in the folder on `main`.
+Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013), so each run opens a branch draft pull request with the lane label only and no auto-merge label or enrollment; the snapshot is persistent only after exact-head duty review, green required checks, merge, and verification of the dated HTML/JSON in the folder on `main`.
 
 - COBIT: MEA (monitor/evaluate/assess), BAI08 (knowledge), EDM01 (governance
   framework).
@@ -133,7 +133,7 @@ estate, door/NLQ artifacts, capability ownership, canonical terms),
 `config/ci/enrollment.json`). The workflow
 `.github/workflows/cobit-scorecard.yml` archives daily and posts the
 monthly scorecard, uploading `docs/operations/artifacts/workflow-output-archive` containing immutable
-`org-dashboard-YYYY-MM-DD.html`, `org-dashboard-YYYY-MM-DD.json`, latest
+`org-dashboard-YYYY-MM-DDTHH-MM-SSZ.html`, `org-dashboard-YYYY-MM-DDTHH-MM-SSZ.json`, latest
 `org-dashboard.html`, and `index.html`. OrgHub/CEO owns the dashboard
 definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 `docs/architecture/foundations/terminology/README.md`.
@@ -145,9 +145,11 @@ definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 Daily trend sources, exactly:
 
 1. Live collection from the GitHub API via `GH_TOKEN` (epic #1872) over the `--window-days` window.
-2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DD.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
+2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DDTHH-MM-SSZ.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
 
-After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, force-adds and commits the `docs/operations/artifacts/workflow-output-archive/` folder back to `main` (`git add -f`, because the folder is gitignored for local runs), so the next daily run's trend history includes today's snapshot. No second dashboard, script, or workflow is created.
+After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, opens a draft pull request containing the dated snapshot and changelog fragment. The snapshot enters `main` only after exact-head duty review and required checks; no auto-merge label or enrollment is requested at creation. The GitHub workflow YAML is the hand-authored canonical source for its triggers, permissions, credentials, and PR-landing orchestration; no generator emits this workflow file. This is the explicit generation boundary. `scripts/metrics/scorecard/generate-dashboard-test.mjs` generates the contract test that pins the draft, lane-only label, no-auto-merge, and workflow-command behavior; it does not generate the workflow. No second dashboard or workflow is created.
+
+This repair does not dispatch the live workflow. A prior GitHub integration attempt returned HTTP 403, so the local generated contract fixture and CI checks prove the source-level PR-construction behavior only; they are not live dispatch or post-merge archive evidence.
 ## SupraHub Daily Platform Dashboard — purpose, value, inputs, outputs
 
 ### Why it exists, value it provides
