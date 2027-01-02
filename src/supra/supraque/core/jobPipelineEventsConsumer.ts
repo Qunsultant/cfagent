@@ -34,10 +34,10 @@ import {
   type QueueConsumerConfig,
 } from "../ports/messagingPorts";
 import { consoleDeadLetterSink, createDeadLetterRecord, type DeadLetterSink } from "./deadLetter";
-import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
 import { stageEventFromEnvelope } from "@supra/flo";
-import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import {
   isWebhookNoHandlerError,
   parseWebhookDelivery,

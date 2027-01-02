@@ -2,7 +2,7 @@
  * Issue #3515 S3 — ratchet pin: no NEW unstructured `console.*` in `src/`.
  *
  * Batch 1 (this slice) migrated the peripheral server areas to the S2
- * structured logger (`src/supra/supraobs/core/structuredLogger.ts`): actors,
+ * structured logger (`src/observability/structuredLogger.ts`): actors,
  * aspects, breakers, config, enrichment, errors, features, gateway,
  * mcps, messaging, observability (scheduledJobOutcomes), outcomes,
  * patterns, payments, privacy, retrieval, telemetry, plus src/server.ts
@@ -164,7 +164,7 @@
  * port of the ratchet's stripper — comments/strings excluded; intake
  * reached zero via #5083 S4, unifiedOptionsService never held a use).
  * After this batch REMAINING_PIN sums to 2: only
- * `src/supra/supraobs/ports/observabilityPorts.ts`, the SANCTIONED_FALLBACK
+ * `src/observability/observabilityPorts.ts`, the SANCTIONED_FALLBACK
  * (the structured logger's own console fallback, exactly 2 uses),
  * which stays by design. The console migration (S3) is complete at
  * that point — every remaining `console.*` in `src/` is the sanctioned
@@ -243,7 +243,7 @@
  * spot: a `console.*` inside a regex literal would be missed — none
  * exists in `src/` today.
  *
- * Sanctioned uses: `src/supra/supraobs/ports/observabilityPorts.ts` keeps
+ * Sanctioned uses: `src/observability/observabilityPorts.ts` keeps
  * exactly 2 — the `ConsoleObservabilitySink` JSON console fallback
  * (`console.info`) and the `SafeObservabilitySink` degradation callback
  * default (`console.warn`). Those ARE the structured logger's own
@@ -439,9 +439,9 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/agents/trading-agent.ts",
   "src/aspects/loggingAspect.ts",
   "src/aspects/transactionAspect.ts",
-  "src/supra/suprabrk/ports/breakerPorts.ts",
-  "src/supra/suprabrk/ports/createBreakerPorts.ts",
-  "src/supra/suprabrk/adapters/durableBreakerAdapter.ts",
+  "src/breakers/breakerPorts.ts",
+  "src/breakers/createBreakerPorts.ts",
+  "src/breakers/durableBreakerAdapter.ts",
   "src/client/Chat.tsx",
   "src/client/ErrorBoundary.tsx",
   "src/client/FirstRunScreen.tsx",
@@ -498,19 +498,11 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supraque/ports/messagingPorts.ts",
   "src/supra/supraque/core/screenerQueueConsumer.ts",
   "src/observability/scheduledJobOutcomes.ts",
-  "src/messaging/createJobPipelineMessaging.ts",
-  "src/messaging/createMessagingPorts.ts",
-  "src/messaging/deadLetter.ts",
-  "src/messaging/deadLetterPersist.ts",
-  "src/messaging/dlqDepthAlert.ts",
-  "src/messaging/messagingPorts.ts",
-  "src/messaging/screenerQueueConsumer.ts",
-  "src/supra/supraobs/core/scheduledJobOutcomes.ts",
   "src/outcomes/outcomeAspects.ts",
   "src/patterns/observer.ts",
   "src/patterns/paymentStrategies.ts",
   "src/payments/draftOwners.ts",
-  "src/supra/suprapri/adapters/privacyRoutes.ts",
+  "src/privacy/privacyRoutes.ts",
   "src/retrieval/hybridRetrieval.ts",
   "src/server.ts",
   "src/supra/suprasec/doors/authHandlers.ts",
@@ -575,10 +567,10 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/suprapub/adapters/tradingWebhooks.ts",
   "src/supra/supradoc/core/reportPipeline.ts",
   "src/supra/suprapub/adapters/userEmailDestination.ts",
-  "src/supra/supraobs/core/calibratedPromptPlug.ts",
-  "src/supra/supraobs/adapters/fanOutResourceUsageAdapter.ts",
-  "src/supra/supraobs/adapters/resourceUsageObservabilityAdapter.ts",
-  "src/supra/supraobs/ports/telemetryPorts.ts",
+  "src/telemetry/calibratedPromptPlug.ts",
+  "src/telemetry/fanOutResourceUsageAdapter.ts",
+  "src/telemetry/resourceUsageObservabilityAdapter.ts",
+  "src/telemetry/telemetryPorts.ts",
   "src/trading/alpaca/signIn.ts",
   "src/trading/channels/intake.ts",
   "src/trading/dataProviders/fetchOutcome.ts",
@@ -616,7 +608,7 @@ const MIGRATED_ZERO: readonly string[] = [
  * never exceed it; a file absent here must be at zero.
  */
 const REMAINING_PIN: Readonly<Record<string, number>> = {
-  "src/supra/supraobs/ports/observabilityPorts.ts": 2,
+  "src/observability/observabilityPorts.ts": 2,
   // Issue #6746: one deliberate console.error per observability route
   // (the swallowed platform-admin check error, logged with its stack).
   "src/server/routes/otelArchive.ts": 1,
@@ -625,7 +617,7 @@ const REMAINING_PIN: Readonly<Record<string, number>> = {
 };
 
 /** The structured logger's own console fallback — exactly 2 uses. */
-const SANCTIONED_FALLBACK = "src/supra/supraobs/ports/observabilityPorts.ts";
+const SANCTIONED_FALLBACK = "src/observability/observabilityPorts.ts";
 
 function walkSrc(dir: string, acc: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

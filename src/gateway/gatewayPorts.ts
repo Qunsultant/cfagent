@@ -33,15 +33,11 @@
  *   or tenant material.
  */
 import type { FlexibleSchema, ToolSet } from "ai";
-import {
-  BreakerBudgetExhaustedError,
-  BreakerOpenError,
-  type CircuitBreaker,
-} from "../supra/suprabrk/ports/breakerPorts";
+import { BreakerBudgetExhaustedError, BreakerOpenError, type CircuitBreaker } from "../breakers/breakerPorts";
 import type { MessageEnvelope } from "@supra/que";
 import { isRetryable } from "../models/router";
-import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

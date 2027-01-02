@@ -13,10 +13,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { isMessageEnvelope, type MessageEnvelope } from "@supra/que";
-import {
-  envelopeWithTraceparent,
-  parseTraceparent,
-} from "../src/supra/supraobs/ports/observabilityPorts";
+import { envelopeWithTraceparent, parseTraceparent } from "../src/observability/observabilityPorts";
 import {
   assertWorkflowJobCommand,
   type WorkflowJobCommand,
