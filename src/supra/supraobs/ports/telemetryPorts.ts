@@ -70,8 +70,8 @@
  * makes no availability promise to callers.
  */
 import type { MessageEnvelope } from "@supra/que";
-import { createStructuredLogger } from "../core/structuredLogger";
-import { createObservabilitySink } from "./createObservabilityPorts";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -251,7 +251,12 @@ export interface ThesisRealizationStore {
 }
 
 export type CalibrationDecisionStatus =
-  "proposed" | "approved" | "rejected" | "applied" | "superseded" | "expired";
+  | "proposed"
+  | "approved"
+  | "rejected"
+  | "applied"
+  | "superseded"
+  | "expired";
 
 /** One governed calibration decision (frozen snapshot + audit trail in-row). */
 export interface CalibrationDecisionRow {
@@ -299,7 +304,9 @@ export interface CalibrationDecisionStore {
 }
 
 /** The telemetry store: realizations + decisions, one port. */
-export interface TelemetryStore extends ThesisRealizationStore, CalibrationDecisionStore {}
+export interface TelemetryStore
+  extends ThesisRealizationStore,
+    CalibrationDecisionStore {}
 
 export interface CalibrationEngineOptions {
   nowMs?: () => number;
@@ -612,7 +619,9 @@ export function toRealizationRecordedEnvelope(input: {
   };
 }
 
-export function toCalibrationProposedEnvelope(decision: CalibrationDecisionRow): MessageEnvelope {
+export function toCalibrationProposedEnvelope(
+  decision: CalibrationDecisionRow,
+): MessageEnvelope {
   return {
     specversion: "1.0",
     id: `telemetry-calibration-proposed:${decision.id}`,
@@ -636,7 +645,9 @@ export function toCalibrationProposedEnvelope(decision: CalibrationDecisionRow):
   };
 }
 
-export function toCalibrationAppliedEnvelope(decision: CalibrationDecisionRow): MessageEnvelope {
+export function toCalibrationAppliedEnvelope(
+  decision: CalibrationDecisionRow,
+): MessageEnvelope {
   return {
     specversion: "1.0",
     id: `telemetry-calibration-applied:${decision.id}`,

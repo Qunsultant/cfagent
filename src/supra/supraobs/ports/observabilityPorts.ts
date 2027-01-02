@@ -270,29 +270,11 @@ export class NoopObservabilitySink implements ObservabilitySink {
  * criterion: Analytics Engine unavailability never fails the
  * request). Even a throwing log callback cannot throw.
  */
-function defaultDegradationLog(message: string): void {
-  const now = Date.now();
-  new ConsoleObservabilitySink().write({
-    type: "observability.sink_degraded",
-    level: "warn",
-    operation: "observability.sink.write",
-    tenantId: null,
-    actorId: null,
-    agentId: null,
-    component: "supraobs",
-    runId: null,
-    sessionRef: null,
-    traceId: "0".repeat(32),
-    timestampMs: now,
-    timestampIso: new Date(now).toISOString(),
-    fields: { message },
-  });
-}
-
 export class SafeObservabilitySink implements ObservabilitySink {
   constructor(
     private readonly inner: ObservabilitySink,
-    private readonly log: (message: string) => void = defaultDegradationLog,
+    private readonly log: (message: string) => void = (message: string) =>
+      console.warn(message),
   ) {}
 
   async write(event: ObservabilityEvent): Promise<void> {
@@ -415,7 +397,9 @@ function baseEvent(
  * sliceKey/thesis text, appliedBy/decidedBy identities, error
  * messages, and any other user material.
  */
-export function foldEnvelopeToEvent(envelope: MessageEnvelope): ObservabilityEvent | null {
+export function foldEnvelopeToEvent(
+  envelope: MessageEnvelope,
+): ObservabilityEvent | null {
   try {
     const data = dataOf(envelope);
     if (!data) return null;
@@ -520,7 +504,13 @@ export function foldEnvelopeToEvent(envelope: MessageEnvelope): ObservabilityEve
         const cacheHit = bool(data, "cacheHit");
         const attempts = num(data, "attempts");
         const durationMs = num(data, "durationMs");
-        if (!model || !provider || cacheHit === null || attempts === null || durationMs === null) {
+        if (
+          !model ||
+          !provider ||
+          cacheHit === null ||
+          attempts === null ||
+          durationMs === null
+        ) {
           return null;
         }
         const event = baseEvent(
@@ -604,7 +594,12 @@ export function foldEnvelopeToEvent(envelope: MessageEnvelope): ObservabilityEve
         if (!tenantId || !runId) return null;
         const failed = envelope.type.endsWith("_failed");
         const count = num(data, "count");
-        const event = baseEvent(envelope, "screener.stage", failed ? "error" : "info", tenantId);
+        const event = baseEvent(
+          envelope,
+          "screener.stage",
+          failed ? "error" : "info",
+          tenantId,
+        );
         event.runId = runId;
         if (failed) event.errorCode = envelope.type;
         event.fields = {
