@@ -79,8 +79,10 @@ jobs:
           repositories: cfagent
           permission-contents: write
           permission-pull-requests: write
-      - name: Log enrollment actor (App identity, never token)
-        run: echo "enrollment actor app-slug=\${{ steps.app-token.outputs.app-slug }} installation-id=\${{ steps.app-token.outputs.installation-id }}"
+      - name: Log enrollment actor
+        run: |
+          echo "app-slug=\${{ steps.app-token.outputs.app-slug }}"
+          echo "installation-id=\${{ steps.app-token.outputs.installation-id }}"
       - name: Enroll via the one mechanism (version-matched bootstrap, #8619)
         env:
           GH_TOKEN: \${{ steps.app-token.outputs.token }}
