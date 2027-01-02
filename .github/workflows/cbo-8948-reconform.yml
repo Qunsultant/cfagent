@@ -130,7 +130,7 @@ jobs:
           print(census); print('FILES',len(files))
           PY
           gh api -X PATCH repos/Qunsultant/cfagent/pulls/8948 -F body=@/tmp/body.md --jq '{number,draft,head:.head.sha,labels:[.labels[].name]}' || exit 1
-          gh pr edit 8948 --remove-label has-conflicts --remove-label auto-merge --add-label lane:cbo-mlops || true
+          gh api -X DELETE repos/Qunsultant/cfagent/issues/8948/labels/has-conflicts || true; gh api -X DELETE repos/Qunsultant/cfagent/issues/8948/labels/auto-merge || true; gh api -X POST repos/Qunsultant/cfagent/issues/8948/labels -f 'labels[]=lane:cbo-mlops' || true
           set +e
           fail=0; run(){ echo "=== $* ==="; "$@" || { echo "FAILED: $*"; fail=1; }; }
           run npm run gen:check
@@ -142,7 +142,7 @@ jobs:
           (cd /tmp/finalwt && git rm -q .github/workflows/cbo-8948-reconform.yml && git -c user.name=bot -c user.email=bot@example.com commit -qm final-tree)
           echo "FINAL_TREE $(git -C /tmp/finalwt rev-parse HEAD) files:"; git -C /tmp/finalwt diff --name-only origin/main...HEAD
           PR_TITLE=$(gh api repos/Qunsultant/cfagent/pulls/8948 --jq .title)
-          PR_LABELS=$(gh api repos/Qunsultant/cfagent/pulls/8948 --jq '[.labels[].name]' )
+          PR_LABELS=$(gh api repos/Qunsultant/cfagent/pulls/8948 --jq '[.labels[].name]|join(" ")' )
           echo "TITLE $PR_TITLE LABELS $PR_LABELS"
           (cd /tmp/finalwt && PR_BODY="$(cat /tmp/body.md)" PR_TITLE="$PR_TITLE" PR_LABELS="$PR_LABELS" python3 scripts/supraops/verify/policy_gate/__main__.py --base origin/main --head HEAD) || { echo 'FAILED policy_gate'; fail=1; }
           run npm run preflight -- --base origin/main --pr 8948
