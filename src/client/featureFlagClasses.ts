@@ -43,7 +43,7 @@
  * this slice.
  */
 import grantsConfig from "./feature-flag-classes.json";
-import { getFeatureFlagParent } from "../features/featureFlagPorts";
+import { getFeatureFlagParent } from "@supra/set/client";
 import type { UserClass } from "../data/commercialPorts";
 
 export interface FeatureFlagClassConfig {

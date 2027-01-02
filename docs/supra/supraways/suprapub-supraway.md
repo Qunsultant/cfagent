@@ -151,7 +151,7 @@ validated context, never re-resolved from login when carried; retry
 through the one queue mechanism with claim-check envelopes (references
 only), idempotent re-invocation under the same claim, named DLQ, and
 SupraSet-owned retry policy. Enforcement:
-`tests/suprapub_wiring_c_7890.test.ts`.
+`tests/supra/suprapub/component/suprapub-wiring.generated.contract.small.i2.test.ts`.
 
 ## Research run way (#7798)
 

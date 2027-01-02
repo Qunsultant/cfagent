@@ -18,7 +18,7 @@
  * Two different toggles — do not confuse them:
  * - This page's VISIBILITY is gated by the Flagship feature flag
  *   "payment_assurance" (default OFF, fail-closed; see
- *   src/features/featureFlagPorts.ts). When that flag is OFF the page
+ *   src/supra/supraset/ports/featureFlagPorts.ts). When that flag is OFF the page
  *   is hidden from nav and ?tab=payment-assurance renders the
  *   FeatureDisabledNotice instead (Chat's existing flag handling).
  * - The "Simulated monetization flag" toggle INSIDE this page only
