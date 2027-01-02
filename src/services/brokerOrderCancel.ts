@@ -128,12 +128,14 @@ export async function cancelOrderViaSelectedBroker(
     );
   }
 
+  const sql = input.orm?.getSql?.();
+
   if (usesServiceCancelPort(broker)) {
     const receipt = await cancelSingleOrder(createCancelBrokerPort(input.env), {
       orderId,
       ...(input.reason ? { reason: input.reason } : {}),
     });
-    await recordCancelOutcome(receipt, "broker_order_cancel", input.env);
+    await recordCancelOutcome(sql, receipt, "broker_order_cancel", input.env);
     if (receipt.success) {
       await markDraftRowCancelledIfPresent(input.trades, receipt.target?.orderId ?? orderId);
     }
@@ -397,10 +399,12 @@ export async function cancelTickerViaSelectedBroker(
     limits,
   });
   if (!receipt.dryRun) {
+    const sql = input.orm?.getSql?.();
     if (usesServiceCancelPort(broker)) {
-      await recordScopedCancelOutcome(receipt, "broker_orders_cancel_ticker", input.env);
+      await recordScopedCancelOutcome(sql, receipt, "broker_orders_cancel_ticker", input.env);
     } else {
       await recordScopedCancelOutcome(
+        sql,
         receipt,
         "broker_orders_cancel_ticker",
         input.env,
@@ -466,8 +470,10 @@ export async function cancelAllViaSelectedBroker(
       receipt: null,
     };
   }
-  const db = (input.env as { AGENT_DB?: D1Database }).AGENT_DB;
-  if (!db) {
+  const sql = input.orm?.getSql?.();
+  // #7530 DO-exit: preview tokens live in D1 (AGENT_DB).
+  const previewDb = input.env?.AGENT_DB;
+  if (!sql || !previewDb) {
     return {
       success: false,
       broker,
@@ -488,14 +494,15 @@ export async function cancelAllViaSelectedBroker(
       reason: input.reason,
       limits,
     },
-    createD1CancelPreviewStore(db),
+    createD1CancelPreviewStore(previewDb),
   );
   if (receipt.success || receipt.cancelled.length > 0 || receipt.refused.length > 0) {
     const suffix = `cancel_all:${receipt.preview?.expiresAt ?? new Date().toISOString()}`;
     if (usesServiceCancelPort(broker)) {
-      await recordScopedCancelOutcome(receipt, "broker_orders_cancel_all", input.env, suffix);
+      await recordScopedCancelOutcome(sql, receipt, "broker_orders_cancel_all", input.env, suffix);
     } else {
       await recordScopedCancelOutcome(
+        sql,
         receipt,
         "broker_orders_cancel_all",
         input.env,

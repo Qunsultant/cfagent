@@ -22,21 +22,22 @@ export interface StoredLadderState {
   updatedAt: string;
 }
 
+/** #7530 DO-exit: async port — D1 adapter in SupraExe home; in-memory twin below. */
 export interface LadderStateStore {
-  save(state: StoredLadderState): void;
-  load(ladderId: string): StoredLadderState | null;
+  save(state: StoredLadderState): Promise<void>;
+  load(ladderId: string): Promise<StoredLadderState | null>;
 }
 
 export function createInMemoryLadderStateStore(): LadderStateStore {
   const rows = new Map<string, StoredLadderState>();
   return {
-    save(state) {
+    async save(state) {
       rows.set(state.ladderId, {
         ...state,
         placed: state.placed.map((r) => ({ ...r })),
       });
     },
-    load(ladderId) {
+    async load(ladderId) {
       return rows.get(ladderId) ?? null;
     },
   };

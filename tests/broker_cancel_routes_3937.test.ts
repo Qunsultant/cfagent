@@ -72,16 +72,14 @@ function etradePlatform(initial: BrokerRemoteOrder[]) {
   };
 }
 
-// #6101: the cancel outcome folds onto D1, so each route call gets
-// its own MockD1Database; the test reads back from that call's d1.
+// #6101: the cancel outcome folds onto D1. #7530: the cancel-all
+// preview token also lives in D1, so all route calls within one test
+// share one MockD1Database (reset in beforeEach), exactly as they
+// shared the DO sql storage before the move.
 let lastCtxD1: MockD1Database | null = null;
-const d1BySql = new WeakMap<MockSqlStorage, MockD1Database>();
 
 function baseCtx(sql: MockSqlStorage): BrokerOrderRouteDeps {
-  // #7530: the cancel preview token lives in D1, so preview and
-  // confirm calls for one scenario must share one AGENT_DB.
-  lastCtxD1 = d1BySql.get(sql) ?? new MockD1Database();
-  d1BySql.set(sql, lastCtxD1);
+  lastCtxD1 ??= new MockD1Database();
   return {
     env: { AGENT_DB: lastCtxD1 } as any,
     getOrm: () => ({ trades: { findMany: () => [] }, getSql: () => sql }) as any,
@@ -116,6 +114,7 @@ function call(path: string, body: unknown, sql: MockSqlStorage) {
 beforeEach(() => {
   tenant.broker = "etrade";
   alpacaPort.current = null;
+  lastCtxD1 = null;
 });
 
 describe("cancel-ticker serves the selected broker (#3937)", () => {

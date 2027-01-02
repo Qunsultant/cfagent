@@ -90,7 +90,6 @@ import { sessionScopeWhere, type TradePort } from "../../../data/tradePorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -775,7 +774,7 @@ export async function handleBrokerOrderRoutes(
           orderId: cancelOrderId,
           reason: typeof body.reason === "string" ? body.reason : undefined,
         });
-        await recordCancelOutcome(receipt, "broker_order_cancel", ctx.env);
+        await recordCancelOutcome((ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.(), receipt, "broker_order_cancel", ctx.env);
         if (receipt.success) {
           await markDraftCancelledIfPresent(trades, receipt.target?.orderId ?? cancelOrderId);
         }
@@ -857,9 +856,11 @@ export async function handleBrokerOrderRoutes(
       });
       if (!receipt.dryRun) {
         if (broker === "alpaca") {
-          await recordScopedCancelOutcome(receipt, "broker_orders_cancel_ticker", ctx.env);
+          await recordScopedCancelOutcome((ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.(), receipt, "broker_orders_cancel_ticker", ctx.env);
         } else {
-          await recordScopedCancelOutcome(receipt,
+          await recordScopedCancelOutcome(
+            (ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.(),
+            receipt,
             "broker_orders_cancel_ticker",
             ctx.env,
             undefined,
@@ -910,8 +911,11 @@ export async function handleBrokerOrderRoutes(
         );
       }
 
-      const agentDb = resolveAgentDbBinding(ctx.env);
-      if (!agentDb) {
+      const sql = (ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.();
+      // #7530 DO-exit: preview tokens live in D1 (AGENT_DB); unbound
+      // refuses cancel-all rather than cancelling unbounded.
+      const previewDb = ctx.env?.AGENT_DB;
+      if (!sql || !previewDb) {
         return Response.json(
           { code: "cancel_preview_store_unavailable", message: "The preview store is unavailable, so cancel-all refused rather than cancel unbounded." },
           { status: 503 },
@@ -930,17 +934,21 @@ export async function handleBrokerOrderRoutes(
           reason: typeof body.reason === "string" ? body.reason : undefined,
           limits,
         },
-        createD1CancelPreviewStore(agentDb),
+        createD1CancelPreviewStore(previewDb),
       );
       if (receipt.success || receipt.cancelled.length > 0 || receipt.refused.length > 0) {
         if (broker === "alpaca") {
-          await recordScopedCancelOutcome(receipt,
+          await recordScopedCancelOutcome(
+            sql,
+            receipt,
             "broker_orders_cancel_all",
             ctx.env,
             `cancel_all:${receipt.preview?.expiresAt ?? new Date().toISOString()}`,
           );
         } else {
-          await recordScopedCancelOutcome(receipt,
+          await recordScopedCancelOutcome(
+            sql,
+            receipt,
             "broker_orders_cancel_all",
             ctx.env,
             `cancel_all:${receipt.preview?.expiresAt ?? new Date().toISOString()}`,

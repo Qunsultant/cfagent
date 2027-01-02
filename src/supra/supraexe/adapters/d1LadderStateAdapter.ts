@@ -5,12 +5,9 @@
  */
 import type { LadderStateStore, StoredLadderRung, StoredLadderState } from "../../../data/ladderStatePorts";
 
-export interface AsyncLadderStateStore {
-  save(state: StoredLadderState): Promise<void>;
-  load(ladderId: string): Promise<StoredLadderState | null>;
-}
+export type AsyncLadderStateStore = LadderStateStore;
 
-export function createD1LadderStateStore(db: D1Database): AsyncLadderStateStore {
+export function createD1LadderStateStore(db: D1Database): LadderStateStore {
   let ensured = false;
   const ensure = () => {
     if (ensured) return;
