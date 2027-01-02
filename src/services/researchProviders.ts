@@ -33,9 +33,9 @@ import {
   type NasdaqUniverseDeps,
   type YahooHistoryDeps,
   type TradingPlatformId,
-  type DataProviderId,
   type OptionChainSource,
 } from "../trading";
+import { type DataProviderId } from "@supra/tap";
 import { resolveResearchVenue, type ResearchVenue } from "./researchVenue";
 import { isDemoCalibratedChainsEnabled } from "../config/demoMode";
 import type { Env, ETradeOptionChain } from "../types";

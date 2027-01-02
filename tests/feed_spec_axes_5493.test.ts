@@ -50,7 +50,7 @@ import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipeline
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 const T0 = Date.parse("2026-11-21T12:00:00.000Z");

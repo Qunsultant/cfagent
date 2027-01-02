@@ -78,7 +78,7 @@ import type {
   HistoricalBarsResult,
   NewsResult,
   QuoteResult,
-} from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,

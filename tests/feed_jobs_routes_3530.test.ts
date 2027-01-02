@@ -39,7 +39,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -75,11 +75,7 @@ import {
   buildEnrichJobSurfaceView,
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 

@@ -82,8 +82,8 @@ import {
   bindPublicQuoteDeps,
   publicQuoteProviderFromRoute,
 } from "../src/trading/screenerPipeline";
-import { DataProviderRegistry } from "../src/trading/dataProviders/registry";
-import { createPublicDataProviderFromEnv } from "../src/trading/dataProviders/adapters";
+import { DataProviderRegistry } from "@supra/tap";
+import { createPublicDataProviderFromEnv } from "@supra/tap";
 import { BrokerPanel } from "../src/client/BrokerPanel";
 import { PublicTokenCard } from "../src/client/PublicTokenCard";
 import type { Env } from "../src/types";

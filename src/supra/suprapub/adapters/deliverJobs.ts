@@ -95,7 +95,8 @@ import { ETradeWebhookService } from "./tradingWebhooks";
 import { createDeliverySuppressor } from "../core/suppression";
 import { deliveryDestinationFor } from "../core/destinations";
 import { type AsyncDeliverySuppressor, type DeliverySuppressor } from "../ports/claimStorePorts";
-import { scrubFailureMessage, type DataProviderId, type IndexId } from "../../../trading";
+import { type IndexId } from "../../../trading";
+import { scrubFailureMessage, type DataProviderId } from "@supra/tap";
 import type {
   GeneratedDatasetArtifact,
   GeneratedDatasetStore,

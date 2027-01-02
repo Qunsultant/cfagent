@@ -61,21 +61,12 @@ import { MockSqlStorage } from "./mock-sql";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
-import { createETradeDataProvider } from "../src/trading/dataProviders/adapters";
+import { createETradeDataProvider } from "@supra/tap";
 import { bindEtradeQuoteDeps } from "../src/trading/screenerPipeline";
-import { bootstrapDataProviders } from "../src/trading/dataProviders/providerConfigStore";
-import {
-  listProviderConfigs,
-  listCapabilityRoutes,
-} from "../src/trading/dataProviders/providerConfigStore";
-import {
-  DataProviderRegistry,
-  DataProviderNotFoundError,
-} from "../src/trading/dataProviders/registry";
-import {
-  listCapturesByRun,
-  readCaptureRaw,
-} from "../src/trading/dataProviders/captureStore";
+import { bootstrapDataProviders } from "@supra/tap";
+import { listProviderConfigs, listCapabilityRoutes } from "@supra/tap";
+import { DataProviderRegistry, DataProviderNotFoundError } from "@supra/tap";
+import { listCapturesByRun, readCaptureRaw } from "@supra/tap";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { InMemoryScanRunStore } from "../src/trading/options/scanRunStore";
 import type { Env, ETradeQuote } from "../src/types";

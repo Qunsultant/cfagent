@@ -25,7 +25,7 @@ import {
 import { resolveEnumSource, resolveParamDerivation } from "../seeds/jobDefinitionParams";
 import { VOCABULARY_CODES, resolveValue } from "../seeds/vocabulary";
 import type { JobExecutionMode } from "./jobExecutionMode";
-import type { DataProviderCapability } from "../../../trading/dataProviders/contract";
+import type { DataProviderCapability } from "@supra/tap";
 import { assertExecutionModeSupported, resolveExecutionMode } from "./jobPipelineConfig";
 import type { JobDefinitionPerStage } from "./jobDefinitionSpecBuilder";
 import { dataProviderDeclaredCapabilities } from "../../../services/optionsProviderContext";

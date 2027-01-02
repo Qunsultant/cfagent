@@ -62,7 +62,7 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { createFeedStepRegistry } from "@supra/tap";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");
