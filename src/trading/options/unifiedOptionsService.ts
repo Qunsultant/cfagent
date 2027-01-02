@@ -21,7 +21,7 @@ import type {
 } from "../../types";
 import type { TradingMode } from "../../config/modeSwitch";
 import type { DatabaseORM } from "../../orm";
-import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
+import type { DataProviderPorts } from "@supra/tap";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import { TradingPlatformRegistry } from "../registry";
 import {
@@ -40,7 +40,7 @@ import {
   type DataRunContext,
   type OptionsChainRequest,
   type Tier,
-} from "../dataProviders";
+} from "@supra/tap";
 import { DEFAULT_MAX_DTE, DynamicOptionsScreener } from "../optionsScreener";
 import type { OptionChainSource } from "../optionChainSource";
 import {

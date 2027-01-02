@@ -18,8 +18,8 @@ import {
   nasdaqUniverseSeamFromPorts,
   type NasdaqUniverseSeam,
 } from "../screenerPipeline";
-import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
-import { buildRegisteredDataProviderPorts } from "../../data/dataProviderPortsProvider";
+import type { DataProviderPorts } from "@supra/tap";
+import { buildRegisteredDataProviderPorts } from "@supra/tap";
 import type { TradePort } from "../../data/tradePorts";
 import { buildRegisteredTradePorts } from "../../data/tradePortsProvider";
 import { resolveEnvironmentConfig } from "../../config/environment";

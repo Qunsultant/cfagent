@@ -70,7 +70,8 @@ import type {
   ScreenerStoreStageOutput,
 } from "../../suprares/ports/screenerPorts";
 
-import type { ScreeningResult, YahooHistoryDeps, DataProvider } from "../../../trading";
+import type { ScreeningResult, YahooHistoryDeps } from "../../../trading";
+import { DataProvider } from "@supra/tap";
 import {
   bindAlpacaQuoteDeps,
   bindEtradeQuoteDeps,

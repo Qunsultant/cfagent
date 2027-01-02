@@ -1966,7 +1966,7 @@ export async function handleScreenerResearchRoutes(
     // deps, so fetchLivePriceBars returns null and the engine
     // excludes the symbol with its reason — the route never 500s
     // on a history outage. See resolveYahooHistoryDeps.
-    const { buildDataProviderPorts } = await import("../../../data/buildDataProviderPorts");
+    const { buildDataProviderPorts } = await import("@supra/tap");
     const dpPorts = await buildDataProviderPorts(deps.env).catch(() => null);
     const historyDeps = dpPorts
       ? await resolveYahooHistoryDeps({
