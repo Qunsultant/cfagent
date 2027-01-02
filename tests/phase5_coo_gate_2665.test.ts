@@ -28,9 +28,9 @@ import {
 } from "../src/config/dlqDepthAlert";
 import { replayDeadLetter } from "@supra/que";
 import { createDeadLetterStoreAdapter } from "../src/data/createDeadLetterStorePorts";
-import { DurableCircuitBreaker } from "../src/breakers/durableBreakerAdapter";
+import { DurableCircuitBreaker } from "../src/supra/suprabrk/adapters/durableBreakerAdapter";
 import { D1BreakerStateStoreAdapter } from "../src/data/d1BreakerStateStoreAdapter";
-import { createBreakerTripSubscriber } from "../src/breakers/breakerTripAlert";
+import { createBreakerTripSubscriber } from "../src/supra/suprabrk/core/breakerTripAlert";
 import {
   SCREENER_EVENTS_CONSUMER_CONFIG,
   createScreenerEventsWorkHandler,
@@ -39,8 +39,8 @@ import {
   DEFAULT_STUCK_RUN_ALERT_THRESHOLD_MS,
   resolveStuckRunAlertThresholdMs,
 } from "../src/config/stuckRunAlert";
-import { ALERTING_ITEMS, maybeAlertServeFailure } from "../src/observability/alertingList";
-import { foldEnvelopeToEvent } from "../src/observability/observabilityPorts";
+import { ALERTING_ITEMS, maybeAlertServeFailure } from "../src/supra/supraobs/core/alertingList";
+import { foldEnvelopeToEvent } from "../src/supra/supraobs/ports/observabilityPorts";
 import { TRACE_ID_SHAPE, handleMeshTraceRoute } from "../src/data/meshTraceRoute";
 import { POLLING_CONFIG_DEFAULTS } from "../src/client/pollingConfig";
 import { apiFetch } from "../src/client/apiFetch";

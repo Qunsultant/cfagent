@@ -19,14 +19,17 @@
  *   "other" rows with grand totals preserved.
  */
 import { describe, it, expect } from "vitest";
-import { foldEnvelopeToEvent, writeEnvelopeToSink } from "../src/observability/observabilityPorts";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
+import {
+  foldEnvelopeToEvent,
+  writeEnvelopeToSink,
+} from "../src/supra/supraobs/ports/observabilityPorts";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 import {
   capBucketGroups,
   DEFAULT_MAX_GROUPS,
   guardResourceEvent,
-} from "../src/observability/resourceEventGuard";
-import { bucketTotals } from "../src/telemetry/resourceUsagePorts";
+} from "../src/supra/supraobs/core/resourceEventGuard";
+import { bucketTotals } from "../src/supra/supraobs/ports/resourceUsagePorts";
 import type { MessageEnvelope } from "@supra/que";
 
 function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {
@@ -120,12 +123,34 @@ describe("resource.sql_op fold (slice 5)", () => {
   });
 
   it("rejects malformed resource envelopes (null, never throw)", () => {
-    expect(foldEnvelopeToEvent(envelope({ type: "resource.sql_op", data: resourceData({ rowsRead: undefined }) }))).toBeNull();
-    expect(foldEnvelopeToEvent(envelope({ type: "resource.sql_op", data: resourceData({ rowsRead: -1 }) }))).toBeNull();
-    expect(foldEnvelopeToEvent(envelope({ type: "resource.sql_op", data: resourceData({ rowsRead: 2.5 }) }))).toBeNull();
-    expect(foldEnvelopeToEvent(envelope({ type: "resource.sql_op", data: resourceData({ rowsWritten: Number.NaN }) }))).toBeNull();
-    expect(foldEnvelopeToEvent(envelope({ type: "resource.sql_op", data: resourceData({ op: "scan" }) }))).toBeNull();
-    expect(foldEnvelopeToEvent(envelope({ type: "resource.sql_op", data: resourceData({ ns: "" }) }))).toBeNull();
+    expect(
+      foldEnvelopeToEvent(
+        envelope({ type: "resource.sql_op", data: resourceData({ rowsRead: undefined }) }),
+      ),
+    ).toBeNull();
+    expect(
+      foldEnvelopeToEvent(
+        envelope({ type: "resource.sql_op", data: resourceData({ rowsRead: -1 }) }),
+      ),
+    ).toBeNull();
+    expect(
+      foldEnvelopeToEvent(
+        envelope({ type: "resource.sql_op", data: resourceData({ rowsRead: 2.5 }) }),
+      ),
+    ).toBeNull();
+    expect(
+      foldEnvelopeToEvent(
+        envelope({ type: "resource.sql_op", data: resourceData({ rowsWritten: Number.NaN }) }),
+      ),
+    ).toBeNull();
+    expect(
+      foldEnvelopeToEvent(
+        envelope({ type: "resource.sql_op", data: resourceData({ op: "scan" }) }),
+      ),
+    ).toBeNull();
+    expect(
+      foldEnvelopeToEvent(envelope({ type: "resource.sql_op", data: resourceData({ ns: "" }) })),
+    ).toBeNull();
     expect(foldEnvelopeToEvent(envelope({ type: "resource.sql_op", data: null }))).toBeNull();
   });
 
@@ -181,9 +206,15 @@ describe("resource.sql_op fold (slice 5)", () => {
   });
 
   it("guardResourceEvent is directly unit-testable (reject vs collapse)", () => {
-    expect(guardResourceEvent({ ns: "sessions", op: "get", rowsRead: 1, rowsWritten: 0 })).not.toBeNull();
-    expect(guardResourceEvent({ ns: "sessions", op: "get", rowsRead: -5, rowsWritten: 0 })).toBeNull();
-    expect(guardResourceEvent({ ns: "a b", op: "get", rowsRead: 1, rowsWritten: 0 })!.fields.ns).toBe("other");
+    expect(
+      guardResourceEvent({ ns: "sessions", op: "get", rowsRead: 1, rowsWritten: 0 }),
+    ).not.toBeNull();
+    expect(
+      guardResourceEvent({ ns: "sessions", op: "get", rowsRead: -5, rowsWritten: 0 }),
+    ).toBeNull();
+    expect(
+      guardResourceEvent({ ns: "a b", op: "get", rowsRead: 1, rowsWritten: 0 })!.fields.ns,
+    ).toBe("other");
     expect(DEFAULT_MAX_GROUPS).toBeGreaterThan(0);
   });
 
@@ -209,10 +240,42 @@ describe("resource aggregation (slice 5)", () => {
   it("bucketTotals sums folded counts per bucket x ns x op x caller x trigger", () => {
     const totals = bucketTotals(
       [
-        { ns: "sessions", op: "get", rowsRead: 3, rowsWritten: 0, caller: "a", trigger: "user", timestampMs: 1000 },
-        { ns: "sessions", op: "get", rowsRead: 7, rowsWritten: 1, caller: "a", trigger: "user", timestampMs: 2000 },
-        { ns: "sessions", op: "get", rowsRead: 5, rowsWritten: 0, caller: "b", trigger: "user", timestampMs: 1500 },
-        { ns: "etrade", op: "list", rowsRead: 100, rowsWritten: 0, caller: "a", trigger: "scheduled", timestampMs: 1000 },
+        {
+          ns: "sessions",
+          op: "get",
+          rowsRead: 3,
+          rowsWritten: 0,
+          caller: "a",
+          trigger: "user",
+          timestampMs: 1000,
+        },
+        {
+          ns: "sessions",
+          op: "get",
+          rowsRead: 7,
+          rowsWritten: 1,
+          caller: "a",
+          trigger: "user",
+          timestampMs: 2000,
+        },
+        {
+          ns: "sessions",
+          op: "get",
+          rowsRead: 5,
+          rowsWritten: 0,
+          caller: "b",
+          trigger: "user",
+          timestampMs: 1500,
+        },
+        {
+          ns: "etrade",
+          op: "list",
+          rowsRead: 100,
+          rowsWritten: 0,
+          caller: "a",
+          trigger: "scheduled",
+          timestampMs: 1000,
+        },
       ],
       60_000,
     );
@@ -226,10 +289,42 @@ describe("resource aggregation (slice 5)", () => {
   it("capBucketGroups keeps top groups and folds overflow into other rows, totals preserved", () => {
     const totals = bucketTotals(
       [
-        { ns: "sessions", op: "get", rowsRead: 50, rowsWritten: 0, caller: "a", trigger: "user", timestampMs: 1000 },
-        { ns: "sessions", op: "get", rowsRead: 30, rowsWritten: 0, caller: "b", trigger: "user", timestampMs: 1000 },
-        { ns: "sessions", op: "get", rowsRead: 10, rowsWritten: 0, caller: "c", trigger: "user", timestampMs: 1000 },
-        { ns: "sessions", op: "get", rowsRead: 5, rowsWritten: 0, caller: "d", trigger: "user", timestampMs: 1000 },
+        {
+          ns: "sessions",
+          op: "get",
+          rowsRead: 50,
+          rowsWritten: 0,
+          caller: "a",
+          trigger: "user",
+          timestampMs: 1000,
+        },
+        {
+          ns: "sessions",
+          op: "get",
+          rowsRead: 30,
+          rowsWritten: 0,
+          caller: "b",
+          trigger: "user",
+          timestampMs: 1000,
+        },
+        {
+          ns: "sessions",
+          op: "get",
+          rowsRead: 10,
+          rowsWritten: 0,
+          caller: "c",
+          trigger: "user",
+          timestampMs: 1000,
+        },
+        {
+          ns: "sessions",
+          op: "get",
+          rowsRead: 5,
+          rowsWritten: 0,
+          caller: "d",
+          trigger: "user",
+          timestampMs: 1000,
+        },
       ],
       60_000,
     );
@@ -238,7 +333,13 @@ describe("resource aggregation (slice 5)", () => {
     expect(capped.find((t) => t.caller === "a")).toMatchObject({ rowsRead: 50 });
     expect(capped.find((t) => t.caller === "b")).toMatchObject({ rowsRead: 30 });
     const other = capped.find((t) => t.caller === "other");
-    expect(other).toMatchObject({ ns: "sessions", op: "get", trigger: "other", ops: 2, rowsRead: 15 });
+    expect(other).toMatchObject({
+      ns: "sessions",
+      op: "get",
+      trigger: "other",
+      ops: 2,
+      rowsRead: 15,
+    });
     const grand = capped.reduce((acc, t) => acc + t.rowsRead, 0);
     expect(grand).toBe(95);
   });

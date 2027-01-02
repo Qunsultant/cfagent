@@ -11,8 +11,8 @@ import { describe, it, expect } from "vitest";
 import {
   foldEnvelopeToEvent,
   writeEnvelopeToSink,
-} from "../src/observability/observabilityPorts";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
+} from "../src/supra/supraobs/ports/observabilityPorts";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 import type { MessageEnvelope } from "@supra/que";
 
 function envelope(
