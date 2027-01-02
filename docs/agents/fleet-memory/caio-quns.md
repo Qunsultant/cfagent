@@ -1,5 +1,14 @@
 # Fleet memory — CAIO-quns lane input
 
+> Per-lane input to [`../fleet-memory-consolidation.md`](../fleet-memory-consolidation.md)
+> (temporary working document under the master index
+> [`../process-index.md`](../process-index.md)). This file is not a permanent
+> second home for any rule: each rule below is folded into the process
+> document that owns its domain during the combine step, and this file is
+> removed with the consolidation document. Where an existing process
+> document already states a rule, that document wins and this file is
+> corrected.
+
 Synthesis of CAIO-quns `MEMORY.md` + `AGENTS.md`, shared 2027-01-01 under
 #7800 for consolidation into two separate holistic fleet documents: one
 fleet `AGENTS.md`, one fleet `MEMORY.md`. No secrets or private material.
