@@ -35,9 +35,9 @@ import {
   type OptionsStageControlOperation,
   type OptionsStageControlResult,
 } from "../../supraflo/core/optionsStageControl";
-import type { OptionsEngineStores } from "../../../workflows/optionsScreenEngine";
+import type { OptionsEngineStores } from "@supra/flo/workflows/options-screen-engine";
 import { optionsWorkflowRunDepsFromEnv } from "../../supraflo/adapters/optionsWorkflowHost";
-import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
+import { resolveChainSourceForRequest } from "@supra/flo/workflows/broker-chain-source";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import type { UniversalEnvContext } from "../../../config/environment";

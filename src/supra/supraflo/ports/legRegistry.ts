@@ -17,7 +17,7 @@
  */
 
 import { mapInstanceStatus, type WorkflowBindingLike } from "../adapters/cfWorkflowAdapter";
-import type { SagaLeg, SagaLegPort } from "../../../workflows/sagaLegPort";
+import type { SagaLeg, SagaLegPort } from "../workflows/sagaLegPort";
 import { startManagedWorkflowInstance } from "../adapters/workflowInstanceSeam";
 
 export interface LegRegistryEntry {

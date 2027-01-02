@@ -14,7 +14,7 @@ Universes: OUR selections over listings/membership — named, stored, parameteri
 - `src/trading/universes.ts`
 - `src/config/defaultUniverse.ts`
 - `src/config/curatedStockUniverse.ts + curatedStockUniverse.json (content to seeds/, semantics here)`
-- `src/workflows/universeDepsResidency.ts (Tap half; residency stays SupraFlo)`
+- `src/supra/supraflo/workflows/universeDepsResidency.ts (Tap half; residency stays SupraFlo)`
 
 ## #7553 slice
 Universe slice: universe separated from IndexId.

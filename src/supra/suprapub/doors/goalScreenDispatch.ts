@@ -23,7 +23,7 @@ import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen"
 import { recordGoalRunOutcome } from "@supra/doc";
 import type { Env } from "../../../types";
 import { recordScreeningActivityD1 } from "../../../data/d1ScreeningActivity";
-import { yahooDataModeLabel } from "../../../workflows/stockScreenPlanner";
+import { yahooDataModeLabel } from "@supra/flo/workflows/stock-screen-planner";
 import {
   createScreeningDeliverySenders,
   deliverScreeningContent,
@@ -57,7 +57,7 @@ export interface WorkflowGoalScreenEnvelope {
   idempotencyKey?: string;
   /** Issue #4436: carried so the store can stamp it when the result lacks it. */
   provider?: "yahoo";
-  yahooDataMode?: import("../../../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("@supra/flo/workflows/stock-screen-planner").YahooDataMode;
 }
 
 /**
