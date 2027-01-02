@@ -5,3 +5,4 @@
 - Census regenerated against latest main: nonResident 1778->1777, manualTest 2549->2542.
 
 - Census regenerated against latest main: nonResident 1778->1777, manualTest 2548->2541.
+- Retrigger on settled body census truth.
