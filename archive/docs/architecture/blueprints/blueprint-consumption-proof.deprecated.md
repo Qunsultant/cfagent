@@ -1,6 +1,7 @@
 <!-- @deprecated superseded-by: docs/architecture/solution/suprahub-solution.md (#8838) -->
 
 ---
+
 type: blueprint
 hub: platform
 owner: CPO-dhmp
@@ -28,8 +29,8 @@ helper appears in ~5 files); the generated typed client has **zero**
 consumers; 524 API + 316 MCP operations are unmigrated; 2,678 of 2,761
 test files are flat manual; 468 files sit in the non-resident client tree
 vs 113 resident; 508 of 614 archive entries carry no canonical
-superseded-by marker. Enforcement gates run every PR and *detect* manual
-work. Production mechanisms must *produce* the correct thing. A gate
+superseded-by marker. Enforcement gates run every PR and _detect_ manual
+work. Production mechanisms must _produce_ the correct thing. A gate
 that only detects is a half mechanism.
 
 ## Lifecycle diagram
@@ -62,17 +63,17 @@ bolted on after.
 
 ## Stage table
 
-| Stage | Inputs | Outputs | Owner | CI mechanism | Failure mode |
-|---|---|---|---|---|---|
-| 1 Blueprint/definition | Intent, denominator census, owner decisions | One authored definition | Capability owner (CPO StockHub) | Check (u) rejects manual surfaces | Second copy beside definition = defect |
-| 2 Generation pipeline | Definition | Registry, API+MCP gateway, client, form, nav/palette, tests, docs, audit matrix | CTO pipeline, CDO builder | `gen:all` + `gen:check` drift fail-closed every PR | Hand-edited generated output = red |
-| 3 Consumption | Generated output, existing callers | Callers on generated client/UI, hand seam archived zero-caller | Consuming lane | Derived zero-caller census, residency check (w) | Hand seam survives = census does not fall |
-| 4 Proof journeys | Definition operations/surfaces | Journey specs, evidence JSON, verdict | CLO/CISO verdict, CPO builds, COO Docker | Live-proof journeys suite, `ci.ivv` selection | Missing/silent-zero/generic error fails closed |
-| 5 Producer gates/PR metadata | Definition + issue | PR body/title/labels/Generation line generated | CFO gates | Policy Gate (o)/(q)/(r)/(u)/(v)/(w) | Hand prose satisfying gate = retired failure mode |
-| 6 Merge automation/enrollment | Green required checks | Serial queue enrollment, merge, proof-close superseded | COO enrollment, CFO gate | Auto-merge generated config, enrollment verdict | Pending = wait, never terminal fail; red = fail named |
-| 7 Legacy ratchet every PR | Derived census at base/head | Named shrink delta, census strictly down | Every lane | Check (r) + census ratchets | Census rises or delta unnamed = red |
-| 8 Security/monetization/audit | Permission/audience/payment in definition | Enforcement, credit debit, denial+audit record | CISO/CLO, capability owner | Generated audit matrix, persona journey i3 | Bypass anyone incl. owner = failure |
-| 9 Observability/deployment Docker | Merged main | Docker image, run record trace, exact coded errors | COO Docker, capability owner | Container CI leg + live-proof | Merged ≠ working until Docker+browser proof |
+| Stage                             | Inputs                                      | Outputs                                                                         | Owner                                    | CI mechanism                                       | Failure mode                                          |
+| --------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------- | ----------------------------------------------------- |
+| 1 Blueprint/definition            | Intent, denominator census, owner decisions | One authored definition                                                         | Capability owner (CPO StockHub)          | Check (u) rejects manual surfaces                  | Second copy beside definition = defect                |
+| 2 Generation pipeline             | Definition                                  | Registry, API+MCP gateway, client, form, nav/palette, tests, docs, audit matrix | CTO pipeline, CDO builder                | `gen:all` + `gen:check` drift fail-closed every PR | Hand-edited generated output = red                    |
+| 3 Consumption                     | Generated output, existing callers          | Callers on generated client/UI, hand seam archived zero-caller                  | Consuming lane                           | Derived zero-caller census, residency check (w)    | Hand seam survives = census does not fall             |
+| 4 Proof journeys                  | Definition operations/surfaces              | Journey specs, evidence JSON, verdict                                           | CLO/CISO verdict, CPO builds, COO Docker | Live-proof journeys suite, `ci.ivv` selection      | Missing/silent-zero/generic error fails closed        |
+| 5 Producer gates/PR metadata      | Definition + issue                          | PR body/title/labels/Generation line generated                                  | CFO gates                                | Policy Gate (o)/(q)/(r)/(u)/(v)/(w)                | Hand prose satisfying gate = retired failure mode     |
+| 6 Merge automation/enrollment     | Green required checks                       | Serial queue enrollment, merge, proof-close superseded                          | COO enrollment, CFO gate                 | Auto-merge generated config, enrollment verdict    | Pending = wait, never terminal fail; red = fail named |
+| 7 Legacy ratchet every PR         | Derived census at base/head                 | Named shrink delta, census strictly down                                        | Every lane                               | Check (r) + census ratchets                        | Census rises or delta unnamed = red                   |
+| 8 Security/monetization/audit     | Permission/audience/payment in definition   | Enforcement, credit debit, denial+audit record                                  | CISO/CLO, capability owner               | Generated audit matrix, persona journey i3         | Bypass anyone incl. owner = failure                   |
+| 9 Observability/deployment Docker | Merged main                                 | Docker image, run record trace, exact coded errors                              | COO Docker, capability owner             | Container CI leg + live-proof                      | Merged ≠ working until Docker+browser proof           |
 
 ## 1. Blueprint / definition (authored once)
 
@@ -260,15 +261,15 @@ proof.
 Single owner per capability, single implementation, many collaborators;
 builder ≠ owner, and building a slice never moves ownership.
 
-| Concern | Owner | Collaborators |
-|---|---|---|
-| Generation platform (definition shape, gateway) | CTO | CDO builds pipeline inputs/data derivation; CPO consumes |
-| CI generation + drift wiring | CDO (builder) | CTO owner; SupraOps executes |
-| Standard + gates (manual-surface, generated tests, doc-sync) | CFO | all lanes conform |
-| Experience definition + consumption (StockHub) | CPO | CTO generation; CISO security review |
-| Independent verification verdict (journeys) | CLO/CISO per reconciliation | CPO builds journeys; COO container execution |
-| CI/CD modularization + container proof leg | COO (builder) | CTO design owner |
-| Archive/SupraOne convergence | programme owners per capability | every lane, ratchet every PR |
+| Concern                                                      | Owner                           | Collaborators                                            |
+| ------------------------------------------------------------ | ------------------------------- | -------------------------------------------------------- |
+| Generation platform (definition shape, gateway)              | CTO                             | CDO builds pipeline inputs/data derivation; CPO consumes |
+| CI generation + drift wiring                                 | CDO (builder)                   | CTO owner; SupraOps executes                             |
+| Standard + gates (manual-surface, generated tests, doc-sync) | CFO                             | all lanes conform                                        |
+| Experience definition + consumption (StockHub)               | CPO                             | CTO generation; CISO security review                     |
+| Independent verification verdict (journeys)                  | CLO/CISO per reconciliation     | CPO builds journeys; COO container execution             |
+| CI/CD modularization + container proof leg                   | COO (builder)                   | CTO design owner                                         |
+| Archive/SupraOne convergence                                 | programme owners per capability | every lane, ratchet every PR                             |
 
 StockHub consumption acceptance (CPO-owned): 114/114 section
 denominator, generated-vs-custom named per section, custom only
@@ -290,42 +291,42 @@ base → head for the metrics it touches; the census only falls toward
 zero (legacy) or rises toward 100% (generated/proven). A metric
 moving the wrong way, or a delta left unnamed, fails the PR named.
 
-| Metric | Definition | Derived source | Target | Owner | CI gate |
-|---|---|---|---|---|---|
-| Manual test files | Flat hand-written test files outside the generated taxonomy | Test-tree census by path/name taxonomy | 0 | CFO gate, all lanes retire | Check (r) ratchet |
-| Generated test % | Generated-taxonomy test files ÷ all test files | Same census, both counts derived | 100% | CTO pipeline | Check (r) + SupraOps QA generated-tests |
-| Mapped test % | Tests mapped to a capability ÷ all tests | Taxonomy path capability segment | 100% | CFO | Check (r) |
-| Hand seams | Hand client/form/nav/registry/catalogue files beside a definition | Manual-surface census (check (u) paths) | 0 | Capability owner | Check (u) reject-new + shrink |
-| Hand doors | Door files / door-definition occurrences | Tree census of door homes | 0 (one gateway) | CTO | Check (u)/(v) |
-| Direct tool registrations | `registerTool` occurrences outside generated gateway | AST census | 0 | CTO | Check (v) |
-| Hand clients | Hand-written API client files + direct fetch call sites | Tree/AST census | 0 | Consuming lane (CPO) | Check (u), zero-caller census |
-| Generated-client consumers | Callers importing the generated typed client | Import-graph census | 100% of callers | CPO consumption | Consumption census in PR |
-| Residency — non-resident files | Capability files outside `src/supra/<capability>/**` (e.g. client tree) | Tree census per capability home | 0 | Capability owner (CPO SupraExp) | Check (w) residency |
-| Residency % | Resident capability files ÷ all capability files | Same census | 100% | Capability owner | Check (w) |
-| Archive entries | Files under `archive/` | Tree census | Falls only on restore/proof | Programme owners | SupraOne duty proof |
-| Archive without canonical marker | Archive entries lacking machine-checkable superseded-by | Marker census over archive tree | 0 | Per-capability owners | SupraOne gate (#8290) |
-| Successor-less archive entries | Entries with no named existing successor | Marker + successor-existence check | 0 | Per-capability owners | SupraOne gate |
-| Duplicate archive copies | Identical-blob groups in archive; archive = live copies | Blob-hash census | 0 | Programme owners | SupraOne duty proof |
-| Deprecated-but-live files | Live source files carrying deprecated marker | Marker census over live tree | 0 | Capability owner | Deprecation ratchet |
-| Unmigrated operations | API + MCP operations not generated from a definition | Legacy operations census artifact | 0 | CTO generation | Generation census ratchet |
-| Authored definitions | Capabilities with a consumable authored definition ÷ all capabilities | Definition census in capability homes | 100% | CTO, capability owners author | Check (u) |
-| Generation drift | Generated output differing from regeneration | `gen:check` diff in CI | 0 drift, every PR | CDO pipeline builder, CTO owner | `gen:check` required check |
-| Generation CI coverage | PRs running generation + drift ÷ all PRs | Workflow records | 100% | COO CI/CD | Workflow presence gate |
-| Journey coverage | Surfaces/operations with a generated journey ÷ denominator | Journey discovery vs definition denominator | 100% | CPO builds, CLO/CISO verdict | Live-proof discovery fail-closed |
-| Journey pass rate | Passing journeys ÷ selected journeys, evidence JSON | Live-proof evidence records | 100% selected | CLO/CISO verdict | `ci.ivv` verdict fail-closed |
-| Silent-zero / generic-error journeys | Journeys passing on zero results or generic error text | Journey assertions | 0 | Capability owner | Journey spec assertions |
-| Enrollment wait | Time from green required checks to queue enrollment | Enrollment verdict records | Bounded, named | COO enrollment | Enrollment mechanism |
-| Enrollment terminal-fail on pending | Enrollments failed while checks missing/pending | Enrollment verdict records | 0 — pending means wait | COO | Enrollment verdict audit |
-| Enrollment fail on red | Enrollments correctly refused on red required check, named | Enrollment verdict records | 100% named | COO/CFO | Enrollment verdict |
-| Census shrink per PR | Base → head delta for every touched legacy census, named in PR | Derived census both refs | Strictly down, named | Every lane | Check (r) + ratchets |
-| PR metadata generated % | PR body/title/labels/Generation line produced by mechanism ÷ all PRs | Producer-gate records | 100% | CFO gates | Producer gate |
-| Scanned > 0 proof | Run journeys asserting nonzero scanned/matched with record | Journey evidence + run record | 100% run journeys | Capability owner | Journey assertion |
-| Coded-error rate | Errors surfaced with exact code + server detail ÷ all errors | Error-envelope telemetry/journey evidence | 100% coded, 0 generic | Capability owner | Error-envelope gate |
-| Persona denial proof | Disallowed direct calls denied + audited ÷ tested | i3 journey evidence, audit record | 100% | CISO/CLO, CPO builds | Journey i3 |
-| Monetization bypass | Operations run without credit/subscription consumption | Meter/audit records | 0, no bypass anyone | Capability owner, CFO | Journey + meter census |
-| Docker proof coverage | Surfaces proven in Docker + browser ÷ denominator | Live-proof evidence | 100% | COO Docker, CPO journeys | Container CI leg |
-| Doc-sync completeness | PRs updating capability + way + plan + solution + relevant docs ÷ mapped PRs | Doc-sync map vs diff | 100% | CFO/CIO docs | Check (o) |
-| SupraOne identification | Issues/PRs carrying identification block ÷ all opened | Issue/PR census | 100% | Every lane | Policy Gate template check |
+| Metric                               | Definition                                                                   | Derived source                              | Target                      | Owner                           | CI gate                                 |
+| ------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------- | --------------------------- | ------------------------------- | --------------------------------------- |
+| Manual test files                    | Flat hand-written test files outside the generated taxonomy                  | Test-tree census by path/name taxonomy      | 0                           | CFO gate, all lanes retire      | Check (r) ratchet                       |
+| Generated test %                     | Generated-taxonomy test files ÷ all test files                               | Same census, both counts derived            | 100%                        | CTO pipeline                    | Check (r) + SupraOps QA generated-tests |
+| Mapped test %                        | Tests mapped to a capability ÷ all tests                                     | Taxonomy path capability segment            | 100%                        | CFO                             | Check (r)                               |
+| Hand seams                           | Hand client/form/nav/registry/catalogue files beside a definition            | Manual-surface census (check (u) paths)     | 0                           | Capability owner                | Check (u) reject-new + shrink           |
+| Hand doors                           | Door files / door-definition occurrences                                     | Tree census of door homes                   | 0 (one gateway)             | CTO                             | Check (u)/(v)                           |
+| Direct tool registrations            | `registerTool` occurrences outside generated gateway                         | AST census                                  | 0                           | CTO                             | Check (v)                               |
+| Hand clients                         | Hand-written API client files + direct fetch call sites                      | Tree/AST census                             | 0                           | Consuming lane (CPO)            | Check (u), zero-caller census           |
+| Generated-client consumers           | Callers importing the generated typed client                                 | Import-graph census                         | 100% of callers             | CPO consumption                 | Consumption census in PR                |
+| Residency — non-resident files       | Capability files outside `src/supra/<capability>/**` (e.g. client tree)      | Tree census per capability home             | 0                           | Capability owner (CPO SupraExp) | Check (w) residency                     |
+| Residency %                          | Resident capability files ÷ all capability files                             | Same census                                 | 100%                        | Capability owner                | Check (w)                               |
+| Archive entries                      | Files under `archive/`                                                       | Tree census                                 | Falls only on restore/proof | Programme owners                | SupraOne duty proof                     |
+| Archive without canonical marker     | Archive entries lacking machine-checkable superseded-by                      | Marker census over archive tree             | 0                           | Per-capability owners           | SupraOne gate (#8290)                   |
+| Successor-less archive entries       | Entries with no named existing successor                                     | Marker + successor-existence check          | 0                           | Per-capability owners           | SupraOne gate                           |
+| Duplicate archive copies             | Identical-blob groups in archive; archive = live copies                      | Blob-hash census                            | 0                           | Programme owners                | SupraOne duty proof                     |
+| Deprecated-but-live files            | Live source files carrying deprecated marker                                 | Marker census over live tree                | 0                           | Capability owner                | Deprecation ratchet                     |
+| Unmigrated operations                | API + MCP operations not generated from a definition                         | Legacy operations census artifact           | 0                           | CTO generation                  | Generation census ratchet               |
+| Authored definitions                 | Capabilities with a consumable authored definition ÷ all capabilities        | Definition census in capability homes       | 100%                        | CTO, capability owners author   | Check (u)                               |
+| Generation drift                     | Generated output differing from regeneration                                 | `gen:check` diff in CI                      | 0 drift, every PR           | CDO pipeline builder, CTO owner | `gen:check` required check              |
+| Generation CI coverage               | PRs running generation + drift ÷ all PRs                                     | Workflow records                            | 100%                        | COO CI/CD                       | Workflow presence gate                  |
+| Journey coverage                     | Surfaces/operations with a generated journey ÷ denominator                   | Journey discovery vs definition denominator | 100%                        | CPO builds, CLO/CISO verdict    | Live-proof discovery fail-closed        |
+| Journey pass rate                    | Passing journeys ÷ selected journeys, evidence JSON                          | Live-proof evidence records                 | 100% selected               | CLO/CISO verdict                | `ci.ivv` verdict fail-closed            |
+| Silent-zero / generic-error journeys | Journeys passing on zero results or generic error text                       | Journey assertions                          | 0                           | Capability owner                | Journey spec assertions                 |
+| Enrollment wait                      | Time from green required checks to queue enrollment                          | Enrollment verdict records                  | Bounded, named              | COO enrollment                  | Enrollment mechanism                    |
+| Enrollment terminal-fail on pending  | Enrollments failed while checks missing/pending                              | Enrollment verdict records                  | 0 — pending means wait      | COO                             | Enrollment verdict audit                |
+| Enrollment fail on red               | Enrollments correctly refused on red required check, named                   | Enrollment verdict records                  | 100% named                  | COO/CFO                         | Enrollment verdict                      |
+| Census shrink per PR                 | Base → head delta for every touched legacy census, named in PR               | Derived census both refs                    | Strictly down, named        | Every lane                      | Check (r) + ratchets                    |
+| PR metadata generated %              | PR body/title/labels/Generation line produced by mechanism ÷ all PRs         | Producer-gate records                       | 100%                        | CFO gates                       | Producer gate                           |
+| Scanned > 0 proof                    | Run journeys asserting nonzero scanned/matched with record                   | Journey evidence + run record               | 100% run journeys           | Capability owner                | Journey assertion                       |
+| Coded-error rate                     | Errors surfaced with exact code + server detail ÷ all errors                 | Error-envelope telemetry/journey evidence   | 100% coded, 0 generic       | Capability owner                | Error-envelope gate                     |
+| Persona denial proof                 | Disallowed direct calls denied + audited ÷ tested                            | i3 journey evidence, audit record           | 100%                        | CISO/CLO, CPO builds            | Journey i3                              |
+| Monetization bypass                  | Operations run without credit/subscription consumption                       | Meter/audit records                         | 0, no bypass anyone         | Capability owner, CFO           | Journey + meter census                  |
+| Docker proof coverage                | Surfaces proven in Docker + browser ÷ denominator                            | Live-proof evidence                         | 100%                        | COO Docker, CPO journeys        | Container CI leg                        |
+| Doc-sync completeness                | PRs updating capability + way + plan + solution + relevant docs ÷ mapped PRs | Doc-sync map vs diff                        | 100%                        | CFO/CIO docs                    | Check (o)                               |
+| SupraOne identification              | Issues/PRs carrying identification block ÷ all opened                        | Issue/PR census                             | 100%                        | Every lane                      | Policy Gate template check              |
 
 Reading the table: legacy metrics (manual, hand, non-resident,
 unmarked, unmigrated) converge to **zero**; production metrics
@@ -341,17 +342,17 @@ citing.
 One authored definition is the single source; every artifact below is
 generated from it and hand-editing any of them is drift (red).
 
-| Definition element | Generated artifacts | Consumed by |
-|---|---|---|
-| Identity (slug/name/hub/owner/SupraOne ID) | Registry catalogue entry, docs stub/index, PR metadata identity lines | Catalogue, docs, gates |
-| Operation (id, method+path, schemas) | API route + API description, agent tool (same operation string), typed client method, contract tests | Gateway, agents via protocol, UI client |
-| Field-level schemas (derived pick/omit/extend) | Validation, form controls, table columns, picker bindings | Gateway middleware, generated form |
-| Permission/audience/payment | Enforcement middleware, audit matrix, credit-consumption wiring, persona journey | Gateway, meter, IVV |
-| Surface (route, nav, sub-menus, palette, sections) | Navigation, command-palette index, deep-link catalogue, generated sections | Experience shell, Ctrl+K |
-| Data (tables/adapters/ports, picker bindings) | Data shapes, canonical picker lists, seed index | Service, form pickers |
-| Test invariants + journey assertions | Contract/property tests, journey specs, evidence schema | SupraOps QA, live-proof |
-| Coded errors + telemetry | Error envelope, run-record trace, coded-error metric | Every surface, observability |
-| Relevant documents declaration | Doc-sync lines, generated PR body sections | Policy Gate check (o) |
+| Definition element                                 | Generated artifacts                                                                                  | Consumed by                             |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Identity (slug/name/hub/owner/SupraOne ID)         | Registry catalogue entry, docs stub/index, PR metadata identity lines                                | Catalogue, docs, gates                  |
+| Operation (id, method+path, schemas)               | API route + API description, agent tool (same operation string), typed client method, contract tests | Gateway, agents via protocol, UI client |
+| Field-level schemas (derived pick/omit/extend)     | Validation, form controls, table columns, picker bindings                                            | Gateway middleware, generated form      |
+| Permission/audience/payment                        | Enforcement middleware, audit matrix, credit-consumption wiring, persona journey                     | Gateway, meter, IVV                     |
+| Surface (route, nav, sub-menus, palette, sections) | Navigation, command-palette index, deep-link catalogue, generated sections                           | Experience shell, Ctrl+K                |
+| Data (tables/adapters/ports, picker bindings)      | Data shapes, canonical picker lists, seed index                                                      | Service, form pickers                   |
+| Test invariants + journey assertions               | Contract/property tests, journey specs, evidence schema                                              | SupraOps QA, live-proof                 |
+| Coded errors + telemetry                           | Error envelope, run-record trace, coded-error metric                                                 | Every surface, observability            |
+| Relevant documents declaration                     | Doc-sync lines, generated PR body sections                                                           | Policy Gate check (o)                   |
 
 ### Owner / builder / collaborator per capability
 
@@ -360,16 +361,16 @@ collaborators. Builder ≠ owner; building a slice never moves
 ownership; another lane may optimize tomorrow without ownership
 moving.
 
-| Capability/concern | Owner (accountable) | Builder(s) | Collaborators |
-|---|---|---|---|
-| Generation platform, definition shape, gateway | CTO | CDO pipeline inputs/data derivation | CPO consumption, CISO security proof, CFO standard |
-| CI generation + drift wiring | CTO | CDO | COO CI execution, SupraOps QA |
-| Standard + gates | CFO | CFO | All lanes conform; CIO docs |
-| Experience (SupraExp) + StockHub definition/consumption | CPO | CPO | CTO generation, CISO review |
-| Independent verification (journeys/verdict) | CLO/CISO per reconciliation | CPO journey builder | COO Docker execution |
-| CI/CD modularization + Docker proof leg | CTO design | COO builder | CPO journeys plug in |
-| Security identity/audit | CISO | CISO | CPO sign-in experience resident |
-| Archive/SupraOne convergence | Programme owners per capability | Every lane ratchet | Lead/co-lead duty proof |
+| Capability/concern                                      | Owner (accountable)             | Builder(s)                          | Collaborators                                      |
+| ------------------------------------------------------- | ------------------------------- | ----------------------------------- | -------------------------------------------------- |
+| Generation platform, definition shape, gateway          | CTO                             | CDO pipeline inputs/data derivation | CPO consumption, CISO security proof, CFO standard |
+| CI generation + drift wiring                            | CTO                             | CDO                                 | COO CI execution, SupraOps QA                      |
+| Standard + gates                                        | CFO                             | CFO                                 | All lanes conform; CIO docs                        |
+| Experience (SupraExp) + StockHub definition/consumption | CPO                             | CPO                                 | CTO generation, CISO review                        |
+| Independent verification (journeys/verdict)             | CLO/CISO per reconciliation     | CPO journey builder                 | COO Docker execution                               |
+| CI/CD modularization + Docker proof leg                 | CTO design                      | COO builder                         | CPO journeys plug in                               |
+| Security identity/audit                                 | CISO                            | CISO                                | CPO sign-in experience resident                    |
+| Archive/SupraOne convergence                            | Programme owners per capability | Every lane ratchet                  | Lead/co-lead duty proof                            |
 
 ### Hub relationships
 
@@ -421,22 +422,22 @@ to hand-carry the boundary permanently.
 R = responsible (does), A = accountable (single owner), C =
 consulted, I = informed. Exactly one A per row.
 
-| Activity | CEO | CTO | CDO | CPO | CISO | CLO | COO | CFO | CIO | CBO | CAIO |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Definition shape + gateway | I | A/R | C | C | C | I | I | C | I | C | C |
-| Generation pipeline build | I | A | R | C | C | I | C | C | I | I | C |
-| Capability definition authoring | I | C | C | A/R (experience) | C | I | I | C | I | A/R (business) | A/R (agent) |
-| Consumption + hand-seam archive | I | C | C | A/R | C | I | I | C | I | R (own) | R (own) |
-| Proof journeys build | I | C | I | R | C | A | C | I | I | C | C |
-| Verification verdict | I | I | I | C | A/C per reconciliation | A/C per reconciliation | C | I | I | I | I |
-| Producer gates + standard | I | C | C | C | C | I | C | A/R | C | I | C |
-| Enrollment + merge automation | I | C | I | I | I | I | A/R | C | I | I | I |
-| Docker deployment + container CI | I | A (design) | I | C | I | I | R | I | I | I | I |
-| Legacy ratchet every PR | I | R | R | R | R | R | R | A (gate) | R | R | R |
-| Archive disposition per capability | I | A (own) | A (own) | A (own) | A (own) | A (own) | A (own) | A (own) | A (own) | A (own) | A (own) |
-| Security/monetization/audit proof | I | C | I | R (experience) | A | C | I | C (meter) | I | C | C |
-| Documentation + doc-sync | I | C | C | R (own) | R (own) | R (own) | R (own) | A (gate) | A/R (docs) | R (own) | R (own) |
-| Owner decisions (scope, identity, deployment) | A | C | C | C | C | C | C | C | C | C | C |
+| Activity                                      | CEO | CTO        | CDO     | CPO              | CISO                   | CLO                    | COO     | CFO       | CIO        | CBO            | CAIO        |
+| --------------------------------------------- | --- | ---------- | ------- | ---------------- | ---------------------- | ---------------------- | ------- | --------- | ---------- | -------------- | ----------- |
+| Definition shape + gateway                    | I   | A/R        | C       | C                | C                      | I                      | I       | C         | I          | C              | C           |
+| Generation pipeline build                     | I   | A          | R       | C                | C                      | I                      | C       | C         | I          | I              | C           |
+| Capability definition authoring               | I   | C          | C       | A/R (experience) | C                      | I                      | I       | C         | I          | A/R (business) | A/R (agent) |
+| Consumption + hand-seam archive               | I   | C          | C       | A/R              | C                      | I                      | I       | C         | I          | R (own)        | R (own)     |
+| Proof journeys build                          | I   | C          | I       | R                | C                      | A                      | C       | I         | I          | C              | C           |
+| Verification verdict                          | I   | I          | I       | C                | A/C per reconciliation | A/C per reconciliation | C       | I         | I          | I              | I           |
+| Producer gates + standard                     | I   | C          | C       | C                | C                      | I                      | C       | A/R       | C          | I              | C           |
+| Enrollment + merge automation                 | I   | C          | I       | I                | I                      | I                      | A/R     | C         | I          | I              | I           |
+| Docker deployment + container CI              | I   | A (design) | I       | C                | I                      | I                      | R       | I         | I          | I              | I           |
+| Legacy ratchet every PR                       | I   | R          | R       | R                | R                      | R                      | R       | A (gate)  | R          | R              | R           |
+| Archive disposition per capability            | I   | A (own)    | A (own) | A (own)          | A (own)                | A (own)                | A (own) | A (own)   | A (own)    | A (own)        | A (own)     |
+| Security/monetization/audit proof             | I   | C          | I       | R (experience)   | A                      | C                      | I       | C (meter) | I          | C              | C           |
+| Documentation + doc-sync                      | I   | C          | C       | R (own)          | R (own)                | R (own)                | R (own) | A (gate)  | A/R (docs) | R (own)        | R (own)     |
+| Owner decisions (scope, identity, deployment) | A   | C          | C       | C                | C                      | C                      | C       | C         | C          | C              | C           |
 
 ## 14. Visual description — reading the diagrams node by node
 
@@ -490,7 +491,6 @@ deploy → ratchet → back to definition. A missing arrow in that
 drawing is exactly a hand-carried boundary in the real system; the
 fix is to build the arrow (mechanism), not to staff it permanently
 with agent prose.
-
 
 ## 15. Worked example: StockHub, 114/114
 
@@ -563,14 +563,14 @@ with a `--check` twin composed by `npm run gen:check`; no other
 generator may be added outside this list without amending this
 section and the pipeline owner (CTO) accepting it:
 
-| # | Generator | Input (authored source) | Generated output | `--check` fail condition |
-|---|---|---|---|---|
-| 1 | `scripts/generate/operations/generate-operations.mjs` | Operation declarations in capability homes | Registry catalogue, API description, gateway/agent-tool registration inputs | Regenerated bytes ≠ committed bytes |
-| 2 | `scripts/generate/generate-rest-catalog.mjs` | Operation declarations | REST catalogue artifact | Drift, or operation without catalogue entry |
-| 3 | `scripts/generate/generate-deep-link-catalog.mjs` | Surface/route declarations | Deep-link catalogue | Drift, or route without deep link |
-| 4 | `scripts/generate/generate-seed-index.mjs` | Seed declarations | Seed index | Drift, or unindexed seed |
-| 5 | `scripts/generate/generate-ctrlk-index.mjs` | Surface/nav declarations | Command-palette index, every subtype | Drift, or subtype without palette entry |
-| 6 | `scripts/generate/generate-operation-contract-tests.mjs` | Operation schemas + invariants | Generated contract tests in taxonomy | Drift, or operation without contract family |
+| #   | Generator                                                | Input (authored source)                    | Generated output                                                            | `--check` fail condition                    |
+| --- | -------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------- |
+| 1   | `scripts/generate/operations/generate-operations.mjs`    | Operation declarations in capability homes | Registry catalogue, API description, gateway/agent-tool registration inputs | Regenerated bytes ≠ committed bytes         |
+| 2   | `scripts/generate/generate-rest-catalog.mjs`             | Operation declarations                     | REST catalogue artifact                                                     | Drift, or operation without catalogue entry |
+| 3   | `scripts/generate/generate-deep-link-catalog.mjs`        | Surface/route declarations                 | Deep-link catalogue                                                         | Drift, or route without deep link           |
+| 4   | `scripts/generate/generate-seed-index.mjs`               | Seed declarations                          | Seed index                                                                  | Drift, or unindexed seed                    |
+| 5   | `scripts/generate/generate-ctrlk-index.mjs`              | Surface/nav declarations                   | Command-palette index, every subtype                                        | Drift, or subtype without palette entry     |
+| 6   | `scripts/generate/generate-operation-contract-tests.mjs` | Operation schemas + invariants             | Generated contract tests in taxonomy                                        | Drift, or operation without contract family |
 
 Regeneration rule: author edits definition only → run `gen:all` →
 commit definition + generated output in the same PR → CI runs
@@ -581,25 +581,25 @@ regenerate from the definition, never hand-patch the output.
 
 ### Checklist → component map
 
-| Checklist item (§16) | Exact component (workflow/job/script/config) | Trigger | Input | Output | Fail condition | Owner | Status |
-|---|---|---|---|---|---|---|---|
-| 1 Census denominator | Derived census scripts + SupraOne duty proof; config `config/pin-registry.json`, `config/residency.json` | Duty daily; PR base/head in Policy Gate | Tree/registry at base and head refs | Itemized counts, base→head delta | Hand pin/list, count not re-derivable, delta unnamed | Programme owners; CFO gate | Exists-wired (gate ratchets); in-repo SupraOne census gate missing (#8290) |
-| 2 Author one definition — definition validator | Definition schema validator in generation pipeline (validate stage before generate); interim Policy Gate check (u) `scripts/ci/policy_gate.py` | `pull_request`, `merge_group` | Authored definition in capability home; diff paths | Validated definition or named violations | Manual catalogue/registry/door/nav/client/form added; definition missing identity/operation/surface/proof fields | CTO shape; capability owner authors | Check (u) exists-wired; consumable definition validator missing (#8578) |
-| 3a Generation | `npm run gen:all` — six generators table above | Author locally; CI regeneration step every PR | Definition | Registry/API+MCP/client/form/nav/palette/tests/docs/audit artifacts | Generator error; artifact missing for a declared element | CTO owner, CDO builder | Exists-unwired as named CI step |
-| 3b Drift check | `npm run gen:check` (six `--check` twins) as named required step in `ci.yml` fast-gates | `pull_request`, `merge_group` | Committed generated output vs regeneration | Pass, or drift diff named by generator/path | Any byte drift; hand-edited generated output | CDO builder, CTO owner | Exists-unwired directly (zero workflow refs; indirect via `npm run build` only) |
-| 3c SupraOps QA | `.github/workflows/supraops-qa.yml` job `SupraOps QA` → `npm run qa:supraops` (`scripts/supraops/run-all.mjs`) | `pull_request`, `push`, `merge_group`, `workflow_dispatch` | Diff base ref, tree | QA verdict per step | Any step red; fix code, never gate | SupraOps/CTO; CFO standard | Exists-wired |
-| 3d Generated tests | `scripts/supraops/generated-tests.mjs` inside `qa:supraops`; generator #6 above | Same as SupraOps QA; generation in `gen:all` | Operation schemas, taxonomy tree | Generated contract families; manual census delta | New generated family without named retired manual deleted same PR; manual census rises | CFO gate (r); CTO pipeline | Exists-wired |
-| 3e Format/knip/architecture | `scripts/supraops/format-check.mjs` (`config/prettierrc.json`), `knip-report.mjs` (`config/knip.json`), `architecture-check.mjs`; `qa:format`/`qa:knip`/`qa:architecture` | Inside `qa:supraops` triggers above | Changed files, import graph | Format/dead-code/architecture verdicts | Unformatted changed file; dead export; architecture rule breach (incl. sole-importer seams) | SupraOps; CPO seam | Exists-wired |
-| 4 Consumption codemod + zero-caller | Codemod/AST rewrite (`scripts/qa/codemod-check.mjs` check leg); derived import-graph zero-caller census; Policy Gate check (w) residency, (v) registerTool | `pull_request`, `merge_group` | Generated client/UI, existing callers, hand seam | Callers rewired; seam archived path-mirrored with evidence | Hand seam retains a caller; non-resident touched file; direct tool registration added | Consuming lane (CPO StockHub); CTO client | Checks (v)/(w) exists-wired; consumption codemod + zero-caller producer missing (#8157) |
-| 5a Proof journeys — harness | `scripts/ci/live-proof.mjs` (`npm run proof:live`) + `journeys` suite, discovered `e2e/journeys/<id>.spec.ts`, selection `config/quality-gates.json` `ci.ivv` | Docker CI leg on `pull_request`/`merge_group`; nightly all | Definition operations/surfaces; deployed container; role session | Evidence JSON per journey, verdict | Missing/duplicate/unclassified journey; silent zero; generic error; missing verdict — all fail closed named | CPO builds; CLO/CISO verdict; COO Docker | Harness exists-unwired (zero workflow refs, suites api/mcp/ux only); journeys suite + `ci.ivv` + Docker leg missing (#8800/#8549) |
-| 5b Playwright rendered proof | `.github/workflows/ci.yml` job `playwright-gate`; `config/playwright.config.ts`, `config/quality-gates.json` `ci.playwright`, `scripts/ci/select-playwright-routes.mjs` | `pull_request`, `merge_group` when routes selected | Changed routes, nav/route universe | Rendered-page tracking, screenshots/geometry | Selected route fails to render; advisory status must not be read as journey proof | COO CI; CPO surfaces | Exists-wired, advisory — not a substitute for 5a |
-| 6a Producer gates / PR metadata | Metadata producer from definition+issue (body/title/labels/Generation/Relevant-documents/SupraOne ID); verifier `.github/workflows/policy-gate.yml` job `Policy Gate` → trusted-base `scripts/ci/policy_gate.py` checks (o)/(q)/(r)/(s)/(u)/(v)/(w) | `pull_request`, `merge_group` | Definition + issue; PR body/title/labels/diff | Generated metadata; gate verdict named by check letter | Metadata drift; unnamed retirement; manual surface; doc-sync miss | CFO gates | Policy Gate exists-wired; metadata producer missing |
-| 6b Doc-sync | Policy Gate check (o) vs `config/doc-sync-map.json` | `pull_request`, `merge_group` | Diff paths; `Relevant documents:` line | Pass or named missing document | Mapped code without mapped/minimum doc in diff; named doc outside diff | CFO/CIO docs | Exists-wired |
-| 6c Enrollment wait-not-fail | `.github/workflows/auto-merge-trusted.yml` job `auto-merge: enroll` → `scripts/ci/enrollment.mjs` + `scripts/ci/enrollment-verdict.mjs`, generated `config/auto-merge.json` (generator `scripts/ci/generate-auto-merge-workflow.mjs`, never hand-edit workflow/config) | `workflow_run` gate completion, `pull_request`, `workflow_dispatch` | Required-check states on exact head; auto-merge label | Verdict: wait (pending) / enroll serial queue (green) / refuse named (red) | Terminal fail on missing/pending = mechanism defect; enroll on red; parallel enqueue | COO enrollment; CFO gate | Exists-wired; wait-not-fail verdict correction required where pending still terminal-fails |
-| 6d Closure proof | `.github/workflows/pr-closed.yml` (`pull_request_target` closed, base-branch code) → `scripts/ci/verify_pr_closure.py` + `scripts/ci/superseded_classify.py` clauses, `scripts/ci/superseded_proof_bundle.sh` | PR closed/merged; `workflow_dispatch` | Supersedes declaration, successor merge tree, old delta | Absorption verdict; predecessor proof-closed, verified stayed closed | Unabsorbed delta; sensitive approver = proposer; label alone as proof | CTO mechanism; CBO/CPO collaborators | Exists-wired |
-| 7 Legacy census ratchet | Policy Gate check (r) manual census + (s) zero-DO + (u)/(v)/(w) ratchets; derived census base vs head | `pull_request`, `merge_group` | Census at base ref and head ref | Named shrink delta in PR; census strictly down | Census rises; delta unnamed; archive without canonical marker/successor/evidence | Every lane; CFO gate | Exists-wired for tests/DO/surface; archive-marker ratchet missing (#8290) |
-| 8 Security/monetization/audit | Generated audit matrix from definition; CodeQL `.github/workflows/codeql.yml` job `Analyze (javascript-typescript)`; Gitleaks `.github/workflows/gitleaks.yml` job `Gitleaks secret scan`; persona/monetization assertions in journey 5a | `pull_request`, `merge_group`, schedule/dispatch backstop | Permission/audience/payment declaration; diff; secrets scan range | Enforcement + audit record; CodeQL/Gitleaks verdicts; denial+debit evidence | Bypass anyone; unaudited denial; secret in diff; CodeQL alert on changed code | CISO/CLO; capability owner | CodeQL/Gitleaks exists-wired; generated audit matrix missing with definition validator |
-| 9 Observability/deployment Docker | Docker build + container CI leg running live-proof 5a; `.github/workflows/deploy.yml` (workflow_run on schedule success / dispatch) is deployment, not proof; error-envelope + run-record trace from definition | Merge to main; nightly; dispatch | Merged main exact SHA; container image | Docker image, evidence JSON, run record, exact coded errors | Live/working claim without Docker+browser proof; silent zero; generic error | COO Docker; CTO design | Deploy exists-wired; Docker live-proof CI leg missing (#8549), workflow YAML via owner GUI route |
+| Checklist item (§16)                           | Exact component (workflow/job/script/config)                                                                                                                                                                                                                           | Trigger                                                             | Input                                                             | Output                                                                      | Fail condition                                                                                                   | Owner                                     | Status                                                                                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Census denominator                           | Derived census scripts + SupraOne duty proof; config `config/pin-registry.json`, `config/residency.json`                                                                                                                                                               | Duty daily; PR base/head in Policy Gate                             | Tree/registry at base and head refs                               | Itemized counts, base→head delta                                            | Hand pin/list, count not re-derivable, delta unnamed                                                             | Programme owners; CFO gate                | Exists-wired (gate ratchets); in-repo SupraOne census gate missing (#8290)                                                        |
+| 2 Author one definition — definition validator | Definition schema validator in generation pipeline (validate stage before generate); interim Policy Gate check (u) `scripts/ci/policy_gate.py`                                                                                                                         | `pull_request`, `merge_group`                                       | Authored definition in capability home; diff paths                | Validated definition or named violations                                    | Manual catalogue/registry/door/nav/client/form added; definition missing identity/operation/surface/proof fields | CTO shape; capability owner authors       | Check (u) exists-wired; consumable definition validator missing (#8578)                                                           |
+| 3a Generation                                  | `npm run gen:all` — six generators table above                                                                                                                                                                                                                         | Author locally; CI regeneration step every PR                       | Definition                                                        | Registry/API+MCP/client/form/nav/palette/tests/docs/audit artifacts         | Generator error; artifact missing for a declared element                                                         | CTO owner, CDO builder                    | Exists-unwired as named CI step                                                                                                   |
+| 3b Drift check                                 | `npm run gen:check` (six `--check` twins) as named required step in `ci.yml` fast-gates                                                                                                                                                                                | `pull_request`, `merge_group`                                       | Committed generated output vs regeneration                        | Pass, or drift diff named by generator/path                                 | Any byte drift; hand-edited generated output                                                                     | CDO builder, CTO owner                    | Exists-unwired directly (zero workflow refs; indirect via `npm run build` only)                                                   |
+| 3c SupraOps QA                                 | `.github/workflows/supraops-qa.yml` job `SupraOps QA` → `npm run qa:supraops` (`scripts/supraops/run-all.mjs`)                                                                                                                                                         | `pull_request`, `push`, `merge_group`, `workflow_dispatch`          | Diff base ref, tree                                               | QA verdict per step                                                         | Any step red; fix code, never gate                                                                               | SupraOps/CTO; CFO standard                | Exists-wired                                                                                                                      |
+| 3d Generated tests                             | `scripts/supraops/generated-tests.mjs` inside `qa:supraops`; generator #6 above                                                                                                                                                                                        | Same as SupraOps QA; generation in `gen:all`                        | Operation schemas, taxonomy tree                                  | Generated contract families; manual census delta                            | New generated family without named retired manual deleted same PR; manual census rises                           | CFO gate (r); CTO pipeline                | Exists-wired                                                                                                                      |
+| 3e Format/knip/architecture                    | `scripts/supraops/format-check.mjs` (`config/prettierrc.json`), `knip-report.mjs` (`config/knip.json`), `architecture-check.mjs`; `qa:format`/`qa:knip`/`qa:architecture`                                                                                              | Inside `qa:supraops` triggers above                                 | Changed files, import graph                                       | Format/dead-code/architecture verdicts                                      | Unformatted changed file; dead export; architecture rule breach (incl. sole-importer seams)                      | SupraOps; CPO seam                        | Exists-wired                                                                                                                      |
+| 4 Consumption codemod + zero-caller            | Codemod/AST rewrite (`scripts/qa/codemod-check.mjs` check leg); derived import-graph zero-caller census; Policy Gate check (w) residency, (v) registerTool                                                                                                             | `pull_request`, `merge_group`                                       | Generated client/UI, existing callers, hand seam                  | Callers rewired; seam archived path-mirrored with evidence                  | Hand seam retains a caller; non-resident touched file; direct tool registration added                            | Consuming lane (CPO StockHub); CTO client | Checks (v)/(w) exists-wired; consumption codemod + zero-caller producer missing (#8157)                                           |
+| 5a Proof journeys — harness                    | `scripts/ci/live-proof.mjs` (`npm run proof:live`) + `journeys` suite, discovered `e2e/journeys/<id>.spec.ts`, selection `config/quality-gates.json` `ci.ivv`                                                                                                          | Docker CI leg on `pull_request`/`merge_group`; nightly all          | Definition operations/surfaces; deployed container; role session  | Evidence JSON per journey, verdict                                          | Missing/duplicate/unclassified journey; silent zero; generic error; missing verdict — all fail closed named      | CPO builds; CLO/CISO verdict; COO Docker  | Harness exists-unwired (zero workflow refs, suites api/mcp/ux only); journeys suite + `ci.ivv` + Docker leg missing (#8800/#8549) |
+| 5b Playwright rendered proof                   | `.github/workflows/ci.yml` job `playwright-gate`; `config/playwright.config.ts`, `config/quality-gates.json` `ci.playwright`, `scripts/ci/select-playwright-routes.mjs`                                                                                                | `pull_request`, `merge_group` when routes selected                  | Changed routes, nav/route universe                                | Rendered-page tracking, screenshots/geometry                                | Selected route fails to render; advisory status must not be read as journey proof                                | COO CI; CPO surfaces                      | Exists-wired, advisory — not a substitute for 5a                                                                                  |
+| 6a Producer gates / PR metadata                | Metadata producer from definition+issue (body/title/labels/Generation/Relevant-documents/SupraOne ID); verifier `.github/workflows/policy-gate.yml` job `Policy Gate` → trusted-base `scripts/ci/policy_gate.py` checks (o)/(q)/(r)/(s)/(u)/(v)/(w)                    | `pull_request`, `merge_group`                                       | Definition + issue; PR body/title/labels/diff                     | Generated metadata; gate verdict named by check letter                      | Metadata drift; unnamed retirement; manual surface; doc-sync miss                                                | CFO gates                                 | Policy Gate exists-wired; metadata producer missing                                                                               |
+| 6b Doc-sync                                    | Policy Gate check (o) vs `config/doc-sync-map.json`                                                                                                                                                                                                                    | `pull_request`, `merge_group`                                       | Diff paths; `Relevant documents:` line                            | Pass or named missing document                                              | Mapped code without mapped/minimum doc in diff; named doc outside diff                                           | CFO/CIO docs                              | Exists-wired                                                                                                                      |
+| 6c Enrollment wait-not-fail                    | `.github/workflows/auto-merge-trusted.yml` job `auto-merge: enroll` → `scripts/ci/enrollment.mjs` + `scripts/ci/enrollment-verdict.mjs`, generated `config/auto-merge.json` (generator `scripts/ci/generate-auto-merge-workflow.mjs`, never hand-edit workflow/config) | `workflow_run` gate completion, `pull_request`, `workflow_dispatch` | Required-check states on exact head; auto-merge label             | Verdict: wait (pending) / enroll serial queue (green) / refuse named (red)  | Terminal fail on missing/pending = mechanism defect; enroll on red; parallel enqueue                             | COO enrollment; CFO gate                  | Exists-wired; wait-not-fail verdict correction required where pending still terminal-fails                                        |
+| 6d Closure proof                               | `.github/workflows/pr-closed.yml` (`pull_request_target` closed, base-branch code) → `scripts/ci/verify_pr_closure.py` + `scripts/ci/superseded_classify.py` clauses, `scripts/ci/superseded_proof_bundle.sh`                                                          | PR closed/merged; `workflow_dispatch`                               | Supersedes declaration, successor merge tree, old delta           | Absorption verdict; predecessor proof-closed, verified stayed closed        | Unabsorbed delta; sensitive approver = proposer; label alone as proof                                            | CTO mechanism; CBO/CPO collaborators      | Exists-wired                                                                                                                      |
+| 7 Legacy census ratchet                        | Policy Gate check (r) manual census + (s) zero-DO + (u)/(v)/(w) ratchets; derived census base vs head                                                                                                                                                                  | `pull_request`, `merge_group`                                       | Census at base ref and head ref                                   | Named shrink delta in PR; census strictly down                              | Census rises; delta unnamed; archive without canonical marker/successor/evidence                                 | Every lane; CFO gate                      | Exists-wired for tests/DO/surface; archive-marker ratchet missing (#8290)                                                         |
+| 8 Security/monetization/audit                  | Generated audit matrix from definition; CodeQL `.github/workflows/codeql.yml` job `Analyze (javascript-typescript)`; Gitleaks `.github/workflows/gitleaks.yml` job `Gitleaks secret scan`; persona/monetization assertions in journey 5a                               | `pull_request`, `merge_group`, schedule/dispatch backstop           | Permission/audience/payment declaration; diff; secrets scan range | Enforcement + audit record; CodeQL/Gitleaks verdicts; denial+debit evidence | Bypass anyone; unaudited denial; secret in diff; CodeQL alert on changed code                                    | CISO/CLO; capability owner                | CodeQL/Gitleaks exists-wired; generated audit matrix missing with definition validator                                            |
+| 9 Observability/deployment Docker              | Docker build + container CI leg running live-proof 5a; `.github/workflows/deploy.yml` (workflow_run on schedule success / dispatch) is deployment, not proof; error-envelope + run-record trace from definition                                                        | Merge to main; nightly; dispatch                                    | Merged main exact SHA; container image                            | Docker image, evidence JSON, run record, exact coded errors                 | Live/working claim without Docker+browser proof; silent zero; generic error                                      | COO Docker; CTO design                    | Deploy exists-wired; Docker live-proof CI leg missing (#8549), workflow YAML via owner GUI route                                  |
 
 ### Wiring order — how unwired/missing becomes real
 
@@ -626,7 +626,8 @@ workflow evidence — describing the wiring is not the wiring.
 #CPO-dhmp — Issue #8823
 
 ## AI-DLC generative SDLC — producer (integrated, one document)
+
 - `scripts/ci/pr-metadata.mjs`: produces PR title/body/labels from issue+diff, SupraOne ID, Generation pairing, doc-sync lines. Used before opening PR.
 - Canonical `npm run preflight` (`scripts/ci/preflight.mjs`) orchestrates locally; pr-preflight/gen-check/full-verification parallel producers retired per COO convergence.
 - Definition validator folds into existing check (u); archive census folds into checks (r)/(i); journeys generated from definition, no journeys-dry wiring.
-Relationships: SupraOps build phase → this blueprint → producer scripts → CI gates. One document, no parallel producer docs.
+  Relationships: SupraOps build phase → this blueprint → producer scripts → CI gates. One document, no parallel producer docs.
