@@ -31,10 +31,7 @@ import {
   withTransaction,
   type D1BatchDatabase,
 } from "../../../aspects/transactionAspect";
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "../core/providers/providerContract";
+import type { DataProviderCapability, DataProviderId } from "../core/providers/providerContract";
 import type { ProviderDefinitionId } from "../seeds/providers";
 import {
   DEFAULT_PROVIDER_SEEDS,

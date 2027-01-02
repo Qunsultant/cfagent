@@ -108,19 +108,11 @@ describe("#2303 characterization — provider config seeding + bootstrap", () =>
   it("seeds the five owner providers in precedence order, none enabled, public merely registered", () => {
     const sql = freshSql();
     const configs = seedProviderConfigs(sql);
-    expect(configs.map((c) => c.id)).toEqual([
-      "alpaca",
-      "etrade",
-      "public",
-      "yahoo",
-      "nasdaq",
-    ]);
+    expect(configs.map((c) => c.id)).toEqual(["alpaca", "etrade", "public", "yahoo", "nasdaq"]);
     expect(configs.every((c) => !c.enabled)).toBe(true);
     expect(configs.find((c) => c.id === "etrade")?.lifecycleState).toBe("configured");
     expect(configs.find((c) => c.id === "public")?.lifecycleState).toBe("registered");
-    expect(configs.find((c) => c.id === "etrade")?.credentialRef).toBe(
-      "sessionstore:etrade:token"
-    );
+    expect(configs.find((c) => c.id === "etrade")?.credentialRef).toBe("sessionstore:etrade:token");
   });
 
   it("seeds the five default routes with quotes on alpaca + etrade gap-fill (#7743) and no news route", () => {
@@ -283,17 +275,13 @@ describe("#2303 characterization — registry resolution over the seeded store",
     registry.register(stubProvider("alpaca", ["optionsChains", "quotes"]));
     registry.register(stubProvider("etrade", ["optionsChains", "quotes"]));
     expect(() =>
-      registry.resolveRoute(
-        "optionsChains",
-        listProviderConfigs(sql),
-        listCapabilityRoutes(sql)
-      )
+      registry.resolveRoute("optionsChains", listProviderConfigs(sql), listCapabilityRoutes(sql)),
     ).toThrow(/No enabled data provider/);
     bootstrapDataProviders(sql);
     const assignment = registry.resolveRoute(
       "optionsChains",
       listProviderConfigs(sql),
-      listCapabilityRoutes(sql)
+      listCapabilityRoutes(sql),
     );
     expect(assignment.primary.id).toBe("alpaca");
     expect(assignment.gapFill?.id).toBe("etrade");
@@ -315,7 +303,7 @@ describe("#2303 characterization — registry resolution over the seeded store",
     const assignment = registry.resolveRoute(
       "quotes",
       listProviderConfigs(sql),
-      listCapabilityRoutes(sql)
+      listCapabilityRoutes(sql),
     );
     expect(assignment.primary.id).toBe("alpaca");
     expect(assignment.gapFill).toBeUndefined();
@@ -349,14 +337,10 @@ describe("#2303 characterization — capture records", () => {
     const expectedBytes = new TextEncoder().encode(JSON.stringify(raw));
     expect(record.rawByteSize).toBe(expectedBytes.byteLength);
     expect(record.rawSha256).toBe(await sha256Hex(expectedBytes));
-    expect(record.normalizedDigest).toBe(
-      await sha256Hex(canonicalJson(normalized))
-    );
+    expect(record.normalizedDigest).toBe(await sha256Hex(canonicalJson(normalized)));
     const read = await readCaptureRaw(sql, deps, "default", record.id);
     expect(read?.rawBytes).toEqual(expectedBytes);
-    expect(listCapturesByRun(sql, "default", "run-1").map((r) => r.id)).toEqual([
-      record.id,
-    ]);
+    expect(listCapturesByRun(sql, "default", "run-1").map((r) => r.id)).toEqual([record.id]);
   });
 
   it("a payload-less fetch records an honest no_payload row, not a fabricated raw", async () => {
@@ -394,9 +378,7 @@ describe("#2303 characterization — capture records", () => {
     expect(record.status).toBe("capture_failed");
     expect(record.failureError).toMatch(/forced blob put failure/);
     expect(record.rawBlobRef).toBeNull();
-    expect(listCaptureFailures(sql, "default").map((r) => r.id)).toEqual([
-      record.id,
-    ]);
+    expect(listCaptureFailures(sql, "default").map((r) => r.id)).toEqual([record.id]);
   });
 
   it("a fetch failure records a fetch_failed row with the message scrubbed and bounded", async () => {
@@ -415,9 +397,7 @@ describe("#2303 characterization — capture records", () => {
     expect(record.failureKind).toBe("auth");
     expect(record.failureMessage).not.toContain(secret);
     expect((record.failureMessage ?? "").length).toBeLessThanOrEqual(200);
-    expect(listFetchFailures(sql, "default").map((r) => r.id)).toEqual([
-      record.id,
-    ]);
+    expect(listFetchFailures(sql, "default").map((r) => r.id)).toEqual([record.id]);
   });
 
   it("every capture read is tenant-scoped: a cross-tenant read returns nothing", async () => {
@@ -433,9 +413,7 @@ describe("#2303 characterization — capture records", () => {
     expect(getCaptureById(sql, "tenant-b", record.id)).toBeNull();
     expect(listCapturesByRun(sql, "tenant-b", "run-5")).toEqual([]);
     expect(listCapturesByProvider(sql, "tenant-b", "etrade")).toEqual([]);
-    expect(
-      await readCaptureRaw(sql, blobDeps(), "tenant-b", record.id)
-    ).toBeNull();
+    expect(await readCaptureRaw(sql, blobDeps(), "tenant-b", record.id)).toBeNull();
   });
 
   it("resolveRunContext-free inputs keep caller attribution verbatim (run/tenant/login)", async () => {
@@ -472,10 +450,33 @@ describe("#2303 characterization — health aggregation over the capture log", (
       requestParams: {},
       tenantId: "default",
     };
-    await recordCapture(sql, deps, { ...base, runId: "r1", fetchedAt: iso(T0), rawPayload: { a: 1 } });
-    await recordFetchFailure(sql, { ...base, runId: "r2", fetchedAt: iso(T0 + 1000), kind: "upstream", message: "boom" });
-    await recordFetchFailure(sql, { ...base, runId: "r3", fetchedAt: iso(T0 + 2000), kind: "upstream", message: "boom" });
-    await recordFetchFailure(sql, { ...base, runId: "r4", fetchedAt: iso(T0 + 3000), kind: "timeout", message: "slow" });
+    await recordCapture(sql, deps, {
+      ...base,
+      runId: "r1",
+      fetchedAt: iso(T0),
+      rawPayload: { a: 1 },
+    });
+    await recordFetchFailure(sql, {
+      ...base,
+      runId: "r2",
+      fetchedAt: iso(T0 + 1000),
+      kind: "upstream",
+      message: "boom",
+    });
+    await recordFetchFailure(sql, {
+      ...base,
+      runId: "r3",
+      fetchedAt: iso(T0 + 2000),
+      kind: "upstream",
+      message: "boom",
+    });
+    await recordFetchFailure(sql, {
+      ...base,
+      runId: "r4",
+      fetchedAt: iso(T0 + 3000),
+      kind: "timeout",
+      message: "slow",
+    });
   }
 
   it("an empty log is no-data with zeroed aggregates, never an invented green", () => {
@@ -545,7 +546,7 @@ describe("#2303 characterization — lifecycle transitions + side effects", () =
     await expect(
       transitionProvider(sql, "yahoo", "enable", "op", {
         audit: (e) => events.push(e),
-      })
+      }),
     ).rejects.toMatchObject({
       name: "ProviderLifecycleError",
       code: "illegal_transition",

@@ -138,7 +138,7 @@ function routeSnapshotHash(routes: CapabilityRouteRecord[]): Promise<string> {
  */
 async function fetchSide(
   deps: QuoteScreenerDeps | undefined,
-  symbols: string[]
+  symbols: string[],
 ): Promise<Map<string, ETradeQuote>> {
   const out = new Map<string, ETradeQuote>();
   if (!deps) return out;
@@ -169,7 +169,9 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
   // port when the host wired one — the same store the gather's
   // adapters wrote to (see the input's consistency rule).
   if (!input.capturePort || !input.configPort) {
-    throw new BusinessError("goalGather requires the D1 capture and config ports (fail closed, #7530)");
+    throw new BusinessError(
+      "goalGather requires the D1 capture and config ports (fail closed, #7530)",
+    );
   }
   const recordGatherCapture = (recInput: RecordCaptureInput) =>
     input.capturePort.recordCapture(blobDeps, recInput);
@@ -207,8 +209,7 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
       // run chose); without a quotes route there is no live provider
       // to attribute, so kept symbols go missing instead of riding
       // an invented provider.
-      const routes =
-        input.routes ?? (await input.configPort.listCapabilityRoutes());
+      const routes = input.routes ?? (await input.configPort.listCapabilityRoutes());
       const routeVersionHash = await routeSnapshotHash(routes);
       const quotesRoute = routes.find((r) => r.capability === "quotes");
       const providerId: DataProviderId | null =
@@ -234,22 +235,38 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
           lastPrice: liveQuote.lastPrice,
           price: liveQuote.lastPrice,
           change: pick(liveQuote.change, yahooQuote?.change) ?? base.change,
-          changePercent: pick(liveQuote.changePercent, yahooQuote?.changePercent) ?? base.changePercent,
+          changePercent:
+            pick(liveQuote.changePercent, yahooQuote?.changePercent) ?? base.changePercent,
           bid: pick(liveQuote.bid, yahooQuote?.bid) ?? base.bid,
           ask: pick(liveQuote.ask, yahooQuote?.ask) ?? base.ask,
           volume: pick(liveQuote.volume, yahooQuote?.volume) ?? base.volume,
           open: pick(liveQuote.open, yahooQuote?.open) ?? base.open,
           high: pick(liveQuote.high, yahooQuote?.high) ?? base.high,
           low: pick(liveQuote.low, yahooQuote?.low) ?? base.low,
-          previousClose: pick(liveQuote.previousClose, yahooQuote?.previousClose, base.previousClose),
+          previousClose: pick(
+            liveQuote.previousClose,
+            yahooQuote?.previousClose,
+            base.previousClose,
+          ),
           week52High: pick(liveQuote.week52High, yahooQuote?.week52High),
           week52Low: pick(liveQuote.week52Low, yahooQuote?.week52Low),
-          high52: pick(liveQuote.high52, liveQuote.week52High, yahooQuote?.high52, yahooQuote?.week52High),
-          low52: pick(liveQuote.low52, liveQuote.week52Low, yahooQuote?.low52, yahooQuote?.week52Low),
+          high52: pick(
+            liveQuote.high52,
+            liveQuote.week52High,
+            yahooQuote?.high52,
+            yahooQuote?.week52High,
+          ),
+          low52: pick(
+            liveQuote.low52,
+            liveQuote.week52Low,
+            yahooQuote?.low52,
+            yahooQuote?.week52Low,
+          ),
           averageVolume: pick(liveQuote.averageVolume, yahooQuote?.averageVolume),
           source: pick(liveQuote.source, yahooQuote?.source),
           quoteStatus: pick(liveQuote.quoteStatus, yahooQuote?.quoteStatus, base.quoteStatus),
-          timestamp: pick(liveQuote.timestamp, yahooQuote?.timestamp, base.timestamp) ?? base.timestamp,
+          timestamp:
+            pick(liveQuote.timestamp, yahooQuote?.timestamp, base.timestamp) ?? base.timestamp,
           ...(t?.rsi14 != null ? { rsi: t.rsi14 } : {}),
           ...(t?.macdSignal != null ? { macdSignal: t.macdSignal } : {}),
         };
@@ -292,7 +309,8 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
         .filter(
           (r) =>
             r.capability === "quotes" &&
-            (r.requestParams as Record<string, unknown> | undefined)?.gather === GATHER_REQUEST_MARKER
+            (r.requestParams as Record<string, unknown> | undefined)?.gather ===
+              GATHER_REQUEST_MARKER,
         )
         .sort((a, b) => (b.fetchedAt ?? "").localeCompare(a.fetchedAt ?? ""));
       const seen = new Set<string>();
@@ -396,11 +414,7 @@ export function createGoalGatherEnrichment(input: GoalGatherInput): ScreenLiveEn
           // Best-effort only.
         }
       }
-      if (
-        symbols.length > 0 &&
-        enrichedQuotes.length === 0 &&
-        input.alertText
-      ) {
+      if (symbols.length > 0 && enrichedQuotes.length === 0 && input.alertText) {
         try {
           await input.alertText(
             gatherMissText({

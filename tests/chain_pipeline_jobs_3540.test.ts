@@ -32,17 +32,18 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
-import { buildDeliverJobRegistry, ensureDeliverPipelineJobs, type DeliverStepDeps } from "@supra/pub/jobs";
+import {
+  buildDeliverJobRegistry,
+  ensureDeliverPipelineJobs,
+  type DeliverStepDeps,
+} from "@supra/pub/jobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
   YAHOO_SENTIMENT_JOB_ID,
   YAHOO_TECHNICALS_JOB_ID,
   type FeedJobDefinition,
 } from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  type FeedStepDeps,
-} from "@supra/tap";
+import { ensureFeedPipelineJobs, type FeedStepDeps } from "@supra/tap";
 import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
@@ -67,12 +68,7 @@ import {
   ensureChainPipelineJobs,
   resolvePipelineChain,
 } from "../src/supra/supraflo/adapters/chainPipelineJobs";
-import type {
-  DataProvider,
-  DataResult,
-  NewsResult,
-  QuoteResult,
-} from "@supra/tap";
+import type { DataProvider, DataResult, NewsResult, QuoteResult } from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,
@@ -118,16 +114,18 @@ function fakeProvider(id: DataProvider["id"]): DataProvider {
     isConfigured: () => true,
     getQuotesBatch: async (symbols: string[]) => {
       const wanted = new Set(symbols.map((s) => s.toUpperCase()));
-      const result = SYMBOLS.map((s) => quote(s)).filter((q) =>
-        wanted.has(q.symbol.toUpperCase()),
-      );
+      const result = SYMBOLS.map((s) => quote(s)).filter((q) => wanted.has(q.symbol.toUpperCase()));
       return { providerId: id, capability: "quotes", result } as DataResult<QuoteResult[]>;
     },
     getFundamentals: async (symbol: string) =>
       ({
         providerId: id,
         capability: "fundamentals",
-        result: { symbol, marketCap: 1_000_000, peTrailing: 25 } as MarketDataResearchCompanyFundamentals,
+        result: {
+          symbol,
+          marketCap: 1_000_000,
+          peTrailing: 25,
+        } as MarketDataResearchCompanyFundamentals,
       }) as DataResult<MarketDataResearchCompanyFundamentals>,
     // #3931: the technicals node pulls daily bars through the
     // historicalBars capability — 30 live bars, closes 100..129.
@@ -336,9 +334,7 @@ describe("pipeline chain registry + catalog (#3540)", () => {
     // the old exact ids; the natural-language forms above still
     // resolve, the hyphenated id form does not.
     expect(resolvePipelineChain("yahoo-nasdaq100-pipeline")).toBeNull();
-    expect(resolvePipelineChain("alpaca pipeline")?.jobId).toBe(
-      "pipe:alpaca-quotes",
-    );
+    expect(resolvePipelineChain("alpaca pipeline")?.jobId).toBe("pipe:alpaca-quotes");
     // The feed catalog's exact-unique bare "yahoo" (the Nasdaq-100
     // quotes job) inherits here, exactly as in every family.
     expect(resolvePipelineChain("yahoo pipeline")?.jobId).toBe(CHAIN_ID);

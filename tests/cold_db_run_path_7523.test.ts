@@ -69,12 +69,7 @@ import {
 } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
 import { getPipelineDispatcher } from "../src/supra/supraflo/core/pipelineDispatcher";
-import type {
-  DataProvider,
-  DataResult,
-  NewsResult,
-  QuoteResult,
-} from "@supra/tap";
+import type { DataProvider, DataResult, NewsResult, QuoteResult } from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,

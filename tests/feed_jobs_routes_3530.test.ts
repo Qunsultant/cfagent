@@ -54,11 +54,7 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import {
-  buildFeedJobRegistry,
-  FEED_JOB_CODES,
-  type FeedJobDefinition,
-} from "@supra/tap";
+import { buildFeedJobRegistry, FEED_JOB_CODES, type FeedJobDefinition } from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
@@ -126,9 +122,7 @@ function yahooProvider(): DataProvider {
  * settles (await the dispatch's completion when the plane returns
  * one; the dispatch state otherwise).
  */
-async function makeHarness(
-  providerFor: (def: FeedJobDefinition) => DataProvider | undefined,
-) {
+async function makeHarness(providerFor: (def: FeedJobDefinition) => DataProvider | undefined) {
   const datasetStore = new InMemoryFeedDatasetStore();
   const universeStore = new InMemoryIndexListStore();
   await universeStore.store({
@@ -202,11 +196,9 @@ async function makeHarness(
     runPipelineJob: async (jobId: string) =>
       settle(jobId, await control.runJob(jobId, { trigger: "manual" })),
     pausePipelineJob: async (jobId: string) => control.pauseJob(jobId),
-    resumePipelineJob: async (jobId: string) =>
-      settle(jobId, await control.resumeJob(jobId)),
+    resumePipelineJob: async (jobId: string) => settle(jobId, await control.resumeJob(jobId)),
     cancelPipelineJob: async (jobId: string) => control.cancelJob(jobId),
-    retryPipelineJob: async (jobId: string) =>
-      settle(jobId, await control.retryJob(jobId)),
+    retryPipelineJob: async (jobId: string) => settle(jobId, await control.retryJob(jobId)),
     listEnrichJobSurfaceStatuses: async () =>
       Promise.all(
         ENRICH_PIPELINE_CATALOG.map(async (entry) =>
@@ -274,7 +266,15 @@ function callRoute(
   });
   // Production passes url.pathname (routeRequest.ts) — the query
   // string rides on the URL, never inside `path`.
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("feed routes (#3530 S1)", () => {
@@ -419,9 +419,8 @@ describe("feed routes (#3530 S1)", () => {
         throw new Error("provider exploded");
       },
     };
-    const { ctx, auditRows, published } = await makeCtx(
-      undefined,
-      (def: FeedJobDefinition) => (def.sourceId === "yahoo" ? failing : undefined),
+    const { ctx, auditRows, published } = await makeCtx(undefined, (def: FeedJobDefinition) =>
+      def.sourceId === "yahoo" ? failing : undefined,
     );
     const res = await callRoute(ctx, "POST", "/data-providers/yahoo/feed-run", {});
     expect(res.status).toBe(200);
@@ -432,9 +431,7 @@ describe("feed routes (#3530 S1)", () => {
       requested: 2,
       received: 0,
     });
-    const failure = published.find(
-      (e) => e.type === "job.failed" && e.subject === YAHOO_JOB_ID,
-    );
+    const failure = published.find((e) => e.type === "job.failed" && e.subject === YAHOO_JOB_ID);
     expect(failure).toBeDefined();
     expect((failure?.data as { runId?: string }).runId).toBe(body.run.runId);
     const audit = auditRows.find((r) => r.type === "data_provider.feed_run");
@@ -456,7 +453,10 @@ describe("feed routes (#3530 S1)", () => {
     expect(afterBody.quotes.quotes).toHaveLength(1);
     expect(afterBody.quotes.quotes[0].symbol).toBe("AAPL");
     expect(afterBody.quotes.missingSymbols).toEqual(["TSLA"]);
-    expect(afterBody.quotes.provenance).toMatchObject({ providerId: "yahoo", universeIndex: "nasdaq100" });
+    expect(afterBody.quotes.provenance).toMatchObject({
+      providerId: "yahoo",
+      universeIndex: "nasdaq100",
+    });
   });
 
   it("GET /data-providers/:id/feed for a provider without a job is a typed 404", async () => {

@@ -70,13 +70,10 @@ import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchCompanyFundamentals,
 } from "../../../../types";
-import { BROKERS } from "../../../suprareg/catalogue/brokers";
-import {
-  DATASETS,
-  type DatasetId,
-} from "../../../suprareg/catalogue/capabilities";
-import { PROVIDERS } from "../../../suprareg/catalogue/providers";
-import { PROVIDER_DATASETS } from "../../../suprareg/catalogue/vocabulary";
+import { BROKERS } from "@supra/reg";
+import { DATASETS, type DatasetId } from "@supra/reg";
+import { PROVIDERS } from "@supra/reg";
+import { PROVIDER_DATASETS } from "@supra/reg";
 import type { NasdaqStockListing } from "../../adapters/providers/nasdaq/nasdaqListings";
 
 /**
@@ -88,20 +85,16 @@ import type { NasdaqStockListing } from "../../adapters/providers/nasdaq/nasdaqL
  * axis. This contract keeps the normalized shapes and routing
  * semantics — it no longer restates the vocabulary.
  */
-export const DATA_PROVIDER_IDS: readonly string[] = PROVIDERS.filter(
-  (provider) => PROVIDER_DATASETS.some((pair) => pair.provider === provider.id),
+export const DATA_PROVIDER_IDS: readonly string[] = PROVIDERS.filter((provider) =>
+  PROVIDER_DATASETS.some((pair) => pair.provider === provider.id),
 ).map((provider) => provider.id);
 export type DataProviderId = (typeof DATA_PROVIDER_IDS)[number];
 
 export type DataProviderKind = "broker" | "pure";
 const brokerIdSet = new Set<string>(BROKERS.map((broker) => broker.id));
-export const DATA_PROVIDER_KINDS: Record<DataProviderId, DataProviderKind> =
-  Object.fromEntries(
-    DATA_PROVIDER_IDS.map((id) => [
-      id,
-      brokerIdSet.has(id) ? "broker" : "pure",
-    ]),
-  ) as Record<DataProviderId, DataProviderKind>;
+export const DATA_PROVIDER_KINDS: Record<DataProviderId, DataProviderKind> = Object.fromEntries(
+  DATA_PROVIDER_IDS.map((id) => [id, brokerIdSet.has(id) ? "broker" : "pure"]),
+) as Record<DataProviderId, DataProviderKind>;
 export const BROKER_DATA_PROVIDER_IDS = DATA_PROVIDER_IDS.filter(
   (id) => DATA_PROVIDER_KINDS[id] === "broker",
 );
@@ -242,10 +235,7 @@ export interface DataProvider {
   readonly capabilities: readonly DataProviderCapability[];
   /** Mirrors IMarketDataProvider: is this provider usable as configured? */
   isConfigured(env?: Env): boolean;
-  getQuote?(
-    symbol: string,
-    runContext?: DataRunContext,
-  ): Promise<DataResult<QuoteResult>>;
+  getQuote?(symbol: string, runContext?: DataRunContext): Promise<DataResult<QuoteResult>>;
   /**
    * quotes, batch form (E2, issue #1157): many symbols in the
    * provider's own batching (E*TRADE: one request per ≤10 symbols —
@@ -286,9 +276,7 @@ export interface DataProvider {
     runContext?: DataRunContext,
     requestBudget?: import("../../../../trading/interfaces").OptionRequestBudget,
   ): Promise<DataResult<ETradeOptionExpireDate[]>>;
-  getScreenUniverse?(
-    runContext?: DataRunContext,
-  ): Promise<DataResult<ScreenUniverseResult>>;
+  getScreenUniverse?(runContext?: DataRunContext): Promise<DataResult<ScreenUniverseResult>>;
   getHistoricalBars?(
     symbol: string,
     timeframe?: string,
@@ -299,8 +287,5 @@ export interface DataProvider {
     symbol: string,
     runContext?: DataRunContext,
   ): Promise<DataResult<FundamentalsResult>>;
-  getNews?(
-    symbol: string,
-    runContext?: DataRunContext,
-  ): Promise<DataResult<NewsResult>>;
+  getNews?(symbol: string, runContext?: DataRunContext): Promise<DataResult<NewsResult>>;
 }

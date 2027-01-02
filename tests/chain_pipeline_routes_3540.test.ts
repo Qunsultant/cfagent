@@ -35,18 +35,14 @@ import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatase
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  buildFeedJobSurfaceView,
-  FEED_PIPELINE_CATALOG,
-} from "@supra/tap";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, buildFeedJobSurfaceView, FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
@@ -67,7 +63,12 @@ import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
 } from "../src/supra/supraflo/adapters/generatePipelineJobs";
-import { buildDeliverJobRegistry, DELIVER_PIPELINE_CATALOG, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
+import {
+  buildDeliverJobRegistry,
+  DELIVER_PIPELINE_CATALOG,
+  buildDeliverJobSurfaceView,
+  ensureDeliverPipelineJobs,
+} from "@supra/pub/jobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,
@@ -143,7 +144,11 @@ async function makeHarness() {
       ({
         providerId: "yahoo",
         capability: "fundamentals",
-        result: { symbol, marketCap: 1_000_000, peTrailing: 25 } as MarketDataResearchCompanyFundamentals,
+        result: {
+          symbol,
+          marketCap: 1_000_000,
+          peTrailing: 25,
+        } as MarketDataResearchCompanyFundamentals,
       }) as DataResult<MarketDataResearchCompanyFundamentals>,
     // #3931: the technicals node pulls daily bars through the
     // historicalBars capability — 30 live bars, closes 100..129.
@@ -230,7 +235,14 @@ async function makeHarness() {
   await ensureDeliverPipelineJobs(control, stores, {});
   await ensureChainPipelineJobs(control, stores, {});
   const chainRegistry = buildPipelineChainRegistry({});
-  const settle = async (jobId: string, dispatch: { runId: string; state: string; completion?: Promise<{ state: string; error?: string }> }) => {
+  const settle = async (
+    jobId: string,
+    dispatch: {
+      runId: string;
+      state: string;
+      completion?: Promise<{ state: string; error?: string }>;
+    },
+  ) => {
     if (!dispatch.completion) return { jobId, runId: dispatch.runId, state: dispatch.state };
     const outcome = await dispatch.completion;
     return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
@@ -399,11 +411,9 @@ async function makeHarness() {
     runPipelineJob: async (jobId: string) =>
       settle(jobId, await control.runJob(jobId, { trigger: "manual" })),
     pausePipelineJob: async (jobId: string) => control.pauseJob(jobId),
-    resumePipelineJob: async (jobId: string) =>
-      settle(jobId, await control.resumeJob(jobId)),
+    resumePipelineJob: async (jobId: string) => settle(jobId, await control.resumeJob(jobId)),
     cancelPipelineJob: async (jobId: string) => control.cancelJob(jobId),
-    retryPipelineJob: async (jobId: string) =>
-      settle(jobId, await control.retryJob(jobId)),
+    retryPipelineJob: async (jobId: string) => settle(jobId, await control.retryJob(jobId)),
   };
   return { door, control, deliveryStore };
 }
@@ -439,7 +449,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("pipeline-chain routes (#3540)", () => {
@@ -451,9 +469,7 @@ describe("pipeline-chain routes (#3540)", () => {
     // #7523 — 16 → 1: only the parameterized Yahoo chain
     // remains; the retired lineages run through it with the universe
     // riding the feed input artifact.
-    expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "pipe:yahoo-quotes",
-    ]);
+    expect(body.jobs.map((j) => j.jobId)).toEqual(["pipe:yahoo-quotes"]);
     expect(body.jobs[0].frontier).toBe("feed");
     expect(body.jobs[0].stages).toHaveLength(5);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/pipeline-chains");
@@ -467,9 +483,7 @@ describe("pipeline-chain routes (#3540)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
-    expect(yahoo.pipelineChains.map((j: any) => j.jobId)).toEqual([
-      "pipe:yahoo-quotes",
-    ]); // #7523: 16 → 1.
+    expect(yahoo.pipelineChains.map((j: any) => j.jobId)).toEqual(["pipe:yahoo-quotes"]); // #7523: 16 → 1.
   });
 
   it("POST run executes the chain end-to-end and audits the action", async () => {

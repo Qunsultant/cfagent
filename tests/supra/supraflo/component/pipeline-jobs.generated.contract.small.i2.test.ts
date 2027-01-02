@@ -40,14 +40,8 @@ import { InMemoryMessagingAdapter } from "../../../src/messaging/inMemoryMessagi
 import type { MessagingPorts } from "../../../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../../../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../../../src/services/analyzeJobs";
-import {
-  buildFeedJobRegistry as buildFeedRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  type FeedStepDeps,
-} from "@supra/tap";
+import { buildFeedJobRegistry as buildFeedRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, type FeedStepDeps } from "@supra/tap";
 import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
@@ -62,11 +56,7 @@ import {
   resolveAnalyzeJob,
   type AnalyzeStepDeps,
 } from "../../../src/supra/supraflo/adapters/analyzePipelineJobs";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "@supra/tap";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchQuote,
@@ -104,16 +94,18 @@ function fakeProvider(id: DataProvider["id"]): DataProvider {
     isConfigured: () => true,
     getQuotesBatch: async (symbols: string[]) => {
       const wanted = new Set(symbols.map((s) => s.toUpperCase()));
-      const result = SYMBOLS.map((s) => quote(s)).filter((q) =>
-        wanted.has(q.symbol.toUpperCase()),
-      );
+      const result = SYMBOLS.map((s) => quote(s)).filter((q) => wanted.has(q.symbol.toUpperCase()));
       return { providerId: id, capability: "quotes", result } as DataResult<QuoteResult[]>;
     },
     getFundamentals: async (symbol: string) =>
       ({
         providerId: id,
         capability: "fundamentals",
-        result: { symbol, marketCap: 1_000_000, peTrailing: 25 } as MarketDataResearchCompanyFundamentals,
+        result: {
+          symbol,
+          marketCap: 1_000_000,
+          peTrailing: 25,
+        } as MarketDataResearchCompanyFundamentals,
       }) as DataResult<MarketDataResearchCompanyFundamentals>,
   };
 }
@@ -247,9 +239,7 @@ describe("analyze pipeline catalog + resolution (#3537)", () => {
     // job for the name to resolve to.
     expect(resolveAnalyzeJob("sp100 analyze")).toBeNull();
     expect(resolveAnalyzeJob("enrich yahoo analyze")?.jobId).toBe(ANALYZE_ID);
-    expect(resolveAnalyzeJob("analyze alpaca")?.jobId).toBe(
-      "alpaca-quotes-enrich-analyze",
-    );
+    expect(resolveAnalyzeJob("analyze alpaca")?.jobId).toBe("alpaca-quotes-enrich-analyze");
     expect(resolveAnalyzeJob(ANALYZE_ID)?.jobId).toBe(ANALYZE_ID);
     expect(resolveAnalyzeJob("analyze")).toBeNull(); // ambiguous — refuses
     expect(resolveAnalyzeJob("analyze nasdaq")).toBeNull(); // ambiguous — refuses

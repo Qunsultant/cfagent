@@ -74,11 +74,51 @@ const RUN = { runId: "run-nasdaq-1368", tenantId: "test-tenant", userLogin: "tes
 
 function stubListings(): NasdaqStockListing[] {
   return [
-    { symbol: "AAPL", companyName: "Apple Inc.", exchange: "NASDAQ", lastPrice: 150, change: 1, changePercent: 0.5, sector: "Technology" },
-    { symbol: "MSFT", companyName: "Microsoft Corp.", exchange: "NASDAQ", lastPrice: 300, change: 2, changePercent: 0.4, sector: "Technology" },
-    { symbol: "IBM", companyName: "IBM Corp.", exchange: "NYSE", lastPrice: 140, change: -1, changePercent: -0.3, sector: "Technology" },
-    { symbol: "F", companyName: "Ford Motor Co.", exchange: "NYSE", lastPrice: 12, change: 0.1, changePercent: 0.2, sector: "Consumer" },
-    { symbol: "XLF", companyName: "Financial Select ETF", exchange: "AMEX", lastPrice: 40, change: 0.2, changePercent: 0.1, sector: "Financial" },
+    {
+      symbol: "AAPL",
+      companyName: "Apple Inc.",
+      exchange: "NASDAQ",
+      lastPrice: 150,
+      change: 1,
+      changePercent: 0.5,
+      sector: "Technology",
+    },
+    {
+      symbol: "MSFT",
+      companyName: "Microsoft Corp.",
+      exchange: "NASDAQ",
+      lastPrice: 300,
+      change: 2,
+      changePercent: 0.4,
+      sector: "Technology",
+    },
+    {
+      symbol: "IBM",
+      companyName: "IBM Corp.",
+      exchange: "NYSE",
+      lastPrice: 140,
+      change: -1,
+      changePercent: -0.3,
+      sector: "Technology",
+    },
+    {
+      symbol: "F",
+      companyName: "Ford Motor Co.",
+      exchange: "NYSE",
+      lastPrice: 12,
+      change: 0.1,
+      changePercent: 0.2,
+      sector: "Consumer",
+    },
+    {
+      symbol: "XLF",
+      companyName: "Financial Select ETF",
+      exchange: "AMEX",
+      lastPrice: 40,
+      change: 0.2,
+      changePercent: 0.1,
+      sector: "Financial",
+    },
   ];
 }
 
@@ -136,9 +176,7 @@ describe("binding: platform nasdaq provider → NasdaqUniverseDeps", () => {
     expect(acquired.discovery.sourceCounts?.NASDAQ).toBe(2);
     expect(acquired.discovery.sourceCounts?.NYSE).toBe(2);
     expect(acquired.discovery.sourceCounts?.AMEX).toBe(1);
-    expect(acquired.quotes.map((q) => q.symbol).sort()).toEqual(
-      stub.map((l) => l.symbol).sort()
-    );
+    expect(acquired.quotes.map((q) => q.symbol).sort()).toEqual(stub.map((l) => l.symbol).sort());
   });
 });
 
@@ -153,7 +191,7 @@ describe("all-listings honesty through platform deps", () => {
     });
     expect(result.error).toBeUndefined();
     expect(result.discovery.message).toMatch(
-      /universe source: (curated index-membership catalogue|last-good listings cached).*listings feed down/
+      /universe source: (curated index-membership catalogue|last-good listings cached).*listings feed down/,
     );
     expect(result.quotes.length).toBeGreaterThan(0);
   });
@@ -166,7 +204,7 @@ describe("all-listings honesty through platform deps", () => {
     });
     expect(result.error).toBeUndefined();
     expect(result.discovery.message).toMatch(
-      /universe source: (curated index-membership catalogue|last-good listings cached).*no listings/
+      /universe source: (curated index-membership catalogue|last-good listings cached).*no listings/,
     );
     expect(result.quotes.length).toBeGreaterThan(0);
   });
@@ -207,9 +245,12 @@ describe("outcome: throwing platform fetches are tracked and rethrown identicall
   it("a throwing listings fetch writes fetch_failed and rethrows the identical error", async () => {
     const sql = new MockSqlStorage();
     const boom = new Error("listings feed down");
-    const adapter = createNasdaqDataProvider(async () => {
-      throw boom;
-    }, { capture: captureDeps(sql) });
+    const adapter = createNasdaqDataProvider(
+      async () => {
+        throw boom;
+      },
+      { capture: captureDeps(sql) },
+    );
     let caught: unknown;
     try {
       await adapter.getScreenUniverse(RUN);
@@ -249,10 +290,19 @@ describe("lifecycle + routes: nasdaq verifies, enables, and serves with health",
       env: {} as Env,
       sql: sql as never,
       userLogin: "tester",
-      recordAudit: () => ({ id: "audit-1", type: "t", agent: "a", payload: {}, created_at: "" }) as never,
+      recordAudit: () =>
+        ({ id: "audit-1", type: "t", agent: "a", payload: {}, created_at: "" }) as never,
     };
     const request = new Request("https://agent.internal/data-providers", { method: "GET" });
-    const res = (await handleDataProviderRoutes(undefined, undefined, ctx, request, new URL("https://agent.internal/data-providers"), "/data-providers", "session-1")) as Response;
+    const res = (await handleDataProviderRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      new URL("https://agent.internal/data-providers"),
+      "/data-providers",
+      "session-1",
+    )) as Response;
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     const nasdaq = body.providers.find((p: any) => p.id === "nasdaq");
@@ -280,7 +330,8 @@ describe("route-table selection: nasdaq universe resolves from the screenUnivers
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql as never);
     await transitionProvider(sql as never, "nasdaq", "verify", "tester", {
-      verifier: (async () => verifyNasdaqDataProvider({ fetchListings: async () => stubListings() })) as never,
+      verifier: (async () =>
+        verifyNasdaqDataProvider({ fetchListings: async () => stubListings() })) as never,
     });
     await transitionProvider(sql as never, "nasdaq", "enable", "tester", {});
     const registry = new DataProviderRegistry();
@@ -289,7 +340,7 @@ describe("route-table selection: nasdaq universe resolves from the screenUnivers
     const resolved = nasdaqUniverseProviderFromRoute(
       registry,
       listProviderConfigs(sql as never),
-      listCapabilityRoutes(sql as never)
+      listCapabilityRoutes(sql as never),
     );
     expect(resolved).toBe(adapter);
   });
@@ -303,8 +354,8 @@ describe("route-table selection: nasdaq universe resolves from the screenUnivers
       nasdaqUniverseProviderFromRoute(
         registry,
         listProviderConfigs(sql as never),
-        listCapabilityRoutes(sql as never)
-      )
+        listCapabilityRoutes(sql as never),
+      ),
     ).toThrow(/not enabled/);
   });
 });
@@ -330,18 +381,21 @@ describe("feed shard: nasdaq shard result feeds the etrade shard's dependency co
       sessionId: "session-1",
       fetchListings: async () => stub,
     };
-    const result = (await executeShardJob(deps as never, {
-      shard: { stage: "feed", key: "nasdaq" },
-      chain: chain() as never,
-    } as never)) as { listings: NasdaqStockListing[] };
+    const result = (await executeShardJob(
+      deps as never,
+      {
+        shard: { stage: "feed", key: "nasdaq" },
+        chain: chain() as never,
+      } as never,
+    )) as { listings: NasdaqStockListing[] };
     expect(result).toEqual({ listings: stub });
     // The etrade shard's consumption step: resolveUniverse over the
     // shard's listings must yield the same symbols as over the stub.
     const fromShard = resolveUniverse("NASDAQ100", result.listings).map((s: any) =>
-      typeof s === "string" ? s : s.symbol
+      typeof s === "string" ? s : s.symbol,
     );
     const fromStub = resolveUniverse("NASDAQ100", stub).map((s: any) =>
-      typeof s === "string" ? s : s.symbol
+      typeof s === "string" ? s : s.symbol,
     );
     expect(fromShard).toEqual(fromStub);
     // The shard passes { runId, userLogin } with no tenant, exactly

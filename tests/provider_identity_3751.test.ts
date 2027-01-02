@@ -44,10 +44,7 @@ import {
 import { resolveTenantProviderContext } from "../src/services/optionsProviderContext";
 import { DATA_PROVIDER_IDS } from "@supra/tap";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
-import {
-  handleReportsRoutes,
-  type ReportsRouteDeps,
-} from "../src/server/routes/handlers/reports";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/server/routes/handlers/reports";
 import {
   labelForBroker,
   labelForDataProvider,
@@ -154,7 +151,11 @@ class MockD1Database {
         return {
           async run() {
             const info = db.prepare(sql).run(...(params as never[]));
-            return { success: true, meta: { changes: info.changes, last_row_id: info.lastInsertRowid }, results: [] };
+            return {
+              success: true,
+              meta: { changes: info.changes, last_row_id: info.lastInsertRowid },
+              results: [],
+            };
           },
           async all() {
             return { results: db.prepare(sql).all(...(params as never[])) };
@@ -199,7 +200,10 @@ function reportsCtx(env: unknown): ReportsRouteDeps {
     createReportConfirmation: vi.fn(() => "conf-1"),
     confirmationDeliveryMeta: vi.fn(() => ({})),
     deliverStoredReportEmail: vi.fn(async () => "sent" as const),
-    deliverStoredReportWebhook: vi.fn(async () => ({ outcome: "sent" as const, result: { success: true, status: 200 } })),
+    deliverStoredReportWebhook: vi.fn(async () => ({
+      outcome: "sent" as const,
+      result: { success: true, status: 200 },
+    })),
     sendReportEmail: vi.fn(async () => true),
     sendReportWebhook: vi.fn(async () => ({ success: true, status: 200 })),
     storeResearchReportCanonicalAsync: vi.fn(async () => ({ reportId: "r1", generationId: "g1" })),
@@ -222,7 +226,15 @@ describe("#3751 GET providers route serves identity", () => {
   it("an absent row serves the default selections WITH their identities", async () => {
     const ctx = reportsCtx({ AGENT_DB: new MockD1Database(), IAAA_TENANT_ID: "tenant-1" });
     const req = apiRequest(PROVIDERS_PATH, "GET");
-    const res = await handleReportsRoutes(undefined, undefined, ctx, req, new URL(req.url), PROVIDERS_PATH, "sess");
+    const res = await handleReportsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      new URL(req.url),
+      PROVIDERS_PATH,
+      "sess",
+    );
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown> & {
       identity?: Record<string, unknown>;
@@ -239,11 +251,30 @@ describe("#3751 GET providers route serves identity", () => {
 
   it("re-pointing the tenant changes the served identity with no code change", async () => {
     const ctx = reportsCtx({ AGENT_DB: new MockD1Database(), IAAA_TENANT_ID: "tenant-1" });
-    const post = apiRequest(PROVIDERS_PATH, "POST", { dataProviderId: "yahoo", brokerId: "etrade" });
-    const postRes = await handleReportsRoutes(undefined, undefined, ctx, post, new URL(post.url), PROVIDERS_PATH, "sess");
+    const post = apiRequest(PROVIDERS_PATH, "POST", {
+      dataProviderId: "yahoo",
+      brokerId: "etrade",
+    });
+    const postRes = await handleReportsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      post,
+      new URL(post.url),
+      PROVIDERS_PATH,
+      "sess",
+    );
     expect(postRes?.status).toBe(200);
     const get = apiRequest(PROVIDERS_PATH, "GET");
-    const res = await handleReportsRoutes(undefined, undefined, ctx, get, new URL(get.url), PROVIDERS_PATH, "sess");
+    const res = await handleReportsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      get,
+      new URL(get.url),
+      PROVIDERS_PATH,
+      "sess",
+    );
     const body = (await res!.json()) as Record<string, unknown> & {
       identity?: Record<string, unknown>;
     };
@@ -300,15 +331,33 @@ describe("#3751 client projection", () => {
   it("copilotSelectionLabel renders the same strings as today for both brokers, raw id for unknown", () => {
     setTenantProvidersStateForTest({ brokerId: "alpaca" });
     expect(
-      copilotSelectionLabel({ selectionResolved: true, activeBroker: "alpaca", activeMode: "paper" } as never),
+      copilotSelectionLabel({
+        selectionResolved: true,
+        activeBroker: "alpaca",
+        activeMode: "paper",
+      } as never),
     ).toBe("Alpaca · Paper");
     expect(
-      copilotSelectionLabel({ selectionResolved: true, activeBroker: "etrade", activeMode: "live" } as never),
+      copilotSelectionLabel({
+        selectionResolved: true,
+        activeBroker: "etrade",
+        activeMode: "live",
+      } as never),
     ).toBe("E*TRADE · Live");
     expect(
-      copilotSelectionLabel({ selectionResolved: true, activeBroker: "schwab", activeMode: "paper" } as never),
+      copilotSelectionLabel({
+        selectionResolved: true,
+        activeBroker: "schwab",
+        activeMode: "paper",
+      } as never),
     ).toBe("schwab · Paper");
-    expect(copilotSelectionLabel({ selectionResolved: false, activeBroker: null, activeMode: null } as never)).toBeNull();
+    expect(
+      copilotSelectionLabel({
+        selectionResolved: false,
+        activeBroker: null,
+        activeMode: null,
+      } as never),
+    ).toBeNull();
   });
 });
 
@@ -319,15 +368,19 @@ describe("#3751 Data Providers panel registry-name projection", () => {
 
   it("providerDisplayName prefers the tenant-set displayName, then the registry name, then the id", () => {
     expect(
-      providerDisplayName(view({ id: "alpaca", name: "Alpaca Markets", config: { displayName: "My Alpaca" } })),
+      providerDisplayName(
+        view({ id: "alpaca", name: "Alpaca Markets", config: { displayName: "My Alpaca" } }),
+      ),
     ).toBe("My Alpaca");
-    expect(providerDisplayName(view({ id: "alpaca", name: "Alpaca Markets", config: {} }))).toBe("Alpaca Markets");
+    expect(providerDisplayName(view({ id: "alpaca", name: "Alpaca Markets", config: {} }))).toBe(
+      "Alpaca Markets",
+    );
     expect(providerDisplayName(view({ id: "alpaca", name: null, config: {} }))).toBe("alpaca");
     // Older responses without a name field behave exactly as today.
     expect(providerDisplayName(view({ id: "yahoo", config: {} }))).toBe("yahoo");
-    expect(providerDisplayName(view({ id: "yahoo", config: { displayName: "Yahoo Finance" } }))).toBe(
-      "Yahoo Finance",
-    );
+    expect(
+      providerDisplayName(view({ id: "yahoo", config: { displayName: "Yahoo Finance" } })),
+    ).toBe("Yahoo Finance");
   });
 
   it("readTenantProvidersState still returns the id pair (shape guard)", () => {

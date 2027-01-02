@@ -36,29 +36,20 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { getProviderConfig, seedProviderConfigs } from "@supra/tap";
-import {
-  transitionProvider,
-  ProviderLifecycleError,
-  type ProviderVerifier,
-} from "@supra/tap";
+import { transitionProvider, ProviderLifecycleError, type ProviderVerifier } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
 } from "../src/server/routes/handlers/dataProviders";
 import type { Env } from "../src/types";
-import {
-  FEED_JOB_CODES,
-} from "@supra/tap";
+import { FEED_JOB_CODES } from "@supra/tap";
 import {
   FEED_JOB_TIMEOUTS,
   FEED_JOB_TIMEOUT_KNOBS,
   resolveFeedJobTimeoutMs,
   resolveFeedJobTimeouts,
 } from "@supra/tap";
-import {
-  recoverStaleRunningAsyncJobs,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { recoverStaleRunningAsyncJobs, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -99,8 +90,12 @@ describe("verify timeout: a never-resolving probe settles with the stable code (
     let settled: unknown = "PENDING";
     const p = transitionProvider(sql, "acme", "verify", ACTOR, { verifier: neverVerifier });
     p.then(
-      () => { settled = "RESOLVED"; },
-      (e: unknown) => { settled = e; },
+      () => {
+        settled = "RESOLVED";
+      },
+      (e: unknown) => {
+        settled = e;
+      },
     );
     await vi.advanceTimersByTimeAsync(119_999);
     expect(settled).toBe("PENDING");
@@ -121,8 +116,12 @@ describe("verify timeout: a never-resolving probe settles with the stable code (
       verifyTimeoutMs: 50,
     });
     p.then(
-      () => { settled = "RESOLVED"; },
-      (e: unknown) => { settled = e; },
+      () => {
+        settled = "RESOLVED";
+      },
+      (e: unknown) => {
+        settled = e;
+      },
     );
     await vi.advanceTimersByTimeAsync(50);
     expect(settled).toBeInstanceOf(ProviderLifecycleError);
@@ -143,8 +142,12 @@ describe("verify timeout: a never-resolving probe settles with the stable code (
       verifyTimeoutMs: 50,
     });
     p.then(
-      () => { settled = "RESOLVED"; },
-      (e: unknown) => { settled = e; },
+      () => {
+        settled = "RESOLVED";
+      },
+      (e: unknown) => {
+        settled = e;
+      },
     );
     await vi.advanceTimersByTimeAsync(50);
     expect(settled).toBeInstanceOf(ProviderLifecycleError);
@@ -179,7 +182,10 @@ describe("verify timeout: a never-resolving probe settles with the stable code (
     const sql = newStore();
     await driveToConfigured(sql, "acme");
     await expect(
-      transitionProvider(sql, "acme", "verify", ACTOR, { verifier: neverVerifier, verifyTimeoutMs: 0 }),
+      transitionProvider(sql, "acme", "verify", ACTOR, {
+        verifier: neverVerifier,
+        verifyTimeoutMs: 0,
+      }),
     ).rejects.toThrow("Invalid feed deadline bound 0 for FEED_VERIFY_TIMEOUT");
   });
 });
@@ -204,11 +210,19 @@ describe("verify timeout: the bound is a named env knob (#4304, #4312 idiom)", (
     ).not.toThrow();
     for (const bad of ["0", "-5", "abc", "", "NaN", "Infinity"]) {
       expect(() =>
-        resolveFeedJobTimeoutMs({ FEED_JOB_VERIFY_MS: bad }, FEED_JOB_TIMEOUT_KNOBS.verifyMs, FEED_JOB_TIMEOUTS.verifyMs),
+        resolveFeedJobTimeoutMs(
+          { FEED_JOB_VERIFY_MS: bad },
+          FEED_JOB_TIMEOUT_KNOBS.verifyMs,
+          FEED_JOB_TIMEOUTS.verifyMs,
+        ),
       ).toThrow(`Invalid FEED_JOB_VERIFY_MS value "${bad}"`);
     }
     expect(() =>
-      resolveFeedJobTimeoutMs({ FEED_JOB_VERIFY_MS: {} }, FEED_JOB_TIMEOUT_KNOBS.verifyMs, FEED_JOB_TIMEOUTS.verifyMs),
+      resolveFeedJobTimeoutMs(
+        { FEED_JOB_VERIFY_MS: {} },
+        FEED_JOB_TIMEOUT_KNOBS.verifyMs,
+        FEED_JOB_TIMEOUTS.verifyMs,
+      ),
     ).toThrow("Invalid FEED_JOB_VERIFY_MS value");
   });
 
@@ -234,14 +248,27 @@ describe("verify timeout: the route resolves the knob and returns the code (#430
     return { ctx, auditRows };
   }
 
-  function callRoute(ctx: DataProviderRoutesDeps, method: string, path: string, body?: unknown): Promise<Response> {
+  function callRoute(
+    ctx: DataProviderRoutesDeps,
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<Response> {
     const url = new URL(`https://agent.internal${path}`);
     const request = new Request(url, {
       method,
       headers: body !== undefined ? { "Content-Type": "application/json" } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
+    return handleDataProviderRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      url,
+      path,
+      "session-1",
+    ) as Promise<Response>;
   }
 
   it("POST /data-providers/etrade/verify with a never-resolving probe and a 100ms knob returns 409 with code FEED_VERIFY_TIMEOUT, and the record stays configured", async () => {
@@ -255,8 +282,12 @@ describe("verify timeout: the route resolves the knob and returns the code (#430
     let settled: unknown = "PENDING";
     const resP = callRoute(ctx, "POST", "/data-providers/etrade/verify");
     resP.then(
-      (r) => { settled = r; },
-      (e: unknown) => { settled = e; },
+      (r) => {
+        settled = r;
+      },
+      (e: unknown) => {
+        settled = e;
+      },
     );
     await vi.advanceTimersByTimeAsync(150);
     expect(settled).not.toBe("PENDING");
@@ -364,9 +395,9 @@ function allRows(db: DatabaseSync): Array<{
   payload_json: string;
   error: string | null;
 }> {
-  return db.prepare(
-    "SELECT job_id, status, payload_json, error FROM mas_async_jobs",
-  ).all() as Array<{ job_id: string; status: string; payload_json: string; error: string | null }>;
+  return db
+    .prepare("SELECT job_id, status, payload_json, error FROM mas_async_jobs")
+    .all() as Array<{ job_id: string; status: string; payload_json: string; error: string | null }>;
 }
 
 const verifyPayload = () =>
@@ -413,10 +444,12 @@ describe("host-death orphan semantics: the deadline covers hangs, settlement cov
     expect(verifyRow.status).toBe("failed");
     expect(verifyRow.error).toContain("Orphaned by a host restart");
     expect(verifyRow.error).toContain(lastActivityAt);
-    expect(rows.filter((r) => {
-      const p = JSON.parse(r.payload_json) as Record<string, unknown>;
-      return p.recoveryRearmOf === "job-verify-1788aafa";
-    })).toHaveLength(0);
+    expect(
+      rows.filter((r) => {
+        const p = JSON.parse(r.payload_json) as Record<string, unknown>;
+        return p.recoveryRearmOf === "job-verify-1788aafa";
+      }),
+    ).toHaveLength(0);
     // The feed-run row beside it: re-armed, same dispatch replayed.
     const rearmed = rows.filter((r) => {
       const p = JSON.parse(r.payload_json) as Record<string, unknown>;

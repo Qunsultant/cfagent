@@ -264,13 +264,17 @@ describe("outcome: throwing platform fetches are tracked and rethrown identicall
     const boom = new Error("yahoo down");
     const adapter = createYahooDataProvider(
       fixtureMarketData({
-        getQuote: async () => { throw boom; },
+        getQuote: async () => {
+          throw boom;
+        },
         // The batch path must fail too, or it covers the symbol and
         // the run legitimately succeeds — batch-first is the design.
-        getQuotes: async () => { throw boom; },
+        getQuotes: async () => {
+          throw boom;
+        },
       }),
       undefined,
-      { capture: captureDeps(sql) }
+      { capture: captureDeps(sql) },
     );
     let caught: unknown;
     try {
@@ -295,7 +299,7 @@ describe("outcome: throwing platform fetches are tracked and rethrown identicall
         symbols: LISTINGS(["AAPL"]),
         maxSymbols: 1,
         yahooDeps: bindYahooScreenerDeps(adapter, RUN),
-      })
+      }),
     ).rejects.toThrow(/Yahoo Finance unavailable/);
   });
 });
@@ -340,10 +344,19 @@ describe("lifecycle + routes: yahoo verifies, enables, and serves with health", 
       env: {} as Env,
       sql: sql as never,
       userLogin: "tester",
-      recordAudit: () => ({ id: "audit-1", type: "t", agent: "a", payload: {}, created_at: "" }) as never,
+      recordAudit: () =>
+        ({ id: "audit-1", type: "t", agent: "a", payload: {}, created_at: "" }) as never,
     };
     const request = new Request("https://agent.internal/data-providers", { method: "GET" });
-    const res = (await handleDataProviderRoutes(undefined, undefined, ctx, request, new URL("https://agent.internal/data-providers"), "/data-providers", "session-1")) as Response;
+    const res = (await handleDataProviderRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      new URL("https://agent.internal/data-providers"),
+      "/data-providers",
+      "session-1",
+    )) as Response;
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
@@ -383,7 +396,7 @@ describe("route-table selection: yahoo mode resolves from the quotes route", () 
     const resolved = yahooQuoteProviderFromRoute(
       registry,
       listProviderConfigs(sql as never),
-      listCapabilityRoutes(sql as never)
+      listCapabilityRoutes(sql as never),
     );
     expect(resolved.id).toBe("yahoo");
     expect(resolved).toBe(adapter);
@@ -399,8 +412,8 @@ describe("route-table selection: yahoo mode resolves from the quotes route", () 
       yahooQuoteProviderFromRoute(
         registry,
         listProviderConfigs(sql as never),
-        listCapabilityRoutes(sql as never)
-      )
+        listCapabilityRoutes(sql as never),
+      ),
     ).toThrow();
     // Yahoo enabled but no adapter registered.
     await transitionProvider(sql as never, "yahoo", "verify", "tester", {
@@ -411,8 +424,8 @@ describe("route-table selection: yahoo mode resolves from the quotes route", () 
       yahooQuoteProviderFromRoute(
         new DataProviderRegistry(),
         listProviderConfigs(sql as never),
-        listCapabilityRoutes(sql as never)
-      )
+        listCapabilityRoutes(sql as never),
+      ),
     ).toThrow();
   });
 });

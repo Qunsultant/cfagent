@@ -42,9 +42,7 @@ import type { ETradeQuote, MarketDataResearchQuote } from "../src/types";
 const RUN: DataRunContext = { runId: "run-p1356", userLogin: "trader1" };
 
 const listings = (symbols: string[]) =>
-  symbols.map(
-    (symbol) => ({ symbol, companyName: `${symbol} Inc`, exchange: "NASDAQ" }) as any
-  );
+  symbols.map((symbol) => ({ symbol, companyName: `${symbol} Inc`, exchange: "NASDAQ" }) as any);
 
 function etradeQuote(symbol: string, price = 100): ETradeQuote {
   return {
@@ -96,7 +94,7 @@ type ProviderStub = {
 /** E*TRADE stub: serves `served`, throws `fail(symbol)` for the rest. */
 function stubEtrade(
   served: Record<string, ETradeQuote>,
-  opts: { fail?: (symbol: string) => Error | null; batchThrows?: boolean } = {}
+  opts: { fail?: (symbol: string) => Error | null; batchThrows?: boolean } = {},
 ): ProviderStub {
   const calls = { single: [] as string[], batch: [] as string[][] };
   const contexts: DataRunContext[] = [];
@@ -192,7 +190,7 @@ describe("live-quotes gap-fill composition (#1356, D1)", () => {
   it("serves E*TRADE-served symbols from E*TRADE and failed symbols from Yahoo, with per-element provenance and no Nasdaq rows", async () => {
     const etrade = stubEtrade(
       { NVDA: etradeQuote("NVDA", 200) },
-      { fail: (sym) => (sym === "AAPL" ? new Error("E*TRADE unavailable") : null) }
+      { fail: (sym) => (sym === "AAPL" ? new Error("E*TRADE unavailable") : null) },
     );
     const yahoo = stubYahoo({ AAPL: yahooQuote("AAPL", 150) });
     const quoteDeps = bindLiveQuotesQuoteDeps(etrade.provider, yahoo.provider, RUN);
@@ -238,7 +236,10 @@ describe("live-quotes gap-fill composition (#1356, D1)", () => {
   });
 
   it("serves the whole universe from Yahoo gap-fill when E*TRADE is down, without throwing", async () => {
-    const etrade = stubEtrade({}, { batchThrows: true, fail: () => new Error("E*TRADE unavailable") });
+    const etrade = stubEtrade(
+      {},
+      { batchThrows: true, fail: () => new Error("E*TRADE unavailable") },
+    );
     const yahoo = stubYahoo({ NVDA: yahooQuote("NVDA"), AAPL: yahooQuote("AAPL") });
     const quoteDeps = bindLiveQuotesQuoteDeps(etrade.provider, yahoo.provider, RUN);
 
@@ -263,12 +264,15 @@ describe("live-quotes gap-fill composition (#1356, D1)", () => {
         mode: "live-quotes",
         symbols: listings(["NVDA", "AAPL"]),
         quoteDeps,
-      })
+      }),
     ).rejects.toThrow(/E\*TRADE.*Yahoo|Yahoo.*E\*TRADE/);
   });
 
   it("forwards the same run context to both providers so capture attribution stays run-linked", async () => {
-    const etrade = stubEtrade({ NVDA: etradeQuote("NVDA") }, { fail: () => new Error("E*TRADE unavailable") });
+    const etrade = stubEtrade(
+      { NVDA: etradeQuote("NVDA") },
+      { fail: () => new Error("E*TRADE unavailable") },
+    );
     const yahoo = stubYahoo({ AAPL: yahooQuote("AAPL") });
     const quoteDeps = bindLiveQuotesQuoteDeps(etrade.provider, yahoo.provider, RUN);
 
@@ -296,7 +300,7 @@ describe("etrade-only invariant: E*TRADE or nothing (#1356)", () => {
         mode: "etrade-only",
         symbols: listings(["NVDA", "AAPL"]),
         quoteDeps,
-      })
+      }),
     ).rejects.toThrow("No fallback data substituted");
     expect(yahoo.calls.single).toHaveLength(0);
     expect(yahoo.calls.batch).toHaveLength(0);
@@ -313,9 +317,9 @@ describe("quotes route readers (#1356)", () => {
     const registry = new DataProviderRegistry();
     registry.register(etrade.provider);
 
-    expect(
-      etradeQuoteProviderFromRoute(registry, configRecords(), routeRecords("etrade"))
-    ).toBe(etrade.provider);
+    expect(etradeQuoteProviderFromRoute(registry, configRecords(), routeRecords("etrade"))).toBe(
+      etrade.provider,
+    );
   });
 
   it("etradeQuoteProviderFromRoute throws when the route does not name etrade (primary or gap-fill), etrade is disabled, or etrade is unregistered", () => {
@@ -324,13 +328,17 @@ describe("quotes route readers (#1356)", () => {
     registry.register(etrade.provider);
 
     expect(() =>
-      etradeQuoteProviderFromRoute(registry, configRecords(), routeRecords("yahoo", "yahoo"))
+      etradeQuoteProviderFromRoute(registry, configRecords(), routeRecords("yahoo", "yahoo")),
     ).toThrow(DataProviderNotFoundError);
     expect(() =>
-      etradeQuoteProviderFromRoute(registry, configRecords(false), routeRecords("etrade"))
+      etradeQuoteProviderFromRoute(registry, configRecords(false), routeRecords("etrade")),
     ).toThrow(DataProviderNotFoundError);
     expect(() =>
-      etradeQuoteProviderFromRoute(new DataProviderRegistry(), configRecords(), routeRecords("etrade"))
+      etradeQuoteProviderFromRoute(
+        new DataProviderRegistry(),
+        configRecords(),
+        routeRecords("etrade"),
+      ),
     ).toThrow(DataProviderNotFoundError);
   });
 
@@ -354,7 +362,11 @@ describe("quotes route readers (#1356)", () => {
     registry.register(etrade.provider);
 
     // Yahoo disabled in config: named etrade still resolves, no gap-fill.
-    const resolved = quotesProvidersFromRoute(registry, configRecords(true, false), routeRecords("etrade"));
+    const resolved = quotesProvidersFromRoute(
+      registry,
+      configRecords(true, false),
+      routeRecords("etrade"),
+    );
     expect(resolved.primary).toBe(etrade.provider);
     expect(resolved.gapFill).toBeUndefined();
   });
@@ -367,7 +379,7 @@ describe("quotes route readers (#1356)", () => {
     // Named etrade unservable (disabled) while Yahoo is servable:
     // refused outright, not served by Yahoo in etrade's place.
     expect(() =>
-      quotesProvidersFromRoute(registry, configRecords(false, true), routeRecords("etrade"))
+      quotesProvidersFromRoute(registry, configRecords(false, true), routeRecords("etrade")),
     ).toThrow(DataProviderNotFoundError);
   });
 });
