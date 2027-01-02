@@ -4,6 +4,8 @@ Double-archive retirement on #8936: 20 `archive/archive/**` copies deleted, sing
 
 SupraOps QA format step: `scripts/supraops/format-check.mjs` runs Prettier `--check` on changed code/config files, applying `config/prettierignore` mechanically. A pre-existing unformatted file touched only for a small defect fix is listed in `config/prettierignore` with its reason (#8682, #8698, #8954) instead of forcing a whole-file reformat that buries the fix and re-adds legacy lines as added lines for trusted Policy Gate checks; the entry is removed in the slice that reformats that file.
 
+Policy Gate merge_group aggregate runs diff-only with no PR body; body-dependent check legs (e.g. check (ai) renamed-generated-file Generation: leg) are enforced in per-PR evaluation only, never in the aggregate, so queued PRs are not ejected on declarations the aggregate cannot read.
+
 Client-graph gate (#8912): required `client-graph` full-verification step runs `tests/client_graph_no_node_8328.test.ts`, reading client import allow/block lists from `clientImports` in `config/full-verification.json` (block wins, `@supra/*` default-deny; add/remove entries config-only, no code change).
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
@@ -709,10 +711,3 @@ carry the existing `stock-hub` route id. The allow
 and the generated catalogue/nav-config paths, with reason and expiry;
 it authorizes no new StockHub naming and expires with the EquityHub
 route rename successor.
-
-## Modular script bound
-
-Scripts are bounded modules; oversized entrypoints split along
-existing seams into modules of at most 300 lines with a thin
-re-export entrypoint preserving path and export surface, proven
-by golden byte-identical output.
