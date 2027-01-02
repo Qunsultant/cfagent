@@ -18,10 +18,7 @@ import { STOCK_SCREEN_PROVIDERS } from "@supra/reg/client";
 import type { GeneratedSectionDescriptor } from "../../surface";
 import { EQUITY_SCREENER_SURFACE_CONTENT } from "../../../config/equityScreenerDelivery";
 
-type SectionWiring = Omit<
-  GeneratedSectionDescriptor,
-  "id" | "area" | "title" | "kind"
->;
+type SectionWiring = Omit<GeneratedSectionDescriptor, "id" | "area" | "title" | "kind">;
 
 const RUN_FORM: SectionWiring["form"] = {
   submitLabel: "Run screen",
@@ -31,13 +28,7 @@ const RUN_FORM: SectionWiring["form"] = {
   // strict schema's additionalProperties: false made AJV refuse
   // submit ("must NOT have additional properties") before any
   // request. Picked from the operation schema, never re-declared.
-  pickProperties: [
-    "universe",
-    "providerId",
-    "dataMode",
-    "pushToSlack",
-    "generatePdf",
-  ],
+  pickProperties: ["universe", "providerId", "dataMode", "pushToSlack", "generatePdf"],
   pickers: [
     { property: "universe", kind: "universe", valueCase: "upper" },
     {
@@ -81,15 +72,18 @@ const WIRING: Record<EquityHubTabId, SectionWiring> = {
     },
   },
   patterns: {
-    operation: null,
-    form: {
-      submitLabel: "Apply pattern",
-      pickers: [{ property: "patternId", kind: "pattern" }],
-    },
+    operation: { path: "/api/v2/screener/patterns", method: "get" },
     table: {
       rowProperty: "patterns",
       ariaLabel: "Patterns",
       emptyText: "No patterns yet.",
+      presentationOnly: true,
+      presentation: [
+        { key: "pattern", title: "Pattern" },
+        { key: "id", title: "Id" },
+        { key: "description", title: "Description" },
+        { key: "status", title: "Status" },
+      ],
     },
   },
   "opportunity-hunt": {

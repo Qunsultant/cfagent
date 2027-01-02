@@ -1583,6 +1583,29 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
+    "id": "screener:patterns_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "patterns_list",
+    "operationId": "api_screener_patterns_list",
+    "servedOperationId": "api_screener_patterns_list",
+    "api": {
+      "name": "api_screener_patterns_list",
+      "method": "GET",
+      "path": "/api/v2/screener/patterns"
+    },
+    "mcp": {
+      "name": "mcp_screener_patterns_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_patterns_list",
+    "canonicalMcpName": "mcp_screener_patterns_list",
+    "clientFunction": "apiScreenerPatternsList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
     "id": "screener:presets_create",
     "capability": "suprares",
     "slug": "screener",
@@ -3948,6 +3971,19 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "mcpName": "mcp_screener_latest_read",
     "method": "GET",
     "path": "/api/v2/screener/runs",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:patterns_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "patterns_list",
+    "apiName": "api_screener_patterns_list",
+    "mcpName": "mcp_screener_patterns_list",
+    "method": "GET",
+    "path": "/api/v2/screener/patterns",
     "scope": "read",
     "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },

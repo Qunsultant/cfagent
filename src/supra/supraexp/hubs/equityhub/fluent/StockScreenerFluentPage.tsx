@@ -40,6 +40,7 @@ import {
   apiScreenerHistoryList,
   apiScreenerPresetsCreate,
   apiScreenerPresetsDelete,
+  apiScreenerPatternsList,
   apiScreenerPresetsList,
   apiScreenerScreenRun,
 } from "../../../../../client/v2/operationClient.generated";
@@ -269,6 +270,45 @@ export async function listStockScreenerPresetsGenerated(
   }
 }
 
+/** Patterns via the published patterns operation; failure is a
+ * coded outcome, never a silent empty list. */
+export async function listStockScreenerPatternsGenerated(
+  call: typeof apiScreenerPatternsList = apiScreenerPatternsList,
+): Promise<ClientResult<Array<Record<string, unknown>>>> {
+  try {
+    const out: any = await call();
+    const body: any = out.data ?? out.error ?? {};
+    if (!out.response.ok) {
+      const failure = screenerOutcomeMessage(
+        body,
+        `[FAILURE_PATTERNS_HTTP_${out.response.status}] Patterns request failed with HTTP ${out.response.status}.`,
+      );
+      return {
+        ok: false,
+        code: failure.code ?? `FAILURE_PATTERNS_HTTP_${out.response.status}`,
+        message: failure.message,
+      };
+    }
+    const list = Array.isArray(body?.patterns) ? body.patterns : [];
+    if (list.length === 0) {
+      return {
+        ok: false,
+        code: "FAILURE_PATTERNS_CATALOGUE_EMPTY",
+        message:
+          "[FAILURE_PATTERNS_CATALOGUE_EMPTY] Patterns operation returned no pattern definitions.",
+      };
+    }
+    return { ok: true, value: list };
+  } catch (cause) {
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    return {
+      ok: false,
+      code: "FAILURE_PATTERNS_NETWORK",
+      message: `[FAILURE_PATTERNS_NETWORK] Patterns request did not complete — ${detail}`,
+    };
+  }
+}
+
 /** Clone/edit a preset through the generated client: create the copy
  * (system defaults are never mutated); editing a user preset then
  * deletes the original. Failure is a coded outcome, never swallowed. */
@@ -461,6 +501,9 @@ export function StockScreenerV2FluentSurface() {
   const [openApiError, setOpenApiError] = useState<string | null>(null);
   const [presetRows, setPresetRows] = useState<Array<Record<string, unknown>>>([]);
   const [presetError, setPresetError] = useState<string | null>(null);
+  const [patternRowsState, setPatternRowsState] =
+    useState<Array<Record<string, unknown>>>(patternRows());
+  const [patternError, setPatternError] = useState<string | null>(null);
   const [huntRows, setHuntRows] = useState<Array<Record<string, unknown>> | null>(null);
   // Shared URL-synced-tabs hook (#2027): view param read/write and
   // back/forward sync are the one platform behavior, not hand-rolled.
@@ -667,6 +710,13 @@ export function StockScreenerV2FluentSurface() {
             }),
           );
       });
+    listStockScreenerPatternsGenerated().then((out) => {
+      if (!live) return;
+      if (out.ok) {
+        setPatternRowsState(out.value);
+        setPatternError(null);
+      } else setPatternError(out.message);
+    });
     listStockScreenerPresetsGenerated().then((out) => {
       if (!live) return;
       if (!out.ok) {
@@ -726,6 +776,11 @@ export function StockScreenerV2FluentSurface() {
             <MessageBarBody>{presetError}</MessageBarBody>
           </MessageBar>
         )}
+        {patternError && (
+          <MessageBar intent="error" style={{ marginTop: tokens.spacingVerticalM }}>
+            <MessageBarBody>{patternError}</MessageBarBody>
+          </MessageBar>
+        )}
         {view === "screener" && (
           <EquityGeneratedSurface
             openApiDocument={openApiDocument}
@@ -738,7 +793,7 @@ export function StockScreenerV2FluentSurface() {
               research: rows,
               presets: presetRows,
               "opportunity-hunt": huntRows ?? opportunityRows(fullResult),
-              patterns: patternRows(),
+              patterns: patternRowsState,
             }}
             unpublishedFallback={
               deriveRunSchema(openApiDocument) ? (
