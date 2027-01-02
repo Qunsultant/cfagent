@@ -1,1 +1,138 @@
-{"generatePdf":true,"pushToSlack":true}
+{
+  "generatePdf": true,
+  "pushToSlack": true,
+  "openApiTimeoutMs": 10000,
+  "messages": {
+    "openApiTimeout": "[FAILURE_OPENAPI_TIMEOUT] Generated form schema request timed out after {seconds}s.",
+    "openApiHttp": "[FAILURE_OPENAPI_HTTP_{status}] Generated form schema request failed with HTTP {status}.",
+    "openApiNetwork": "[FAILURE_OPENAPI_NETWORK] Generated form schema request did not complete \u2014 {detail}",
+    "presetsHttp": "[FAILURE_PRESETS_HTTP_{status}] Presets request failed with HTTP {status}.",
+    "presetsNetwork": "[FAILURE_PRESETS_NETWORK] Presets request did not complete \u2014 {detail}"
+  },
+  "presets": {
+    "emptyText": "No presets saved yet. Clone a preset or save a screen to create one.",
+    "descriptions": {
+      "stocks": "Saved stock screen \u2014 run it as-is, or clone and customize the criteria.",
+      "options": "Saved options screen \u2014 clone and customize the criteria."
+    },
+    "assetClassLabels": {
+      "stocks": "Stocks",
+      "options": "Options"
+    },
+    "scopeLabels": {
+      "system": "Default",
+      "user": "Mine"
+    },
+    "actions": {
+      "run": "Run",
+      "edit": "Edit",
+      "clone": "Clone",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "runUnavailable": "Options presets run from the options screener.",
+    "cloneNameSuffix": " (copy)",
+    "nameLabel": "Preset name",
+    "criteria": [
+      {
+        "key": "universe",
+        "label": "Universe",
+        "format": "text"
+      },
+      {
+        "key": "contractType",
+        "label": "Contract type",
+        "format": "text"
+      },
+      {
+        "key": "momentum",
+        "label": "Momentum",
+        "format": "enum"
+      },
+      {
+        "key": "rsiFilter",
+        "label": "RSI filter",
+        "format": "enum"
+      },
+      {
+        "key": "minPrice",
+        "label": "Minimum price",
+        "format": "currency"
+      },
+      {
+        "key": "minVolume",
+        "label": "Minimum volume",
+        "format": "number"
+      },
+      {
+        "key": "minMarketCap",
+        "label": "Minimum market cap",
+        "format": "compactCurrency"
+      },
+      {
+        "key": "maxPeRatio",
+        "label": "Maximum P/E ratio",
+        "format": "number"
+      },
+      {
+        "key": "minRsi",
+        "label": "Minimum RSI",
+        "format": "number"
+      },
+      {
+        "key": "maxRsi",
+        "label": "Maximum RSI",
+        "format": "number"
+      },
+      {
+        "key": "requireNoRecentDeathCross",
+        "label": "No recent death cross",
+        "format": "boolean"
+      },
+      {
+        "key": "minOpenInterest",
+        "label": "Minimum open interest",
+        "format": "number"
+      },
+      {
+        "key": "maxSpreadPct",
+        "label": "Maximum spread",
+        "format": "percent"
+      },
+      {
+        "key": "minImpliedVolatility",
+        "label": "Minimum implied volatility",
+        "format": "decimalPercent"
+      },
+      {
+        "key": "minDte",
+        "label": "Minimum days to expiry",
+        "format": "number"
+      },
+      {
+        "key": "maxDte",
+        "label": "Maximum days to expiry",
+        "format": "number"
+      },
+      {
+        "key": "moneyness",
+        "label": "Moneyness",
+        "format": "text"
+      },
+      {
+        "key": "limit",
+        "label": "Results limit",
+        "format": "number"
+      }
+    ],
+    "messages": {
+      "cloneHttp": "[FAILURE_PRESET_CLONE_HTTP_{status}] Preset clone failed with HTTP {status}.",
+      "cloneNetwork": "[FAILURE_PRESET_CLONE_NETWORK] Preset clone did not complete \u2014 {detail}",
+      "editHttp": "[FAILURE_PRESET_EDIT_HTTP_{status}] Preset edit failed with HTTP {status}.",
+      "editNetwork": "[FAILURE_PRESET_EDIT_NETWORK] Preset edit did not complete \u2014 {detail}",
+      "cloned": "Cloned preset \"{name}\".",
+      "edited": "Saved preset \"{name}\".",
+      "editedSystem": "Saved your copy \"{name}\" \u2014 the default preset is unchanged."
+    }
+  }
+}

@@ -15,9 +15,11 @@
 // declared in config/ci/enrollment.json; the generated workflow is
 // a thin caller. Consumed from the default branch, never PR code
 // (bootstrap fallback only). Workflow follow-up (named, not done
-// here): simplify auto-merge-trusted.yml to label mode only;
-// pr/branch/sweep modes below are a native-queue notice/no-op
-// summary so the existing workflow does not break.
+// here): simplify auto-merge-trusted.yml to label mode only.
+// #9196 defect fix: native Merge when ready must be ENABLED on the
+// PASS verdict (enablePullRequestAutoMerge, read back) — the prior
+// notice/no-op pr/branch/sweep modes left PASS+green PRs open with
+// auto_merge null and an empty queue under green enroll jobs.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import {
@@ -79,7 +81,7 @@ export function stateQuery(pageSize, reviewsPageSize) {
   return prStateQuery(
     pageSize,
     reviewsPageSize,
-    "isInMergeQueue mergeStateStatus autoMergeRequest { mergeMethod }",
+    "isDraft isInMergeQueue mergeStateStatus autoMergeRequest { mergeMethod }",
   );
 }
 
@@ -217,12 +219,119 @@ export function stateQuery(pageSize, reviewsPageSize) {
 //   }
 // }
 
-// Native-queue notice: pr/branch/sweep no longer enqueue anything.
-// Merge entry is GitHub native Merge when ready under protectmain
-// (approval + required green + merge queue); this states that
-// verbatim in the job summary and exits neutral, so a green job
-// never reads as custom enrollment and the existing workflow
-// (which still calls these modes) does not break.
+// Native Merge when ready enablement (#9196 enrollment defect,
+// 2027-01-01): retiring custom enqueue left pr/branch/sweep as a
+// notice/no-op and NOTHING enabled native auto-merge, so a PASS +
+// required-green PR sat open with auto_merge null and an empty
+// queue while enroll jobs read green. Native auto-merge is not
+// automatic: it must be enabled (the Merge-when-ready click, here
+// its API equivalent enablePullRequestAutoMerge — GitHub native
+// configuration, not custom enqueue; protectmain approval +
+// required green + merge queue still decide the merge). The same
+// PASS verdict that owns the label now owns enablement: PASS exact
+// head enables, no-PASS disables (a stale request must never ride
+// a new head), already queued/enabled is a no-op, and every
+// enable/disable is read back — a green job must prove queue entry
+// or auto-merge request, never merely claim it. Policy declared in
+// config/ci/enrollment.json enrollment.nativeAutoMerge.
+export const ENABLE_NATIVE_AUTO_MERGE_MUTATION =
+  "mutation($id: ID!, $method: MergePullRequestMethod!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $method }) { pullRequest { autoMergeRequest { mergeMethod } isInMergeQueue } } }";
+export const DISABLE_NATIVE_AUTO_MERGE_MUTATION =
+  "mutation($id: ID!) { disablePullRequestAutoMerge(input: { pullRequestId: $id }) { pullRequest { autoMergeRequest { mergeMethod } isInMergeQueue } } }";
+
+export function nativeAutoMergeAction(decision, state, policy) {
+  if (policy?.enableOnPass === false && policy?.disableOnNoPass === false) return "none";
+  if (decision?.action === "add-label") {
+    if (policy?.enableOnPass === false) return "none";
+    if (state?.isDraft || state?.isInMergeQueue || state?.autoMergeRequest) return "none";
+    return "enable";
+  }
+  if (decision?.action === "strip-label") {
+    if (policy?.disableOnNoPass === false) return "none";
+    return state?.autoMergeRequest ? "disable" : "none";
+  }
+  return "none";
+}
+
+function fetchPrState(pr, config) {
+  const pageSize = config.enrollment?.contextsPageSize;
+  const reviewsPageSize = config.enrollment?.reviewGate?.reviewsPageSize;
+  if (!Number.isInteger(pageSize) || !Number.isInteger(reviewsPageSize)) return null;
+  const response = graphql(stateQuery(pageSize, reviewsPageSize), {
+    id: pr.id,
+  });
+  const node = response.data.node;
+  const reviews = allReviewsFromState(response, pr.id, reviewsPageSize, graphql);
+  return { node, reviews };
+}
+
+// One reconcile for every mode: PASS-only label + native
+// Merge-when-ready enablement from the shared verdict core.
+function reconcileLabelAndNative(pr, repo, config, env) {
+  const fetched = fetchPrState(pr, config);
+  let decision = {
+    action: "strip-label",
+    reviewGate: { reason: "missing-config" },
+  };
+  let node = null;
+  if (fetched) {
+    node = fetched.node;
+    decision = labelDecision(
+      fetched.reviews,
+      {
+        headRefOid: node.headRefOid ?? pr.headRefOid,
+        author: node.author ?? pr.author,
+      },
+      config.enrollment?.reviewGate,
+    );
+  }
+  if (decision.action === "add-label") {
+    gh(["pr", "edit", String(pr.number), "--repo", repo, "--add-label", config.label]);
+  } else if (pr.labels?.some((l) => (l.name ?? l) === config.label)) {
+    gh(["pr", "edit", String(pr.number), "--repo", repo, "--remove-label", config.label]);
+  }
+  const policy = config.enrollment?.nativeAutoMerge;
+  const action = nativeAutoMergeAction(decision, node, policy);
+  if (action === "enable") {
+    const method = config.mergeMethod;
+    if (!method) throw new Error("config/ci/enrollment.json mergeMethod missing; failing closed");
+    try {
+      graphql(ENABLE_NATIVE_AUTO_MERGE_MUTATION, { id: pr.id, method });
+    } catch (e) {
+      // Already-queued/enabled races are success only if read-back
+      // proves it below; anything else fails the job loudly.
+      const after = fetchPrState(pr, config)?.node;
+      if (!after?.isInMergeQueue && !after?.autoMergeRequest) throw e;
+    }
+    const after = fetchPrState(pr, config)?.node;
+    if (!after?.isInMergeQueue && !after?.autoMergeRequest) {
+      throw new Error(
+        `PR #${pr.number} native Merge when ready enablement did not take: auto-merge null and not in merge queue`,
+      );
+    }
+    decision = {
+      ...decision,
+      action: after.isInMergeQueue ? "already-queued" : "enable-native-auto-merge",
+    };
+  } else if (action === "disable") {
+    graphql(DISABLE_NATIVE_AUTO_MERGE_MUTATION, { id: pr.id });
+    const after = fetchPrState(pr, config)?.node;
+    if (after?.autoMergeRequest) {
+      throw new Error(`PR #${pr.number} native auto-merge disable did not take`);
+    }
+    decision = { ...decision, action: "disable-native-auto-merge" };
+  } else if (decision.action === "add-label" && node?.isInMergeQueue) {
+    decision = { ...decision, action: "already-queued" };
+  }
+  writeDecisionSummary(pr.number, decision, env);
+  return decision.action;
+}
+
+// Native-queue notice: retained for the disabled-policy rollback
+// and empty sweep/branch resolution only. Merge entry is GitHub
+// native Merge when ready under protectmain (approval + required
+// green + merge queue), enabled on PASS by reconcileLabelAndNative
+// above; this notice alone never enrolls anything.
 export function nativeQueueNotice(mode, prNumber, env = process.env) {
   const decision = { action: "native-queue", mode };
   if (Number.isInteger(prNumber) && prNumber > 0) {
@@ -273,38 +382,13 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   const repo = env.GITHUB_REPOSITORY;
   const config = JSON.parse(env.AUTO_MERGE_CONFIG);
   const [mode, arg] = argv;
+  const excluded = (pr) => (config.excludedAuthors ?? []).includes(pr.author?.login);
   if (mode === "label") {
     const pr = prByNumber(repo, arg);
-    if ((config.excludedAuthors ?? []).includes(pr.author?.login)) return;
-    // PASS-only label ownership: add the auto-merge label only on a
-    // PASS verdict exact head; strip it otherwise. Lane label below
-    // is ownership, always applied.
-    const pageSize = config.enrollment?.contextsPageSize;
-    const reviewsPageSize = config.enrollment?.reviewGate?.reviewsPageSize;
-    let decision = {
-      action: "strip-label",
-      reviewGate: { reason: "missing-config" },
-    };
-    if (Number.isInteger(pageSize) && Number.isInteger(reviewsPageSize)) {
-      const stateResponse = graphql(stateQuery(pageSize, reviewsPageSize), {
-        id: pr.id,
-      });
-      const reviews = allReviewsFromState(stateResponse, pr.id, reviewsPageSize, graphql);
-      decision = labelDecision(
-        reviews,
-        {
-          headRefOid: stateResponse.data.node.headRefOid ?? pr.headRefOid,
-          author: stateResponse.data.node.author ?? pr.author,
-        },
-        config.enrollment?.reviewGate,
-      );
-    }
-    if (decision.action === "add-label") {
-      gh(["pr", "edit", String(arg), "--repo", repo, "--add-label", config.label]);
-    } else if (pr.labels?.some((l) => (l.name ?? l) === config.label)) {
-      gh(["pr", "edit", String(arg), "--repo", repo, "--remove-label", config.label]);
-    }
-    writeDecisionSummary(pr.number, decision);
+    if (excluded(pr)) return;
+    // PASS-only label ownership + native Merge-when-ready
+    // enablement, one reconcile from the shared verdict core.
+    reconcileLabelAndNative(pr, repo, config, env);
     const body = gh(["pr", "view", String(arg), "--repo", repo, "--json", "body", "--jq", ".body"]);
     const section = body.split(/^## /m).find((s) => /^agent\s*$/im.test(s.split("\n")[0])) ?? "";
     const tag = section.match(/#([A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+)/)?.[1]?.toLowerCase();
@@ -327,18 +411,51 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     }
     return;
   }
-  // Native merge: pr/branch/sweep are notice/no-op (see
-  // nativeQueueNotice); label mode above is the only live action.
-  if (mode === "pr") return nativeQueueNotice(mode, Number(arg), env);
+  // pr/branch (gate-completion retriggers) and sweep (dispatch)
+  // reconcile the same label + native enablement, so a PASS that
+  // lands after the pull_request event still enrolls natively.
+  if (mode === "pr") {
+    const pr = prByNumber(repo, arg);
+    if (excluded(pr)) return nativeQueueNotice(mode, pr.number, env);
+    return reconcileLabelAndNative(pr, repo, config, env);
+  }
   if (mode === "branch") {
     const pr = prByBranch(repo, arg);
     if (!pr) {
       console.log(`No open PR for branch ${arg}`);
       return nativeQueueNotice(mode, null, env);
     }
-    return nativeQueueNotice(mode, pr.number, env);
+    if (excluded(pr)) return nativeQueueNotice(mode, pr.number, env);
+    return reconcileLabelAndNative(pr, repo, config, env);
   }
-  if (mode === "sweep") return nativeQueueNotice(mode, null, env);
+  if (mode === "sweep") {
+    const limit = config.sweepLimit;
+    if (!Number.isInteger(limit) || limit < 1) {
+      throw new Error("config/ci/enrollment.json sweepLimit missing; failing closed");
+    }
+    const list = JSON.parse(
+      gh([
+        "pr",
+        "list",
+        "--repo",
+        repo,
+        "--state",
+        "open",
+        "--limit",
+        String(limit),
+        "--json",
+        "number,id,isDraft,labels,author,headRefOid",
+      ]),
+    );
+    let reconciled = 0;
+    for (const pr of list) {
+      if (excluded(pr) || pr.isDraft) continue;
+      reconcileLabelAndNative(pr, repo, config, env);
+      reconciled += 1;
+    }
+    if (reconciled === 0) return nativeQueueNotice(mode, null, env);
+    return "sweep-reconciled";
+  }
   throw new Error(`unknown mode ${mode}`);
 }
 

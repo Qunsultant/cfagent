@@ -34,7 +34,10 @@ const listOnly = args.includes("--list");
 export function deriveGenerators(pkg) {
   return (pkg?.scripts?.["gen:all"] ?? "")
     .split("&&")
-    .map((segment) => segment.trim().match(/scripts\/[\w./-]+\.mjs/)?.[0])
+    .map(
+      (segment) =>
+        segment.trim().match(/(?:scripts|src\/supra\/suprakit\/generators)\/[\w./-]+\.mjs/)?.[0],
+    )
     .filter(Boolean);
 }
 
