@@ -16,8 +16,12 @@ import {
 } from "../../../composition/equityHubComposition";
 import { STOCK_SCREEN_PROVIDERS } from "@supra/reg/client";
 import type { GeneratedSectionDescriptor } from "../../surface";
+import { EQUITY_SCREENER_SURFACE_CONTENT } from "../../../config/equityScreenerDelivery";
 
-type SectionWiring = Omit<GeneratedSectionDescriptor, "id" | "area" | "title" | "kind">;
+type SectionWiring = Omit<
+  GeneratedSectionDescriptor,
+  "id" | "area" | "title" | "kind"
+>;
 
 const RUN_FORM: SectionWiring["form"] = {
   submitLabel: "Run screen",
@@ -27,7 +31,13 @@ const RUN_FORM: SectionWiring["form"] = {
   // strict schema's additionalProperties: false made AJV refuse
   // submit ("must NOT have additional properties") before any
   // request. Picked from the operation schema, never re-declared.
-  pickProperties: ["universe", "providerId", "dataMode", "pushToSlack", "generatePdf"],
+  pickProperties: [
+    "universe",
+    "providerId",
+    "dataMode",
+    "pushToSlack",
+    "generatePdf",
+  ],
   pickers: [
     { property: "universe", kind: "universe", valueCase: "upper" },
     {
@@ -51,20 +61,16 @@ const WIRING: Record<EquityHubTabId, SectionWiring> = {
   "new-screen": {
     operation: { path: "/api/v2/screener/screens", method: "post" },
     form: RUN_FORM,
-    table: {
-      rowProperty: "stocks",
-      ariaLabel: "Screen results",
-      emptyText: "No matches yet.",
-    },
+    // No table here: full evaluated results render once in the
+    // one ScreenerResultsView below the form (live defect: this
+    // duplicate table showed "No matches yet." over real results).
   },
   "run-screen": {
     operation: { path: "/api/v2/screener/screens", method: "post" },
     form: RUN_FORM,
-    table: {
-      rowProperty: "stocks",
-      ariaLabel: "Screen results",
-      emptyText: "No matches yet.",
-    },
+    // No table here: full evaluated results render once in the
+    // one ScreenerResultsView below the form (live defect: this
+    // duplicate table showed "No matches yet." over real results).
   },
   research: {
     operation: { path: "/api/v2/screener/screens", method: "get" },
@@ -87,23 +93,51 @@ const WIRING: Record<EquityHubTabId, SectionWiring> = {
     },
   },
   "opportunity-hunt": {
-    operation: null,
-    form: {
-      submitLabel: "Run hunt",
-      pickers: [{ property: "universe", kind: "universe", valueCase: "upper" }],
-    },
+    operation: { path: "/api/opportunity-hunt/run", method: "post" },
+    form: { submitLabel: "Run hunt", pickProperties: [] },
     table: {
-      rowProperty: "opportunities",
+      rowProperty: "setups",
       ariaLabel: "Opportunity hunt results",
-      emptyText: "No hunt results yet.",
+      emptyText: "No hunt results yet. Run the hunt to evaluate symbols.",
+      presentationOnly: true,
+      presentation: [
+        { key: "symbol", title: "Symbol" },
+        { key: "strategy", title: "Strategy" },
+        { key: "direction", title: "Direction" },
+        { key: "lastClose", title: "Last close" },
+        { key: "entryPrice", title: "Entry" },
+        { key: "levels.stopLoss", title: "Stop loss" },
+        { key: "levels.takeProfit", title: "Take profit" },
+        { key: "detail", title: "Detail" },
+      ],
     },
   },
   presets: {
     operation: { path: "/api/v2/screener/presets", method: "get" },
-    table: {
+    // Professional cards, never a raw table dump: name, description
+    // and key criteria only; internal ids/scope/timestamps do not
+    // render. Labels/formats are the externalized content catalogue.
+    cards: {
       rowProperty: "presets",
       ariaLabel: "Presets",
-      emptyText: "No presets saved yet.",
+      titleProperty: "name",
+      kindProperty: "assetClass",
+      criteriaProperty: "criteria",
+      badgeProperties: ["assetClass", "scope"],
+      actions: ["run", "edit", "clone"],
+      runWhen: { property: "assetClass", value: "stocks" },
+      content: {
+        emptyText: EQUITY_SCREENER_SURFACE_CONTENT.presets.emptyText,
+        descriptions: EQUITY_SCREENER_SURFACE_CONTENT.presets.descriptions,
+        valueLabels: {
+          assetClass: EQUITY_SCREENER_SURFACE_CONTENT.presets.assetClassLabels,
+          scope: EQUITY_SCREENER_SURFACE_CONTENT.presets.scopeLabels,
+        },
+        actions: EQUITY_SCREENER_SURFACE_CONTENT.presets.actions,
+        runUnavailable: EQUITY_SCREENER_SURFACE_CONTENT.presets.runUnavailable,
+        nameLabel: EQUITY_SCREENER_SURFACE_CONTENT.presets.nameLabel,
+        criteria: EQUITY_SCREENER_SURFACE_CONTENT.presets.criteria,
+      },
     },
   },
 };
