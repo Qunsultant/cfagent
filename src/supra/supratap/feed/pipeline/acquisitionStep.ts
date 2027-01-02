@@ -20,7 +20,6 @@
  */
 import type { DataProvider, IndexId, QuoteResult } from "../../../../trading";
 import type { IndexListStore } from "../../../../data/indexListPorts";
-import type { JobStepContext, JobStepRegistry } from "@supra/flo";
 import {
   ACQUISITION_ERROR_CODES,
   ACQUISITION_STEP,
@@ -30,7 +29,12 @@ import {
 } from "../../core/acquisition/acquisitionJob";
 import { executeIndexListRefreshJob } from "../../core/indexListJob";
 import type { IndexListFetchService } from "../../core/indexListProducer";
-import type { AcquisitionSourcePort, AcquisitionSourceRow } from "../../ports/acquisitionPorts";
+import type {
+  AcquisitionSourcePort,
+  AcquisitionSourceRow,
+  AcquisitionStepContext,
+  AcquisitionStepRegistry,
+} from "../../ports/acquisitionPorts";
 import type { FeedJobDefinition, FeedJobRegistry } from "./feedJobs";
 
 export interface AcquisitionStepDeps {
@@ -44,7 +48,7 @@ export interface AcquisitionStepDeps {
   } | null;
 }
 
-function paramsFromStep(ctx: JobStepContext): AcquisitionParameters {
+function paramsFromStep(ctx: AcquisitionStepContext): AcquisitionParameters {
   const p = ctx.params;
   return {
     universe: String(p.universe ?? ""),
@@ -126,10 +130,10 @@ function sourcePort(
 
 /** Register `feed.acquire` on the feed step registry. */
 export function registerAcquisitionStep(
-  registry: JobStepRegistry,
+  registry: AcquisitionStepRegistry,
   deps: AcquisitionStepDeps,
 ): void {
-  registry.register(ACQUISITION_STEP, async (ctx: JobStepContext) => {
+  registry.register(ACQUISITION_STEP, async (ctx: AcquisitionStepContext) => {
     if (!deps.universeStore) {
       throw new AcquisitionJobError(
         ACQUISITION_ERROR_CODES.universeNotConfigured,

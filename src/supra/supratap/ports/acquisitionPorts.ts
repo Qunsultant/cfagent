@@ -62,3 +62,26 @@ export interface UniverseDependencyPort {
 export interface AcquisitionArtifactPort<TArtifact> {
   persist(artifact: TArtifact): Promise<void>;
 }
+
+/**
+ * Structural step-registry port: the acquisition step registers on
+ * the host pipeline registry by shape, never by importing the
+ * executing capability's internals. The host context carries more
+ * fields; the step reads only jobId and declared params.
+ */
+export interface AcquisitionStepContext {
+  jobId: string;
+  params: Record<string, unknown>;
+}
+
+export interface AcquisitionStepResult {
+  output?: unknown;
+  descriptor?: string;
+}
+
+export interface AcquisitionStepRegistry {
+  register(
+    name: string,
+    handler: (ctx: AcquisitionStepContext) => Promise<AcquisitionStepResult>,
+  ): unknown;
+}
