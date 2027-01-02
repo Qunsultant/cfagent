@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { privateKeyToAccount } from "viem/accounts";
-import { verifyOnChainClaim } from "../src/services/x402Verifier";
-import { resolveX402Network, x402ClaimMessage } from "../src/services/x402Networks";
+import { verifyOnChainClaim } from "@supra/pay";
+import { resolveX402Network, x402ClaimMessage } from "@supra/pay";
 
 const net = resolveX402Network("base-sepolia")!;
 const payerKey = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";

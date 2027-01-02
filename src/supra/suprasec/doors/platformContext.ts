@@ -75,7 +75,7 @@ import {
 } from "../../../config/environment";
 import { resolveUniversalModes } from "../../../config/universalModes";
 import type { CommercialStore, StoreTier } from "../../../data/commercialPorts";
-import type { SubscriptionStore } from "../../../data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import {
   resolveExecutionContext,
   type ContextDenyCode,

@@ -57,18 +57,9 @@ import {
   tenants,
   users,
 } from "../src/data/drizzleSchema";
-import {
-  D1ProductAdapter,
-  createD1ProductDb,
-} from "../src/data/d1ProductAdapter";
-import {
-  D1SubscriptionAdapter,
-  createD1SubscriptionDb,
-} from "../src/data/d1SubscriptionAdapter";
-import {
-  D1ReferralCodeAdapter,
-  createD1ReferralCodeDb,
-} from "../src/data/d1ReferralCodeAdapter";
+import { D1ProductAdapter, createD1ProductDb } from "../src/data/d1ProductAdapter";
+import { D1SubscriptionAdapter, createD1SubscriptionDb } from "@supra/sub";
+import { D1ReferralCodeAdapter, createD1ReferralCodeDb } from "../src/data/d1ReferralCodeAdapter";
 import type { ReferralCodeRule } from "../src/data/referralCodePorts";
 import { BusinessError } from "../src/outcomes/outcomeAspects";
 
@@ -203,8 +194,14 @@ async function seedIdentity(db: Awaited<ReturnType<typeof migratedMock>>["db"]) 
   // parents (platforms `cfagent`, tenants `primary`), so the identity
   // seed is idempotent: the rows exist either way, and the users row
   // is the only fresh insert.
-  await db.insert(platforms).values({ id: "cfagent", displayName: "cfagent", createdAt: ISO }).onConflictDoNothing();
-  await db.insert(tenants).values({ id: "primary", kind: "personal", displayName: "Primary", createdAt: ISO }).onConflictDoNothing();
+  await db
+    .insert(platforms)
+    .values({ id: "cfagent", displayName: "cfagent", createdAt: ISO })
+    .onConflictDoNothing();
+  await db
+    .insert(tenants)
+    .values({ id: "primary", kind: "personal", displayName: "Primary", createdAt: ISO })
+    .onConflictDoNothing();
   await db.insert(users).values({
     tenantId: "primary",
     userLogin: "alice",
@@ -230,7 +227,11 @@ describe("D1 FK enforcement (#6115)", () => {
     const { mock, db, env } = await migratedMock(true);
     await seedIdentity(db);
     const products = new D1ProductAdapter(createD1ProductDb(mock as never, env));
-    await products.createProduct({ id: "prod-6115", name: "S1 Test Product", kind: "subscription" });
+    await products.createProduct({
+      id: "prod-6115",
+      name: "S1 Test Product",
+      kind: "subscription",
+    });
     await expectFkViolation(
       products.recordMove({
         tenantId: "primary",
@@ -273,7 +274,11 @@ describe("D1 FK enforcement (#6115)", () => {
     const { mock, db, env } = await migratedMock(true);
     await seedIdentity(db);
     const products = new D1ProductAdapter(createD1ProductDb(mock as never, env));
-    await products.createProduct({ id: "prod-6115", name: "S1 Test Product", kind: "subscription" });
+    await products.createProduct({
+      id: "prod-6115",
+      name: "S1 Test Product",
+      kind: "subscription",
+    });
     const subs = new D1SubscriptionAdapter(createD1SubscriptionDb(mock as never, env));
     const a = await subs.createPlan({
       id: "plan-a-6115",
@@ -307,9 +312,7 @@ describe("D1 FK enforcement (#6115)", () => {
     // row itself has no FK children — the version row's id merely
     // equals the plan id, so deleting a plan is not the NO ACTION
     // case; the product is.)
-    await expectFkViolation(
-      db.delete(agentProducts).where(eq(agentProducts.id, "prod-6115")),
-    );
+    await expectFkViolation(db.delete(agentProducts).where(eq(agentProducts.id, "prod-6115")));
     expect(await products.getProduct("prod-6115")).not.toBeNull();
   });
 
@@ -317,7 +320,11 @@ describe("D1 FK enforcement (#6115)", () => {
     const { mock, db, env } = await migratedMock(true);
     await seedIdentity(db);
     const products = new D1ProductAdapter(createD1ProductDb(mock as never, env));
-    await products.createProduct({ id: "prod-6115", name: "S1 Test Product", kind: "subscription" });
+    await products.createProduct({
+      id: "prod-6115",
+      name: "S1 Test Product",
+      kind: "subscription",
+    });
     const subs = new D1SubscriptionAdapter(createD1SubscriptionDb(mock as never, env));
     const a = await subs.createPlan({
       id: "plan-a-6115",
@@ -366,7 +373,11 @@ describe("D1 FK enforcement (#6115)", () => {
     const { mock, db, env } = await migratedMock(true);
     await seedIdentity(db);
     const products = new D1ProductAdapter(createD1ProductDb(mock as never, env));
-    await products.createProduct({ id: "prod-6115", name: "S1 Test Product", kind: "subscription" });
+    await products.createProduct({
+      id: "prod-6115",
+      name: "S1 Test Product",
+      kind: "subscription",
+    });
     const subs = new D1SubscriptionAdapter(createD1SubscriptionDb(mock as never, env));
     const a = await subs.createPlan({
       id: "plan-a-6115",
@@ -463,7 +474,11 @@ describe("D1 FK enforcement (#6115)", () => {
       tenantId: "primary",
     });
     const products = new D1ProductAdapter(createD1ProductDb(mock as never, env));
-    await products.createProduct({ id: "prod-6115", name: "S1 Test Product", kind: "subscription" });
+    await products.createProduct({
+      id: "prod-6115",
+      name: "S1 Test Product",
+      kind: "subscription",
+    });
     const rule: ReferralCodeRule = {
       id: "coderule-6115",
       productId: "prod-6115",
@@ -526,7 +541,11 @@ describe("D1 FK enforcement (#6115)", () => {
     const { mock, db, env } = await migratedMock(true);
     await seedIdentity(db);
     const products = new D1ProductAdapter(createD1ProductDb(mock as never, env));
-    await products.createProduct({ id: "prod-6115", name: "S1 Test Product", kind: "subscription" });
+    await products.createProduct({
+      id: "prod-6115",
+      name: "S1 Test Product",
+      kind: "subscription",
+    });
     const subs = new D1SubscriptionAdapter(createD1SubscriptionDb(mock as never, env));
     const plan = await subs.createPlan({
       id: "plan-a-6115",
@@ -537,10 +556,7 @@ describe("D1 FK enforcement (#6115)", () => {
       productId: "prod-6115",
       segment: "default",
     });
-    const versions = await db
-      .select()
-      .from(productVersions)
-      .where(eq(productVersions.id, plan.id));
+    const versions = await db.select().from(productVersions).where(eq(productVersions.id, plan.id));
     expect(versions).toHaveLength(1);
     expect(versions[0].family).toBe("subscription-plan");
     expect(versions[0].productId).toBe("prod-6115");
@@ -554,7 +570,11 @@ describe("D1 FK enforcement (#6115)", () => {
     const { mock, db, env } = await migratedMock(true);
     await seedIdentity(db);
     const products = new D1ProductAdapter(createD1ProductDb(mock as never, env));
-    await products.createProduct({ id: "prod-6115", name: "S1 Test Product", kind: "subscription" });
+    await products.createProduct({
+      id: "prod-6115",
+      name: "S1 Test Product",
+      kind: "subscription",
+    });
     // The gate has fired by now (the seed + product writes went
     // through the env db): PRAGMA foreign_keys is ON for this
     // binding. A later ensure re-issues the migration runner's
@@ -593,14 +613,20 @@ describe("Generated Drizzle 3NF FK schema (#6115, #7279)", () => {
     expect(fkClauses.length).toBeGreaterThanOrEqual(62);
     // The five columns exist and remain free of FKs; unrelated
     // run_id relationships (e.g. research_evaluations) are valid.
-    for (const table of ["job_pipeline_instances", "job_pipeline_artifacts", "agent_thesis_realizations", "agent_data_captures", "job_stage_events"]) {
+    for (const table of [
+      "job_pipeline_instances",
+      "job_pipeline_artifacts",
+      "agent_thesis_realizations",
+      "agent_data_captures",
+      "job_stage_events",
+    ]) {
       const row = mock.sqlite
         .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?")
         .get(table) as { sql: string } | undefined;
       expect(row?.sql).toBeDefined();
-      const foreignKeys = mock.sqlite
-        .prepare(`PRAGMA foreign_key_list(${table})`)
-        .all() as Array<{ from: string }>;
+      const foreignKeys = mock.sqlite.prepare(`PRAGMA foreign_key_list(${table})`).all() as Array<{
+        from: string;
+      }>;
       expect(foreignKeys.map(({ from }) => from)).not.toContain("run_id");
       expect(foreignKeys.map(({ from }) => from)).not.toContain("current_run_id");
     }

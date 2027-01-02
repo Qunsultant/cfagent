@@ -16,11 +16,11 @@
  * change lets a grant make a run free; that is the point.
  */
 import { describe, expect, it } from "vitest";
-import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
-import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
+import { NativeMonetizationGate, type NativeCommercialAccount } from "@supra/rev";
+import { StripeCheckoutAdapter, type StripeCheckoutClient } from "@supra/pay";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryFreeAccessGrantAdapter } from "@supra/sec";
-import type { CheckoutPorts } from "../src/services/checkoutPorts";
+import type { CheckoutPorts } from "@supra/pay";
 
 const NOW = Date.UTC(2026, 10, 13, 12, 0, 0);
 

@@ -16,10 +16,7 @@ import {
   D1CommercialAdapter,
   ensureCommercialSchema,
 } from "../src/data/d1CommercialAdapter";
-import {
-  createD1SubscriptionDb,
-  ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { toCommercialAccount, type CommercialStore } from "../src/data/commercialPorts";
 
@@ -76,7 +73,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 async function makeD1Store(): Promise<D1CommercialAdapter> {
@@ -123,14 +119,28 @@ describe("commercial account records (#2015)", () => {
   it("adjusts credits with a zero floor and consumes coverage", async () => {
     const { memory, d1 } = await makeStores();
     for (const store of [memory, d1]) {
-      await store.upsertAccount({ userId: "u1", tenantId: "t1", tier: "PayPerUse", creditsUSD: 10, includedRuns: 2 });
+      await store.upsertAccount({
+        userId: "u1",
+        tenantId: "t1",
+        tier: "PayPerUse",
+        creditsUSD: 10,
+        includedRuns: 2,
+      });
       expect((await store.adjustCredits("u1", 5)).creditsUSD).toBe(15);
-      await expect(store.adjustCredits("u1", -20)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      await expect(store.adjustCredits("u1", -20)).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      }); // #5606 (G-3)
       expect((await store.consumeIncludedRun("u1")).includedRuns).toBe(1);
       expect((await store.consumeCredits("u1", 0.1)).creditsUSD).toBe(14.9);
-      await expect(store.consumeCredits("u1", 100)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-      await expect(store.adjustCredits("ghost", 1)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-      await expect(store.consumeIncludedRun("ghost")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      await expect(store.consumeCredits("u1", 100)).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      }); // #5606 (G-3)
+      await expect(store.adjustCredits("ghost", 1)).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      }); // #5606 (G-3)
+      await expect(store.consumeIncludedRun("ghost")).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      }); // #5606 (G-3)
     }
   });
 
@@ -209,17 +219,44 @@ describe("failure-credit claims and redemption (#2019)", () => {
     // by insertion order in the D1 adapter (Date.now) and by
     // construction in the in-memory adapter — the test seeds the
     // older claim first and relies on FIFO by created, then id.
-    await store.recordCreditClaim({ creditRunId: "run-8", userId: "u1", family: "goal", amountUSD: 0.1 });
-    await store.recordCreditClaim({ creditRunId: "run-9", userId: "u1", family: "goal", amountUSD: 0.1 });
-    await store.recordCreditClaim({ creditRunId: "run-7", userId: "u1", family: "options", amountUSD: 0.05 });
+    await store.recordCreditClaim({
+      creditRunId: "run-8",
+      userId: "u1",
+      family: "goal",
+      amountUSD: 0.1,
+    });
+    await store.recordCreditClaim({
+      creditRunId: "run-9",
+      userId: "u1",
+      family: "goal",
+      amountUSD: 0.1,
+    });
+    await store.recordCreditClaim({
+      creditRunId: "run-7",
+      userId: "u1",
+      family: "options",
+      amountUSD: 0.05,
+    });
   }
 
   it("finds the oldest unredeemed claim for the family", async () => {
     const { memory, d1 } = await makeStores();
     for (const store of [memory, d1]) {
       await seed(store);
-      expect(await store.findUnredeemedCredit("u1", "goal")).toEqual({ creditRunId: "run-8", amountUSD: 0.1, productId: null, versionId: null, priceUSD: null });
-      expect(await store.findUnredeemedCredit("u1", "options")).toEqual({ creditRunId: "run-7", amountUSD: 0.05, productId: null, versionId: null, priceUSD: null });
+      expect(await store.findUnredeemedCredit("u1", "goal")).toEqual({
+        creditRunId: "run-8",
+        amountUSD: 0.1,
+        productId: null,
+        versionId: null,
+        priceUSD: null,
+      });
+      expect(await store.findUnredeemedCredit("u1", "options")).toEqual({
+        creditRunId: "run-7",
+        amountUSD: 0.05,
+        productId: null,
+        versionId: null,
+        priceUSD: null,
+      });
       expect(await store.findUnredeemedCredit("u2", "goal")).toBeNull();
     }
   });
@@ -229,11 +266,30 @@ describe("failure-credit claims and redemption (#2019)", () => {
     for (const store of [memory, d1]) {
       await seed(store);
       await store.redeemCredit("run-8", "run-10");
-      expect(await store.findUnredeemedCredit("u1", "goal")).toEqual({ creditRunId: "run-9", amountUSD: 0.1, productId: null, versionId: null, priceUSD: null });
-      await expect(store.redeemCredit("run-8", "run-11")).rejects.toMatchObject({ code: "FAILURE_CREDIT_ALREADY_REDEEMED" }); // #5606 (G-3)
-      const again = await store.recordCreditClaim({ creditRunId: "run-9", userId: "u1", family: "goal", amountUSD: 0.1 });
+      expect(await store.findUnredeemedCredit("u1", "goal")).toEqual({
+        creditRunId: "run-9",
+        amountUSD: 0.1,
+        productId: null,
+        versionId: null,
+        priceUSD: null,
+      });
+      await expect(store.redeemCredit("run-8", "run-11")).rejects.toMatchObject({
+        code: "FAILURE_CREDIT_ALREADY_REDEEMED",
+      }); // #5606 (G-3)
+      const again = await store.recordCreditClaim({
+        creditRunId: "run-9",
+        userId: "u1",
+        family: "goal",
+        amountUSD: 0.1,
+      });
       expect(again.creditRunId).toBe("run-9");
-      expect(await store.findUnredeemedCredit("u1", "goal")).toEqual({ creditRunId: "run-9", amountUSD: 0.1, productId: null, versionId: null, priceUSD: null });
+      expect(await store.findUnredeemedCredit("u1", "goal")).toEqual({
+        creditRunId: "run-9",
+        amountUSD: 0.1,
+        productId: null,
+        versionId: null,
+        priceUSD: null,
+      });
     }
   });
 });

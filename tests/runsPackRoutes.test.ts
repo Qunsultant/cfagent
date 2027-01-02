@@ -37,7 +37,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1ProductDb,
   D1ProductAdapter,
@@ -49,10 +49,7 @@ import {
   D1RunsPackVersionAdapter,
   ensureRunsPackSchema,
 } from "../src/data/d1RunsPackAdapter";
-import {
-  createD1BillingPolicyDb,
-  ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+import { createD1BillingPolicyDb, ensureBillingPolicySchema } from "@supra/sub";
 import {
   createD1JournalDb,
   D1JournalAdapter,
@@ -180,7 +177,15 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -192,7 +197,9 @@ const bodyOf = async (res: Response | null) => (await res?.json()) as any;
  * amount-matched + reference-matched + a payment intent, unless
  * the test overrides fields via setEvidence.
  */
-function stubPayments(opts: { evidence?: Record<string, unknown>; facilitatorValid?: boolean } = {}) {
+function stubPayments(
+  opts: { evidence?: Record<string, unknown>; facilitatorValid?: boolean } = {},
+) {
   const sessions = new Map<string, { draft: string; amount: number }>();
   let counter = 0;
   let evidenceOverrides: Record<string, unknown> = { ...(opts.evidence ?? {}) };
@@ -211,12 +218,21 @@ function stubPayments(opts: { evidence?: Record<string, unknown>; facilitatorVal
         counter += 1;
         const id = `cs_test_${counter}`;
         sessions.set(id, { draft, amount });
-        return { ok: true, status: 200, json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }),
+        };
       }
       const m = href.match(/^https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\/([^/]+)$/);
       if (m && init?.method === "GET") {
         const session = sessions.get(decodeURIComponent(m[1]));
-        if (!session) return { ok: false, status: 404, json: async () => ({ error: { message: "not found" } }) };
+        if (!session)
+          return {
+            ok: false,
+            status: 404,
+            json: async () => ({ error: { message: "not found" } }),
+          };
         const evidence = {
           id: decodeURIComponent(m[1]),
           status: "complete",
@@ -363,7 +379,9 @@ describe("runs-pack checkout (mint)", () => {
     stubPayments();
     const product = await seedPackProduct(mock);
     const version = await seedPackVersion(mock, product.id, { approve: true });
-    const versions = new D1RunsPackVersionAdapter(createD1RunsPackDb(mock as unknown as D1Database));
+    const versions = new D1RunsPackVersionAdapter(
+      createD1RunsPackDb(mock as unknown as D1Database),
+    );
     await versions.deactivateVersion(version.id);
     const { res, body } = await mintCard(ctx, version.id);
     expect(res?.status).toBe(409);
@@ -404,11 +422,17 @@ describe("runs-pack checkout (mint)", () => {
     stubPayments();
     const product = await seedPackProduct(mock);
     const version = await seedPackVersion(mock, product.id, { approve: true });
-    const { res, body } = await call(ctx, "POST", "/payments/agentic/commercial/runs-packs/checkout", "u1", {
-      versionId: version.id,
-      rail: "x402",
-      email: "u1@example.com",
-    }).then(async (r) => ({ res: r, body: await bodyOf(r) }));
+    const { res, body } = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/runs-packs/checkout",
+      "u1",
+      {
+        versionId: version.id,
+        rail: "x402",
+        email: "u1@example.com",
+      },
+    ).then(async (r) => ({ res: r, body: await bodyOf(r) }));
     expect(res?.status).toBe(200);
     expect(body.packRequestId).toMatch(/^pack-/);
     expect(body.rail).toBe("x402");
@@ -551,7 +575,9 @@ describe("runs-pack confirm (card)", () => {
     const product = await seedPackProduct(mock);
     const version = await seedPackVersion(mock, product.id, { approve: true });
     const { body } = await mintCard(ctx, version.id);
-    const versions = new D1RunsPackVersionAdapter(createD1RunsPackDb(mock as unknown as D1Database));
+    const versions = new D1RunsPackVersionAdapter(
+      createD1RunsPackDb(mock as unknown as D1Database),
+    );
     await versions.deactivateVersion(version.id);
     const refused = await confirmCard(ctx, body.packRequestId, body.checkoutSessionId);
     expect(refused?.status).toBe(409);
@@ -574,9 +600,9 @@ describe("runs-pack confirm (card)", () => {
         })
       )?.status,
     ).toBe(404);
-    expect(
-      (await confirmCard(ctx, body.packRequestId, body.checkoutSessionId, "u2"))?.status,
-    ).toBe(403);
+    expect((await confirmCard(ctx, body.packRequestId, body.checkoutSessionId, "u2"))?.status).toBe(
+      403,
+    );
     const { ctx: offCtx } = await setup({ stripe: true });
     stubPayments();
     expect(
@@ -647,11 +673,17 @@ describe("runs-pack confirm (x402)", () => {
         }),
       );
       const nonce = facilitatorValid ? "n_some_other_challenge" : minted.challenge.nonce;
-      const denied = await call(ctx, "POST", "/payments/agentic/commercial/runs-packs/confirm", "u1", {
-        packRequestId: minted.packRequestId,
-        paymentProof: proofFor(nonce),
-        payer,
-      });
+      const denied = await call(
+        ctx,
+        "POST",
+        "/payments/agentic/commercial/runs-packs/confirm",
+        "u1",
+        {
+          packRequestId: minted.packRequestId,
+          paymentProof: proofFor(nonce),
+          payer,
+        },
+      );
       expect(denied?.status).toBe(402);
       expect((await bodyOf(denied)).code).toBe("FAILURE_RUNS_PACK_NOT_PAID");
       expect(await packBalance(mock, "u1")).toBe(0);
@@ -660,7 +692,8 @@ describe("runs-pack confirm (x402)", () => {
 });
 
 describe("runs-pack version routes (operator)", () => {
-  const versionsPath = (productId: string) => `/payments/agentic/commercial/products/${productId}/versions`;
+  const versionsPath = (productId: string) =>
+    `/payments/agentic/commercial/products/${productId}/versions`;
 
   it("POST /products/:productId/versions creates a pack version: PROPOSED, version numbers increment", async () => {
     const { ctx, mock, audit } = await setup({ monetization: true, stripe: true });
@@ -704,7 +737,8 @@ describe("runs-pack version routes (operator)", () => {
       expect((await call(ctx, "POST", versionsPath(product.id), "op1", bad))?.status).toBe(400);
     }
     expect(
-      (await call(ctx, "POST", versionsPath("prod-missing"), "op1", { runs: 10, priceUSD: 4.99 }))?.status,
+      (await call(ctx, "POST", versionsPath("prod-missing"), "op1", { runs: 10, priceUSD: 4.99 }))
+        ?.status,
     ).toBe(404);
   });
 
@@ -716,7 +750,10 @@ describe("runs-pack version routes (operator)", () => {
     const { ctx, mock } = await setup({ monetization: true, stripe: true });
     stubPayments();
     const product = await seedPackProduct(mock);
-    const res = await call(ctx, "POST", versionsPath(product.id), "op1", { runs: 5, priceUSD: 2.49 });
+    const res = await call(ctx, "POST", versionsPath(product.id), "op1", {
+      runs: 5,
+      priceUSD: 2.49,
+    });
     expect(res?.status).toBe(200);
     expect((await bodyOf(res)).version).toMatchObject({ runs: 5, priceUSD: 2.49 });
   });
@@ -729,7 +766,10 @@ describe("runs-pack version routes (operator)", () => {
     const { ctx, mock } = await setup({ monetization: true, stripe: true });
     stubPayments();
     const product = await seedPackProduct(mock);
-    const res = await call(ctx, "POST", versionsPath(product.id), "op1", { runs: 10, priceUSD: 10.555 });
+    const res = await call(ctx, "POST", versionsPath(product.id), "op1", {
+      runs: 10,
+      priceUSD: 10.555,
+    });
     expect(res?.status).toBe(400);
   });
 
@@ -744,7 +784,11 @@ describe("runs-pack version routes (operator)", () => {
     const approved = await bodyOf(
       await call(ctx, "POST", `${versionsPath(product.id)}/${versionId}/approve`, "op1", {}),
     );
-    expect(approved.version).toMatchObject({ id: versionId, approvalStatus: "approved", approvedBy: "op1" });
+    expect(approved.version).toMatchObject({
+      id: versionId,
+      approvalStatus: "approved",
+      approvedBy: "op1",
+    });
     expect(audit).toHaveBeenCalledWith(
       "commercial.runs_pack.version.approved",
       "payments",
@@ -760,9 +804,8 @@ describe("runs-pack version routes (operator)", () => {
       expect.objectContaining({ versionId, productId: product.id }),
     );
     expect(
-      (
-        await call(ctx, "POST", `${versionsPath(product.id)}/packver-missing/approve`, "op1", {})
-      )?.status,
+      (await call(ctx, "POST", `${versionsPath(product.id)}/packver-missing/approve`, "op1", {}))
+        ?.status,
     ).toBe(404);
   });
 
@@ -771,11 +814,13 @@ describe("runs-pack version routes (operator)", () => {
     stubPayments();
     const product = await seedPackProduct(mock);
     expect(
-      (await call(ctx, "POST", versionsPath(product.id), "u1", { runs: 10, priceUSD: 4.99 }))?.status,
+      (await call(ctx, "POST", versionsPath(product.id), "u1", { runs: 10, priceUSD: 4.99 }))
+        ?.status,
     ).toBe(403);
-    expect((await call(ctx, "POST", versionsPath(product.id), null, { runs: 10, priceUSD: 4.99 }))?.status).toBe(
-      401,
-    );
+    expect(
+      (await call(ctx, "POST", versionsPath(product.id), null, { runs: 10, priceUSD: 4.99 }))
+        ?.status,
+    ).toBe(401);
   });
 
   it("GET /products/:productId/versions lists the pack versions", async () => {
@@ -788,6 +833,10 @@ describe("runs-pack version routes (operator)", () => {
     const chain = await bodyOf(await call(ctx, "GET", versionsPath(product.id), "op1"));
     expect(chain.product.id).toBe(product.id);
     expect(chain.versions.map((v: { id: string }) => v.id)).toEqual([created.version.id]);
-    expect(chain.versions[0]).toMatchObject({ runs: 10, priceUSD: 4.99, approvalStatus: "proposed" });
+    expect(chain.versions[0]).toMatchObject({
+      runs: 10,
+      priceUSD: 4.99,
+      approvalStatus: "proposed",
+    });
   });
 });

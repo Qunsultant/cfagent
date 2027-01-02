@@ -78,7 +78,7 @@ import {
   type RefundRecord,
   type RefundStore,
 } from "../data/refundPorts";
-import type { SubscriptionStore } from "../data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";

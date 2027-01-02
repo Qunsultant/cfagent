@@ -17,17 +17,15 @@
  */
 import { describe, expect, it } from "vitest";
 import { handlePaymentAssuranceLiveRoutes } from "../src/server/routes/handlers/paymentAssuranceLive";
-import type {
-  CardSessionEvidence,
-  CheckoutPort,
-  CheckoutPorts,
-} from "../src/services/checkoutPorts";
+import type { CardSessionEvidence, CheckoutPort, CheckoutPorts } from "@supra/pay";
 
 type Binding = {
   events: Array<{ id: string; event: unknown }>;
   binding: {
     create: (options: { id: string; params: unknown }) => Promise<{ id: string }>;
-    get: (id: string) => Promise<{ sendEvent: (event: unknown) => Promise<void>; status: () => Promise<string> }>;
+    get: (
+      id: string,
+    ) => Promise<{ sendEvent: (event: unknown) => Promise<void>; status: () => Promise<string> }>;
   };
 };
 
@@ -96,23 +94,30 @@ function request(path: string, method: string, body?: unknown, login = "tester")
   });
 }
 
-async function call(
-  req: Request,
-  env: unknown,
-  checkoutPorts?: CheckoutPorts | null,
-) {
+async function call(req: Request, env: unknown, checkoutPorts?: CheckoutPorts | null) {
   const url = new URL(req.url);
-  return handlePaymentAssuranceLiveRoutes(undefined, undefined, {
-    env,
-    ...(checkoutPorts !== undefined ? { checkoutPorts } : {}),
-  }, req, url, url.pathname, undefined);
+  return handlePaymentAssuranceLiveRoutes(
+    undefined,
+    undefined,
+    {
+      env,
+      ...(checkoutPorts !== undefined ? { checkoutPorts } : {}),
+    },
+    req,
+    url,
+    url.pathname,
+    undefined,
+  );
 }
 
 describe("assurance retrieve-by-reference (issue #2197 follow-up)", () => {
   it("status retrieves by a stored checkoutId query param and the evidence binds back to the run", async () => {
     const b = makeBinding();
     const res = await call(
-      request("/api/assurance/payment-workflow/status?workflowId=live-test-7&checkoutId=cs_test_stored", "GET"),
+      request(
+        "/api/assurance/payment-workflow/status?workflowId=live-test-7&checkoutId=cs_test_stored",
+        "GET",
+      ),
       envWith({}, b.binding),
       cardPorts({ cs_test_stored: paidEvidence("cs_test_stored", "live-test-7") }),
     );
@@ -127,7 +132,10 @@ describe("assurance retrieve-by-reference (issue #2197 follow-up)", () => {
   it("status still prefers an explicit sessionId over checkoutId", async () => {
     const b = makeBinding();
     const res = await call(
-      request("/api/assurance/payment-workflow/status?workflowId=live-test-7&sessionId=cs_test_session&checkoutId=cs_test_other", "GET"),
+      request(
+        "/api/assurance/payment-workflow/status?workflowId=live-test-7&sessionId=cs_test_session&checkoutId=cs_test_other",
+        "GET",
+      ),
       envWith({}, b.binding),
       cardPorts({ cs_test_session: paidEvidence("cs_test_session", "live-test-7") }),
     );
@@ -140,7 +148,10 @@ describe("assurance retrieve-by-reference (issue #2197 follow-up)", () => {
   it("check-payment retrieves by a stored checkoutId and still binds it to the run", async () => {
     const b = makeBinding();
     const res = await call(
-      request("/api/assurance/payment-workflow/check-payment", "POST", { workflowId: "live-test-8", checkoutId: "cs_test_stored2" }),
+      request("/api/assurance/payment-workflow/check-payment", "POST", {
+        workflowId: "live-test-8",
+        checkoutId: "cs_test_stored2",
+      }),
       envWith({}, b.binding),
       cardPorts({ cs_test_stored2: paidEvidence("cs_test_stored2", "live-test-8") }),
     );
@@ -155,7 +166,10 @@ describe("assurance retrieve-by-reference (issue #2197 follow-up)", () => {
   it("check-payment delivers nothing for a misbound stored checkoutId", async () => {
     const b = makeBinding();
     const res = await call(
-      request("/api/assurance/payment-workflow/check-payment", "POST", { workflowId: "live-test-9", checkoutId: "cs_test_misbound" }),
+      request("/api/assurance/payment-workflow/check-payment", "POST", {
+        workflowId: "live-test-9",
+        checkoutId: "cs_test_misbound",
+      }),
       envWith({}, b.binding),
       cardPorts({ cs_test_misbound: paidEvidence("cs_test_misbound", "some-other-run") }),
     );

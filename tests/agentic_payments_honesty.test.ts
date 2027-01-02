@@ -38,7 +38,7 @@ import {
   TRADING_PAID_SERVICES,
   AGENTIC_WALLET_STARTING_CREDIT_USD,
   SIMULATED_PROOF_SIGNATURE,
-} from "../src/services/agenticPayments";
+} from "@supra/pay";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
@@ -48,7 +48,8 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 
 // Stand-in for on-chain claim verification (the real verifier is covered in
 // x402_verifier.test.ts): accepts any non-simulated claim.
-vi.mock("../src/services/x402Verifier", () => ({
+vi.mock("@supra/pay/x402-verifier", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
   verifyOnChainClaim: vi.fn(async ({ proof }: any) => ({
     ok: true,
     payer: proof.payer,
@@ -367,7 +368,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
 
     it("source pins: no fabricated signature/hash formats remain in the payments layer or NLQ paid paths", () => {
       const serviceSrc = readFileSync(
-        new URL("../src/services/agenticPayments.ts", import.meta.url),
+        new URL("../src/supra/suprapay/core/agenticPayments.ts", import.meta.url),
         "utf-8",
       );
       expect(serviceSrc).not.toContain("0x_sig_");

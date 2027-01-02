@@ -107,7 +107,7 @@ import {
   type HttpDeliveryScopedModes,
   type JobListScopedModes,
 } from "../../supraflo/core/asyncJobModes";
-import type { PaymentsFlowScopedModes } from "../../../config/paymentsFlowModes";
+import type { PaymentsFlowScopedModes } from "@supra/pay";
 import { type AccountBindingTuple } from "../../../trading";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../../../data/createReportConfirmationPorts";
@@ -488,7 +488,7 @@ export class OrchestratorWorkerHost {
    * env = this.env). Populated by the execution-context owner;
    * unset carriers fall through to env. In production today only
    * env is settable — the same boundary as #1721/#1722/#1723/#1724.
-   * See src/config/paymentsFlowModes.ts.
+   * See src/supra/suprapay/config/paymentsFlowModes.ts.
    */
   scopedPaymentsFlowModes?: PaymentsFlowScopedModes;
 

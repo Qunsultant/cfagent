@@ -31,7 +31,7 @@ import {
   type RunsPackVersion,
   type RunsPackVersionStore,
 } from "./runsPackPorts";
-import { assertApproverId, type PlanPriceApprovalStatus } from "./subscriptionPorts";
+import { assertApproverId, type PlanPriceApprovalStatus } from "@supra/sub";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { dmlFragment } from "./schemaComponent/dmlExecutor";
 import { BusinessError } from "../outcomes/outcomeAspects";

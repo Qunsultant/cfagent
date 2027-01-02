@@ -32,11 +32,11 @@ import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { PriceCatalogue } from "../src/data/priceCataloguePorts";
 import type { StoreOperators } from "@supra/sec";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import {
   handlePlatformAccountRoutes,
   type PlatformAccountRouteDeps,

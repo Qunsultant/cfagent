@@ -29,11 +29,15 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export interface ResearchDeliverDeps {
   env: Env;
   getReportDispatchHitl: () => Promise<boolean>;
-  createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
+  createReportConfirmation: (
+    kind: "email" | "webhook",
+    payloadJson: string,
+    reportId?: string | null,
+    createdBy?: string | null,
+  ) => string | Promise<string>;
   /** Optional: the DO ORM the email/webhook services were built with. Absent in workflow residency. */
   getOrm?: () => DatabaseORM | undefined;
 }
-
 
 /**
  * Issue #6416 — the full delivery outcome: which channels fired, which
@@ -70,13 +74,27 @@ export async function deliverResearchReport(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ResearchDeliverDeps,
-  agent: { getResearchPdfByKey(k: string): Promise<{ bytes: Uint8Array; fileName: string } | null>; refreshIdeaQuotes(r: unknown, u?: string): Promise<Array<{ symbol: string; status: string; detail: string }>>; getResearchConfig(): Promise<{ autoEmail?: boolean; emailTo?: string }> },
+  agent: {
+    getResearchPdfByKey(k: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
+    refreshIdeaQuotes(
+      r: unknown,
+      u?: string,
+    ): Promise<Array<{ symbol: string; status: string; detail: string }>>;
+    getResearchConfig(): Promise<{ autoEmail?: boolean; emailTo?: string }>;
+  },
   report: {
     runId: string;
     trigger: string;
     createdAt: string;
     summary: string;
-    ideas: Array<{ rank: number; symbol: string; outlook: string; structure: string; score: number; thesis: string }>;
+    ideas: Array<{
+      rank: number;
+      symbol: string;
+      outlook: string;
+      structure: string;
+      score: number;
+      thesis: string;
+    }>;
     watchlist: Array<{ symbol: string }>;
     rejected: Array<unknown>;
     userLogin?: string;
@@ -85,25 +103,33 @@ export async function deliverResearchReport(
 ): Promise<ResearchDeliveryOutcome> {
   void execution;
   void universal;
-  const result: ResearchDeliveryOutcome = { emailed: false, slack: false, webhook: false, held: false, pdfAttached: false };
+  const result: ResearchDeliveryOutcome = {
+    emailed: false,
+    slack: false,
+    webhook: false,
+    held: false,
+    pdfAttached: false,
+  };
 
   // Pre-entry refresh: flag ideas that moved or went stale.
   const refreshFlags = await agent.refreshIdeaQuotes(report as never, opts.userLogin);
-  const flagLines = refreshFlags.map(
-    (f) => `⚠ ${f.symbol}: ${f.detail}`
-  );
+  const flagLines = refreshFlags.map((f) => `⚠ ${f.symbol}: ${f.detail}`);
 
   // Delivery text from the canonical report.
-  const ideaLines = report.ideas.slice(0, 5).map(
-    (i) => `• #${i.rank} ${i.symbol} (${i.outlook}, ${i.structure}, score ${i.score.toFixed(1)})`
-  );
+  const ideaLines = report.ideas
+    .slice(0, 5)
+    .map(
+      (i) => `• #${i.rank} ${i.symbol} (${i.outlook}, ${i.structure}, score ${i.score.toFixed(1)})`,
+    );
   const text = [
     `🔬 Options research — ${report.trigger} run ${report.runId}`,
     report.summary,
     "",
     `Qualified ideas (${report.ideas.length}):`,
     ...ideaLines,
-    ...(report.watchlist.length > 0 ? ["", `Watchlist: ${report.watchlist.map((w) => w.symbol).join(", ")}`] : []),
+    ...(report.watchlist.length > 0
+      ? ["", `Watchlist: ${report.watchlist.map((w) => w.symbol).join(", ")}`]
+      : []),
     ...(flagLines.length > 0 ? ["", "Pre-entry refresh:", ...flagLines] : []),
     "",
     "Research only; no trades were placed.",
@@ -126,7 +152,7 @@ export async function deliverResearchReport(
           userLogin: opts.userLogin,
         }),
         opts.reportId,
-        opts.userLogin
+        opts.userLogin,
       );
       result.held = true;
     } catch (err) {
@@ -138,9 +164,7 @@ export async function deliverResearchReport(
     return result;
   }
 
-  const pdf = opts.pdfKey
-    ? await agent.getResearchPdfByKey(opts.pdfKey).catch(() => null)
-    : null;
+  const pdf = opts.pdfKey ? await agent.getResearchPdfByKey(opts.pdfKey).catch(() => null) : null;
   // Issue #6416 — whether a channel could attach the PDF at all.
   result.pdfAttached = pdf !== null;
   const reportUrl = `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/research/report.pdf${opts.pdfKey ? `?key=${encodeURIComponent(opts.pdfKey)}` : ""}`;
@@ -198,7 +222,8 @@ export async function deliverResearchReport(
       if (!check.ok) {
         result.reasons = { ...result.reasons, email: check.reason ?? "recipient rejected" };
       } else {
-        const { getCfpayConfig, cfpaySendEmail, cfpaySendEmailWithAttachments } = await import("../../../services/cfpayA2A");
+        const { getCfpayConfig, cfpaySendEmail, cfpaySendEmailWithAttachments } =
+          await import("@supra/pay");
         const cfpay = getCfpayConfig(deps.env);
         const subject = `🔬 Options research — ${report.ideas.length} qualified idea(s)${flagLines.length > 0 ? " (⚠ refresh flags)" : ""}`;
         let sent = false;
@@ -212,15 +237,30 @@ export async function deliverResearchReport(
               to: cfg.emailTo,
               subject,
               body: `${text}\n\nPDF report: ${reportUrl}`,
-              attachments: [{ filename: pdf.fileName, contentB64: btoa(binary), contentType: "application/pdf" }],
+              attachments: [
+                {
+                  filename: pdf.fileName,
+                  contentB64: btoa(binary),
+                  contentType: "application/pdf",
+                },
+              ],
             });
           } else {
-            r = await cfpaySendEmail(cfpay, cfg.emailTo, subject, `${text}\n\nPDF report: ${reportUrl}`);
+            r = await cfpaySendEmail(
+              cfpay,
+              cfg.emailTo,
+              subject,
+              `${text}\n\nPDF report: ${reportUrl}`,
+            );
           }
           sent = r.ok;
         }
         if (!sent) {
-          const emailService = new ETradeEmailTradingService(deps.env, deps.getOrm?.(), opts.userLogin);
+          const emailService = new ETradeEmailTradingService(
+            deps.env,
+            deps.getOrm?.(),
+            opts.userLogin,
+          );
           sent = await emailService.sendOutboundEmail(
             cfg.emailTo,
             subject,
@@ -231,9 +271,13 @@ export async function deliverResearchReport(
                   let binary = "";
                   for (let i = 0; i < pdf.bytes.length; i += 8192)
                     binary += String.fromCharCode(...pdf.bytes.subarray(i, i + 8192));
-                  return { fileName: pdf.fileName, contentType: "application/pdf", contentBase64: btoa(binary) };
+                  return {
+                    fileName: pdf.fileName,
+                    contentType: "application/pdf",
+                    contentBase64: btoa(binary),
+                  };
                 })()
-              : undefined
+              : undefined,
           );
         }
         result.emailed = sent;

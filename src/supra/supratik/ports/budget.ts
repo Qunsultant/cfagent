@@ -9,8 +9,8 @@
  *
  * TARGET (not yet wired): a D1-native implementation that reads
  * `mas_transactions` rows from D1 and derives the guard state with
- * `deriveBudgetGuardState` (src/payments/ledger.ts), restored into
- * `BudgetGuard` (src/payments/budget-guard.ts) with the
+ * `deriveBudgetGuardState` (src/supra/suprapay/core/ledger.ts), restored into
+ * `BudgetGuard` (src/supra/suprapay/core/budget-guard.ts) with the
  * `GUARD_ALLOWLIST`. That derivation is pure and ready — but it is
  * NOT wired here, deliberately: the D1 `mas_transactions` table is
  * currently unwritten (the record route writes the orchestrator DO
@@ -27,7 +27,7 @@
  * this port — the DO call is explicit, deprecated, and reported as
  * an open decision, never presented as done.
  */
-import type { BudgetGuardState } from "../../../payments/budget-guard";
+import type { BudgetGuardState } from "@supra/pay";
 
 /** Input to a budget check — the caller MUST name agentId (#2327). */
 export interface BudgetCheckInput {
@@ -54,5 +54,5 @@ export interface BudgetCheckPort {
 export type { BudgetGuardState };
 
 /** The pure derivation the D1 implementation will use (no store read). */
-export { deriveBudgetGuardState } from "../../../payments/ledger";
-export { BudgetGuard } from "../../../payments/budget-guard";
+export { deriveBudgetGuardState } from "@supra/pay";
+export { BudgetGuard } from "@supra/pay";

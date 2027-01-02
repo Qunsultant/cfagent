@@ -18,8 +18,8 @@ import {
   upsertD1SessionMemory,
 } from "../data/d1WorkerApiQueryAdapter";
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "../agents/did";
-import { registerDraftOwner } from "../payments/draftOwners";
-import { isSupportedGateway, SUPPORTED_GATEWAYS, type SupportedGateway } from "./payments";
+import { registerDraftOwner } from "@supra/pay";
+import { isSupportedGateway, SUPPORTED_GATEWAYS, type SupportedGateway } from "@supra/pay";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   paymentsConfigErrorEvent,
@@ -31,7 +31,7 @@ import {
   resolvePaymentsSwitchByKey,
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
-} from "../config/agenticPaymentsModes";
+} from "@supra/pay";
 import {
   applyMemoryReadCap,
   levelsForMemory,

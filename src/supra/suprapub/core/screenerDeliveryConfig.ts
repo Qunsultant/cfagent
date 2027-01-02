@@ -19,7 +19,7 @@
  * secret value), and RESEND/SMTP variables are reported by NAME only
  * as set-but-unconsumed — setting one does not enable delivery.
  */
-import { getCfpayConfig } from "../../../services/cfpayA2A";
+import { getCfpayConfig } from "@supra/pay";
 
 export type ScreenerEmailTransport = "cfpay-a2a" | "email-binding";
 

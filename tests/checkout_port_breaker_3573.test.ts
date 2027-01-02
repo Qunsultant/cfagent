@@ -22,25 +22,25 @@
  * assertions are deterministic.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
-import { X402CheckoutAdapter } from "../src/services/x402CheckoutAdapter";
-import { createCheckoutPorts } from "../src/services/createCheckoutPorts";
+import { StripeCheckoutAdapter, type StripeCheckoutClient } from "@supra/pay";
+import { X402CheckoutAdapter } from "@supra/pay";
+import { createCheckoutPorts } from "@supra/pay";
 import {
   guardCheckoutPort,
   resolveCheckoutPortTimeoutMs,
   __resetCheckoutBreakerRegistry,
   DEFAULT_CHECKOUT_PORT_TIMEOUT_MS,
-} from "../src/services/checkoutPortGuard";
+} from "@supra/pay";
 import {
   CheckoutPortBreakerOpenError,
   CheckoutPortTimeoutError,
   CheckoutPortUsageError,
   CheckoutPortValidationError,
   isCheckoutPortGuardError,
-} from "../src/services/checkoutPortErrors";
+} from "@supra/pay";
 import { createBreakerRegistry, type BreakerRegistry } from "../src/breakers/breakerPorts";
 import { codedMessage, resolveOutcome } from "../src/outcomes/outcomeAspects";
-import type { CheckoutPort } from "../src/services/checkoutPorts";
+import type { CheckoutPort } from "@supra/pay";
 
 const RECIPIENT = "0x1111111111111111111111111111111111111111";
 const NOOP_SLEEP = async () => {};

@@ -25,7 +25,7 @@ import { unauthorizedJson } from "../apiRefusals";
 import { resolveProductAccess } from "../../../data/productAccess";
 import { buildCatalogDisplay } from "../../../data/productMarketing";
 import type { PriceEntry } from "../../../data/priceCataloguePorts";
-import type { SubscriptionPlanRecord } from "../../../data/subscriptionPorts";
+import type { SubscriptionPlanRecord } from "@supra/sub";
 import type { ProductRecord } from "../../../data/productPorts";
 
 export interface ProductCatalogRouteInput {

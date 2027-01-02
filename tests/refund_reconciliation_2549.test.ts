@@ -33,8 +33,8 @@ import {
   CfPayMonetizationGate,
   type CfPayCheckoutClient,
   type CommercialAccount,
-} from "../src/services/cfpayMonetization";
-import { NATIVE_PAYMENT_DISCLOSURE } from "../src/services/nativeMonetization";
+} from "@supra/rev";
+import { NATIVE_PAYMENT_DISCLOSURE } from "@supra/rev";
 import { REFUND_POLICY_COPY, type RefundPaymentSourceResolver } from "../src/data/refundPorts";
 import {
   createSubscriptionPaymentResolver,
@@ -47,7 +47,7 @@ import {
   InMemoryRefundAdapter,
   InMemoryRefundPolicyAdapter,
 } from "../src/data/inMemoryRefundAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import {
   runPaymentWorkflowFlow,
   type PaymentWorkflowDeps,
@@ -67,7 +67,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1RefundDb,
   D1RefundAdapter,
@@ -75,7 +75,7 @@ import {
   ensureRefundSchema,
 } from "../src/data/d1RefundAdapter";
 import { createNativeLedgerAdapter, ensureNativeLedgerSchema } from "../src/data/createNativeLedgerPorts";
-import { cfpayLedgerSessionId } from "../src/services/cfpayLedger";
+import { cfpayLedgerSessionId } from "@supra/pay";
 import type { DatabaseORM } from "../src/orm";
 
 describe("disclosures describe both mechanisms (#2549)", () => {

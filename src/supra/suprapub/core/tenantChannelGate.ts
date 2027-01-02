@@ -27,8 +27,8 @@
  */
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import type { CommercialStore } from "../../../data/commercialPorts";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import type { SubscriptionStore } from "../../../data/subscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
+import type { SubscriptionStore } from "@supra/sub";
 import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
 import type { TenantChannelStore } from "../../../data/tenantChannelPorts";
 import type { TenantChannelConfig, TenantChannelId } from "../../../data/tenantChannelPorts";

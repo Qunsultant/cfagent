@@ -42,7 +42,7 @@ import {
   MESH_TOOL_FAMILIES,
   doorCostBudget,
 } from "../src/agents/registry";
-import { DEFAULT_BUDGET } from "../src/payments/budget-guard";
+import { DEFAULT_BUDGET } from "@supra/pay";
 import {
   MeshDoorBudgetError,
   chargeDoorBudget,

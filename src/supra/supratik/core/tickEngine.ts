@@ -254,7 +254,7 @@ export async function runGoalTick(
         amountCents: goal.budgetCents,
         // Issue #2327: name the budget bucket explicitly. The spend
         // these goals gate is executed and recorded under the
-        // orchestrator identity (src/payments/ledger.ts attribution
+        // orchestrator identity (src/supra/suprapay/core/ledger.ts attribution
         // contract), so the check names that bucket deliberately —
         // it no longer inherits it from a callee-side default. The
         // host supplies the bucket id behind the port.

@@ -2,17 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as createCommercialPorts from "../src/data/createCommercialPorts";
-import * as createSubscriptionPorts from "../src/data/createSubscriptionPorts";
+import * as createSubscriptionPorts from "@supra/sub";
 import {
   isTenantMismatchError,
   resolvePaidScreenAccount,
   TENANT_MISMATCH_HTTP_STATUS,
 } from "../src/services/paidScreenSubmission";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { handleSagaEntryRoutes } from "../src/server/routes/handlers/sagaEntry";
 import { submitPaidStockScreenOrNull } from "../src/server/routes/handlers/paidStockScreenSeam";
-import { activateSubscription } from "../src/services/subscriptionActivation";
+import { activateSubscription } from "@supra/sub";
 
 describe("Issue #4604 — pin tenant-mismatch HTTP status per caller", () => {
   it("pins TENANT_MISMATCH_HTTP_STATUS to 403 and detects all seam-level mismatch errors", () => {

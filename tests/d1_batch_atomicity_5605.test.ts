@@ -35,7 +35,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1ProductDb,
   D1ProductAdapter,
@@ -48,7 +48,7 @@ import {
 } from "../src/data/d1JournalAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import { mapChargeToJournalEntries } from "../src/data/journalPorts";
-import { activateSubscription, grantSubscription } from "../src/services/subscriptionActivation";
+import { activateSubscription, grantSubscription } from "@supra/sub";
 import { moveSubscriptionToVersion, runBulkMove } from "../src/services/versionMoves";
 import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
 import {
@@ -211,7 +211,7 @@ describe("client-build pin: no aspect value-import in client-reachable adapters 
     const { join } = await import("node:path");
     for (const file of [
       "src/data/d1CommercialAdapter.ts",
-      "src/data/d1SubscriptionAdapter.ts",
+      "src/supra/suprasub/adapters/d1SubscriptionAdapter.ts",
       "src/data/d1ProductAdapter.ts",
     ]) {
       const src = readFileSync(join(process.cwd(), file), "utf8");

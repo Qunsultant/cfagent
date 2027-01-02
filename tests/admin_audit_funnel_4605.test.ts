@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
 import { handlePlatformUsersRoutes } from "@supra/sec/doors/platformUsers";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { InMemoryAuditPolicyAdapter } from "@supra/aud";
 import { createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";

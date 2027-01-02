@@ -35,7 +35,7 @@ import {
   PayPalPaymentStrategy,
   LemonSqueezyPaymentStrategy,
   SandboxPaymentStrategy,
-} from "../../../../src/patterns/paymentStrategies";
+} from "@supra/pay";
 import {
   AuditEventPublisher,
   TelemetryAuditObserver,

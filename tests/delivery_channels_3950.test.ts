@@ -16,8 +16,8 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { BrowserService } from "../src/services/browserAgent";
-import * as cfpayA2A from "../src/services/cfpayA2A";
-import { cfpayA2AOperation } from "../src/services/cfpayA2A";
+import * as cfpayA2A from "@supra/pay";
+import { cfpayA2AOperation } from "@supra/pay";
 import type { TransactionSnapData } from "../src/types";
 
 afterEach(() => {

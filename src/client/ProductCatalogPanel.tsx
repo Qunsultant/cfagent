@@ -55,7 +55,7 @@ import {
   fetchPlatformIdentity,
   FirstRunApiError,
 } from "./firstRunApi";
-import { trialEndedMessage } from "../services/trialSubscriptionActivation";
+import { trialEndedMessage } from "@supra/sub/client";
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 const SELLING_BASE = COMMERCIAL_API_BASE;
 

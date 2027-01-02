@@ -251,7 +251,7 @@ fallback was REMOVED in the #7166 CI fix round (same PR, fix commit):
 `createSupraPubSuppressor` now throws when AGENT_DB is unbound — delivery
 is refused, no claim is made, and the missing store is visible as an
 explicit failure (the bus logs `screenerEvents.subscriber_failed`).
-The pin test `tests/suprapub_deliver_once_7165.test.ts` now pins
+The pin test `tests/supra/suprapub/component/suprapub-deliver-once.generated.contract.small.i2.test.ts` now pins
 fail-closed (throws) and pins that `src/supra/suprapub/` contains no
 fallback and no in-memory suppressor construction. The transport
 fallbacks named elsewhere in this RCA (A2A→direct, cfpay→local) are the

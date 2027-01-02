@@ -180,7 +180,7 @@ import { collectIvHistory, flattenWatchlistSymbols, type IvCollectionReport } fr
 import type { IvHistoryStore } from "../trading";
 // Issue #278: durable scheduled-run reports for the AI Search agent.
 import { getCuratedStockUniverse } from "../config/curatedStockUniverse";
-import { getCfpayConfig, cfpaySendEmail, cfpaySendEmailWithAttachments } from "./cfpayA2A";
+import { getCfpayConfig, cfpaySendEmail, cfpaySendEmailWithAttachments } from "@supra/pay";
 import { ETradeEmailTradingService } from "../trading";
 import { ScreenerEventBus } from "../events/screenerEvents";
 import { storeReportAtGeneration } from "./scheduledReports";
@@ -1740,7 +1740,7 @@ export class ScheduledTasksService {
           const { createCommercialAdapter, ensureCommercialSchema } =
             await import("../data/createCommercialPorts");
           const { createSubscriptionAdapter, ensureSubscriptionSchema } =
-            await import("../data/createSubscriptionPorts");
+            await import("@supra/sub");
           const { submitPaidScreen } = await import("./paidScreenSubmission");
           const skipStock = (status: string, reason: string, priceUSD: number) => {
             this.audit("stock_screen.skipped_uncovered", {
@@ -2480,7 +2480,7 @@ export class ScheduledTasksService {
         const { createCommercialAdapter, ensureCommercialSchema } =
           await import("../data/createCommercialPorts");
         const { createSubscriptionAdapter, ensureSubscriptionSchema } =
-          await import("../data/createSubscriptionPorts");
+          await import("@supra/sub");
         const { submitPaidScreen } = await import("./paidScreenSubmission");
         const { buildGoalScreenCommand } = await import("./goalScreenWorkflowSubmission");
         const { createPriceCatalogueAdapter, ensurePriceCatalogueSchema } =

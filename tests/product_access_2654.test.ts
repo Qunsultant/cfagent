@@ -22,7 +22,7 @@ import {
   resolveStockScreeningPrimary,
 } from "../src/data/productAccess";
 import { getAgentByClass } from "../src/agents/registry";
-import { TRADING_PAID_SERVICES } from "../src/services/agenticPayments";
+import { TRADING_PAID_SERVICES } from "@supra/pay";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 
 const LOGIN = "alice";

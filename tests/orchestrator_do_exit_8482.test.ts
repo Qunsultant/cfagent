@@ -12,12 +12,8 @@
  *   recording into the handler's empty-ORM stub.
  */
 import { describe, expect, it } from "vitest";
-import {
-  fetchLedgerBudgetState,
-  listLedgerPayments,
-  recordLedgerPayment,
-} from "../src/payments/ledger";
-import { recordMeterUsageEvent } from "../src/services/cfpayLedger";
+import { fetchLedgerBudgetState, listLedgerPayments, recordLedgerPayment } from "@supra/pay";
+import { recordMeterUsageEvent } from "@supra/pay";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";

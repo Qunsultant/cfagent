@@ -148,7 +148,7 @@ export async function submitPaidStockScreenOrNull(
     const { createCommercialAdapter, ensureCommercialSchema } =
       await import("../../../data/createCommercialPorts");
     const { createSubscriptionAdapter, ensureSubscriptionSchema } =
-      await import("../../../data/createSubscriptionPorts");
+      await import("@supra/sub");
     const { submitPaidScreen } = await import("../../../services/paidScreenSubmission");
     const { buildStockScreenWorkflowCommand } =
       await import("../../../workflows/screenExecutionBroker");

@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryCommercialAdapter } from "../../../../src/data/inMemoryCommercialAdapter";
 import { InMemoryLifecycleAdapter } from "../../../../src/data/inMemoryLifecycleAdapter";
-import { InMemorySubscriptionAdapter } from "../../../../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import {
   DEFAULT_MAX_EXTENSIONS_PER_DAY,
   DEFAULT_MAX_EXTENSIONS_PER_MONTH,
@@ -30,8 +30,8 @@ import {
 import {
   MS_PER_DAY,
   type SubscriptionPlanRecord,
-} from "../../../../src/data/subscriptionPorts";
-import { activateTrialSubscription } from "../../../../src/services/trialSubscriptionActivation";
+} from "@supra/sub";
+import { activateTrialSubscription } from "@supra/sub";
 import {
   applyBankedExtensions,
   extendTrialSubscription,

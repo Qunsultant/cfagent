@@ -24,8 +24,8 @@ import {
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import type { CommercialAccount } from "../src/services/cfpayMonetization";
-import { NativeMonetizationGate } from "../src/services/nativeMonetization";
+import type { CommercialAccount } from "@supra/rev";
+import { NativeMonetizationGate } from "@supra/rev";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryCodeRunsBalanceAdapter } from "../src/data/inMemoryReferralCodeAdapter";
 

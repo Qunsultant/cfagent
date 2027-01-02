@@ -3,7 +3,7 @@
  * PaymentWorkflow (issue #2049, Goal 1 #2013).
  *
  * This page runs the REAL flow (src/workflows/paymentWorkflowFlow.ts)
- * and the REAL gate (src/services/cfpayMonetization.ts) in the browser,
+ * and the REAL gate (src/supra/suprarev/core/cfpayMonetization.ts) in the browser,
  * behind fake step / cfpay / deps seams — the same split as the flow
  * unit tests: test the flow, not the ThinkWorkflow class. It is NOT a
  * reimplementation of the flow, and it is NOT a payment surface.
@@ -56,7 +56,7 @@ import {
   type RunTrigger,
   type ScheduleKind,
   type ScreenerFamily,
-} from "../services/cfpayMonetization";
+} from "@supra/rev/client";
 import {
   PROPOSED_SEED_PRICES,
   type PriceCatalogue,

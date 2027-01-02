@@ -20,27 +20,15 @@ import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
-import {
-  createD1CommercialDb,
-  ensureCommercialSchema,
-} from "../src/data/d1CommercialAdapter";
-import {
-  createD1SubscriptionDb,
-  ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import {
   createD1BillingPolicyDb,
   D1BillingPolicyAdapter,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
-import {
-  createD1BillingCustomerDb,
-  ensureBillingCustomerSchema,
-} from "../src/data/d1BillingCustomerAdapter";
-import {
-  createD1JournalDb,
-  ensureJournalSchema,
-} from "../src/data/d1JournalAdapter";
+} from "@supra/sub";
+import { createD1BillingCustomerDb, ensureBillingCustomerSchema } from "@supra/sub";
+import { createD1JournalDb, ensureJournalSchema } from "../src/data/d1JournalAdapter";
 import {
   createD1ProductBundleDb,
   ensureProductBundleSchema,
@@ -49,10 +37,7 @@ import {
   createD1PriceCatalogueDb,
   ensurePriceCatalogueSchema,
 } from "../src/data/d1PriceCatalogueAdapter";
-import {
-  createD1RefundDb,
-  ensureRefundSchema,
-} from "../src/data/d1RefundAdapter";
+import { createD1RefundDb, ensureRefundSchema } from "../src/data/d1RefundAdapter";
 import { createPriceCatalogueAdapter } from "../src/data/createPriceCataloguePorts";
 
 /** Minimal D1Database stand-in over node:sqlite, with batch() (mirrors tests/product_bundles_2781.test.ts). */
@@ -148,7 +133,15 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 const bodyOf = async (res: Response | null) => (await res?.json()) as any;
@@ -161,17 +154,19 @@ const bodyOf = async (res: Response | null) => (await res?.json()) as any;
  * of planId. The provider subscription object is scripted (price
  * id + status overridable per test).
  */
-function stubBundleStripe(overrides: {
-  providerPriceId?: string;
-  providerStatus?: string;
-  paymentStatus?: string;
-  /**
-   * Issue #5227: the first invoice's payment-intent id. Null
-   * means the provider subscription has no invoices at all (the
-   * bundle refund then fails closed as unresolvable).
-   */
-  invoicePaymentIntent?: string | null;
-} = {}) {
+function stubBundleStripe(
+  overrides: {
+    providerPriceId?: string;
+    providerStatus?: string;
+    paymentStatus?: string;
+    /**
+     * Issue #5227: the first invoice's payment-intent id. Null
+     * means the provider subscription has no invoices at all (the
+     * bundle refund then fails closed as unresolvable).
+     */
+    invoicePaymentIntent?: string | null;
+  } = {},
+) {
   const sessions = new Map<string, { draft: string; metadata: Record<string, string> }>();
   let counter = 0;
   const providerPriceId = overrides.providerPriceId ?? "price_bundle_1";
@@ -187,18 +182,28 @@ function stubBundleStripe(overrides: {
         const draft = params.get("client_reference_id") ?? "";
         const metadata: Record<string, string> = {};
         for (const key of ["userId", "bundleId", "tenantId"]) {
-          const v = params.get(`subscription_data[metadata][${key}]`) ?? params.get(`metadata[${key}]`);
+          const v =
+            params.get(`subscription_data[metadata][${key}]`) ?? params.get(`metadata[${key}]`);
           if (v) metadata[key] = v;
         }
         counter += 1;
         const id = `cs_test_bundle_${counter}`;
         sessions.set(id, { draft, metadata });
-        return { ok: true, status: 200, json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ id, url: `https://checkout.stripe.com/pay/${id}` }),
+        };
       }
       const m = href.match(/^https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\/([^/]+)$/);
       if (m && method === "GET") {
         const session = sessions.get(decodeURIComponent(m[1]));
-        if (!session) return { ok: false, status: 404, json: async () => ({ error: { message: "not found" } }) };
+        if (!session)
+          return {
+            ok: false,
+            status: 404,
+            json: async () => ({ error: { message: "not found" } }),
+          };
         return {
           ok: true,
           status: 200,
@@ -216,7 +221,11 @@ function stubBundleStripe(overrides: {
       if (href.startsWith("https://api.stripe.com/v1/subscriptions/") && method === "GET") {
         const requested = href.slice("https://api.stripe.com/v1/subscriptions/".length);
         if (requested !== "sub_prov_1") {
-          return { ok: false, status: 404, json: async () => ({ error: { message: `No such subscription: '${requested}'` } }) };
+          return {
+            ok: false,
+            status: 404,
+            json: async () => ({ error: { message: `No such subscription: '${requested}'` } }),
+          };
         }
         return {
           ok: true,
@@ -292,7 +301,10 @@ async function createBundle(
   ctx: AgenticPaymentsRouteDeps,
   overrides: Record<string, unknown> = {},
 ): Promise<any> {
-  const res = await call(ctx, "POST", "/payments/agentic/commercial/bundles", "op1", { ...BUNDLE, ...overrides });
+  const res = await call(ctx, "POST", "/payments/agentic/commercial/bundles", "op1", {
+    ...BUNDLE,
+    ...overrides,
+  });
   expect(res?.status).toBe(200);
   return (await bodyOf(res)).bundle;
 }
@@ -302,13 +314,29 @@ async function seedApprovedMappedBundle(
 ): Promise<{ bundle: any; draft: string; sessionId: string }> {
   await seedListedPrices(s);
   const bundle = await createBundle(s.ctx);
-  const approved = await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", { bundleId: bundle.id });
+  const approved = await call(
+    s.ctx,
+    "POST",
+    "/payments/agentic/commercial/bundles/approve",
+    "op1",
+    { bundleId: bundle.id },
+  );
   expect(approved?.status).toBe(200);
   await s.policy.updatePolicy({ stripePriceByBundle: { [bundle.id]: "price_bundle_1" } });
-  const minted = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: bundle.id });
+  const minted = await call(
+    s.ctx,
+    "POST",
+    "/payments/agentic/commercial/subscription/bundle-checkout",
+    "u1",
+    { bundleId: bundle.id },
+  );
   expect(minted?.status).toBe(200);
   const mintedBody = await bodyOf(minted);
-  return { bundle, draft: mintedBody.checkoutRequestId as string, sessionId: mintedBody.checkoutSessionId as string };
+  return {
+    bundle,
+    draft: mintedBody.checkoutRequestId as string,
+    sessionId: mintedBody.checkoutSessionId as string,
+  };
 }
 
 async function fulfillBundle(
@@ -317,21 +345,43 @@ async function fulfillBundle(
   draft: string,
   sessionId: string,
 ) {
-  const res = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-purchase", "u1", {
-    bundleId,
-    checkoutRequestId: draft,
-    checkoutSessionId: sessionId,
-  });
+  const res = await call(
+    s.ctx,
+    "POST",
+    "/payments/agentic/commercial/subscription/bundle-purchase",
+    "u1",
+    {
+      bundleId,
+      checkoutRequestId: draft,
+      checkoutSessionId: sessionId,
+    },
+  );
   return { res, body: await bodyOf(res) };
 }
 
 describe("bundle CRUD + approval", () => {
   it("auth matrix: anonymous cannot list, non-operator cannot create/approve/deactivate", async () => {
     const { ctx } = await setup();
-    expect((await call(ctx, "GET", "/payments/agentic/commercial/bundles", null))?.status).toBe(401);
-    expect((await call(ctx, "POST", "/payments/agentic/commercial/bundles", "u1", BUNDLE))?.status).toBe(403);
-    expect((await call(ctx, "POST", "/payments/agentic/commercial/bundles/approve", "u1", { bundleId: "x" }))?.status).toBe(403);
-    expect((await call(ctx, "POST", "/payments/agentic/commercial/bundles/deactivate", "u1", { bundleId: "x" }))?.status).toBe(403);
+    expect((await call(ctx, "GET", "/payments/agentic/commercial/bundles", null))?.status).toBe(
+      401,
+    );
+    expect(
+      (await call(ctx, "POST", "/payments/agentic/commercial/bundles", "u1", BUNDLE))?.status,
+    ).toBe(403);
+    expect(
+      (
+        await call(ctx, "POST", "/payments/agentic/commercial/bundles/approve", "u1", {
+          bundleId: "x",
+        })
+      )?.status,
+    ).toBe(403);
+    expect(
+      (
+        await call(ctx, "POST", "/payments/agentic/commercial/bundles/deactivate", "u1", {
+          bundleId: "x",
+        })
+      )?.status,
+    ).toBe(403);
   });
 
   it("operator creates a PROPOSED bundle; duplicate id refuses 409; GET lists it", async () => {
@@ -344,8 +394,12 @@ describe("bundle CRUD + approval", () => {
     expect(body.bundle.id).toBe("bnd-test-1");
     expect(body.bundle.approvalStatus).toBe("proposed");
     expect(body.code).toBe("SUCCESS_BUNDLE_CREATED");
-    expect((await call(ctx, "POST", "/payments/agentic/commercial/bundles", "op1", BUNDLE))?.status).toBe(409);
-    const listed = await bodyOf(await call(ctx, "GET", "/payments/agentic/commercial/bundles", "u1"));
+    expect(
+      (await call(ctx, "POST", "/payments/agentic/commercial/bundles", "op1", BUNDLE))?.status,
+    ).toBe(409);
+    const listed = await bodyOf(
+      await call(ctx, "GET", "/payments/agentic/commercial/bundles", "u1"),
+    );
     expect(listed.bundles.map((b: any) => b.id)).toEqual(["bnd-test-1"]);
   });
 
@@ -357,7 +411,10 @@ describe("bundle CRUD + approval", () => {
       ["stock:PayPerUse", "nope:PayPerUse"],
       ["stock:PayPerUse", "stock:Subscribed"],
     ]) {
-      const res = await call(ctx, "POST", "/payments/agentic/commercial/bundles", "op1", { ...BUNDLE, memberProductIds: members });
+      const res = await call(ctx, "POST", "/payments/agentic/commercial/bundles", "op1", {
+        ...BUNDLE,
+        memberProductIds: members,
+      });
       expect(res?.status).toBe(400);
       expect((await bodyOf(res)).code).toBe("FAILURE_BUNDLE_MEMBERS_INVALID");
     }
@@ -379,19 +436,43 @@ describe("bundle CRUD + approval", () => {
     const { ctx } = s;
     await seedListedPrices(s);
     const bundle = await createBundle(ctx);
-    expect((await call(ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", { bundleId: "missing" }))?.status).toBe(404);
-    const approved = await call(ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", { bundleId: bundle.id });
+    expect(
+      (
+        await call(ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", {
+          bundleId: "missing",
+        })
+      )?.status,
+    ).toBe(404);
+    const approved = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/bundles/approve",
+      "op1",
+      { bundleId: bundle.id },
+    );
     expect(approved?.status).toBe(200);
     const approvedBody = await bodyOf(approved);
     expect(approvedBody.bundle.approvalStatus).toBe("approved");
     expect(approvedBody.bundle.approvedBy).toBe("op1");
     expect(approvedBody.code).toBe("SUCCESS_BUNDLE_APPROVED");
-    const off = await bodyOf(await call(ctx, "POST", "/payments/agentic/commercial/bundles/deactivate", "op1", { bundleId: bundle.id }));
+    const off = await bodyOf(
+      await call(ctx, "POST", "/payments/agentic/commercial/bundles/deactivate", "op1", {
+        bundleId: bundle.id,
+      }),
+    );
     expect(off.bundle.active).toBe(false);
     expect(off.bundle.approvalStatus).toBe("approved");
-    const listed = await bodyOf(await call(ctx, "GET", "/payments/agentic/commercial/bundles", "u1"));
+    const listed = await bodyOf(
+      await call(ctx, "GET", "/payments/agentic/commercial/bundles", "u1"),
+    );
     expect(listed.bundles).toEqual([]);
-    expect((await call(ctx, "POST", "/payments/agentic/commercial/bundles/deactivate", "op1", { bundleId: "missing" }))?.status).toBe(404);
+    expect(
+      (
+        await call(ctx, "POST", "/payments/agentic/commercial/bundles/deactivate", "op1", {
+          bundleId: "missing",
+        })
+      )?.status,
+    ).toBe(404);
   });
 });
 
@@ -401,8 +482,28 @@ describe("bundle checkout mint", () => {
     stubBundleStripe();
     await seedListedPrices(s);
     await createBundle(s.ctx);
-    expect((await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: "bnd-test-1" }))?.status).toBe(403);
-    expect((await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", null, { bundleId: "bnd-test-1" }))?.status).toBe(401);
+    expect(
+      (
+        await call(
+          s.ctx,
+          "POST",
+          "/payments/agentic/commercial/subscription/bundle-checkout",
+          "u1",
+          { bundleId: "bnd-test-1" },
+        )
+      )?.status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          s.ctx,
+          "POST",
+          "/payments/agentic/commercial/subscription/bundle-checkout",
+          null,
+          { bundleId: "bnd-test-1" },
+        )
+      )?.status,
+    ).toBe(401);
   });
 
   it("unknown bundle 404, proposed bundle 402, unmapped bundle 503 — all catalog-coded", async () => {
@@ -410,11 +511,49 @@ describe("bundle checkout mint", () => {
     stubBundleStripe();
     await seedListedPrices(s);
     await createBundle(s.ctx);
-    expect((await bodyOf(await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: "missing" })))).toMatchObject({ code: "FAILURE_BUNDLE_NOT_FOUND" });
-    expect((await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: "bnd-test-1" }))?.status).toBe(402);
-    expect((await bodyOf(await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: "bnd-test-1" })))).toMatchObject({ code: "FAILURE_BUNDLE_PRICE_NOT_APPROVED" });
-    await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", { bundleId: "bnd-test-1" });
-    const unmapped = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: "bnd-test-1" });
+    expect(
+      await bodyOf(
+        await call(
+          s.ctx,
+          "POST",
+          "/payments/agentic/commercial/subscription/bundle-checkout",
+          "u1",
+          { bundleId: "missing" },
+        ),
+      ),
+    ).toMatchObject({ code: "FAILURE_BUNDLE_NOT_FOUND" });
+    expect(
+      (
+        await call(
+          s.ctx,
+          "POST",
+          "/payments/agentic/commercial/subscription/bundle-checkout",
+          "u1",
+          { bundleId: "bnd-test-1" },
+        )
+      )?.status,
+    ).toBe(402);
+    expect(
+      await bodyOf(
+        await call(
+          s.ctx,
+          "POST",
+          "/payments/agentic/commercial/subscription/bundle-checkout",
+          "u1",
+          { bundleId: "bnd-test-1" },
+        ),
+      ),
+    ).toMatchObject({ code: "FAILURE_BUNDLE_PRICE_NOT_APPROVED" });
+    await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", {
+      bundleId: "bnd-test-1",
+    });
+    const unmapped = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/bundle-checkout",
+      "u1",
+      { bundleId: "bnd-test-1" },
+    );
     expect(unmapped?.status).toBe(503);
     expect((await bodyOf(unmapped)).code).toBe("FAILURE_BUNDLE_PRICE_UNMAPPED");
   });
@@ -424,17 +563,45 @@ describe("bundle checkout mint", () => {
     stubBundleStripe();
     await seedListedPrices(s);
     const bundle = await createBundle(s.ctx);
-    await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", { bundleId: bundle.id });
+    await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", {
+      bundleId: bundle.id,
+    });
     await s.policy.updatePolicy({ stripePriceByBundle: { [bundle.id]: "price_bundle_1" } });
-    await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/deactivate", "op1", { bundleId: bundle.id });
-    expect((await bodyOf(await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: bundle.id })))).toMatchObject({ code: "FAILURE_BUNDLE_NOT_ACTIVE" });
+    await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/deactivate", "op1", {
+      bundleId: bundle.id,
+    });
+    expect(
+      await bodyOf(
+        await call(
+          s.ctx,
+          "POST",
+          "/payments/agentic/commercial/subscription/bundle-checkout",
+          "u1",
+          { bundleId: bundle.id },
+        ),
+      ),
+    ).toMatchObject({ code: "FAILURE_BUNDLE_NOT_ACTIVE" });
     const unconfigured = await setup({ monetization: true });
     stubBundleStripe();
     await seedListedPrices(unconfigured);
     const bundle2 = await createBundle(unconfigured.ctx);
-    await call(unconfigured.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", { bundleId: bundle2.id });
-    await unconfigured.policy.updatePolicy({ stripePriceByBundle: { [bundle2.id]: "price_bundle_1" } });
-    expect((await call(unconfigured.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: bundle2.id }))?.status).toBe(503);
+    await call(unconfigured.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", {
+      bundleId: bundle2.id,
+    });
+    await unconfigured.policy.updatePolicy({
+      stripePriceByBundle: { [bundle2.id]: "price_bundle_1" },
+    });
+    expect(
+      (
+        await call(
+          unconfigured.ctx,
+          "POST",
+          "/payments/agentic/commercial/subscription/bundle-checkout",
+          "u1",
+          { bundleId: bundle2.id },
+        )
+      )?.status,
+    ).toBe(503);
   });
 
   it("mint returns a real checkoutUrl bound to a bbnd- draft id", async () => {
@@ -442,9 +609,17 @@ describe("bundle checkout mint", () => {
     stubBundleStripe();
     await seedListedPrices(s);
     const bundle = await createBundle(s.ctx);
-    await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", { bundleId: bundle.id });
+    await call(s.ctx, "POST", "/payments/agentic/commercial/bundles/approve", "op1", {
+      bundleId: bundle.id,
+    });
     await s.policy.updatePolicy({ stripePriceByBundle: { [bundle.id]: "price_bundle_1" } });
-    const res = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: bundle.id });
+    const res = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/bundle-checkout",
+      "u1",
+      { bundleId: bundle.id },
+    );
     expect(res?.status).toBe(200);
     const body = await bodyOf(res);
     expect(body.checkoutRequestId).toMatch(/^bbnd-/);
@@ -466,7 +641,21 @@ describe("bundle purchase fulfill", () => {
     stubBundleStripe();
     await seedListedPrices(s);
     await createBundle(s.ctx);
-    expect((await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-purchase", "u1", { bundleId: "bnd-test-1", checkoutRequestId: "bbnd-x", checkoutSessionId: "cs_test_bundle_1" }))?.status).toBe(403);
+    expect(
+      (
+        await call(
+          s.ctx,
+          "POST",
+          "/payments/agentic/commercial/subscription/bundle-purchase",
+          "u1",
+          {
+            bundleId: "bnd-test-1",
+            checkoutRequestId: "bbnd-x",
+            checkoutSessionId: "cs_test_bundle_1",
+          },
+        )
+      )?.status,
+    ).toBe(403);
     const on = await setup({ monetization: true, stripe: true });
     stubBundleStripe();
     const { res } = await fulfillBundle(on, "bnd-test-1", "bill-wrong-prefix", "cs_test_bundle_1");
@@ -480,7 +669,9 @@ describe("bundle purchase fulfill", () => {
     const { res, body } = await fulfillBundle(s, bundle.id, draft, sessionId);
     expect(res?.status).toBe(402);
     expect(body.code).toBe("FAILURE_BUNDLE_PURCHASE_NOT_PAID");
-    const sub = await bodyOf(await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"));
+    const sub = await bodyOf(
+      await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"),
+    );
     expect(sub.bundlePurchases).toEqual([]);
   });
 
@@ -488,11 +679,17 @@ describe("bundle purchase fulfill", () => {
     const wrongPrice = await setup({ monetization: true, stripe: true });
     stubBundleStripe({ providerPriceId: "price_other" });
     const seeded = await seedApprovedMappedBundle(wrongPrice);
-    expect((await fulfillBundle(wrongPrice, seeded.bundle.id, seeded.draft, seeded.sessionId)).res?.status).toBe(402);
+    expect(
+      (await fulfillBundle(wrongPrice, seeded.bundle.id, seeded.draft, seeded.sessionId)).res
+        ?.status,
+    ).toBe(402);
     const canceled = await setup({ monetization: true, stripe: true });
     stubBundleStripe({ providerStatus: "canceled" });
     const seeded2 = await seedApprovedMappedBundle(canceled);
-    expect((await fulfillBundle(canceled, seeded2.bundle.id, seeded2.draft, seeded2.sessionId)).res?.status).toBe(402);
+    expect(
+      (await fulfillBundle(canceled, seeded2.bundle.id, seeded2.draft, seeded2.sessionId)).res
+        ?.status,
+    ).toBe(402);
   });
 
   it("fulfills atomically: purchase + one entitlement per member, coded success, audit recorded", async () => {
@@ -507,7 +704,10 @@ describe("bundle purchase fulfill", () => {
     expect(body.purchase.providerPaymentRef).toBe(draft);
     expect(body.purchase.providerSubscriptionId).toBe("sub_prov_1");
     expect(body.entitlements).toHaveLength(2);
-    expect(body.entitlements.map((e: any) => e.productId).sort()).toEqual(["options:PayPerUse", "stock:PayPerUse"]);
+    expect(body.entitlements.map((e: any) => e.productId).sort()).toEqual([
+      "options:PayPerUse",
+      "stock:PayPerUse",
+    ]);
     expect(body.entitlements.every((e: any) => e.includedRuns === 10)).toBe(true);
     expect(body.entitlements.every((e: any) => e.bundlePurchaseId === body.purchase.id)).toBe(true);
     expect(s.audit).toHaveBeenCalledWith(
@@ -515,7 +715,9 @@ describe("bundle purchase fulfill", () => {
       "payments",
       expect.objectContaining({ bundleId: bundle.id, purchaseId: body.purchase.id }),
     );
-    const sub = await bodyOf(await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"));
+    const sub = await bodyOf(
+      await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"),
+    );
     expect(sub.bundlePurchases).toHaveLength(1);
     expect(sub.bundleEntitlements).toHaveLength(2);
   });
@@ -531,12 +733,25 @@ describe("bundle purchase fulfill", () => {
     expect(replayDraft.body.code).toBe("FAILURE_BUNDLE_PURCHASE_EXISTS");
     // A second mint produces a new draft but the same provider
     // subscription id — the provider replay guard refuses it too.
-    const minted2 = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/bundle-checkout", "u1", { bundleId: bundle.id });
+    const minted2 = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/bundle-checkout",
+      "u1",
+      { bundleId: bundle.id },
+    );
     const mintedBody2 = await bodyOf(minted2);
-    const replayProvider = await fulfillBundle(s, bundle.id, mintedBody2.checkoutRequestId, mintedBody2.checkoutSessionId);
+    const replayProvider = await fulfillBundle(
+      s,
+      bundle.id,
+      mintedBody2.checkoutRequestId,
+      mintedBody2.checkoutSessionId,
+    );
     expect(replayProvider.res?.status).toBe(409);
     expect(replayProvider.body.code).toBe("FAILURE_BUNDLE_PURCHASE_EXISTS");
-    const sub = await bodyOf(await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"));
+    const sub = await bodyOf(
+      await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"),
+    );
     expect(sub.bundlePurchases).toHaveLength(1);
   });
 });
@@ -544,7 +759,9 @@ describe("bundle purchase fulfill", () => {
 describe("subscription GET additive keys, cancel, refund refusal", () => {
   it("subscription GET carries empty bundle keys before any purchase", async () => {
     const { ctx } = await setup();
-    const sub = await bodyOf(await call(ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"));
+    const sub = await bodyOf(
+      await call(ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"),
+    );
     expect(sub.bundlePurchases).toEqual([]);
     expect(sub.bundleEntitlements).toEqual([]);
     expect(sub.subscriptions).toEqual([]);
@@ -556,18 +773,32 @@ describe("subscription GET additive keys, cancel, refund refusal", () => {
     const { bundle, draft, sessionId } = await seedApprovedMappedBundle(s);
     const fulfilled = await fulfillBundle(s, bundle.id, draft, sessionId);
     expect(fulfilled.res?.status).toBe(200);
-    const res = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/cancel", "u1", {});
+    const res = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/cancel",
+      "u1",
+      {},
+    );
     expect(res?.status).toBe(200);
     const body = await bodyOf(res);
     expect(body.canceled).toEqual([]);
     expect(body.canceledBundles).toHaveLength(1);
     expect(body.canceledBundles[0].id).toBe(fulfilled.body.purchase.id);
     expect(body.bundleCancelFailed).toBe(false);
-    const sub = await bodyOf(await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"));
+    const sub = await bodyOf(
+      await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"),
+    );
     expect(sub.bundlePurchases[0].status).toBe("canceled");
     expect(sub.bundleEntitlements.every((e: any) => e.status === "canceled")).toBe(true);
     // Replay: nothing live left — the idempotent 409.
-    const replay = await call(s.ctx, "POST", "/payments/agentic/commercial/subscription/cancel", "u1", {});
+    const replay = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/subscription/cancel",
+      "u1",
+      {},
+    );
     expect(replay?.status).toBe(409);
   });
 
@@ -592,10 +823,16 @@ describe("subscription GET additive keys, cancel, refund refusal", () => {
 
 describe("bundle refund flow (#5227)", () => {
   async function approveBundleKind(s: Awaited<ReturnType<typeof setup>>) {
-    const res = await call(s.ctx, "POST", "/payments/agentic/commercial/refund-policy/approve", "op1", {
-      kind: "bundle",
-      approved: true,
-    });
+    const res = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/refund-policy/approve",
+      "op1",
+      {
+        kind: "bundle",
+        approved: true,
+      },
+    );
     expect(res?.status).toBe(200);
   }
 
@@ -625,15 +862,27 @@ describe("bundle refund flow (#5227)", () => {
     expect(requestedBody.refund.originalAmountUSD).toBe(0.06);
     expect(requestedBody.refund.paymentIntentId).toBe("pi_test_bundle_1");
     expect(requestedBody.refund.userId).toBe("u1");
-    const decided = await call(s.ctx, "POST", "/payments/agentic/commercial/refunds/approve", "op1", {
-      refundId: requestedBody.refund.id,
-      decision: "approve",
-    });
+    const decided = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/refunds/approve",
+      "op1",
+      {
+        refundId: requestedBody.refund.id,
+        decision: "approve",
+      },
+    );
     expect(decided?.status).toBe(200);
     expect((await bodyOf(decided)).code).toBe("SUCCESS_REFUND_DECIDED");
-    const executed = await call(s.ctx, "POST", "/payments/agentic/commercial/refunds/execute", "op1", {
-      refundId: requestedBody.refund.id,
-    });
+    const executed = await call(
+      s.ctx,
+      "POST",
+      "/payments/agentic/commercial/refunds/execute",
+      "op1",
+      {
+        refundId: requestedBody.refund.id,
+      },
+    );
     expect(executed?.status).toBe(200);
     const executedBody = await bodyOf(executed);
     expect(executedBody.code).toBe("SUCCESS_REFUND_EXECUTED");
@@ -641,10 +890,17 @@ describe("bundle refund flow (#5227)", () => {
     expect(executedBody.refund.gatewayRefundId).toBe("re_test_1");
     expect(executedBody.refund.entitlementConsequence).toMatch(/bundle_revoked/);
     const looked = await bodyOf(
-      await call(s.ctx, "GET", `/payments/agentic/commercial/refunds?refundId=${requestedBody.refund.id}`, "u1"),
+      await call(
+        s.ctx,
+        "GET",
+        `/payments/agentic/commercial/refunds?refundId=${requestedBody.refund.id}`,
+        "u1",
+      ),
     );
     expect(looked.refund.status).toBe("executed");
-    const sub = await bodyOf(await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"));
+    const sub = await bodyOf(
+      await call(s.ctx, "GET", `/payments/agentic/commercial/subscription?userId=u1`, "u1"),
+    );
     expect(sub.bundlePurchases).toHaveLength(1);
     expect(sub.bundlePurchases[0].status).toBe("canceled");
     expect(sub.bundleEntitlements.every((e: any) => e.status === "canceled")).toBe(true);

@@ -176,18 +176,26 @@ export function resolveEffectiveVersion<T extends EffectiveVersionCandidate>(
         best = v;
         continue;
       }
-      if (v.version === best.version && v.id !== undefined && best.id !== undefined && v.id > best.id) best = v;
+      if (
+        v.version === best.version &&
+        v.id !== undefined &&
+        best.id !== undefined &&
+        v.id > best.id
+      )
+        best = v;
     }
   }
   return best;
 }
 
 /** Billing period for a version (from billingPolicyPorts — the single definition, never redeclared here). */
-export type { BillingPeriod } from "./billingPolicyPorts";
-import { assertBillingPeriod as assertBillingPeriodValue } from "./billingPolicyPorts";
+export type { BillingPeriod } from "@supra/sub/billing-policy";
+import { assertBillingPeriod as assertBillingPeriodValue } from "@supra/sub/billing-policy";
 
 /** Validate a version's billing period (monthly | annual). */
-export function assertVersionBillingPeriod(value: unknown): import("./billingPolicyPorts").BillingPeriod {
+export function assertVersionBillingPeriod(
+  value: unknown,
+): import("@supra/sub/billing-policy").BillingPeriod {
   return assertBillingPeriodValue(value, "billingPeriod");
 }
 
@@ -198,7 +206,9 @@ export function assertVersionBillingPeriod(value: unknown): import("./billingPol
  * (monthly x 12 x (1 - discount)) is a price suggestion, not
  * this — this is only the period label.
  */
-export function deriveBillingPeriod(periodDays: number): import("./billingPolicyPorts").BillingPeriod {
+export function deriveBillingPeriod(
+  periodDays: number,
+): import("@supra/sub/billing-policy").BillingPeriod {
   return periodDays === 365 ? "annual" : "monthly";
 }
 
@@ -263,7 +273,13 @@ export function assertProduct(input: {
   kind?: unknown;
   description?: unknown;
   rank?: unknown;
-}): { id: string; name: string; kind: ProductKind; description: string | null; rank: number | null } {
+}): {
+  id: string;
+  name: string;
+  kind: ProductKind;
+  description: string | null;
+  rank: number | null;
+} {
   const id = typeof input.id === "string" && input.id.trim() ? input.id.trim() : "";
   const name = typeof input.name === "string" ? input.name.trim() : "";
   if (!name) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
@@ -289,7 +305,12 @@ export function assertProduct(input: {
  */
 export function assertProductRank(value: unknown): number | null {
   if (value === undefined || value === null) return null;
-  if (typeof value !== "number" || !Number.isFinite(value) || Math.floor(value) !== value || value < 1) {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    Math.floor(value) !== value ||
+    value < 1
+  ) {
     throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   }
   return value;
@@ -303,12 +324,23 @@ export function assertProductRank(value: unknown): number | null {
  * store. This store owns product identity and the move audit.
  */
 export interface ProductStore {
-  createProduct(input: { id?: unknown; name?: unknown; kind?: unknown; description?: unknown; rank?: unknown }): Promise<ProductRecord>;
+  createProduct(input: {
+    id?: unknown;
+    name?: unknown;
+    kind?: unknown;
+    description?: unknown;
+    rank?: unknown;
+  }): Promise<ProductRecord>;
   getProduct(productId: string): Promise<ProductRecord | null>;
   /** Find a product by name + kind (the POST /plans route resolves the name-derived product before creating a version). */
   findProductByName(name: string, kind: ProductKind): Promise<ProductRecord | null>;
   /** Find by name + kind, else create it — the product row for a name-derived version always exists after this. */
-  getOrCreateProduct(input: { name?: unknown; kind?: unknown; description?: unknown; rank?: unknown }): Promise<ProductRecord>;
+  getOrCreateProduct(input: {
+    name?: unknown;
+    kind?: unknown;
+    description?: unknown;
+    rank?: unknown;
+  }): Promise<ProductRecord>;
   listProducts(): Promise<ProductRecord[]>;
   /**
    * Issue #3246 — set (or clear, with explicit null) a product's

@@ -679,7 +679,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
       "A wait inside a rate limit: it paces the current call, it never schedules a future run.",
   },
   {
-    file: "src/services/checkoutPortGuard.ts",
+    file: "src/supra/suprapay/core/checkoutPortGuard.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",

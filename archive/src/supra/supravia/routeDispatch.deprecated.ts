@@ -1473,7 +1473,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 /**
  * #7827 item 6 / #7953 — handler estate DERIVED from the one
  * execution table above (pinned against the call sequence by
- * tests/supravia_door_7469.test.ts). The door catalogue derives
+ * tests/supra/supravia/component/supravia-door.generated.contract.small.i2.test.ts). The door catalogue derives
  * from these references, so it cannot drift from what runs.
  */
 export const SUPRAVIA_DISPATCH_HANDLERS = SUPRAVIA_DISPATCH_TABLE.map((e) => e.handler);

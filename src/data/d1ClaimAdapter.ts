@@ -262,7 +262,7 @@ export class D1ClaimPort implements ClaimPort {
 
   /**
    * Read a live claim's value (issue #7195). The draft-owner
-   * registry (src/payments/draftOwners.ts) records its owner
+   * registry (src/supra/suprapay/core/draftOwners.ts) records its owner
    * by claiming `draftowner:<draftId>` and resolves it by
    * reading that claim's value — the claim IS the record, so
    * the resolution reads the same D1 table the registration

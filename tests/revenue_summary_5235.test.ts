@@ -32,11 +32,8 @@ import { FakeD1Database } from "./helpers/fakeD1";
 import { describe, expect, it } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { marketplaceSeedData } from "../src/data/marketplacePorts";
-import {
-  buildCoveredCallEvent,
-  buildMeteredCallEvent,
-} from "../src/services/meteredPaymentGate";
-import { buildCfpayChargeTransaction } from "../src/services/cfpayLedger";
+import { buildCoveredCallEvent, buildMeteredCallEvent } from "@supra/pay";
+import { buildCfpayChargeTransaction } from "@supra/pay";
 
 async function freshOrm(): Promise<{ orm: DatabaseORM; storage: FakeD1Database }> {
   const storage = new FakeD1Database();
@@ -101,16 +98,36 @@ describe("2.30 revenue summary cuts (#5235)", () => {
     const { orm } = await freshOrm();
     // cfpay charges: options $0.05 x2, stock $0.02, goal $0.10.
     await orm.transactions.create(
-      buildCfpayChargeTransaction({ runRequestId: "r1", userId: "u1", family: "options", priceUSD: 0.05 }) as never,
+      buildCfpayChargeTransaction({
+        runRequestId: "r1",
+        userId: "u1",
+        family: "options",
+        priceUSD: 0.05,
+      }) as never,
     );
     await orm.transactions.create(
-      buildCfpayChargeTransaction({ runRequestId: "r2", userId: "u1", family: "options", priceUSD: 0.05 }) as never,
+      buildCfpayChargeTransaction({
+        runRequestId: "r2",
+        userId: "u1",
+        family: "options",
+        priceUSD: 0.05,
+      }) as never,
     );
     await orm.transactions.create(
-      buildCfpayChargeTransaction({ runRequestId: "r3", userId: "u1", family: "stock", priceUSD: 0.02 }) as never,
+      buildCfpayChargeTransaction({
+        runRequestId: "r3",
+        userId: "u1",
+        family: "stock",
+        priceUSD: 0.02,
+      }) as never,
     );
     await orm.transactions.create(
-      buildCfpayChargeTransaction({ runRequestId: "r4", userId: "u1", family: "goal", priceUSD: 0.1 }) as never,
+      buildCfpayChargeTransaction({
+        runRequestId: "r4",
+        userId: "u1",
+        family: "goal",
+        priceUSD: 0.1,
+      }) as never,
     );
     // x402 inbound receipt: options $0.05 via the options-scan resource.
     await orm.transactions.create({
@@ -138,19 +155,76 @@ describe("2.30 revenue summary cuts (#5235)", () => {
     const { orm } = await freshOrm();
     const rows: Array<Record<string, unknown>> = [
       // Simulated x402 receipt: local-ledger simulation, no real payment.
-      { ...txBase("tx_sim"), sessionId: "payer-1", action: "agentic_payment", amount: 5, gateway: "x402", status: "simulated", checkoutUrl: "/api/premium/options-scan" },
+      {
+        ...txBase("tx_sim"),
+        sessionId: "payer-1",
+        action: "agentic_payment",
+        amount: 5,
+        gateway: "x402",
+        status: "simulated",
+        checkoutUrl: "/api/premium/options-scan",
+      },
       // Draft charge: moves no money.
-      { ...txBase("tx_draft"), sessionId: "cfpay:r9", action: "charge", amount: 5, gateway: "stripe", status: "awaiting_confirmation", note: "goal run r9 via cfpay checkout" },
+      {
+        ...txBase("tx_draft"),
+        sessionId: "cfpay:r9",
+        action: "charge",
+        amount: 5,
+        gateway: "stripe",
+        status: "awaiting_confirmation",
+        note: "goal run r9 via cfpay checkout",
+      },
       // Outbound micropayment: money leaving, not revenue.
-      { ...txBase("tx_out"), sessionId: "payer-1", action: "micropayment", amount: 5, gateway: "x402", status: "completed", checkoutUrl: "/api/premium/options-scan" },
+      {
+        ...txBase("tx_out"),
+        sessionId: "payer-1",
+        action: "micropayment",
+        amount: 5,
+        gateway: "x402",
+        status: "completed",
+        checkoutUrl: "/api/premium/options-scan",
+      },
       // Agent-to-agent row: sessionId payagent: prefix.
-      { ...txBase("tx_a2a"), sessionId: "payagent:agent-1", action: "micropayment", amount: 5, gateway: "x402", status: "completed", note: "some operation" },
+      {
+        ...txBase("tx_a2a"),
+        sessionId: "payagent:agent-1",
+        action: "micropayment",
+        amount: 5,
+        gateway: "x402",
+        status: "completed",
+        note: "some operation",
+      },
       // Bundle purchase receipt: not a run payment.
-      { ...txBase("tx_bbnd-1"), sessionId: "u1", action: "agentic_payment", amount: 25, gateway: "stripe", gatewayRef: "cs_bundle", status: "completed", note: "" },
+      {
+        ...txBase("tx_bbnd-1"),
+        sessionId: "u1",
+        action: "agentic_payment",
+        amount: 25,
+        gateway: "stripe",
+        gatewayRef: "cs_bundle",
+        status: "completed",
+        note: "",
+      },
       // cfpay channel purchase receipt: not a run payment.
-      { ...txBase("tx_ch-1"), sessionId: "u1", action: "agentic_payment", amount: 9, gateway: "cfpay-channel", status: "completed", note: "" },
+      {
+        ...txBase("tx_ch-1"),
+        sessionId: "u1",
+        action: "agentic_payment",
+        amount: 9,
+        gateway: "cfpay-channel",
+        status: "completed",
+        note: "",
+      },
       // Generic completed charge: counts toward fees, never toward run revenue.
-      { ...txBase("tx_generic"), sessionId: "s", action: "charge", amount: 200, gateway: "stripe", status: "completed", note: "" },
+      {
+        ...txBase("tx_generic"),
+        sessionId: "s",
+        action: "charge",
+        amount: 200,
+        gateway: "stripe",
+        status: "completed",
+        note: "",
+      },
     ];
     for (const r of rows) await orm.transactions.create(r as never);
     const s = await orm.getRevenueSummary();
@@ -163,7 +237,12 @@ describe("2.30 revenue summary cuts (#5235)", () => {
   it("unknown families are counted, never dropped", async () => {
     const { orm } = await freshOrm();
     await orm.transactions.create(
-      buildCfpayChargeTransaction({ runRequestId: "rX", userId: "u1", family: "weird", priceUSD: 0.07 }) as never,
+      buildCfpayChargeTransaction({
+        runRequestId: "rX",
+        userId: "u1",
+        family: "weird",
+        priceUSD: 0.07,
+      }) as never,
     );
     await orm.transactions.create({
       ...txBase("tx_x402_x"),
@@ -282,7 +361,9 @@ describe("2.30 revenue summary cuts (#5235)", () => {
       "use_rc1",
       "use_rc2",
     ]);
-    expect((await orm.usageEvents.listByTenant("tenant-b", 10)).map((r) => r.id)).toEqual(["use_cov-1"]);
+    expect((await orm.usageEvents.listByTenant("tenant-b", 10)).map((r) => r.id)).toEqual([
+      "use_cov-1",
+    ]);
     expect(await orm.usageEvents.listByTenant("tenant-none", 10)).toEqual([]);
   });
 

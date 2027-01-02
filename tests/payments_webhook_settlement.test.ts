@@ -107,7 +107,7 @@ vi.mock("agents/x402", () => {
 import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { createMAS } from "../src/agents/mas";
 import { DatabaseORM } from "../src/orm";
-import { registerDraftOwner, resolveDraftOwner } from "../src/payments/draftOwners";
+import { registerDraftOwner, resolveDraftOwner } from "@supra/pay";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockSqlStorage } from "./mock-sql";

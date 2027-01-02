@@ -62,7 +62,7 @@ import {
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../../../../src/agents/mcpAdapter";
 import { submitAsyncJob, executeAsyncJob, type AsyncJobsDeps } from "../../../../src/supra/supraflo/index";
-import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../../../../src/payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "@supra/pay";
 import { DatabaseORM } from "../../../../src/orm";
 import { MockSqlStorage } from "../../../mock-sql";
 import { asyncJobTestDb } from "../../../async-job-test-db";

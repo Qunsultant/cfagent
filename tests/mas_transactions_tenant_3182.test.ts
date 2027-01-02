@@ -24,8 +24,8 @@ import {
   aggregateCfpayRevenue,
   buildCfpayChargeTransaction,
   buildCfpayCreditTransaction,
-} from "../src/services/cfpayLedger";
-import { buildLedgerTransaction } from "../src/payments/ledger";
+} from "@supra/pay";
+import { buildLedgerTransaction } from "@supra/pay";
 import type { TransactionRecord } from "../src/types";
 
 /** The pre-#3182 DDL: 16 columns, no tenant_id. */

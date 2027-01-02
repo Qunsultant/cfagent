@@ -24,7 +24,7 @@ import { AGENT_DIDS } from "../agents/did";
 import { SERVER_PALETTE } from "../theme/serverPalette";
 import { checkSlackWebhookRateLimit } from "@supra/pub";
 import { createBrowserRenderer } from "./cloudflareBrowserRenderer";
-import { getCfpayConfig, cfpayPostToSlack } from "./cfpayA2A";
+import { getCfpayConfig, cfpayPostToSlack } from "@supra/pay";
 
 // ---------------------------------------------------------------------------
 // Spec-aware HTML stripping.

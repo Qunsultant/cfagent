@@ -7,7 +7,7 @@
  * pipeline owns delivery, the bridge plans the email instead and
  * this helper is not called.
  */
-import type { CfpayA2AConfig } from "../../../services/cfpayA2A";
+import type { CfpayA2AConfig } from "@supra/pay";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 

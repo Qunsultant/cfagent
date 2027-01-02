@@ -21,13 +21,13 @@ import {
   resolveSignupReferrer,
   type SignupAttributionDeps,
 } from "../src/services/referralAttribution";
-import { recordFirstPaidRunEarning } from "../src/services/referralCredits";
+import { recordFirstPaidRunEarning } from "@supra/pay";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryLifecycleAdapter } from "../src/data/inMemoryLifecycleAdapter";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import {
   hashCodeValue,
   normalizeCodeValue,

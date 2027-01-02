@@ -73,10 +73,7 @@ vi.mock("agents/x402", () => {
 import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import { resolveUniversalModes } from "../src/config/universalModes";
 import type { UniversalEnvContext } from "../src/config/environment";
@@ -84,7 +81,7 @@ import {
   levelsForPaymentsFlowMode,
   resolvePaymentsFlowModeScoped,
   type PaymentsFlowScopedModes,
-} from "../src/config/paymentsFlowModes";
+} from "@supra/pay";
 import type { Env } from "../src/types";
 
 const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
@@ -104,11 +101,8 @@ const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
     ...overrides,
   }) as Env;
 
-const L = (
-  scoped: PaymentsFlowScopedModes | undefined,
-  run: unknown,
-  envValue: unknown
-) => resolvePaymentsFlowModeScoped(levelsForPaymentsFlowMode(scoped, run, envValue));
+const L = (scoped: PaymentsFlowScopedModes | undefined, run: unknown, envValue: unknown) =>
+  resolvePaymentsFlowModeScoped(levelsForPaymentsFlowMode(scoped, run, envValue));
 
 describe("PAYMENTS_FLOW_MODE scoped resolution (#1735)", () => {
   it("all blank → hitl builtin, not invalid", () => {
@@ -119,22 +113,44 @@ describe("PAYMENTS_FLOW_MODE scoped resolution (#1735)", () => {
   });
 
   it("env only: hitl and immediate both resolve at the env level (old #1711 path, preserved)", () => {
-    expect(L(undefined, undefined, "hitl")).toMatchObject({ mode: "hitl", invalid: false, source: "env" });
-    expect(L(undefined, undefined, "IMMEDIATE")).toMatchObject({ mode: "immediate", invalid: false, source: "env" });
-    expect(L(undefined, undefined, "  ")).toMatchObject({ mode: "hitl", invalid: false, source: "builtin" });
+    expect(L(undefined, undefined, "hitl")).toMatchObject({
+      mode: "hitl",
+      invalid: false,
+      source: "env",
+    });
+    expect(L(undefined, undefined, "IMMEDIATE")).toMatchObject({
+      mode: "immediate",
+      invalid: false,
+      source: "env",
+    });
+    expect(L(undefined, undefined, "  ")).toMatchObject({
+      mode: "hitl",
+      invalid: false,
+      source: "builtin",
+    });
   });
 
   it("user level: hitl and immediate both resolve, beating env", () => {
-    expect(L({ user: { flow: "hitl" } }, undefined, "immediate")).toMatchObject({ mode: "hitl", source: "user" });
-    expect(L({ user: { flow: "immediate" } }, undefined, "hitl")).toMatchObject({ mode: "immediate", source: "user" });
+    expect(L({ user: { flow: "hitl" } }, undefined, "immediate")).toMatchObject({
+      mode: "hitl",
+      source: "user",
+    });
+    expect(L({ user: { flow: "immediate" } }, undefined, "hitl")).toMatchObject({
+      mode: "immediate",
+      source: "user",
+    });
   });
 
   it("session level: hitl and immediate both resolve, beating user and env", () => {
-    expect(L({ session: { flow: "hitl" }, user: { flow: "immediate" } }, undefined, "immediate")).toMatchObject({
+    expect(
+      L({ session: { flow: "hitl" }, user: { flow: "immediate" } }, undefined, "immediate"),
+    ).toMatchObject({
       mode: "hitl",
       source: "session",
     });
-    expect(L({ session: { flow: "immediate" }, user: { flow: "hitl" } }, undefined, "hitl")).toMatchObject({
+    expect(
+      L({ session: { flow: "immediate" }, user: { flow: "hitl" } }, undefined, "hitl"),
+    ).toMatchObject({
       mode: "immediate",
       source: "session",
     });
@@ -142,10 +158,10 @@ describe("PAYMENTS_FLOW_MODE scoped resolution (#1735)", () => {
 
   it("run level: hitl and immediate both resolve, beating session, user, and env", () => {
     expect(
-      L({ session: { flow: "immediate" }, user: { flow: "immediate" } }, "hitl", "immediate")
+      L({ session: { flow: "immediate" }, user: { flow: "immediate" } }, "hitl", "immediate"),
     ).toMatchObject({ mode: "hitl", source: "run" });
     expect(
-      L({ session: { flow: "hitl" }, user: { flow: "hitl" } }, "immediate", "hitl")
+      L({ session: { flow: "hitl" }, user: { flow: "hitl" } }, "immediate", "hitl"),
     ).toMatchObject({ mode: "immediate", source: "run" });
   });
 
@@ -166,7 +182,12 @@ describe("PAYMENTS_FLOW_MODE scoped resolution (#1735)", () => {
   });
 
   it("invalid at EACH level fails closed to hitl and does NOT fall through to a lower level", () => {
-    expect(L(undefined, "bogus", "immediate")).toMatchObject({ mode: "hitl", invalid: true, source: "run", raw: "bogus" });
+    expect(L(undefined, "bogus", "immediate")).toMatchObject({
+      mode: "hitl",
+      invalid: true,
+      source: "run",
+      raw: "bogus",
+    });
     expect(L({ session: { flow: "bogus" } }, undefined, "immediate")).toMatchObject({
       mode: "hitl",
       invalid: true,
@@ -177,7 +198,11 @@ describe("PAYMENTS_FLOW_MODE scoped resolution (#1735)", () => {
       invalid: true,
       source: "user",
     });
-    expect(L(undefined, undefined, "bogus")).toMatchObject({ mode: "hitl", invalid: true, source: "env" });
+    expect(L(undefined, undefined, "bogus")).toMatchObject({
+      mode: "hitl",
+      invalid: true,
+      source: "env",
+    });
   });
 
   it("invalid run beats a valid session immediate (never immediate on an invalid winner)", () => {
@@ -224,9 +249,7 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
     };
     const agent = new OrchestratorAgent(ctx as any, env);
     // #6102: read audit rows from the same mock bound as AGENT_DB.
-    const d1Store = new D1AuditEventStore(
-      createD1AuditEventDb((env as any).AGENT_DB as never),
-    );
+    const d1Store = new D1AuditEventStore(createD1AuditEventDb((env as any).AGENT_DB as never));
     return { agent, sql, d1Store };
   };
 
@@ -236,7 +259,7 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      })
+      }),
     );
 
   // #6983: the session/user carriers ride the composed universal now,
@@ -260,18 +283,27 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
         scoped ? { paymentsFlow: scoped } : undefined,
       ),
     } as unknown as UniversalEnvContext;
-    return handlePaymentsRoutes(undefined, universal, {
-      env,
-      ensureTables: () => sql as any,
-      audit: (type, agentName, payload) => (agent as any).audit(type, agentName, payload),
-    } as any, new Request(`https://agent.internal${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }), new URL(`https://agent.internal${path}`), path, "session-1735");
+    return handlePaymentsRoutes(
+      undefined,
+      universal,
+      {
+        env,
+        ensureTables: () => sql as any,
+        audit: (type, agentName, payload) => (agent as any).audit(type, agentName, payload),
+      } as any,
+      new Request(`https://agent.internal${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1735",
+    );
   };
 
-  const allTx = (sql: MockSqlStorage) => Array.from(sql.exec("SELECT * FROM mas_transactions")) as any[];
+  const allTx = (sql: MockSqlStorage) =>
+    Array.from(sql.exec("SELECT * FROM mas_transactions")) as any[];
   // #6102: audit rows land in D1 now (the DO mas_events table is
   // frozen history). The orchestrator's audit() is sync
   // fire-and-forget, so poll briefly until the row lands.
@@ -298,7 +330,14 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
     const env = makeEnv();
     const { agent, sql, d1Store } = makeAgent(env);
     const base = await baseline(d1Store, sql);
-    const res = (await postDirect(env, sql, agent, { session: { flow: "immediate" } }, "/payments/create", createBody))!;
+    const res = (await postDirect(
+      env,
+      sql,
+      agent,
+      { session: { flow: "immediate" } },
+      "/payments/create",
+      createBody,
+    ))!;
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
     expect(json.transaction.status).toBe("pending_checkout");
@@ -311,7 +350,14 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
   it("user immediate, env unset → immediate", async () => {
     const env = makeEnv();
     const { agent, sql } = makeAgent(env);
-    const res = (await postDirect(env, sql, agent, { user: { flow: "immediate" } }, "/payments/create", createBody))!;
+    const res = (await postDirect(
+      env,
+      sql,
+      agent,
+      { user: { flow: "immediate" } },
+      "/payments/create",
+      createBody,
+    ))!;
     const json = (await res.json()) as any;
     expect(json.transaction.status).toBe("pending_checkout");
   });
@@ -320,20 +366,36 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
     const env = makeEnv({ PAYMENTS_FLOW_MODE: "immediate" });
     const { agent, sql, d1Store } = makeAgent(env);
     const base = await baseline(d1Store, sql);
-    const res = (await postDirect(env, sql, agent, {
-      session: { flow: "hitl" },
-      user: { flow: "immediate" },
-    }, "/payments/create", createBody))!;
+    const res = (await postDirect(
+      env,
+      sql,
+      agent,
+      {
+        session: { flow: "hitl" },
+        user: { flow: "immediate" },
+      },
+      "/payments/create",
+      createBody,
+    ))!;
     const json = (await res.json()) as any;
     expect(json.transaction.status).toBe("awaiting_confirmation");
     expect(json.transaction.checkoutUrl).toBe("");
-    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(base.awaiting + 1);
+    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(
+      base.awaiting + 1,
+    );
   });
 
   it("user hitl beats env immediate → hitl draft", async () => {
     const env = makeEnv({ PAYMENTS_FLOW_MODE: "immediate" });
     const { agent, sql } = makeAgent(env);
-    const res = (await postDirect(env, sql, agent, { user: { flow: "hitl" } }, "/payments/create", createBody))!;
+    const res = (await postDirect(
+      env,
+      sql,
+      agent,
+      { user: { flow: "hitl" } },
+      "/payments/create",
+      createBody,
+    ))!;
     const json = (await res.json()) as any;
     expect(json.transaction.status).toBe("awaiting_confirmation");
   });
@@ -341,7 +403,14 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
   it("session hitl beats env immediate → hitl draft", async () => {
     const env = makeEnv({ PAYMENTS_FLOW_MODE: "immediate" });
     const { agent, sql } = makeAgent(env);
-    const res = (await postDirect(env, sql, agent, { session: { flow: "hitl" } }, "/payments/create", createBody))!;
+    const res = (await postDirect(
+      env,
+      sql,
+      agent,
+      { session: { flow: "hitl" } },
+      "/payments/create",
+      createBody,
+    ))!;
     const json = (await res.json()) as any;
     expect(json.transaction.status).toBe("awaiting_confirmation");
   });
@@ -350,14 +419,23 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
     const env = makeEnv();
     const { agent, sql, d1Store } = makeAgent(env);
     const base = await baseline(d1Store, sql);
-    const res = (await postDirect(env, sql, agent, {
-      session: { flow: "bogus-mode" },
-      user: { flow: "immediate" },
-    }, "/payments/create", createBody))!;
+    const res = (await postDirect(
+      env,
+      sql,
+      agent,
+      {
+        session: { flow: "bogus-mode" },
+        user: { flow: "immediate" },
+      },
+      "/payments/create",
+      createBody,
+    ))!;
     const json = (await res.json()) as any;
     expect(json.transaction.status).toBe("awaiting_confirmation");
     expect(json.transaction.checkoutUrl).toBe("");
-    expect(await pollAuditEvents(d1Store, "payment.config_error")).toHaveLength(base.configError + 1);
+    expect(await pollAuditEvents(d1Store, "payment.config_error")).toHaveLength(
+      base.configError + 1,
+    );
     const err = (await auditsOf(d1Store, "payment.config_error")).at(-1) as any;
     const payload = typeof err?.payload === "string" ? JSON.parse(err.payload) : err?.payload;
     expect(JSON.stringify(payload)).toContain("bogus-mode");
@@ -373,7 +451,14 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
   it("session immediate: confirm on a missing draft keeps the immediate silent-success behavior", async () => {
     const env = makeEnv();
     const { agent, sql } = makeAgent(env);
-    const res = (await postDirect(env, sql, agent, { session: { flow: "immediate" } }, "/payments/confirm", { draftId: "pay_doesnotexist", decision: "approved" }))!;
+    const res = (await postDirect(
+      env,
+      sql,
+      agent,
+      { session: { flow: "immediate" } },
+      "/payments/confirm",
+      { draftId: "pay_doesnotexist", decision: "approved" },
+    ))!;
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
     expect(json.success).toBe(true);
@@ -383,7 +468,14 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
   it("session hitl: confirm on a missing draft returns 404 (the hitl gate is not disabled by scoping)", async () => {
     const env = makeEnv();
     const { agent, sql } = makeAgent(env);
-    const res = (await postDirect(env, sql, agent, { session: { flow: "hitl" } }, "/payments/confirm", { draftId: "pay_doesnotexist", decision: "approved" }))!;
+    const res = (await postDirect(
+      env,
+      sql,
+      agent,
+      { session: { flow: "hitl" } },
+      "/payments/confirm",
+      { draftId: "pay_doesnotexist", decision: "approved" },
+    ))!;
     expect(res.status).toBe(404);
   });
 
@@ -395,7 +487,9 @@ describe("POST /payments/create + /payments/confirm under scoped carriers (#1735
     const json = (await res.json()) as any;
     expect(json.transaction.status).toBe("awaiting_confirmation");
     expect(json.transaction.checkoutUrl).toBe("");
-    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(base.awaiting + 1);
+    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(
+      base.awaiting + 1,
+    );
   });
 
   it("SECURITY: query ?flowMode=immediate does NOT flip the flow (env unset → hitl draft)", async () => {
@@ -410,18 +504,26 @@ describe("Run-level carrier via the route context (#1735)", () => {
   it("run immediate via ctx.paymentsFlowModeRun beats env hitl → immediate, fetch-free", async () => {
     const sql = new MockSqlStorage();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-    const res = await handlePaymentsRoutes(undefined, undefined, {
+    const res = await handlePaymentsRoutes(
+      undefined,
+      undefined,
+      {
         env: makeEnv({ PAYMENTS_FLOW_MODE: "hitl" }),
         ensureTables: () => sql as any,
         audit: (type, _agent, payload) => {
           audits.push({ type, payload });
         },
         paymentsFlowModeRun: "immediate",
-      } as any, new Request("https://agent.internal/payments/create", {
+      } as any,
+      new Request("https://agent.internal/payments/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amount: 25, customer: "Acme Corp", gateway: "sandbox" }),
-      }), new URL("https://agent.internal/payments/create"), "/payments/create", "session-1735-run");
+      }),
+      new URL("https://agent.internal/payments/create"),
+      "/payments/create",
+      "session-1735-run",
+    );
     expect(res).not.toBeNull();
     const json = (await res!.json()) as any;
     expect(json.success).toBe(true);
@@ -433,18 +535,26 @@ describe("Run-level carrier via the route context (#1735)", () => {
   it("run invalid fails closed: immediate branch is NOT taken and payment.config_error is audited", async () => {
     const sql = new MockSqlStorage();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-    const res = await handlePaymentsRoutes(undefined, undefined, {
+    const res = await handlePaymentsRoutes(
+      undefined,
+      undefined,
+      {
         env: makeEnv(),
         ensureTables: () => sql as any,
         audit: (type, _agent, payload) => {
           audits.push({ type, payload });
         },
         paymentsFlowModeRun: "bogus-mode",
-      } as any, new Request("https://agent.internal/payments/create", {
+      } as any,
+      new Request("https://agent.internal/payments/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amount: 25, customer: "Acme Corp", gateway: "sandbox" }),
-      }), new URL("https://agent.internal/payments/create"), "/payments/create", "session-1735-run-invalid");
+      }),
+      new URL("https://agent.internal/payments/create"),
+      "/payments/create",
+      "session-1735-run-invalid",
+    );
     expect(res).not.toBeNull();
     expect(audits.find((a) => a.type === "payment.config_error")).toBeTruthy();
     const json = (await res!.json()) as any;

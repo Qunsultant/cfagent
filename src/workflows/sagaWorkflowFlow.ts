@@ -112,7 +112,7 @@
  * check makes that unreachable from user surfaces.
  */
 
-import type { NativeCommercialAccount } from "../services/nativeMonetization";
+import type { NativeCommercialAccount } from "@supra/rev";
 import type { PaymentWorkflowParams } from "./paymentWorkflowFlow";
 import type {
   JourneyGatePrompt,

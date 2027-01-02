@@ -31,7 +31,7 @@ import {
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import type { CommercialAccount } from "../src/services/cfpayMonetization";
+import type { CommercialAccount } from "@supra/rev";
 import { InMemoryNativeLedgerAdapter } from "../src/data/inMemoryNativeLedgerAdapter";
 import type { NativeLedgerPort } from "../src/data/nativeLedgerPorts";
 

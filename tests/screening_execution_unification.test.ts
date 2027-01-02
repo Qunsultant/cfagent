@@ -77,7 +77,7 @@ import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsServ
 import { listScheduledReports } from "../src/services/scheduledReports";
 import { MockD1Database } from "./mock-d1";
 import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
-import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
+import { ETradeAgenticPaymentService } from "@supra/pay";
 import { resolveScheduleUpdate } from "../src/services/unifiedScheduleManagement";
 import type { Env } from "../src/types";
 

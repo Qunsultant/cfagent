@@ -323,7 +323,16 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/rec/adapters/*",
       "@supra/rec/doors/*",
       "@supra/who/*",
-      "@supra/pay/*",
+      // @supra/pay/client is a named browser-safe entry (#8328,
+      // @supra/doc/client precedent): pure x402 display vocabulary
+      // without the server graph. @supra/pay/seeds is the named
+      // SupraReg seeding entry. Deep paths stay banned.
+      "@supra/pay/core/*",
+      "@supra/pay/ports/*",
+      "@supra/pay/adapters/*",
+      "@supra/pay/config/*",
+      "@supra/pay/modes",
+      "@supra/pay/x402-verifier",
       "@supra/sku/*",
       // @supra/que/consumers is a named composition entry (#7665
       // slice 1, @supra/rec/ports precedent): event consumers
@@ -337,7 +346,13 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/box/*",
       "@supra/kno/*",
       "@supra/lin/*",
-      "@supra/rev/*",
+      // @supra/rev/client is a named browser-safe entry (#8328,
+      // @supra/doc/client precedent): pure monetization gate
+      // vocabulary without the server graph. Deep paths stay banned.
+      "@supra/rev/core/*",
+      "@supra/rev/ports/*",
+      "@supra/rev/adapters/*",
+      "@supra/rev/config/*",
       // @supra/sub/tier-plans is a named light entry (#9125,
       // @supra/exe/scheduled precedent): tier-plan seed definitions
       // without the commercial-route graph (barrel export TDZ-fails

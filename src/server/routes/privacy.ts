@@ -43,7 +43,7 @@ import { createShardJobAdapter, readJobHistory } from "../../data/createShardJob
 import { handleMeshRegistryRoute } from "./handlers/meshRegistryRoute";
 import { handleProductCatalogRoute } from "./handlers/productCatalogRoute";
 import { createPriceCatalogueAdapter } from "../../data/createPriceCataloguePorts";
-import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
 import { createProductAdapter } from "../../data/createProductPorts";
 import { handleRetentionPurgeRoute } from "../../data/retentionRoute";
 import { buildPurgeAuditEventInput } from "../../data/retention1766";

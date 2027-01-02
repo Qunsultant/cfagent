@@ -27,7 +27,7 @@
  * Money path (hard rule): this module performs NO verification and
  * NO recording. payments.process delegates to the executor's
  * processPaidRequest, whose own facilitator verification and
- * ledger recording (src/payments/ledger.ts) are the only path; a
+ * ledger recording (src/supra/suprapay/core/ledger.ts) are the only path; a
  * verification failure or budget denial surfaces as a classified
  * failure result and records nothing, because the method records
  * nothing on those paths. This dispatch validates argument SHAPES
@@ -40,7 +40,7 @@
  */
 import { a2aErrorCatalogCode, a2aOutcome, extractA2aOperation } from "@supra/via/a2a-projection";
 import { AgentErrorCode } from "../../aspects/errorCodes";
-import type { PaymentRecord } from "../../payments/ledger";
+import type { PaymentRecord } from "@supra/pay";
 import type { Env } from "../../types";
 import type { A2AAttribution } from "@supra/sec";
 import { traceIdOfTraceparent } from "../../observability/meshTrace";

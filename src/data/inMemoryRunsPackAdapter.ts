@@ -25,7 +25,7 @@ import {
   type RunsPackVersion,
   type RunsPackVersionStore,
 } from "./runsPackPorts";
-import { assertApproverId } from "./subscriptionPorts";
+import { assertApproverId } from "@supra/sub";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 export class InMemoryRunsPackVersionAdapter implements RunsPackVersionStore {

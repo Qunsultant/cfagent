@@ -14,11 +14,7 @@
  * the held plan.
  */
 import { describe, expect, it } from "vitest";
-import {
-  PROPOSED_SEED_BILLING_POLICY,
-  type BillingPolicy,
-  type OfferRules,
-} from "../src/data/billingPolicyPorts";
+import { PROPOSED_SEED_BILLING_POLICY, type BillingPolicy, type OfferRules } from "@supra/sub";
 import type { CommercialAccountRecord, CommercialStore } from "../src/data/commercialPorts";
 import type { FreeRunCounter } from "../src/data/freeRunCounterPorts";
 import type { ApprovedFreeQuota } from "@supra/sec";
@@ -26,17 +22,14 @@ import type { ReferralCreditPort } from "../src/data/lifecyclePorts";
 import type { OfferSuppressionPort } from "../src/data/offerSuppressionPorts";
 import type { PriceCatalogue, PriceEntry } from "../src/data/priceCataloguePorts";
 import type { ProductRecord, ProductStore } from "../src/data/productPorts";
-import type { SubscriptionPlanRecord, SubscriptionStore } from "../src/data/subscriptionPorts";
-import type { BillingPolicyStore } from "../src/data/billingPolicyPorts";
+import type { SubscriptionPlanRecord, SubscriptionStore } from "@supra/sub";
+import type { BillingPolicyStore } from "@supra/sub";
 import type {
   RunsPackBalancePort,
   RunsPackVersion,
   RunsPackVersionStore,
 } from "../src/data/runsPackPorts";
-import {
-  resolveOffer,
-  type ResolveOfferPorts,
-} from "../src/services/upgradeOffers";
+import { resolveOffer, type ResolveOfferPorts } from "../src/services/upgradeOffers";
 
 const NOW = Date.UTC(2026, 10, 12, 12, 0, 0);
 const DAY_MS = 86400000;
@@ -159,7 +152,12 @@ interface FakeState {
   products: ProductRecord[];
   catalogueEntry: PriceEntry | null;
   policy: BillingPolicy;
-  suppression: { login: string; trigger: string; suppressedUntilMs: number; dismissedAtMs: number } | null;
+  suppression: {
+    login: string;
+    trigger: string;
+    suppressedUntilMs: number;
+    dismissedAtMs: number;
+  } | null;
   allowance: number | null;
   freeUsed: number;
   quotaSettings: { windowKind: "month"; atLimitAction: "upgrade_or_buy_credits" | "stop" } | null;
@@ -194,7 +192,10 @@ function baseState(overrides: Partial<FakeState> = {}): FakeState {
   };
 }
 
-function fakePorts(state: FakeState, overrides: Partial<ResolveOfferPorts> = {}): ResolveOfferPorts {
+function fakePorts(
+  state: FakeState,
+  overrides: Partial<ResolveOfferPorts> = {},
+): ResolveOfferPorts {
   const runsPack =
     "runsPack" in overrides
       ? overrides.runsPack
@@ -202,7 +203,8 @@ function fakePorts(state: FakeState, overrides: Partial<ResolveOfferPorts> = {})
           versions: {
             listVersions: async (productId: string, segment?: string) =>
               state.packVersions.filter(
-                (v) => v.productId === productId && (segment === undefined || v.segment === segment),
+                (v) =>
+                  v.productId === productId && (segment === undefined || v.segment === segment),
               ),
             getVersion: async (id: string) => state.packVersions.find((v) => v.id === id) ?? null,
           } as unknown as RunsPackVersionStore,
@@ -261,7 +263,12 @@ async function offer(
 }
 
 function ladderState() {
-  const held = makePlan({ id: "plan-basic-v1", productId: "prod-basic", priceUSD: 49.99, includedRuns: 20 });
+  const held = makePlan({
+    id: "plan-basic-v1",
+    productId: "prod-basic",
+    priceUSD: 49.99,
+    includedRuns: 20,
+  });
   return baseState({
     account: makeAccount({ tier: "Subscribed", tierSource: "subscription", includedRuns: 0 }),
     subscriptions: [{ planId: held.id, periodEndMs: NOW + DAY_MS, providerSubscriptionId: null }],
@@ -274,7 +281,13 @@ function ladderState() {
     ],
     plans: [
       held,
-      makePlan({ id: "plan-premium-v1", name: "Premium", productId: "prod-premium", priceUSD: 59.99, includedRuns: 30 }),
+      makePlan({
+        id: "plan-premium-v1",
+        name: "Premium",
+        productId: "prod-premium",
+        priceUSD: 59.99,
+        includedRuns: 30,
+      }),
     ],
   });
 }
@@ -308,14 +321,25 @@ describe("resolveOffer runsPacks list (#3246 §3.7)", () => {
         makePackVersion({ id: "packver-20", productId: "prod-pack-20", runs: 20, priceUSD: 9.99 }),
         makePackVersion({ id: "packver-10", productId: "prod-pack-10", runs: 10, priceUSD: 4.99 }),
         makePackVersion({ id: "packver-5a", productId: "prod-pack-5", runs: 5, priceUSD: 4.99 }),
-        makePackVersion({ id: "packver-5b", productId: "prod-pack-5", runs: 15, priceUSD: 4.99, version: 2, effectiveFromMs: NOW - 500 }),
+        makePackVersion({
+          id: "packver-5b",
+          productId: "prod-pack-5",
+          runs: 15,
+          priceUSD: 4.99,
+          version: 2,
+          effectiveFromMs: NOW - 500,
+        }),
       ],
     });
     const payload = await offer(state);
     // Same price: the 15-run version is effective (later
     // effectiveFromMs), so prod-pack-5 sorts before prod-pack-10
     // on runs; prod-pack-20 is dearest and last.
-    expect(payload.runsPacks.map((p) => p.versionId)).toEqual(["packver-5b", "packver-10", "packver-20"]);
+    expect(payload.runsPacks.map((p) => p.versionId)).toEqual([
+      "packver-5b",
+      "packver-10",
+      "packver-20",
+    ]);
   });
 
   it("a PROPOSED pack version never appears", async () => {
@@ -416,7 +440,11 @@ describe("resolveOffer rule 4 pack coverage mirror (#3246 §2.3, NQ7)", () => {
   it("pack balance + PROPOSED family price = no coverage: the gate fails closed on it", async () => {
     const state = baseState({
       packBalance: 3,
-      catalogueEntry: makeCatalogueEntry({ approvalStatus: "proposed", approvedBy: null, approvedAtMs: null }),
+      catalogueEntry: makeCatalogueEntry({
+        approvalStatus: "proposed",
+        approvedBy: null,
+        approvedAtMs: null,
+      }),
     });
     const payload = await offer(state);
     expect(payload.eligible).toBe(true);
@@ -465,7 +493,12 @@ describe("resolveOffer held-plan currentPriceUSD (#3246 §3.4)", () => {
   });
 
   it("is null when no approved effective version resolves for the held product", async () => {
-    const held = makePlan({ id: "plan-basic-v1", productId: "prod-basic", priceUSD: 49.99, includedRuns: 20 });
+    const held = makePlan({
+      id: "plan-basic-v1",
+      productId: "prod-basic",
+      priceUSD: 49.99,
+      includedRuns: 20,
+    });
     const state = baseState({
       account: makeAccount({ tier: "Subscribed", tierSource: "subscription", includedRuns: 0 }),
       subscriptions: [{ planId: held.id, periodEndMs: NOW + DAY_MS, providerSubscriptionId: null }],

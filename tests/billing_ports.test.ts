@@ -19,15 +19,23 @@ import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it, vi } from "vitest";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
-import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { MS_PER_DAY, type SubscriptionStore } from "../src/data/subscriptionPorts";
-import { createD1BillingPolicyDb, D1BillingPolicyAdapter, ensureBillingPolicySchema } from "../src/data/d1BillingPolicyAdapter";
-import { InMemoryBillingPolicyAdapter } from "../src/data/inMemoryBillingPolicyAdapter";
-import type { BillingPolicyStore } from "../src/data/billingPolicyPorts";
-import { StripeBillingAdapter } from "../src/services/stripeBillingAdapter";
-import { InMemoryBillingAdapter } from "../src/services/inMemoryBillingAdapter";
-import { createBillingPorts } from "../src/services/createBillingPorts";
+import {
+  createD1SubscriptionDb,
+  D1SubscriptionAdapter,
+  ensureSubscriptionSchema,
+} from "@supra/sub";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
+import { MS_PER_DAY, type SubscriptionStore } from "@supra/sub";
+import {
+  createD1BillingPolicyDb,
+  D1BillingPolicyAdapter,
+  ensureBillingPolicySchema,
+} from "@supra/sub";
+import { InMemoryBillingPolicyAdapter } from "@supra/sub";
+import type { BillingPolicyStore } from "@supra/sub";
+import { StripeBillingAdapter } from "@supra/sub";
+import { InMemoryBillingAdapter } from "@supra/sub";
+import { createBillingPorts } from "@supra/sub";
 import {
   applyBillingWebhookEvent,
   billingAccessFor,
@@ -36,12 +44,12 @@ import {
   createBillingSubscription,
   isBillingManaged,
   nextDunningNoticeMs,
-} from "../src/services/billingService";
-import type { BillingPort, ProviderSubscription } from "../src/services/billingPorts";
-import { StripePaymentStrategy } from "../src/patterns/paymentStrategies";
-import { PaymentGatewayService } from "../src/services/payments";
+} from "@supra/sub";
+import type { BillingPort, ProviderSubscription } from "@supra/sub";
+import { StripePaymentStrategy } from "@supra/pay";
+import { PaymentGatewayService } from "@supra/pay";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
-import { activateSubscription } from "../src/services/subscriptionActivation";
+import { activateSubscription } from "@supra/sub";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import type { Env } from "../src/types";
 
@@ -98,7 +106,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 const NOW = 1_800_000_000_000;
@@ -181,12 +188,21 @@ describe("billing port contract (Stripe fake + in-memory)", () => {
       { name: "in-memory", billing: new InMemoryBillingAdapter(() => NOW) },
     ];
     for (const { name, billing } of adapters) {
-      await expect(billing.createProviderSubscription({ customerId: "", priceId: "price_1" })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-      await expect(billing.createProviderSubscription({ customerId: "cus_1", priceId: "" })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-      const created = await billing.createProviderSubscription({ customerId: "cus_1", priceId: "price_1" });
+      await expect(
+        billing.createProviderSubscription({ customerId: "", priceId: "price_1" }),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      await expect(
+        billing.createProviderSubscription({ customerId: "cus_1", priceId: "" }),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      const created = await billing.createProviderSubscription({
+        customerId: "cus_1",
+        priceId: "price_1",
+      });
       expect(created.status).toBe("active");
       expect(created.currentPeriodEndMs).toBeGreaterThan(created.currentPeriodStartMs as number);
-      expect((await billing.retrieveProviderSubscription(created.providerSubscriptionId)).status).toBe("active");
+      expect(
+        (await billing.retrieveProviderSubscription(created.providerSubscriptionId)).status,
+      ).toBe("active");
       const atEnd = await billing.cancelProviderAtPeriodEnd(created.providerSubscriptionId);
       expect(atEnd.cancelAtPeriodEnd).toBe(true);
       const gone = await billing.cancelProviderImmediately(created.providerSubscriptionId);
@@ -195,9 +211,13 @@ describe("billing port contract (Stripe fake + in-memory)", () => {
       // error; the Stripe adapter delegates to the provider client, whose
       // plain error propagates unchanged — the fake IS the provider stub.
       if (name === "in-memory") {
-        await expect(billing.retrieveProviderSubscription("sub_missing")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" });
+        await expect(billing.retrieveProviderSubscription("sub_missing")).rejects.toMatchObject({
+          code: "FAILURE_COMMERCIAL_NOT_FOUND",
+        });
       } else {
-        await expect(billing.retrieveProviderSubscription("sub_missing")).rejects.toThrow(/No provider subscription/);
+        await expect(billing.retrieveProviderSubscription("sub_missing")).rejects.toThrow(
+          /No provider subscription/,
+        );
       }
     }
   });
@@ -226,18 +246,31 @@ describe("billing policy store contract (in-memory + Drizzle)", () => {
       // seeds (owner-decided 2026-11-06: min $1, max $500).
       expect(seeded.topUpMinUSD).toBe(1);
       expect(seeded.topUpMaxUSD).toBe(500);
-      const updated = await store.updatePolicy({ gracePeriodDays: 3, downgradeTiming: "immediate" });
+      const updated = await store.updatePolicy({
+        gracePeriodDays: 3,
+        downgradeTiming: "immediate",
+      });
       expect(updated.gracePeriodDays).toBe(3);
       expect(updated.downgradeTiming).toBe("immediate");
       expect((await store.getPolicy()).gracePeriodDays).toBe(3);
-      await expect(store.updatePolicy({ gracePeriodDays: -1 } as never)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-      await expect(store.updatePolicy({ downgradeTiming: "someday" } as never)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      await expect(store.updatePolicy({ gracePeriodDays: -1 } as never)).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      }); // #5606 (G-3)
+      await expect(
+        store.updatePolicy({ downgradeTiming: "someday" } as never),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
       const limits = await store.updatePolicy({ topUpMinUSD: 5, topUpMaxUSD: 100 });
       expect(limits.topUpMinUSD).toBe(5);
       expect(limits.topUpMaxUSD).toBe(100);
-      await expect(store.updatePolicy({ topUpMinUSD: 0 } as never)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-      await expect(store.updatePolicy({ topUpMaxUSD: -1 } as never)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-      await expect(store.updatePolicy({ topUpMinUSD: 200, topUpMaxUSD: 100 } as never)).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+      await expect(store.updatePolicy({ topUpMinUSD: 0 } as never)).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      }); // #5606 (G-3)
+      await expect(store.updatePolicy({ topUpMaxUSD: -1 } as never)).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+      }); // #5606 (G-3)
+      await expect(
+        store.updatePolicy({ topUpMinUSD: 200, topUpMaxUSD: 100 } as never),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
     }
     // D1-only: re-ensure after an operator edit keeps the edit (INSERT OR IGNORE seeding).
     const mock = new MockD1Database();
@@ -258,8 +291,14 @@ describe("subscription record provider fields (in-memory + Drizzle)", () => {
   it("round-trips provider id/status and supports the webhook lookup + patch", async () => {
     for (const { subs } of await subscriptionStores()) {
       const repurchase = await subs.createSubscription({
-        id: "r1", userId: "u1", tenantId: "t1", planId: "pro", provider: "stripe",
-        providerPaymentRef: "sub-ref-1", periodStartMs: NOW, periodEndMs: NOW + 30 * MS_PER_DAY,
+        id: "r1",
+        userId: "u1",
+        tenantId: "t1",
+        planId: "pro",
+        provider: "stripe",
+        providerPaymentRef: "sub-ref-1",
+        periodStartMs: NOW,
+        periodEndMs: NOW + 30 * MS_PER_DAY,
       });
       expect(repurchase.providerSubscriptionId).toBeNull();
       expect(repurchase.providerStatus).toBeNull();
@@ -267,23 +306,37 @@ describe("subscription record provider fields (in-memory + Drizzle)", () => {
       expect(await subs.findByProviderSubscriptionId("")).toBeNull();
       expect(await subs.findByProviderSubscriptionId("sub_nope")).toBeNull();
       const billing = await subs.createSubscription({
-        id: "b1", userId: "u1", tenantId: "t1", planId: "pro", provider: "stripe",
-        providerPaymentRef: "sub_fake_1", providerSubscriptionId: "sub_fake_1", providerStatus: "active",
-        periodStartMs: NOW, periodEndMs: NOW + 30 * MS_PER_DAY,
+        id: "b1",
+        userId: "u1",
+        tenantId: "t1",
+        planId: "pro",
+        provider: "stripe",
+        providerPaymentRef: "sub_fake_1",
+        providerSubscriptionId: "sub_fake_1",
+        providerStatus: "active",
+        periodStartMs: NOW,
+        periodEndMs: NOW + 30 * MS_PER_DAY,
       });
       expect(isBillingManaged(billing)).toBe(true);
       expect((await subs.findByProviderSubscriptionId("sub_fake_1"))?.id).toBe("b1");
       const patched = await subs.updateProviderBilling("b1", { providerStatus: "past_due" });
       expect(patched.providerStatus).toBe("past_due");
       expect(patched.status).toBe("active");
-      await expect(subs.updateProviderBilling("missing", { providerStatus: "active" })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" }); // #5606 (G-3)
+      await expect(
+        subs.updateProviderBilling("missing", { providerStatus: "active" }),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" }); // #5606 (G-3)
     }
   });
 });
 
-async function freshBillingPair(kind: "memory" | "drizzle"): Promise<{ policyStore: BillingPolicyStore; subs: SubscriptionStore }> {
+async function freshBillingPair(
+  kind: "memory" | "drizzle",
+): Promise<{ policyStore: BillingPolicyStore; subs: SubscriptionStore }> {
   if (kind === "memory") {
-    return { policyStore: new InMemoryBillingPolicyAdapter(), subs: new InMemorySubscriptionAdapter() };
+    return {
+      policyStore: new InMemoryBillingPolicyAdapter(),
+      subs: new InMemorySubscriptionAdapter(),
+    };
   }
   const mock = new MockD1Database();
   const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
@@ -292,7 +345,10 @@ async function freshBillingPair(kind: "memory" | "drizzle"): Promise<{ policySto
   await ensureSubscriptionSchema(subDb);
   const policyDb = createD1BillingPolicyDb(mock as unknown as D1Database);
   await ensureBillingPolicySchema(policyDb);
-  return { policyStore: new D1BillingPolicyAdapter(policyDb), subs: new D1SubscriptionAdapter(subDb) };
+  return {
+    policyStore: new D1BillingPolicyAdapter(policyDb),
+    subs: new D1SubscriptionAdapter(subDb),
+  };
 }
 
 describe("billing service: create, externalized defaults, and grandfather", () => {
@@ -303,19 +359,51 @@ describe("billing service: create, externalized defaults, and grandfather", () =
         const billing = new InMemoryBillingAdapter(() => NOW);
         // A repurchase row exists first and must survive untouched.
         await subs.createSubscription({
-          id: "rep1", userId: "u1", tenantId: "t1", planId: "pro", provider: "stripe",
-          providerPaymentRef: "sub-old", periodStartMs: NOW, periodEndMs: NOW + 30 * MS_PER_DAY,
+          id: "rep1",
+          userId: "u1",
+          tenantId: "t1",
+          planId: "pro",
+          provider: "stripe",
+          providerPaymentRef: "sub-old",
+          periodStartMs: NOW,
+          periodEndMs: NOW + 30 * MS_PER_DAY,
         });
         await expect(
-          createBillingSubscription({ billing, policyStore, subs, userId: "u1", tenantId: "t1", plan: { id: "pro" }, stripeCustomerId: "cus_1", nowMs: NOW }),
+          createBillingSubscription({
+            billing,
+            policyStore,
+            subs,
+            userId: "u1",
+            tenantId: "t1",
+            plan: { id: "pro" },
+            stripeCustomerId: "cus_1",
+            nowMs: NOW,
+          }),
         ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
         await policyStore.updatePolicy({ stripePriceByPlan: { pro: "price_pro_monthly" } });
         // A disallowed period refuses even with a mapped price.
         await expect(
-          createBillingSubscription({ billing, policyStore, subs, userId: "u1", tenantId: "t1", plan: { id: "pro" }, stripeCustomerId: "cus_1", billingPeriod: "weekly", nowMs: NOW }),
+          createBillingSubscription({
+            billing,
+            policyStore,
+            subs,
+            userId: "u1",
+            tenantId: "t1",
+            plan: { id: "pro" },
+            stripeCustomerId: "cus_1",
+            billingPeriod: "weekly",
+            nowMs: NOW,
+          }),
         ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3) N19
         const { subscription, provider } = await createBillingSubscription({
-          billing, policyStore, subs, userId: "u1", tenantId: "t1", plan: { id: "pro" }, stripeCustomerId: "cus_1", nowMs: NOW,
+          billing,
+          policyStore,
+          subs,
+          userId: "u1",
+          tenantId: "t1",
+          plan: { id: "pro" },
+          stripeCustomerId: "cus_1",
+          nowMs: NOW,
         });
         expect(subscription.providerSubscriptionId).toBe(provider.providerSubscriptionId);
         expect(subscription.providerStatus).toBe("active");
@@ -327,7 +415,16 @@ describe("billing service: create, externalized defaults, and grandfather", () =
         // A non-grandfather migration policy refuses instead of migrating anything.
         await policyStore.updatePolicy({ repurchaseMigration: "migrate" });
         await expect(
-          createBillingSubscription({ billing, policyStore, subs, userId: "u1", tenantId: "t1", plan: { id: "pro" }, stripeCustomerId: "cus_1", nowMs: NOW }),
+          createBillingSubscription({
+            billing,
+            policyStore,
+            subs,
+            userId: "u1",
+            tenantId: "t1",
+            plan: { id: "pro" },
+            stripeCustomerId: "cus_1",
+            nowMs: NOW,
+          }),
         ).rejects.toMatchObject({ code: "FAILURE_UNEXPECTED_ERROR" }); // #5606 (G-3)
         await policyStore.updatePolicy({ repurchaseMigration: "grandfather" });
       }
@@ -341,12 +438,24 @@ describe("billing service: create, externalized defaults, and grandfather", () =
     // Repurchase activation (the live behaviour) still works with the new record fields present.
     const subs = new InMemorySubscriptionAdapter();
     const store = new InMemoryCommercialAdapter();
-    const created = await subs.createPlan({ id: "pro", name: "Pro", priceUSD: 20, periodDays: 30, includedRuns: 10 });
+    const created = await subs.createPlan({
+      id: "pro",
+      name: "Pro",
+      priceUSD: 20,
+      periodDays: 30,
+      includedRuns: 10,
+    });
     // Issue #3289: purchase activation validates approved+active.
     await subs.approvePlan(created.id, "test-operator");
     const plan = (await subs.getPlan(created.id))!;
     const { subscription } = await activateSubscription({
-      subs, store, userId: "u1", tenantId: "t1", plan, providerPaymentRef: "sub-rep-1", nowMs: NOW,
+      subs,
+      store,
+      userId: "u1",
+      tenantId: "t1",
+      plan,
+      providerPaymentRef: "sub-rep-1",
+      nowMs: NOW,
     });
     expect(subscription.providerSubscriptionId).toBeNull();
     expect(subscription.status).toBe("active");
@@ -358,11 +467,21 @@ describe("billing service: webhook transitions and access", () => {
     const subs = new InMemorySubscriptionAdapter();
     const policyStore = new InMemoryBillingPolicyAdapter();
     const billing = new InMemoryBillingAdapter(() => NOW);
-    const provider = await billing.createProviderSubscription({ customerId: "cus_1", priceId: "price_1" });
+    const provider = await billing.createProviderSubscription({
+      customerId: "cus_1",
+      priceId: "price_1",
+    });
     const row = await subs.createSubscription({
-      id: "b1", userId: "u1", tenantId: "t1", planId: "pro", provider: "stripe",
-      providerPaymentRef: provider.providerSubscriptionId, providerSubscriptionId: provider.providerSubscriptionId,
-      providerStatus: "active", periodStartMs: NOW, periodEndMs: NOW + 30 * MS_PER_DAY,
+      id: "b1",
+      userId: "u1",
+      tenantId: "t1",
+      planId: "pro",
+      provider: "stripe",
+      providerPaymentRef: provider.providerSubscriptionId,
+      providerSubscriptionId: provider.providerSubscriptionId,
+      providerStatus: "active",
+      periodStartMs: NOW,
+      periodEndMs: NOW + 30 * MS_PER_DAY,
     });
     return { subs, policyStore, billing, provider, row };
   }
@@ -373,8 +492,14 @@ describe("billing service: webhook transitions and access", () => {
     await expect(
       applyBillingWebhookEvent({
         verified: false,
-        event: { type: "customer.subscription.deleted", providerSubscriptionId: provider.providerSubscriptionId, provider: null },
-        subs, policy, nowMs: NOW,
+        event: {
+          type: "customer.subscription.deleted",
+          providerSubscriptionId: provider.providerSubscriptionId,
+          provider: null,
+        },
+        subs,
+        policy,
+        nowMs: NOW,
       }),
     ).rejects.toMatchObject({ code: "FAILURE_UNEXPECTED_ERROR" }); // #5606 (G-3)
     expect((await subs.getSubscription("b1"))?.providerStatus).toBe("active");
@@ -387,15 +512,27 @@ describe("billing service: webhook transitions and access", () => {
     // Unknown provider id: not applied, no error (Stripe must not retry forever).
     const unknown = await applyBillingWebhookEvent({
       verified: true,
-      event: { type: "customer.subscription.updated", providerSubscriptionId: "sub_nope", provider: null },
-      subs, policy, nowMs: NOW,
+      event: {
+        type: "customer.subscription.updated",
+        providerSubscriptionId: "sub_nope",
+        provider: null,
+      },
+      subs,
+      policy,
+      nowMs: NOW,
     });
     expect(unknown).toEqual({ applied: false, reason: "unknown_provider_subscription" });
     // Unknown event type: ignored.
     const ignored = await applyBillingWebhookEvent({
       verified: true,
-      event: { type: "charge.refunded", providerSubscriptionId: provider.providerSubscriptionId, provider: null },
-      subs, policy, nowMs: NOW,
+      event: {
+        type: "charge.refunded",
+        providerSubscriptionId: provider.providerSubscriptionId,
+        provider: null,
+      },
+      subs,
+      policy,
+      nowMs: NOW,
     });
     expect(ignored.applied).toBe(false);
     // Renewal: updated with a later period extends the row.
@@ -404,17 +541,29 @@ describe("billing service: webhook transitions and access", () => {
       event: {
         type: "customer.subscription.updated",
         providerSubscriptionId: provider.providerSubscriptionId,
-        provider: { ...provider, currentPeriodStartMs: NOW + 30 * MS_PER_DAY, currentPeriodEndMs: NOW + 60 * MS_PER_DAY },
+        provider: {
+          ...provider,
+          currentPeriodStartMs: NOW + 30 * MS_PER_DAY,
+          currentPeriodEndMs: NOW + 60 * MS_PER_DAY,
+        },
       },
-      subs, policy, nowMs: NOW + 30 * MS_PER_DAY,
+      subs,
+      policy,
+      nowMs: NOW + 30 * MS_PER_DAY,
     });
     expect(renewed.applied).toBe(true);
     expect(renewed.subscription?.periodEndMs).toBe(NOW + 60 * MS_PER_DAY);
     // Failure: past_due keeps grace access, then loses it after grace.
     const failed = await applyBillingWebhookEvent({
       verified: true,
-      event: { type: "invoice.payment_failed", providerSubscriptionId: provider.providerSubscriptionId, provider: null },
-      subs, policy, nowMs: NOW + 60 * MS_PER_DAY,
+      event: {
+        type: "invoice.payment_failed",
+        providerSubscriptionId: provider.providerSubscriptionId,
+        provider: null,
+      },
+      subs,
+      policy,
+      nowMs: NOW + 60 * MS_PER_DAY,
     });
     expect(failed.subscription?.providerStatus).toBe("past_due");
     const graceRow = failed.subscription as NonNullable<typeof failed.subscription>;
@@ -423,32 +572,55 @@ describe("billing service: webhook transitions and access", () => {
     // Paid again: back to active.
     const paid = await applyBillingWebhookEvent({
       verified: true,
-      event: { type: "invoice.paid", providerSubscriptionId: provider.providerSubscriptionId, provider: null },
-      subs, policy, nowMs: NOW + 60 * MS_PER_DAY,
+      event: {
+        type: "invoice.paid",
+        providerSubscriptionId: provider.providerSubscriptionId,
+        provider: null,
+      },
+      subs,
+      policy,
+      nowMs: NOW + 60 * MS_PER_DAY,
     });
     expect(paid.subscription?.providerStatus).toBe("active");
-    expect(billingAccessFor(paid.subscription as never, policy, NOW + 60 * MS_PER_DAY)).toBe("full");
+    expect(billingAccessFor(paid.subscription as never, policy, NOW + 60 * MS_PER_DAY)).toBe(
+      "full",
+    );
     // Cancel at period end via updated: local canceled, access kept to period end.
     const atEnd = await applyBillingWebhookEvent({
       verified: true,
       event: {
         type: "customer.subscription.updated",
         providerSubscriptionId: provider.providerSubscriptionId,
-        provider: { ...provider, cancelAtPeriodEnd: true, currentPeriodEndMs: NOW + 60 * MS_PER_DAY },
+        provider: {
+          ...provider,
+          cancelAtPeriodEnd: true,
+          currentPeriodEndMs: NOW + 60 * MS_PER_DAY,
+        },
       },
-      subs, policy, nowMs: NOW + 60 * MS_PER_DAY,
+      subs,
+      policy,
+      nowMs: NOW + 60 * MS_PER_DAY,
     });
     expect(atEnd.subscription?.status).toBe("canceled");
-    expect(billingAccessFor(atEnd.subscription as never, policy, NOW + 60 * MS_PER_DAY)).toBe("full");
+    expect(billingAccessFor(atEnd.subscription as never, policy, NOW + 60 * MS_PER_DAY)).toBe(
+      "full",
+    );
     // Deleted with period_end policy: period end kept.
     const deleted = await applyBillingWebhookEvent({
       verified: true,
       event: {
         type: "customer.subscription.deleted",
         providerSubscriptionId: provider.providerSubscriptionId,
-        provider: { ...provider, status: "canceled", canceledAtMs: NOW + 60 * MS_PER_DAY, currentPeriodEndMs: NOW + 60 * MS_PER_DAY },
+        provider: {
+          ...provider,
+          status: "canceled",
+          canceledAtMs: NOW + 60 * MS_PER_DAY,
+          currentPeriodEndMs: NOW + 60 * MS_PER_DAY,
+        },
       },
-      subs, policy, nowMs: NOW + 60 * MS_PER_DAY,
+      subs,
+      policy,
+      nowMs: NOW + 60 * MS_PER_DAY,
     });
     expect(deleted.subscription?.periodEndMs).toBe(NOW + 60 * MS_PER_DAY);
     // Deleted with immediate policy: period truncated at now.
@@ -459,26 +631,54 @@ describe("billing service: webhook transitions and access", () => {
       event: {
         type: "customer.subscription.deleted",
         providerSubscriptionId: second.provider.providerSubscriptionId,
-        provider: { ...second.provider, status: "canceled", canceledAtMs: NOW + 5 * MS_PER_DAY, currentPeriodEndMs: NOW + 30 * MS_PER_DAY },
+        provider: {
+          ...second.provider,
+          status: "canceled",
+          canceledAtMs: NOW + 5 * MS_PER_DAY,
+          currentPeriodEndMs: NOW + 30 * MS_PER_DAY,
+        },
       },
-      subs: second.subs, policy: immediatePolicy, nowMs: NOW + 5 * MS_PER_DAY,
+      subs: second.subs,
+      policy: immediatePolicy,
+      nowMs: NOW + 5 * MS_PER_DAY,
     });
     expect(deletedImmediate.subscription?.periodEndMs).toBe(NOW + 5 * MS_PER_DAY);
-    expect(billingAccessFor(deletedImmediate.subscription as never, immediatePolicy, NOW + 5 * MS_PER_DAY)).toBe("none");
+    expect(
+      billingAccessFor(
+        deletedImmediate.subscription as never,
+        immediatePolicy,
+        NOW + 5 * MS_PER_DAY,
+      ),
+    ).toBe("none");
   });
 
   it("cancel service paths refuse repurchase rows and honour the provider", async () => {
     const { subs, billing, provider } = await billingRow();
     await subs.createSubscription({
-      id: "rep", userId: "u2", tenantId: "t1", planId: "pro", provider: "stripe",
-      providerPaymentRef: "sub-rep-x", periodStartMs: NOW, periodEndMs: NOW + 30 * MS_PER_DAY,
+      id: "rep",
+      userId: "u2",
+      tenantId: "t1",
+      planId: "pro",
+      provider: "stripe",
+      providerPaymentRef: "sub-rep-x",
+      periodStartMs: NOW,
+      periodEndMs: NOW + 30 * MS_PER_DAY,
     });
-    await expect(cancelBillingAtPeriodEnd({ billing, subs, subscriptionId: "rep" })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-    await expect(cancelBillingImmediately({ billing, subs, subscriptionId: "rep", nowMs: NOW })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+    await expect(
+      cancelBillingAtPeriodEnd({ billing, subs, subscriptionId: "rep" }),
+    ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
+    await expect(
+      cancelBillingImmediately({ billing, subs, subscriptionId: "rep", nowMs: NOW }),
+    ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
     const atEnd = await cancelBillingAtPeriodEnd({ billing, subs, subscriptionId: "b1" });
     expect(atEnd.status).toBe("canceled");
     expect(atEnd.periodEndMs).toBe(NOW + 30 * MS_PER_DAY);
-    const gone = await cancelBillingImmediately({ billing, subs, subscriptionId: "b1", nowMs: NOW + MS_PER_DAY });
+    const gone = await cancelBillingImmediately({
+      billing,
+      subs,
+      subscriptionId: "b1",
+      nowMs: NOW + MS_PER_DAY,
+    });
     expect(gone.status).toBe("canceled");
     expect(gone.providerStatus).toBe("canceled");
   });
@@ -517,7 +717,10 @@ describe("stripe strategy billing REST mapping (fetch stub)", () => {
     });
     vi.stubGlobal("fetch", stub);
     try {
-      const created = await strategy.createProviderSubscription(env, { customerId: "cus_123", priceId: "price_123" });
+      const created = await strategy.createProviderSubscription(env, {
+        customerId: "cus_123",
+        priceId: "price_123",
+      });
       expect(calls[0].method).toBe("POST");
       expect(calls[0].url).toBe("https://api.stripe.com/v1/subscriptions");
       expect(calls[0].body).toContain("customer=cus_123");
@@ -545,9 +748,20 @@ describe("stripe strategy billing REST mapping (fetch stub)", () => {
       ...stripeSub,
       current_period_start: undefined,
       current_period_end: undefined,
-      items: { data: [{ price: { id: "price_123" }, current_period_start: 1700000000, current_period_end: 1702592000 }] },
+      items: {
+        data: [
+          {
+            price: { id: "price_123" },
+            current_period_start: 1700000000,
+            current_period_end: 1702592000,
+          },
+        ],
+      },
     };
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => itemOnly }) as never));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => itemOnly }) as never),
+    );
     try {
       const parsed = await strategy.retrieveProviderSubscription(env, "sub_123");
       expect(parsed.currentPeriodStartMs).toBe(1700000000 * 1000);
@@ -555,13 +769,28 @@ describe("stripe strategy billing REST mapping (fetch stub)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 402, statusText: "Payment Required", json: async () => ({ error: { message: "card declined" } }) }) as never));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 402,
+            statusText: "Payment Required",
+            json: async () => ({ error: { message: "card declined" } }),
+          }) as never,
+      ),
+    );
     try {
-      await expect(strategy.retrieveProviderSubscription(env, "sub_123")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_UPSTREAM_FAILED" }); // #5606 (G-3)
+      await expect(strategy.retrieveProviderSubscription(env, "sub_123")).rejects.toMatchObject({
+        code: "FAILURE_COMMERCIAL_UPSTREAM_FAILED",
+      }); // #5606 (G-3)
     } finally {
       vi.unstubAllGlobals();
     }
-    await expect(strategy.retrieveProviderSubscription({} as Env, "sub_123")).rejects.toMatchObject({ code: "FAILURE_UNEXPECTED_ERROR" }); // #5606 (G-3)
+    await expect(strategy.retrieveProviderSubscription({} as Env, "sub_123")).rejects.toMatchObject(
+      { code: "FAILURE_UNEXPECTED_ERROR" },
+    ); // #5606 (G-3)
   });
 
   it("resolves the first invoice's payment intent: earliest created wins, a null earliest fails closed (#5227)", async () => {
@@ -585,7 +814,10 @@ describe("stripe strategy billing REST mapping (fetch stub)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ data: [] }) }) as never));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({ data: [] }) }) as never),
+    );
     try {
       expect(await strategy.retrieveFirstInvoicePaymentIntent(env, "sub_123")).toBeNull();
     } finally {
@@ -599,33 +831,64 @@ describe("stripe strategy billing REST mapping (fetch stub)", () => {
         { id: "in_later", created: 1702592000, payment_intent: "pi_later" },
       ],
     };
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => noPiFirst }) as never));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => noPiFirst }) as never),
+    );
     try {
       expect(await strategy.retrieveFirstInvoicePaymentIntent(env, "sub_123")).toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 402, statusText: "Payment Required", json: async () => ({ error: { message: "card declined" } }) }) as never));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 402,
+            statusText: "Payment Required",
+            json: async () => ({ error: { message: "card declined" } }),
+          }) as never,
+      ),
+    );
     try {
-      await expect(strategy.retrieveFirstInvoicePaymentIntent(env, "sub_123")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_UPSTREAM_FAILED" }); // #5606 (G-3)
+      await expect(
+        strategy.retrieveFirstInvoicePaymentIntent(env, "sub_123"),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_UPSTREAM_FAILED" }); // #5606 (G-3)
     } finally {
       vi.unstubAllGlobals();
     }
-    await expect(strategy.retrieveFirstInvoicePaymentIntent(env, "")).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID" }); // #5606 (G-3)
-    await expect(strategy.retrieveFirstInvoicePaymentIntent({} as Env, "sub_123")).rejects.toMatchObject({ code: "FAILURE_UNEXPECTED_ERROR" }); // #5606 (G-3)
+    await expect(strategy.retrieveFirstInvoicePaymentIntent(env, "")).rejects.toMatchObject({
+      code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
+    }); // #5606 (G-3)
+    await expect(
+      strategy.retrieveFirstInvoicePaymentIntent({} as Env, "sub_123"),
+    ).rejects.toMatchObject({ code: "FAILURE_UNEXPECTED_ERROR" }); // #5606 (G-3)
   });
 });
 
 describe("billing webhook signature verification (existing Stripe HMAC verifier)", () => {
   it("a genuinely signed payload verifies; a tampered signature is rejected and never applied", async () => {
     const secret = "whsec_test_billing";
-    const body = JSON.stringify({ type: "customer.subscription.deleted", data: { object: { id: "sub_123" } } });
+    const body = JSON.stringify({
+      type: "customer.subscription.deleted",
+      data: { object: { id: "sub_123" } },
+    });
     const ts = Math.floor(Date.now() / 1000);
     const good = `t=${ts},v1=${await computeHmacSha256Hex(secret, `${ts}.${body}`)}`;
     const service = new PaymentGatewayService({ STRIPE_WEBHOOK_SECRET: secret } as Env);
-    const ok = await service.verifyWebhookSignature("stripe", body, new Headers({ "stripe-signature": good }));
+    const ok = await service.verifyWebhookSignature(
+      "stripe",
+      body,
+      new Headers({ "stripe-signature": good }),
+    );
     expect(ok.isValid).toBe(true);
-    const bad = await service.verifyWebhookSignature("stripe", body, new Headers({ "stripe-signature": `t=${ts},v1=deadbeef` }));
+    const bad = await service.verifyWebhookSignature(
+      "stripe",
+      body,
+      new Headers({ "stripe-signature": `t=${ts},v1=deadbeef` }),
+    );
     expect(bad.isValid).toBe(false);
     // The service applier is the second gate: even a caller that forgot to check must pass verified=true explicitly.
     const subs = new InMemorySubscriptionAdapter();
@@ -633,8 +896,14 @@ describe("billing webhook signature verification (existing Stripe HMAC verifier)
     await expect(
       applyBillingWebhookEvent({
         verified: bad.isValid,
-        event: { type: "customer.subscription.deleted", providerSubscriptionId: "sub_123", provider: null },
-        subs, policy, nowMs: NOW,
+        event: {
+          type: "customer.subscription.deleted",
+          providerSubscriptionId: "sub_123",
+          provider: null,
+        },
+        subs,
+        policy,
+        nowMs: NOW,
       }),
     ).rejects.toMatchObject({ code: "FAILURE_UNEXPECTED_ERROR" }); // #5606 (G-3)
   });

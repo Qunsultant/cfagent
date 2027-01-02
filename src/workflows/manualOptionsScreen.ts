@@ -48,11 +48,7 @@ import {
   resolveTenantProviderContext,
   withProviderProvenance,
 } from "../services/optionsProviderContext";
-import {
-  cfpaySendEmail,
-  cfpaySendEmailWithAttachments,
-  getCfpayConfig,
-} from "../services/cfpayA2A";
+import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "@supra/pay";
 import type { OptionsDeliverFn, OptionsShapeReportFn } from "./optionsScreenPortTypes";
 import type { OptionScreenerFilter } from "../types";
 

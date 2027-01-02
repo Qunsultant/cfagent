@@ -15,7 +15,7 @@ import {
   SCHEDULED_COVERAGE_REQUIRED_REASON,
   type PaidScreenStorePorts,
 } from "../src/services/paidScreenSubmission";
-import type { CommercialAccount } from "../src/services/cfpayMonetization";
+import type { CommercialAccount } from "@supra/rev";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 
 function account(overrides: Partial<CommercialAccount> = {}): CommercialAccount {

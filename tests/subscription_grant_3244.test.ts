@@ -5,7 +5,7 @@
  * An operator grants a plan to a user: the grant creates a
  * subscription row AND bumps the target account's included runs,
  * mirroring the one-time purchase activation
- * (src/services/subscriptionActivation.ts) exactly — the gate
+ * (src/supra/suprasub/core/subscriptionActivation.ts) exactly — the gate
  * reads included runs from the account row only, so a row-only
  * grant would enable nothing (the Billing-path gap). No checkout
  * is involved and no Stripe record is created: provider is
@@ -35,11 +35,11 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { MS_PER_DAY, resolveEffectiveTier } from "../src/data/subscriptionPorts";
-import { grantSubscription } from "../src/services/subscriptionActivation";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
+import { MS_PER_DAY, resolveEffectiveTier } from "@supra/sub";
+import { grantSubscription } from "@supra/sub";
 import type { DatabaseORM } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */

@@ -1,4 +1,4 @@
-Unused files (157)
+Unused files (156)
 src/api/handlers/me.ts: src/api/handlers/me.ts
 src/api/v2/routes/workflowRunDoorRoutes.ts: src/api/v2/routes/workflowRunDoorRoutes.ts
 src/client/JobsPanel.tsx: src/client/JobsPanel.tsx
@@ -16,7 +16,6 @@ src/containerWorkerEntry.ts: src/containerWorkerEntry.ts
 src/data/createD1DoExitPorts.ts: src/data/createD1DoExitPorts.ts
 src/data/createQuoteSourcePorts.ts: src/data/createQuoteSourcePorts.ts
 src/data/inMemoryAdaptationAuditAdapter.ts: src/data/inMemoryAdaptationAuditAdapter.ts
-src/data/inMemoryCfpayChannelAdapter.ts: src/data/inMemoryCfpayChannelAdapter.ts
 src/data/inMemoryChallengerAdapter.ts: src/data/inMemoryChallengerAdapter.ts
 src/data/inMemoryReselectionAdapter.ts: src/data/inMemoryReselectionAdapter.ts
 src/data/inMemoryStrategyPolicyAdapter.ts: src/data/inMemoryStrategyPolicyAdapter.ts
@@ -157,7 +156,7 @@ src/supra/suprawho/ports/index.ts: src/supra/suprawho/ports/index.ts
 src/trading/dataSources.ts: src/trading/dataSources.ts
 src/trading/sectorIds.ts: src/trading/sectorIds.ts
 Unused dependencies (1)
-package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator
+package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator, echarts
 Unused devDependencies (1)
 package.json: @axe-core/playwright, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, dependency-cruiser, eslint-plugin-boundaries, eslint-plugin-drizzle, eslint-plugin-import-x
 Unlisted dependencies (3)
@@ -200,7 +199,7 @@ tests/schedule-3121-3124-parity.test.ts: ../src/agents/scheduled-agent
 tests/schedule-3121-4205-dirty-check.test.ts: ../src/agents/scheduled-agent
 tests/schedule-3121-4236-strategy-scan-baseline-record.test.ts: ../src/agents/scheduled-agent
 tests/schedule-3121-s1-parity.test.ts: ../src/agents/scheduled-agent
-tests/schedule-3121-s3-parity.test.ts: ../src/agents/scheduled-agent
+tests/schedule-3121-s3-parity.test.ts: ../src/agents/scheduled-agent, ../src/payments/ledger
 tests/schedule_granularity_4235.test.ts: ../src/agents/scheduled-agent
 tests/scheduled_agent_rpc_boundary.test.ts: ../src/agents/scheduled-agent
 tests/scheduled_agent_tick_tenant_3179.test.ts: ../src/agents/scheduled-agent
@@ -237,7 +236,7 @@ tests/supratik_phase1_item7_nlq_arming.test.ts: ../src/agents/scheduled-agent
 tests/think_fleet_scheduled_agent_1956.test.ts: ../src/agents/scheduled-agent
 tests/think_scheduled_tasks_observe_2693.test.ts: ../src/agents/scheduled-agent
 tests/token_identity_s3_2442_schedules.test.ts: ../src/agents/scheduled-agent
-Unused exports (762)
+Unused exports (743)
 src/actors/actorPorts.ts: ActorError
 src/actors/actorTurnRunner.ts: isTurnStepTimeoutError
 src/actors/agentEmailRouting.ts: resolveEmailSecret
@@ -361,7 +360,6 @@ src/config/genesisConfig.ts: GENESIS_CONFIG_DEFAULTS
 src/config/inMemoryProcessingMode.ts: DEFAULT_IN_MEMORY_MODE_ENABLED, parseInMemoryMode, inMemoryModeSource
 src/config/otelConfigPort.ts: OTEL_CONFIG_OVERRIDES_TABLE, OTEL_CONFIG_OVERRIDE_AUDIT_TYPE, OTEL_RUNTIME_OVERRIDE_CACHE_TTL_MS, otelCatalogSeverityOverrideKey, otelRuntimeOverrideKeyDef
 src/config/otelModes.ts: OTEL_METRICS_SETTINGS_BUILTIN, OTEL_TRACES_SETTINGS_BUILTIN
-src/config/paymentsFlowModes.ts: paymentsFlowConfigErrorEvent
 src/config/privacyModes.ts: privacyDsarConfigErrorEvent
 src/config/researchJobConfig.ts: MIN_RESEARCH_SETTLEMENT_WAIT_MS, MAX_RESEARCH_SETTLEMENT_WAIT_MS
 src/config/restTwinsModes.ts: resolveAuditWriteRestSwitch
@@ -375,8 +373,6 @@ src/config/tradingAgentConfig.ts: TRADING_AGENT_SERVICE_IDS
 src/config/turnStepTimeout.ts: TURN_STEP_TIMEOUT_SETTINGS_FIELD, TURN_STEP_TIMEOUT_UNCONFIGURED_CODE
 src/data/analyzedDatasetPorts.ts: ANALYZED_DATASETS_TABLE, compareAnalyzedArtifactsNewestFirst
 src/data/auditReportProjection.ts: AUDIT_REPORT_TEXT_MAX, capText
-src/data/billingPolicyPorts.ts: BILLING_POLICY_KEYS, assertBillingPeriodsAllowed, assertDunningRetryDelayDays, assertGracePeriodDays, assertDowngradeTiming, assertProrationBehavior, assertRepurchaseMigration, assertCfpayChannelFixedPriceUSD, assertTopUpMinUSD, assertTopUpMaxUSD, assertStripePriceByPlan, assertStripePriceByBundle
-src/data/billingServicing.ts: REFERRAL_RULES_NOTE
 src/data/commercialUrlCatalog.ts: COMMERCIAL_BARE_BASE, commercialPathParams, COMMERCIAL_ROUTE_INCLUDES
 src/data/createFleetRegistryPorts.ts: ensureFleetRegistrySchema
 src/data/createGovernancePorts.ts: createGovernanceAdapter
@@ -439,9 +435,7 @@ src/data/seedRowStores.ts: createInMemorySeedRowStore
 src/data/shardJobProjection.ts: jobKeysForOutcome, resultJsonForOutcome
 src/data/socialRewardModel.ts: SOCIAL_REWARD_TYPES, grantRemainder
 src/data/stageClaimsStore.ts: STAGE_CLAIMS_TABLE
-src/data/subscriptionPorts.ts: round2
 src/data/tradePorts.ts: SyncTradePortAdapter
-src/data/usageBilling.ts: subscriptionDisplayStatus, buildUsageBillingView
 src/enrichment/enrichmentPorts.ts: YAHOO_MINUTE_INTERVALS, ALPACA_MINUTE_MAX
 src/gateway/createGatewayPorts.ts: resetGatewayStats
 src/gateway/gatewayPorts.ts: GATEWAY_CACHE_KEY_MAX_CHARS
@@ -472,8 +466,6 @@ src/orchestrate.ts: catalogAgent, MAX_REVISIONS, MAX_TOTAL_STEPS, MAX_PLAN_STEPS
 src/orchestrations/orchestrationStatus.ts: orchestrationStatusById
 src/orchestrations/socialDigestFeed.ts: SOCIAL_FEED_SOURCE_SWITCH
 src/outcomes/outcomeAspects.ts: withLogging, withExceptionHandling, withSecurity
-src/payments/draftOwners.ts: DRAFT_OWNER_NAMESPACE, DRAFT_OWNER_KEY_PREFIX
-src/payments/ledger.ts: PAYMENTS_AGENT_SESSION_PREFIX, utcTodayKey
 src/platforms/tekhub/worker.ts: TEKHUB_CAPABILITIES, default
 src/privacy/privacyDsar.ts: PRIVACY_DSAR_MODE_SWITCH
 src/retrieval/createRetrievalPorts.ts: createVectorSearchAdapter
@@ -515,10 +507,6 @@ src/services/autopilotVerdictTrend.ts: AUTOPILOT_VERDICT_TREND_ENV
 src/services/betaService.ts: BETA_BENCHMARK, BETA_WINDOW, BETA_MIN_OBSERVATIONS
 src/services/bizCopilotChannels.ts: BIZCOPILOT_CHANNEL_LABELS
 src/services/bizCopilotTenants.ts: BIZCOPILOT_REGISTRATION_ID
-src/services/cfpayChannel.ts: CHANNEL_PAID_STATUSES, extractStatusString, extractField, extractComparableTotal
-src/services/cfpayLedger.ts: CFPAY_LEDGER_SESSION_PREFIX
-src/services/cfpayMonetization.ts: ALLOWED_NETWORKS
-src/services/checkoutPortGuard.ts: CHECKOUT_BREAKER_IDS
 src/services/comparisonRunner.ts: COMPARISON_PROMPT_CONTRACT_CAP, generateLlmIdeaDetails
 src/services/completionTrigger.ts: COMPLETION_TRIGGER_KEY, COMPLETION_TRIGGER_STATES
 src/services/consolidatedCronEntries.ts: observeScheduleWatchdogHeartbeat
@@ -545,17 +533,14 @@ src/services/marketDataResearch.ts: marketDataResearchLiveUnavailableError, isPr
 src/services/memoryConsolidation.ts: MEMORY_CONSOLIDATION_META_DOMAIN, MEMORY_CONSOLIDATION_ENV
 src/services/meshDoorBudgets.ts: MESH_DOOR_BUDGET_EXCEEDED, MESH_DOOR_BUDGET_INVALID_COST, MESH_DOOR_BUDGET_LEDGER_MISSING
 src/services/meshProposalPipeline.ts: MESH_PROPOSAL_NO_FALSIFICATION, MESH_PROPOSAL_EVIDENCE_BAR, MESH_PROPOSAL_NOT_CHECKED, MESH_PROPOSAL_NO_FILER, MESH_PROPOSAL_NOT_FOUND, MESH_PROPOSAL_SIGNAL_MISMATCH
-src/services/meteredPaymentGate.ts: METERED_GATE_DEFAULT_TIER
 src/services/oasfRecords.ts: OASF_RECORD_AUTHORS, OASF_PUBLIC_BASE_URL
 src/services/optionsChainJobDefinition.ts: OPTIONS_CHAIN_JOB_KIND, OPTIONS_CHAIN_ROOT_EXECUTION_MODE
 src/services/optionsRegenerate.ts: REGENERATE_REQUIRED_FIELDS
 src/services/orderCancellation.ts: cancelScopedOrders
 src/services/outcomeTracking.ts: OUTCOME_TRACKING_TABLE, ensureOutcomeTrackingTable
-src/services/payments.ts: WEBHOOK_GATEWAYS
 src/services/platformDomainCommands.ts: computeMemoryReadCapMode
 src/services/portfolioRisk.ts: OPTION_CONTRACT_MULTIPLIER, isOptionPosition
 src/services/positionSizing.ts: navBandPctForRiskScore
-src/services/premiumQuota.ts: UNATTRIBUTED_PREMIUM_TENANT
 src/services/privacyReconcileService.ts: CHAIN_RECONCILE_DEFAULT_ACTOR, RECONCILE_PROVENANCE_WRITER, D1_USAGE_EVENTS_SOURCE_INSTANCE
 src/services/productMixReview.ts: PRODUCT_MIX_PRODUCTS, defaultProductMixGroupKey
 src/services/proposalChallengerBridge.ts: CHALLENGER_GENERATION_DEFAULTS (proposalChallengerBridge)
@@ -597,11 +582,9 @@ src/services/strategyBankReselection.ts: DEFAULT_RESELECTION_CONFIG
 src/services/strategyComposition.ts: hasStockLeg
 src/services/strategyReviews.ts: ensureStrategyReviewsTable
 src/services/strategyWeightsV2.ts: proposeWeightAdjustments, afterCost
-src/services/subscriptionActivation.ts: assertPlanApprovedAndActive
 src/services/tradingRunOutcome.ts: tradingRunOutcomeId
 src/services/unifiedLedger.ts: LEDGER_RECORD_ROUTE, LEDGER_READ_ROUTE, postLedgerRun, fetchLedgerRuns
 src/services/unifiedScheduleManagement.ts: reconcileNightlyResearchSchedule, workflowStageScheduleToRecord
-src/services/usageBillingSurface.ts: USAGE_BILLING_MAX_LIMIT
 src/services/versionMoves.ts: BULK_MOVE_DEFAULT_LIMIT
 src/services/webSearch.ts: WEB_SEARCH_DEFAULT_COUNT, WEB_SEARCH_MAX_COUNT, WEB_SEARCH_TIMEOUT_MS, WEB_SEARCH_USER_AGENT, clampWebSearchCount, SEARXNG_SEARCH_PATH, SearxngWebSearchProvider, DUCKDUCKGO_HTML_ENDPOINT, BRAVE_SEARCH_ENDPOINT, BraveWebSearchProvider, WEB_SEARCH_PROVIDERS, DEFAULT_WEB_SEARCH_CHAIN
 src/shared/optionsEconomics.ts: intrinsicValue
@@ -645,6 +628,7 @@ src/supra/supraexp/core/replyCompleteness.ts: isToolPart, ANNOUNCEMENT_TAIL, cle
 src/supra/supraexp/doors/index.ts: SUPRAEXP_DOORS
 src/supra/supraexp/generated/schemaSections.ts: dereferenceRefs (expBarrel)
 src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts: equityHubRunInput, equityHubRunOutput, equityHubDefinitionAdapterDeprecated
+src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx: saveStockScreenerPresetGenerated, runOpportunityHuntGenerated, incompleteResultMessage
 src/supra/supraexp/hubs/equityhub/index.ts: SUPRAEXP_HUBS_EQUITYHUB, EQUITYHUB_SURFACES (expBarrel)
 src/supra/supraexp/hubs/equityhub/new-screen/custom/KpiCards.tsx: KpiCards (expBarrel)
 src/supra/supraexp/hubs/equityhub/paidScreenSubmit.ts: BROKER_UNAVAILABLE_MESSAGE (expBarrel)
@@ -652,6 +636,7 @@ src/supra/supraexp/hubs/equityhub/run-report/custom/RunDigestHeader.tsx: RunDige
 src/supra/supraexp/hubs/exphub/security/panelContracts.contractDefinition.ts: SERVICE_TOKENS_PANEL_CONTRACT, ROLE_GRANTS_PANEL_CONTRACT
 src/supra/supraexp/index.ts: NO_PROOF_SIGNATURE_MESSAGE (expBarrel)
 src/supra/supraexp/invhub/registry.ts: invHubAreaSurface (expBarrel)
+src/supra/supraexp/invhub/surface.ts: formatCardCriterion (expBarrel)
 src/supra/supraexp/seam/fluent.tsx: mergeClasses, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, CalendarAddRegular, CalendarRegular, PlayRegular, ensureResizeObserver (expBarrel)
 src/supra/supraexp/seeds/index.ts: navConfigData, SEED_SET
 src/supra/supraflo/adapters/analyzePipelineJobs.ts: buildAnalyzePipelineJobDefinition, ANALYZE_NOT_CONFIGURED, analyzeNotConfigured
@@ -733,11 +718,8 @@ src/supra/supramkt/core/identity.ts: SUPRAMKT_IDENTITY
 src/supra/supramkt/index.ts: SUPRAMKT_IDENTITY, SUPRAMKT_SEED_AREAS
 src/supra/supramkt/seeds/index.ts: marketplaceSeedData, SEED_SET
 src/supra/supraops/generation/reviewOwners.ts: MANUAL_APPROVAL_ENABLED, DUTY_ROSTER, REVIEW_OWNER_DEFINITION
-src/supra/suprapay/core/identity.ts: SUPRAPAY_IDENTITY
 src/supra/suprapay/core/paymentOperations.ts: PAYMENTS_SWITCH_NAMES, computePaymentsModeForCommand, executeDraftPayment, executeConfirmPaymentDraft, executeGetPaymentGateways, executeGetTransactions, executePaidOptionsScreener, executePaidMarketResearch, executeAgenticWalletStatus, executeCheckPaymentBudget, executeGetPaymentBudget, executeGetPaymentsOverview
-src/supra/suprapay/doors/commercialRoutes.ts: SUPRAPAY_COMMERCIAL_ROUTE_IDS
-src/supra/suprapay/index.ts: SUPRAPAY_COMMERCIAL_ROUTE_IDS, SUPRAPAY_IDENTITY, SUPRAPAY_SEED_AREAS, SUPRAPAY_SLUG, payOutputSchema
-src/supra/suprapay/operations.ts: SUPRAPAY_SLUG, apiNameFor, mcpNameFor, payOutputSchema
+src/supra/suprapay/operations.ts: apiNameFor, mcpNameFor
 src/supra/suprapay/seeds/index.ts: PROPOSED_SEED_PRICES, SEED_SET
 src/supra/suprapub/adapters/channelRecipientVerification.ts: resolveTenantOwnerEmailBinding
 src/supra/suprapub/adapters/d1DeliveryClaimsAdapter.ts: createD1DeliveryClaimsDb, ensureDeliveryClaimsSchema
@@ -809,6 +791,7 @@ src/supra/suprares/doors/screenerPlatformContext.ts: SCREENER_PROVIDER_MISMATCH
 src/supra/suprares/doors/stockCopilotDoor.ts: COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY, AUTOPILOT_DOOR_STATE_KEY, readDoorAutopilotSnapshot, resolveCopilotChatExecutionMode, hasCopilotCycleLedgerRows
 src/supra/suprares/index.ts: CATALOG_LAYERS
 src/supra/suprares/seeds/definitions.ts: SUPRARES_SEED_DEFINITION, CATALOG_LAYERS
+src/supra/suprarev/core/cfpayMonetization.ts: ALLOWED_NETWORKS
 src/supra/suprarev/core/identity.ts: SUPRAREV_IDENTITY
 src/supra/suprarev/index.ts: SUPRAREV_IDENTITY
 src/supra/suprarsi/core/browserToolSchemas.ts: transactionSnapSchema
@@ -892,9 +875,6 @@ src/supra/suprasoc/doors/commercialRoutes.ts: SUPRASOC_COMMERCIAL_ROUTE_IDS
 src/supra/suprasoc/doors/operations.ts: SUPRASOC_SLUG, socOutputSchema, SUPRASOC_DOOR_DEFINITIONS
 src/supra/suprasoc/index.ts: SUPRASOC_IDENTITY, SUPRASOC_COMMERCIAL_ROUTE_IDS, SUPRASOC_DOOR_DEFINITIONS, SUPRASOC_SLUG, socOutputSchema, GetRevenueSummaryInputSchema, ManageCategoriesInputSchema, ManageExternalAdsInputSchema, ManageReferralsInputSchema, manageExternalAds, manageReferrals, SUPRASOC_SEED_AREAS
 src/supra/suprasoc/seeds/index.ts: SEED_ROWS, SEED_SET
-src/supra/suprasub/core/identity.ts: SUPRASUB_IDENTITY
-src/supra/suprasub/doors/commercialRoutes.ts: SUPRASUB_COMMERCIAL_ROUTE_IDS
-src/supra/suprasub/index.ts: SUPRASUB_COMMERCIAL_ROUTE_IDS, SUPRASUB_IDENTITY, SUPRASUB_SEED_AREAS
 src/supra/suprasub/seeds/index.ts: PROPOSED_SEED_BILLING_POLICY, PROPOSED_SEED_OFFER_RULES, PROPOSED_SEED_POLICY, SEED_SET
 src/supra/supratap/adapters/adapterEnvelope.ts: FeedCaptureUnwiredError
 src/supra/supratap/adapters/brokers/alpaca/optionsData.ts: DEFAULT_OPTIONS_FEED, displayPriceFor
@@ -1000,7 +980,7 @@ src/workflows/stockPresetCatalog.ts: STARTER_PRESETS
 src/workflows/stockScreenCapability.ts: stockScreenCapabilities
 src/workflows/stockScreenPlanner.ts: isYahooDataMode
 src/workflows/stockScreenRunSpec.ts: StockScreenDelivery, StockScreenRunProvenance
-Unused exported types (742)
+Unused exported types (729)
 src/actors/actorPorts.ts: ActorErrorCode
 src/actors/agentEmailRouting.ts: AgentEmailRoutingEnv
 src/actors/capabilityManifest.ts: CapabilityRuntimeId, CapabilityToolId, PlatformCapabilityTerm, PlatformCapabilityMechanism, PlatformCapabilitySurface
@@ -1115,7 +1095,6 @@ src/client/tenantProviders.ts: BrokerId
 src/client/voiceBackend.ts: VoiceCaptureHandlers, VoiceSpeakOptions, VoiceModelEndpoints
 src/client/workflowRunSort.ts: WorkflowRunSortDirection
 src/client/workflowsFaqData.ts: FaqExecutionMethod
-src/config/adsRevenueModes.ts: AdsRevenueScopeCarrier
 src/config/analyticsLakeConfig.ts: AnalyticsLakeMode, AnalyticsLakeGranularity
 src/config/apiIngressModes.ts: ApiIngressModeValues
 src/config/brand.ts: BrandSurfaceLink, BrandRoute, BrandStack, BrandCompany, BrandPlatform, BrandSocialHandle
@@ -1129,7 +1108,6 @@ src/config/goalChainModes.ts: GoalChainModeValues
 src/config/inMemoryProcessingMode.ts: InMemoryModeSource
 src/config/otelConfigPort.ts: OtelOverrideApplyResult, OtelOverrideClearResult
 src/config/otelModes.ts: OtelDomainFileConfig, OtelAlertingFileConfig, OtelArchiveFileConfig, OtelMetricsFileConfig, OtelTracesFileConfig, OtelBackendFileConfig, OtelScopedModes, OtelBackendProtocol
-src/config/paymentsFlowModes.ts: PaymentsFlowMode, PaymentsFlowModeValues
 src/config/portfolioRepairModes.ts: PortfolioRepairResolution
 src/config/privacyModes.ts: PrivacyDsarMode, PrivacyDsarModeValues
 src/config/researchJobConfig.ts: ResearchAccountType
@@ -1143,16 +1121,11 @@ src/data/adaptationAuditPorts.ts: AdaptationAuditStore, AdaptationAuditSqlExecut
 src/data/analyzedDatasetPorts.ts: AnalyzedDatasetRunStatus, AnalyzedDatasetRunTrigger, AnalyzedDatasetRunKind, AnalyzedDatasetRunRecord, AnalyzedDatasetSummary
 src/data/auditReportPorts.ts: AuditWriter, ReportReader, ReportWriter, ReportDeleter, ReportStore
 src/data/auditReportRoute.ts: AuditHistoryRouteSession, SeedReportsRouteSession
-src/data/billingPolicyPorts.ts: DowngradeTiming, RepurchaseMigration, DunningRetryDelayDays
-src/data/billingServicing.ts: BillingSubscriptionCurrent, SubscriptionStatus
 src/data/challengerPorts.ts: FoldScore (championChallenger)
 src/data/commercialUrlCatalog.ts: CommercialRouteMethod
 src/data/comparisonLedgerPorts.ts: ComparisonLedgerSqlExecutor
 src/data/createAccountBindingPorts.ts: AccountBindingDb
-src/data/createBillingCustomerPorts.ts: BillingCustomerDb, BillingCustomerStore
-src/data/createBillingPolicyPorts.ts: BillingPolicyDb, BillingPolicyStore
 src/data/createBreakerStateStorePorts.ts: BreakerStateStore, BreakerStateStoreDb
-src/data/createCfpayChannelPorts.ts: ChannelDraftDb, ChannelDraftStore
 src/data/createDeadLetterStorePorts.ts: DeadLetterStore
 src/data/createEnrichedDatasetPorts.ts: EnrichedDatasetStore
 src/data/createFleetRegistryPorts.ts: FleetRegistryDb, FleetRegistryStore
@@ -1218,7 +1191,7 @@ src/data/productAccess.ts: ChatFreeForm, ChatSurface, ApiSurface, DimensionVerdi
 src/data/productBundles.ts: BundlePurchaseStatus
 src/data/productCatalogue.ts: ProductServingCapability, ProductGateRequirements, ProductBundleShowWhen
 src/data/productMarketing.ts: TeaserEntry, PurchasePath, FunnelStage
-src/data/productPorts.ts: ProductVersionRecord
+src/data/productPorts.ts: ProductVersionRecord, BillingPeriod
 src/data/productSelling.ts: SellingRail, ActivationState, BundleSellingEntry
 src/data/refundPorts.ts: RefundPolicyApproval, RefundStatus, SubscriptionFullRefundEffect, SubscriptionPartialRefundEffect, PayPerRunRefundEffect, CreditRefundEffect, RefundApprover
 src/data/repositoryPorts.ts: RepositoryWhereValue
@@ -1243,7 +1216,6 @@ src/data/shardJobPorts.ts: LegOutcomeStatus, ShardJobProjectionWriter
 src/data/socialRewardModel.ts: SocialRewardTypeConfig
 src/data/stageClaimsStore.ts: StageClaimsDb
 src/data/synthesizedSourcePorts.ts: SynthesizedSourceStatus, SynthesizedSourceReader, SynthesizedSourceWriter
-src/data/usageBilling.ts: UsageBillingSubscriptionStatus, UsageBillingPanelView
 src/data/usageEventProjection.ts: UsageEventProjector
 src/data/watchlistPorts.ts: WatchlistPort
 src/enrichment/enrichmentPorts.ts: EnrichmentMode, ProviderQuality
@@ -1309,8 +1281,6 @@ src/services/bizCopilotChannels.ts: BizCopilotChannelAskCommand
 src/services/bizCopilotTenants.ts: BizCopilotTenantAskCommand
 src/services/calibrationReport.ts: ThesisCalibration, CalibrationSlice
 src/services/cancelPreviewStore.ts: CancelPreviewRecord
-src/services/cfpayChannel.ts: CfpayOperationResult
-src/services/cfpayLedger.ts: CfpayRevenueByFamily
 src/services/championChallenger.ts: ChallengerStatus, FoldScore (championChallenger)
 src/services/comparisonNlqRunner.ts: ComparisonNlqOutcome
 src/services/comparisonTypes.ts: ComparisonArmName, ComparisonRankedCandidate, ComparisonArtifactShape
@@ -1331,7 +1301,6 @@ src/services/learnings.ts: LearningsStorePort, RecordLearningInput
 src/services/marketDataService.ts: MarketDataProvenance, MarketDataQuote, MarketDataQuoteView
 src/services/marketStream.ts: MarketStreamClientMessage, MarketStreamServerMessage
 src/services/meshGoldenTasks.ts: MeshEvalExpectation
-src/services/nativeMonetization.ts: NativeScheduleKind
 src/services/oasfRecords.ts: OasfLocator, OasfModule
 src/services/optionsAuthFreshness.ts: ChainFreshnessState
 src/services/optionsReportReplay.ts: ReplayFailureCode
@@ -1389,11 +1358,8 @@ src/services/tradingRunOutcome.ts: TradingRunStatus
 src/services/unifiedLedger.ts: LedgerPost
 src/services/unifiedScheduleManagement.ts: BulkScheduleOutcome, BulkScheduleRowResult, BulkScheduleSummaryCode
 src/services/upgradeOffers.ts: OfferTarget, RunsPackOffer, ReferralMention, FreeAccessMention
-src/services/usageBillingSurface.ts: UsageBillingSubscriptionRow, UsageBillingRefundRow
 src/services/userProfile.ts: ValidatedProfileInput, ProfileValidationFailure
 src/services/versionMoves.ts: BulkMovePreviewSegment, BulkMoveFailure
-src/services/x402PaymentPath.ts: X402PaymentPathKind
-src/services/x402Verifier.ts: X402ClaimInput, X402ClaimResult
 src/shared/optionsEconomics.ts: EconomicsOptionType
 src/supra/structureIndex.ts: SupraCapabilityGroup, SupraCapabilityHomeStatus
 src/supra/supraaud/adapters/createAuditEventPorts.ts: AuditEventDb
@@ -1423,6 +1389,7 @@ src/supra/supradoc/publish.ts: PublishEnv, ReportPublishDocument, PublishTargetI
 src/supra/supraexe/doors/approvalTicketDoor.ts: SlackApprovalTicketGatewayStub
 src/supra/supraexe/doors/tradingDoor.ts: TradingServiceDoorCall, TradeAction, TradeOrderType, OptionsTradeLegInput
 src/supra/supraexe/seeds/brokers.ts: BrokerSeedId
+src/supra/supraexp/config/equityScreenerDelivery.ts: EquityScreenerPresetContent
 src/supra/supraexp/core/replyCompleteness.ts: Part
 src/supra/supraexp/data-lifecycle/dataLifecycleApi.ts: CleanTargetPerLogin, LifecycleAudit, BootstrapElementState, TenantStepStatus, TenantBootstrapStep, TenantBootstrapSettings, RecreateUncreatableLayer, RecreateInstancePlan, RecreateLegReport, RecreateVerification, RecreateInstanceResult (expBarrel)
 src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts: EquityHubRunInput
@@ -1496,8 +1463,6 @@ src/supra/supralin/core/shardJobReconcile.ts: RailsJobInput
 src/supra/supralin/core/usageEventsReconcile.ts: UsageEventsReconcileError
 src/supra/supralin/index.ts: UsageEventsReconcileError, UsageEventsReconcileSource, UsageEventsTransactionTenant, BackfillTenantTier, RailsJobInput, ShardJobReconcileDeps, SupraLinAuditBoundary, SupraLinDoorCatalogue, SupraLinDoorOperation
 src/supra/supraops/generation/reviewOwners.ts: DutyRoster
-src/supra/suprapay/index.ts: PayOutput, SupraPayExecutionInput
-src/supra/suprapay/operations.ts: PayOutput
 src/supra/suprapub/adapters/channelRecipientVerification.ts: TenantWebhookUrlConfigEntry
 src/supra/suprapub/adapters/d1UserEmailDestinationAdapter.ts: IaaaUserEmailDestinationRow
 src/supra/suprapub/adapters/deliverJobs.ts: DeliverSenderResult, DeliverJobDeps, RunDeliverJobOptions, DeliverRunResult
@@ -1574,6 +1539,8 @@ src/supra/suprares/doors/stockCopilotDoor.ts: StockCopilotOpenPositionView, Stoc
 src/supra/suprares/index.ts: CatalogLayer
 src/supra/suprares/ports/screenerPorts.ts: ScreenerEngineRunState, ScreenerGoalStageInput, ScreenerStoreDoor, ScreenerDeliverDoor
 src/supra/suprares/seeds/catalogContract.ts: CatalogParameter, CatalogDataRequirements
+src/supra/suprarev/config/adsRevenueModes.ts: AdsRevenueScopeCarrier
+src/supra/suprarev/core/nativeMonetization.ts: NativeScheduleKind
 src/supra/suprarsi/doors/browserToolDoor.ts: BrowserAgentGatewayStub
 src/supra/suprasec/adapters/createApprovedFreeQuotaPorts.ts: ApprovedFreeQuota, ApprovedFreeQuotaDb
 src/supra/suprasec/adapters/createFreeAccessGrantPorts.ts: FreeAccessGrantPort, FreeAccessGrantDb

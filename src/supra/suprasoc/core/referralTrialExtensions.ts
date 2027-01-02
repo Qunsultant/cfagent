@@ -26,7 +26,7 @@ import {
   isTrialSubscription,
   type SubscriptionRecord,
   type SubscriptionStore,
-} from "../../../data/subscriptionPorts";
+} from "@supra/sub";
 import {
   bankedExtensionDaysFor,
   isExtensionExpired,

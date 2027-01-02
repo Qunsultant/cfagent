@@ -110,7 +110,7 @@ import { agentMeshEvalResults } from "../src/data/drizzleSchema";
 import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index";
 import { getTableName } from "drizzle-orm";
 import { MESH_CAPABILITY_DOORS, MESH_G12_PROOF, capabilityDoor } from "../src/agents/registry";
-import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 
 const LOGIN = "alice";
 const RUN_ID = "mesh-eval:s18:golden-set";
@@ -802,10 +802,10 @@ import {
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
 import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
-import { NativeMonetizationGate } from "../src/services/nativeMonetization";
-import type { CheckoutPorts } from "../src/services/checkoutPorts";
+import { NativeMonetizationGate } from "@supra/rev";
+import type { CheckoutPorts } from "@supra/pay";
 import type { CommercialStore } from "../src/data/commercialPorts";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { PaidScreenStorePorts } from "../src/services/paidScreenSubmission";
 import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
 
@@ -1020,7 +1020,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
 
 import { listScheduledGoalsOperation, triggerScheduledGoalOperation } from "@supra/flo/operations";
 import type { ScheduledGoal, ScheduleTick } from "../src/schedule";
-import type { PaymentRecord } from "../src/payments/ledger";
+import type { PaymentRecord } from "@supra/pay";
 
 const DOOR_GOALS: ScheduledGoal[] = [
   {

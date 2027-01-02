@@ -31,11 +31,7 @@ import type {
   PlatformAccountRouteDeps,
 } from "../src/server/routes/handlers/platformAccounts";
 import { handlePaymentAssuranceLiveRoutes } from "../src/server/routes/handlers/paymentAssuranceLive";
-import type {
-  CardSessionEvidence,
-  CheckoutPort,
-  CheckoutPorts,
-} from "../src/services/checkoutPorts";
+import type { CardSessionEvidence, CheckoutPort, CheckoutPorts } from "@supra/pay";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
@@ -43,7 +39,7 @@ import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { codedMessage, getOutcome } from "../src/outcomes/outcomeAspects";
 import outcomeCatalog from "../src/outcomes/outcomeCatalog.json";
 

@@ -69,7 +69,7 @@ import {
   type RunTrigger,
   type ScheduleKind,
   type ScreenerFamily,
-} from "../services/cfpayMonetization";
+} from "@supra/rev";
 import type { NativeLedgerPort } from "../data/nativeLedgerPorts";
 
 /**
@@ -79,7 +79,7 @@ import type { NativeLedgerPort } from "../data/nativeLedgerPorts";
  * (in-flight drain) and the native gate (new runs) alike. This is
  * a type-level widening, not a step-logic change: no step order,
  * wait, timeout, or outcome changes in this slice. The native gate
- * (src/services/nativeMonetization.ts) satisfies this interface;
+ * (src/supra/suprarev/core/nativeMonetization.ts) satisfies this interface;
  * the cfpay gate does too (its narrower proof type is compatible
  * through method bivariance).
  */

@@ -27,7 +27,7 @@ import {
   normalizeJobRunTrigger,
 } from "../../../data/jobRunRecordPorts";
 import { buildGenerateJobRegistry } from "@supra/doc";
-import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "../../../services/cfpayA2A";
+import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "@supra/pay";
 import { createEmailSender } from "./cloudflareEmailSender";
 import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 import type { Env } from "../../../types";

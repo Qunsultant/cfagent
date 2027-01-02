@@ -55,7 +55,7 @@ vi.mock("agents", () => ({
 import { DEFAULT_SCHEDULES, isDue, previousCronTickMs } from "../src/schedule";
 import { OPERATION_CATALOG, createJob } from "../src/orchestrate";
 import { AGENT_SCHEDULABLE_GOAL_OPERATIONS } from "../src/services/agentScheduleCapability";
-import { BudgetGuard } from "../src/payments/budget-guard";
+import { BudgetGuard } from "@supra/pay";
 import { GUARD_ALLOWLIST } from "../src/agents/payments/workerExecutor";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";

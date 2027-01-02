@@ -53,9 +53,9 @@
 import { createFeatureFlagPort } from "@supra/set";
 import { buildScenario } from "../../../services/goalScenarioEngine";
 import { buildGoalScreenCommand } from "../../../services/goalScreenWorkflowSubmission";
-import type { CardSessionEvidence, CheckoutPorts } from "../../../services/checkoutPorts";
-import { createCheckoutPorts, type CheckoutEnv } from "../../../services/createCheckoutPorts";
-import type { CommercialAccount } from "../../../services/cfpayMonetization";
+import type { CardSessionEvidence, CheckoutPorts } from "@supra/pay";
+import { createCheckoutPorts, type CheckoutEnv } from "@supra/pay";
+import type { CommercialAccount } from "@supra/rev";
 import {
   buildPaymentWorkflowParams,
   deliverPaymentApprovalViaHost,

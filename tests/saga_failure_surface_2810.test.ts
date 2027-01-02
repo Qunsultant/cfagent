@@ -49,7 +49,7 @@ import type {
   SagaLegInstanceStatus,
   SagaLegPort,
 } from "../src/workflows/sagaLegPort";
-import type { NativeCommercialAccount } from "../src/services/nativeMonetization";
+import type { NativeCommercialAccount } from "@supra/rev";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import {
   handleSagaStatusRoutes,

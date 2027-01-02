@@ -11,3 +11,9 @@
  */
 export { registerSupraRevCommercialRoutes } from "./doors/commercialRoutes"; // #7388 Phase B batch 1
 export { SUPRAREV_IDENTITY } from "./core/identity";
+
+// FinHub residency (#7665 slice 2): owned finance logic resident
+// here; consumers import the barrel only.
+export * from "./config/adsRevenueModes";
+export * from "./core/cfpayMonetization";
+export * from "./core/nativeMonetization";

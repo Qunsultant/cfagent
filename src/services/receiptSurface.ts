@@ -41,7 +41,7 @@
  * provenance would read as revenue. Counts by kind + by provenance only.
  * This module moves no money and confirms nothing — it is read-only.
  */
-import { SIMULATED_PROOF_SIGNATURE } from "./agenticPayments";
+import { SIMULATED_PROOF_SIGNATURE } from "@supra/pay";
 import {
   listMeterReceiptRows,
   listMeterReceiptRowsByTenant,

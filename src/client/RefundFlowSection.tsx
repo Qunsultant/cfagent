@@ -55,7 +55,7 @@ import {
   type RefundStatus,
 } from "./refundFlowApi";
 import type { SubscriptionView } from "./commercialApi";
-import type { BillingPlanInput } from "../data/billingServicing";
+import type { BillingPlanInput } from "@supra/sub/client";
 
 /**
  * Issue #4643 — the refund form's "Original payment reference" had no

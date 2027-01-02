@@ -1,7 +1,7 @@
 /**
  * SupraSub seed set (#7951): billing servicing seed data —
  * PROPOSED_SEED_BILLING_POLICY + offer rules
- * (`src/data/billingPolicyPorts.ts`, ensure-seeded by the D1
+ * (`src/supra/suprasub/ports/billingPolicyPorts.ts`, ensure-seeded by the D1
  * billing adapter), PROPOSED_SEED_POLICY refund policy
  * (`src/data/refundPorts.ts`, ensure-seeded by the D1 refund
  * adapter), and the spine free-run areas (4 allowances +
@@ -15,13 +15,13 @@ import { SPINE_SEED_AREAS } from "@supra/reg";
 import {
   PROPOSED_SEED_BILLING_POLICY,
   PROPOSED_SEED_OFFER_RULES,
-} from "../../../data/billingPolicyPorts";
+} from "../ports/billingPolicyPorts";
 import { PROPOSED_SEED_POLICY } from "../../../data/refundPorts";
 
 export {
   PROPOSED_SEED_BILLING_POLICY,
   PROPOSED_SEED_OFFER_RULES,
-} from "../../../data/billingPolicyPorts";
+} from "../ports/billingPolicyPorts";
 export { PROPOSED_SEED_POLICY } from "../../../data/refundPorts";
 
 export interface SeedAreaCount {

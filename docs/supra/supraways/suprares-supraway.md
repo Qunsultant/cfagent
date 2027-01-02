@@ -453,7 +453,7 @@ No consumer constructs its own context or list; deterministic
 code in `src/supra/suprares/`, routes/services delegate only,
 nothing for agents/Durable Objects. Enforcement:
 `tests/research_platform_context_7743.test.ts`,
-`tests/suprares_structure_7743.test.ts`, census ratchet
+`tests/supra/suprares/component/suprares-structure.generated.contract.small.i2.test.ts`, census ratchet
 `tests/platform_context_catalogue_census_7758.test.ts`.
 
 ### The framework door way (supravia-SW-11, #8167)

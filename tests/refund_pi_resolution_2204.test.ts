@@ -40,7 +40,7 @@ import {
 import {
   createPayPerRunPaymentResolver,
   extractPaymentIntentFromNativeChargeRow,
-} from "../src/services/refundPaymentIntent";
+} from "@supra/pay";
 
 const PI = "pi_test_resolved1234567890";
 const RUN = "run-pi-1";

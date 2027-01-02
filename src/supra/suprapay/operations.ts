@@ -28,7 +28,7 @@ import {
   type AnyOperationDeclaration,
   type OperationCaller,
 } from "@supra/via/gateway";
-import { optionScreenerFilterFields } from "../../trading";
+import { optionScreenerFilterFields } from "../../trading/screeningSchemas";
 import type { Env } from "../../types";
 import type { McpToolContext } from "../../patterns/interfaces";
 import { executeSupraPayTool } from "./core/paymentOperations";

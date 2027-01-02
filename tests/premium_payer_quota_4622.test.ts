@@ -14,7 +14,7 @@ import {
   PREMIUM_QUOTA_KINDS,
   premiumQuotaGate,
   premiumQuotaRefusalBody,
-} from "../src/services/premiumQuota";
+} from "@supra/sub/premium-quota";
 import { createInMemoryUserRequestQuotaPort } from "@supra/sec";
 import { quotaConsumptionVerdict } from "@supra/sec/throttle/userRequestQuota";
 import type { UserRequestQuotaPort } from "@supra/sec";
@@ -49,7 +49,7 @@ describe("premium kinds consume the one quota (#4622)", () => {
   });
 
   it("reuses the #2842 gate rather than a second counter", () => {
-    const src = readFileSync("src/services/premiumQuota.ts", "utf8");
+    const src = readFileSync("src/supra/suprasub/core/premiumQuota.ts", "utf8");
     expect(src).toContain("checkAndChargeUserRequestQuota");
     expect(src).not.toContain("INSERT INTO");
   });
@@ -142,7 +142,11 @@ describe("the refusal contract is the one stock-signals already uses (#4622)", (
   });
 
   it("says unavailable without inventing limits when the store is down", () => {
-    const body = premiumQuotaRefusalBody({ ok: false, code: "QUOTA_UNAVAILABLE", reason: "store down" });
+    const body = premiumQuotaRefusalBody({
+      ok: false,
+      code: "QUOTA_UNAVAILABLE",
+      reason: "store down",
+    });
     expect(body.error).toBe("Request quota unavailable.");
     expect(body.retryable).toBe(true);
     expect(body.limit).toBeNull();

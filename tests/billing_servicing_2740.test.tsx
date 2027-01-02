@@ -2,7 +2,7 @@
 /**
  * Issue #2740 (Platform Phase 6, program #2468) — servicing.
  *
- * TDD RED first: this suite imports src/data/billingServicing.ts and
+ * TDD RED first: this suite imports src/supra/suprasub/core/billingServicing.ts and
  * src/client/BillingServicingPanel.tsx, which do not exist yet.
  *
  * Scope (see PHASE6-INVENTORY.md): a READ-ONLY billing servicing view
@@ -22,7 +22,7 @@ import {
   buildBillingView,
   type BillingReferralInput,
   type BillingSubscriptionInput,
-} from "../src/data/billingServicing";
+} from "@supra/sub";
 import { CREDITS_UNAVAILABLE_REASON } from "../src/data/productSelling";
 import { BillingServicingPanel } from "../src/client/BillingServicingPanel";
 

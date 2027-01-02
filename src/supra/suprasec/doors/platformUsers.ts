@@ -66,8 +66,8 @@
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import type { CommercialStore } from "../../../data/commercialPorts";
 import { PLATFORM_ROUTE_SUFFIXES } from "../../../data/platformUrlCatalog";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import type { SubscriptionStore } from "../../../data/subscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
+import type { SubscriptionStore } from "@supra/sub";
 import {
   resolvePlatformIdentity,
   type CurrentTenantAuthoritySource,

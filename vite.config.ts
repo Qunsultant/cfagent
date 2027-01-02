@@ -339,6 +339,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprawho/index.ts"),
       },
       {
+        find: "@supra/rev/client",
+        replacement: configPath("./src/supra/suprarev/client.ts"),
+      },
+      {
         find: "@supra/rev",
         replacement: configPath("./src/supra/suprarev/index.ts"),
       },
@@ -363,6 +367,14 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprapay/seeds/index.ts"),
       },
       {
+        find: "@supra/pay/x402-verifier",
+        replacement: configPath("./src/supra/suprapay/x402Verifier.ts"),
+      },
+      {
+        find: "@supra/pay/client",
+        replacement: configPath("./src/supra/suprapay/client.ts"),
+      },
+      {
         find: "@supra/pay",
         replacement: configPath("./src/supra/suprapay/index.ts"),
       },
@@ -373,6 +385,18 @@ export default defineConfig({
       {
         find: "@supra/sub/tier-plans",
         replacement: configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
+      },
+      {
+        find: "@supra/sub/billing-policy",
+        replacement: configPath("./src/supra/suprasub/billingPolicy.ts"),
+      },
+      {
+        find: "@supra/sub/premium-quota",
+        replacement: configPath("./src/supra/suprasub/premiumQuota.ts"),
+      },
+      {
+        find: "@supra/sub/client",
+        replacement: configPath("./src/supra/suprasub/client.ts"),
       },
       {
         find: "@supra/sub",
@@ -931,6 +955,14 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprapay/seeds/index.ts"),
       },
       {
+        find: "@supra/pay/x402-verifier",
+        replacement: configPath("./src/supra/suprapay/x402Verifier.ts"),
+      },
+      {
+        find: "@supra/pay/client",
+        replacement: configPath("./src/supra/suprapay/client.ts"),
+      },
+      {
         find: "@supra/pay",
         replacement: configPath("./src/supra/suprapay/index.ts"),
       },
@@ -975,6 +1007,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprakno/index.ts"),
       },
       {
+        find: "@supra/rev/client",
+        replacement: configPath("./src/supra/suprarev/client.ts"),
+      },
+      {
         find: "@supra/rev",
         replacement: configPath("./src/supra/suprarev/index.ts"),
       },
@@ -985,6 +1021,18 @@ export default defineConfig({
       {
         find: "@supra/sub/tier-plans",
         replacement: configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
+      },
+      {
+        find: "@supra/sub/billing-policy",
+        replacement: configPath("./src/supra/suprasub/billingPolicy.ts"),
+      },
+      {
+        find: "@supra/sub/premium-quota",
+        replacement: configPath("./src/supra/suprasub/premiumQuota.ts"),
+      },
+      {
+        find: "@supra/sub/client",
+        replacement: configPath("./src/supra/suprasub/client.ts"),
       },
       {
         find: "@supra/sub",
@@ -1153,15 +1201,21 @@ export default defineConfig({
       "@supra/set": configPath("./src/supra/supraset/index.ts"),
       "@supra/lin": configPath("./src/supra/supralin/index.ts"),
       "@supra/who": configPath("./src/supra/suprawho/index.ts"),
+      "@supra/rev/client": configPath("./src/supra/suprarev/client.ts"),
       "@supra/rev": configPath("./src/supra/suprarev/index.ts"),
       "@supra/mkt/seeds": configPath("./src/supra/supramkt/seeds/index.ts"),
       "@supra/mkt": configPath("./src/supra/supramkt/index.ts"),
       "@supra/soc/seeds": configPath("./src/supra/suprasoc/seeds/index.ts"),
       "@supra/soc": configPath("./src/supra/suprasoc/index.ts"),
       "@supra/pay/seeds": configPath("./src/supra/suprapay/seeds/index.ts"),
+      "@supra/pay/x402-verifier": configPath("./src/supra/suprapay/x402Verifier.ts"),
+      "@supra/pay/client": configPath("./src/supra/suprapay/client.ts"),
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
       "@supra/sub/seeds": configPath("./src/supra/suprasub/seeds/index.ts"),
       "@supra/sub/tier-plans": configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
+      "@supra/sub/billing-policy": configPath("./src/supra/suprasub/billingPolicy.ts"),
+      "@supra/sub/premium-quota": configPath("./src/supra/suprasub/premiumQuota.ts"),
+      "@supra/sub/client": configPath("./src/supra/suprasub/client.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
       "@supra/sku/seeds": configPath("./src/supra/suprasku/seeds/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
@@ -1481,6 +1535,8 @@ export default defineConfig({
       "@supra/sec": configPath("./src/supra/suprasec/index.ts"),
       "@supra/pod": configPath("./src/supra/suprapod/index.ts"),
       "@supra/pay/seeds": configPath("./src/supra/suprapay/seeds/index.ts"),
+      "@supra/pay/x402-verifier": configPath("./src/supra/suprapay/x402Verifier.ts"),
+      "@supra/pay/client": configPath("./src/supra/suprapay/client.ts"),
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
       "@supra/sku/seeds": configPath("./src/supra/suprasku/seeds/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
@@ -1493,9 +1549,13 @@ export default defineConfig({
       "@supra/kno/seeds": configPath("./src/supra/suprakno/seeds/index.ts"),
       "@supra/kno": configPath("./src/supra/suprakno/index.ts"),
       "@supra/lin": configPath("./src/supra/supralin/index.ts"),
+      "@supra/rev/client": configPath("./src/supra/suprarev/client.ts"),
       "@supra/rev": configPath("./src/supra/suprarev/index.ts"),
       "@supra/sub/seeds": configPath("./src/supra/suprasub/seeds/index.ts"),
       "@supra/sub/tier-plans": configPath("./src/supra/suprasub/seeds/tierPlans.ts"),
+      "@supra/sub/billing-policy": configPath("./src/supra/suprasub/billingPolicy.ts"),
+      "@supra/sub/premium-quota": configPath("./src/supra/suprasub/premiumQuota.ts"),
+      "@supra/sub/client": configPath("./src/supra/suprasub/client.ts"),
       "@supra/sub": configPath("./src/supra/suprasub/index.ts"),
       "@supra/soc/seeds": configPath("./src/supra/suprasoc/seeds/index.ts"),
       "@supra/soc": configPath("./src/supra/suprasoc/index.ts"),

@@ -97,7 +97,7 @@ import {
   resolveEffectiveTier,
   type SubscriptionPlanRecord,
   type SubscriptionStore,
-} from "../data/subscriptionPorts";
+} from "@supra/sub";
 import {
   freeRunMonthKey,
   type FreeRunCounter,
@@ -107,7 +107,7 @@ import {
   type ApprovedFreeQuota,
 } from "@supra/sec";
 import type { ReferralCreditPort } from "../data/lifecyclePorts";
-import type { BillingPolicyStore } from "../data/billingPolicyPorts";
+import type { BillingPolicyStore } from "@supra/sub";
 import type {
   RunsPackBalancePort,
   RunsPackVersionStore,

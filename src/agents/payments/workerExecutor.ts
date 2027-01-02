@@ -13,13 +13,13 @@
  * (no production caller, #785 audit).
  */
 import { resolveEnvironmentConfig } from "../../config/environment";
-import { BudgetGuard } from "../../payments/budget-guard";
+import { BudgetGuard } from "@supra/pay";
 import {
   fetchLedgerBudgetState,
   listLedgerPayments,
   recordLedgerPayment,
   type PaymentRecord,
-} from "../../payments/ledger";
+} from "@supra/pay";
 import type { Env } from "../../types";
 import { surfaceCapabilityRefusal, PortCapabilityRefusalError } from "../../actors/capabilityManifest";
 import {
@@ -31,7 +31,7 @@ import {
 import type { A2AAttribution } from "@supra/sec";
 import { BusinessError } from "../../outcomes/outcomeAspects";
 
-export type { PaymentRecord } from "../../payments/ledger";
+export type { PaymentRecord } from "@supra/pay";
 
 export const GUARD_ALLOWLIST = [
   "search.query",

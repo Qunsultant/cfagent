@@ -45,7 +45,7 @@ import { readAgentDbHalt } from "../../../data/createGovernancePorts";
 import { createD1ResourceDb } from "../../../data/d1ResourceUsageAdapter";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createOtelMetrics } from "../../../observability/otelMetricsProvider";
-import { AGENTIC_SPEND_AGENT_ID } from "../../../payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 import type {
   ScheduledGoal,
   ScheduleTick,

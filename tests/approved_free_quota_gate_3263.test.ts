@@ -13,13 +13,13 @@
  * tested explicitly below.
  */
 import { describe, expect, it } from "vitest";
-import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
-import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
+import { NativeMonetizationGate, type NativeCommercialAccount } from "@supra/rev";
+import { StripeCheckoutAdapter, type StripeCheckoutClient } from "@supra/pay";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryFreeRunCounterAdapter } from "../src/data/inMemoryFreeRunCounterAdapter";
 import { InMemoryApprovedFreeQuotaAdapter } from "@supra/sec";
 import type { PriceFamily } from "../src/data/priceCataloguePorts";
-import type { CheckoutPorts } from "../src/services/checkoutPorts";
+import type { CheckoutPorts } from "@supra/pay";
 import type {
   ApprovedFreeQuota,
   ApprovedFreeQuotaAtLimitAction,

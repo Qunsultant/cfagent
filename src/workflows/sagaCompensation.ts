@@ -6,7 +6,7 @@
  * call site); the three failure branches are mutually exclusive by
  * control flow, so a run compensates exactly once.
  *
- * Form selection (grounded in src/services/nativeMonetization.ts
+ * Form selection (grounded in src/supra/suprarev/core/nativeMonetization.ts
  * paidVia values): refund-request ONLY when the run's rail is
  * "stripe" AND the payment leg's paidVia is "stripe_checkout" —
  * i.e. a card checkout actually charged cash. Everything else

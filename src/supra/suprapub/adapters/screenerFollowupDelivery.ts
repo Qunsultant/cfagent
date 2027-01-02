@@ -17,11 +17,7 @@ import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
 import { ETradeEmailTradingService } from "../../../trading";
-import {
-  cfpaySendEmail,
-  cfpaySendEmailWithAttachments,
-  getCfpayConfig,
-} from "../../../services/cfpayA2A";
+import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "@supra/pay";
 import {
   formatFollowupDeliveryText,
   followupDeliveryEmailSubject,
@@ -115,7 +111,9 @@ const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreads
 const CSV_CONTENT_TYPE = "text/csv";
 
 export function createFollowupDeliveryPort(deps: FollowupDeliveryDeps): {
-  deliver: (input: FollowupDeliveryInput) => Promise<{ ok: boolean; error?: string; detail?: string }>;
+  deliver: (
+    input: FollowupDeliveryInput,
+  ) => Promise<{ ok: boolean; error?: string; detail?: string }>;
   notify: (input: {
     channel: AsyncJobChannel;
     userLogin: string;
@@ -221,50 +219,87 @@ export function createFollowupDeliveryPort(deps: FollowupDeliveryDeps): {
       const files: Array<{ bytes: Uint8Array; fileName: string; contentType: string }> = [];
       const missingArtifacts: string[] = [];
       for (const artifact of artifacts) {
-        const kind = artifact.kind
-          ?? (artifact.fileName.endsWith(".xlsx") ? "xlsx"
-            : artifact.fileName.endsWith(".csv") ? "csv" : "pdf");
-        const fetched = kind === "xlsx"
-          ? (outcome.kind === "stock" ? await agent.getXlsxByKey(artifact.key) : await agent.getOptionsXlsxByKey(artifact.key))
-          : kind === "csv"
-            ? (outcome.kind === "stock" ? await agent.getCsvByKey(artifact.key) : await agent.getOptionsCsvByKey(artifact.key))
-            : outcome.kind === "stock"
-              ? await agent.getPdfByKey(artifact.key)
-              : await agent.getOptionsPdfByKey(artifact.key);
+        const kind =
+          artifact.kind ??
+          (artifact.fileName.endsWith(".xlsx")
+            ? "xlsx"
+            : artifact.fileName.endsWith(".csv")
+              ? "csv"
+              : "pdf");
+        const fetched =
+          kind === "xlsx"
+            ? outcome.kind === "stock"
+              ? await agent.getXlsxByKey(artifact.key)
+              : await agent.getOptionsXlsxByKey(artifact.key)
+            : kind === "csv"
+              ? outcome.kind === "stock"
+                ? await agent.getCsvByKey(artifact.key)
+                : await agent.getOptionsCsvByKey(artifact.key)
+              : outcome.kind === "stock"
+                ? await agent.getPdfByKey(artifact.key)
+                : await agent.getOptionsPdfByKey(artifact.key);
         if (fetched) {
           files.push({
             bytes: fetched.bytes,
             fileName: fetched.fileName,
-            contentType: kind === "xlsx" ? XLSX_CONTENT_TYPE : kind === "csv" ? CSV_CONTENT_TYPE : "application/pdf",
+            contentType:
+              kind === "xlsx"
+                ? XLSX_CONTENT_TYPE
+                : kind === "csv"
+                  ? CSV_CONTENT_TYPE
+                  : "application/pdf",
           });
         } else {
           missingArtifacts.push(artifact.key);
         }
       }
-      const missingNote = missingArtifacts.length > 0
-        ? `Artifact(s) missing from storage, not attached: ${missingArtifacts.join(", ")}`
-        : undefined;
+      const missingNote =
+        missingArtifacts.length > 0
+          ? `Artifact(s) missing from storage, not attached: ${missingArtifacts.join(", ")}`
+          : undefined;
       if (channel === "slack") {
         const pdfFile = files.find((f) => f.contentType === "application/pdf");
         const rest = files.filter((f) => f !== pdfFile);
         const sent = await deliverScreenerToSlack(deps.env, {
           text,
           channel: verifiedSlackChannel,
-          ...(pdfFile ? { pdf: { bytes: pdfFile.bytes, fileName: pdfFile.fileName, title: `Screener report — ${outcome.kind} screen`, comment: text } } : {}),
-          ...(rest.length > 0 ? { files: rest.map((f) => ({ bytes: f.bytes, fileName: f.fileName, title: f.fileName })) } : {}),
+          ...(pdfFile
+            ? {
+                pdf: {
+                  bytes: pdfFile.bytes,
+                  fileName: pdfFile.fileName,
+                  title: `Screener report — ${outcome.kind} screen`,
+                  comment: text,
+                },
+              }
+            : {}),
+          ...(rest.length > 0
+            ? {
+                files: rest.map((f) => ({
+                  bytes: f.bytes,
+                  fileName: f.fileName,
+                  title: f.fileName,
+                })),
+              }
+            : {}),
         });
         return missingNote && sent.ok ? { ...sent, detail: missingNote } : sent;
       }
       if (channel === "email") {
         const to = outcome.emailTo ?? config.channels.email.to;
-        if (!to) return { ok: false, error: "Email delivery is not configured (SCREENER_EMAIL_TO is unset)." };
+        if (!to)
+          return {
+            ok: false,
+            error: "Email delivery is not configured (SCREENER_EMAIL_TO is unset).",
+          };
         const subject = followupDeliveryEmailSubject(outcome);
         // Issue #1191: attach EVERY artifact (text + PDF + XLSX +
         // CSV since #1346), each with its own content type — the
         // pre-R3 leg attached only the first file, as PDF.
         const attachments = files.map((f) => {
           let binary = "";
-          for (let i = 0; i < f.bytes.length; i += 8192) binary += String.fromCharCode(...f.bytes.subarray(i, i + 8192));
+          for (let i = 0; i < f.bytes.length; i += 8192)
+            binary += String.fromCharCode(...f.bytes.subarray(i, i + 8192));
           return { fileName: f.fileName, contentType: f.contentType, contentBase64: btoa(binary) };
         });
         // Issue #1941: try cfpay A2A first (matching Slack and the direct
@@ -274,18 +309,19 @@ export function createFollowupDeliveryPort(deps: FollowupDeliveryDeps): {
         const cfpay = getCfpayConfig(deps.env);
         let a2aError: string | undefined;
         if (cfpay) {
-          const r = attachments.length > 0
-            ? await cfpaySendEmailWithAttachments(cfpay, {
-                to,
-                subject,
-                body: text,
-                attachments: attachments.map((a) => ({
-                  filename: a.fileName,
-                  contentB64: a.contentBase64,
-                  contentType: a.contentType,
-                })),
-              })
-            : await cfpaySendEmail(cfpay, to, subject, text);
+          const r =
+            attachments.length > 0
+              ? await cfpaySendEmailWithAttachments(cfpay, {
+                  to,
+                  subject,
+                  body: text,
+                  attachments: attachments.map((a) => ({
+                    filename: a.fileName,
+                    contentB64: a.contentBase64,
+                    contentType: a.contentType,
+                  })),
+                })
+              : await cfpaySendEmail(cfpay, to, subject, text);
           if (r.ok) {
             return { ok: true, ...(missingNote ? { detail: missingNote } : {}) };
           }
@@ -320,7 +356,11 @@ export function createFollowupDeliveryPort(deps: FollowupDeliveryDeps): {
         return { ok: true, ...(missingNote ? { detail: missingNote } : {}) };
       }
       const webhookUrl = verifiedWebhookUrl ?? outcome.webhookUrl ?? config.channels.webhook.url;
-      if (!webhookUrl) return { ok: false, error: "Webhook delivery is not configured (SCREENER_WEBHOOK_URL is unset)." };
+      if (!webhookUrl)
+        return {
+          ok: false,
+          error: "Webhook delivery is not configured (SCREENER_WEBHOOK_URL is unset).",
+        };
       const webhook = new ETradeWebhookService(deps.getOrm(), deps.env, userLogin);
       await webhook.dispatchOutboundWebhook(
         "screener.completed",
@@ -338,7 +378,19 @@ export function createFollowupDeliveryPort(deps: FollowupDeliveryDeps): {
       return { ok: true };
     },
     // Issue #1123 S4: text-only lifecycle notifications (no artifact).
-    notify: async ({ channel, userLogin, text, emailTo, slackChannel, webhookUrl, tenantId, runId, scheduleId, recipientBinding, ownerEmail }: {
+    notify: async ({
+      channel,
+      userLogin,
+      text,
+      emailTo,
+      slackChannel,
+      webhookUrl,
+      tenantId,
+      runId,
+      scheduleId,
+      recipientBinding,
+      ownerEmail,
+    }: {
       channel: AsyncJobChannel;
       userLogin: string;
       text: string;
@@ -430,7 +482,11 @@ export function createFollowupDeliveryPort(deps: FollowupDeliveryDeps): {
         // Issue #1191 (#1173 R3): per-task recipient wins, mirroring
         // the executor's allowlist check on the same address.
         const to = emailTo ?? config.channels.email.to;
-        if (!to) return { ok: false, error: "Email notification is not configured (SCREENER_EMAIL_TO is unset)." };
+        if (!to)
+          return {
+            ok: false,
+            error: "Email notification is not configured (SCREENER_EMAIL_TO is unset).",
+          };
         const subject = text.split("\n")[0].slice(0, 120);
         const cfpay = getCfpayConfig(deps.env);
         let a2aError: string | undefined;

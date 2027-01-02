@@ -603,7 +603,7 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
     "§0 event type, not listed in the services/security rows (recount §1.3)",
   ],
   [
-    "src/services/cfpayLedger.ts",
+    "src/supra/suprapay/core/cfpayLedger.ts",
     "RecordCfpayLedgerRowContextDeps",
     "security",
     "§0 deps object, not listed in the services/security rows (recount §1.3)",
@@ -737,8 +737,8 @@ const CONFIG_NAMES: Array<[string, string]> = [
 
 /** The 25 `*Modes` files in `src/config/` (one entry each in the 77). */
 const MODES_FILES: string[] = [
-  "src/config/adsRevenueModes.ts",
-  "src/config/agenticPaymentsModes.ts",
+  "src/supra/suprarev/config/adsRevenueModes.ts",
+  "src/supra/suprapay/config/agenticPaymentsModes.ts",
   "src/config/apiIngressModes.ts",
   "src/supra/supraflo/core/asyncJobModes.ts",
   "src/config/chatNlqModes.ts",
@@ -750,7 +750,7 @@ const MODES_FILES: string[] = [
   "src/config/marketDataModes.ts",
   "src/config/nlqModes.ts",
   "src/config/otelModes.ts",
-  "src/config/paymentsFlowModes.ts",
+  "src/supra/suprapay/config/paymentsFlowModes.ts",
   "src/config/portfolioRepairModes.ts",
   "src/config/privacyModes.ts",
   "src/config/quoteModes.ts",

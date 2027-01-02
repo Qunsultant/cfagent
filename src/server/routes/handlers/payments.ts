@@ -30,7 +30,7 @@
  *
  * #1735 (parent #1717, slice (o)): the switch's RESOLUTION is now
  * scoped, run > session > user > global env > built-in hitl (see
- * src/config/paymentsFlowModes.ts and flowModeForRequest below).
+ * src/supra/suprapay/config/paymentsFlowModes.ts and flowModeForRequest below).
  * The env value stays the global fallback; the legacy env-only
  * resolver resolvePaymentsFlowMode is kept unchanged for its
  * #1711 pins. The run value is execution-owner-set on the route
@@ -71,13 +71,9 @@ import {
   isSupportedGateway,
   SUPPORTED_GATEWAYS,
   type SupportedGateway,
-} from "../../../services/payments";
+} from "@supra/pay";
 import { AGENT_DIDS, getUserDid, resolveAgentDidDocument } from "../../../agents/did";
-import {
-  SETTLEMENT_OWNER_HEADER,
-  registerDraftOwner,
-  resolveDraftOwner,
-} from "../../../payments/draftOwners";
+import { SETTLEMENT_OWNER_HEADER, registerDraftOwner, resolveDraftOwner } from "@supra/pay";
 import {
   createNativeLedgerAdapter,
   ensureNativeLedgerSchema,
@@ -113,8 +109,8 @@ import {
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
   type ResolvedPaymentsSwitch,
-} from "../../../config/agenticPaymentsModes";
-import { resolvePaymentsFlowModeScoped } from "../../../config/paymentsFlowModes";
+} from "@supra/pay";
+import { resolvePaymentsFlowModeScoped } from "@supra/pay";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { readReceipts, type ReceiptKind } from "../../../services/receiptSurface";
@@ -167,7 +163,7 @@ export interface PaymentsRouteDeps {
    * owner for this run only (never parsed from request input — a
    * request-supplied flow value would let a caller flip their own
    * execution to immediate and bypass the HITL confirm gate; see
-   * src/config/paymentsFlowModes.ts). Unset falls through to
+   * src/supra/suprapay/config/paymentsFlowModes.ts). Unset falls through to
    * session > user > env > hitl. Never stored on the route or the
    * agent instance: it is a per-call value, so one run's mode can
    * never leak into another run.
@@ -1225,7 +1221,7 @@ export async function handlePaymentsRoutes(
         //      production caller sets it after #8559, and a
         //      forged one must not redirect settlement);
         //   2. otherwise the draft-owner registry (written by
-        //      every create path — src/payments/draftOwners.ts)
+        //      every create path — src/supra/suprapay/core/draftOwners.ts)
         //      names the owner session (falling back to the
         //      row's own session_id, the same identity the
         //      registry records); the row settles here and the

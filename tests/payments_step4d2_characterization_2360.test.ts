@@ -50,8 +50,8 @@ import {
   type PaymentsRouteDeps,
 } from "../src/server/routes/handlers/payments";
 import { AGENT_DIDS, getUserDid } from "../src/agents/did";
-import { SETTLEMENT_OWNER_HEADER } from "../src/payments/draftOwners";
-import { PaymentGatewayService } from "../src/services/payments";
+import { SETTLEMENT_OWNER_HEADER } from "@supra/pay";
+import { PaymentGatewayService } from "@supra/pay";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { SHARED_TABLE_DDL } from "../src/data/ormSchema";
 import { InMemoryAuditPolicyAdapter } from "@supra/aud";

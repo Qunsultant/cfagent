@@ -16,7 +16,7 @@
  */
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
 import { commercialPath } from "../data/commercialUrlCatalog";
-import type { UsageBillingView as ServerUsageBillingView } from "../data/usageBilling";
+import type { UsageBillingView as ServerUsageBillingView } from "@supra/sub/client";
 
 export type UsageBillingView = ServerUsageBillingView;
 

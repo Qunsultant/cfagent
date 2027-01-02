@@ -114,3 +114,9 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Residency (#7665 slice 2)
+
+Subscription/entitlement implementation is resident in `src/supra/suprasub/` behind `@supra/sub`: billing service, ports and Stripe/in-memory adapters, subscription and trial activation, usage billing, premium quota, and billing customer/policy/subscription data ports with D1/in-memory adapters. Former services/data paths are archived `.deprecated.ts` superseded-by.
+
+Client surface: pure billing-view vocabulary is on the browser-safe `@supra/sub/client` entry; subscription/billing operations stay server-side behind `@supra/sub`.

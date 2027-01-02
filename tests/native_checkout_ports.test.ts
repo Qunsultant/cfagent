@@ -18,22 +18,28 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { CheckoutPort } from "../src/services/checkoutPorts";
-import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
-import { X402CheckoutAdapter } from "../src/services/x402CheckoutAdapter";
-import { InMemoryCheckoutAdapter } from "../src/services/inMemoryCheckoutAdapter";
-import { createCheckoutPorts } from "../src/services/createCheckoutPorts";
+import type { CheckoutPort } from "@supra/pay";
+import { StripeCheckoutAdapter, type StripeCheckoutClient } from "@supra/pay";
+import { X402CheckoutAdapter } from "@supra/pay";
+import { InMemoryCheckoutAdapter } from "@supra/pay";
+import { createCheckoutPorts } from "@supra/pay";
 
 const RECIPIENT = "0x1111111111111111111111111111111111111111";
 const PAYER = "0x2222222222222222222222222222222222222222";
 
-function fakeStripeClient(): StripeCheckoutClient & { creates: Array<{ draftId: string; amount: number }> } {
+function fakeStripeClient(): StripeCheckoutClient & {
+  creates: Array<{ draftId: string; amount: number }>;
+} {
   const creates: Array<{ draftId: string; amount: number }> = [];
   return {
     creates,
     async createCheckout(params) {
       creates.push({ draftId: params.draftId, amount: params.amount });
-      return { success: true, checkoutUrl: `https://checkout.example/session/${params.draftId}`, gatewayRef: `cs_test_${params.draftId}` };
+      return {
+        success: true,
+        checkoutUrl: `https://checkout.example/session/${params.draftId}`,
+        gatewayRef: `cs_test_${params.draftId}`,
+      };
     },
     async retrieveSession(sessionId) {
       return {
@@ -73,7 +79,9 @@ async function runPortConformance(port: CheckoutPort, rail: "stripe" | "x402") {
   if (rail === "stripe") {
     expect(creation.checkoutUrl).toBeTruthy();
     // Foreign-rail method must throw loudly, never answer.
-    await expect(port.verifyCryptoPayment({ paymentProof: "x", expectedAmountUSD: 0.1 })).rejects.toThrow();
+    await expect(
+      port.verifyCryptoPayment({ paymentProof: "x", expectedAmountUSD: 0.1 }),
+    ).rejects.toThrow();
   } else {
     expect(creation.challenge).toBeTruthy();
     expect(creation.challenge!.recipient).toMatch(/^0x[0-9a-fA-F]{40}$/);
@@ -91,7 +99,11 @@ describe("checkout port conformance (all adapters)", () => {
 
   it("x402 adapter (stubbed facilitator) satisfies the port and mints the configured recipient", async () => {
     const { fn } = stubFetch({ isValid: true });
-    const adapter = new X402CheckoutAdapter({ recipientAddress: RECIPIENT, network: "base-sepolia", fetchFn: fn });
+    const adapter = new X402CheckoutAdapter({
+      recipientAddress: RECIPIENT,
+      network: "base-sepolia",
+      fetchFn: fn,
+    });
     await runPortConformance(adapter, "x402");
     const creation = await adapter.createCheckout({
       runRequestId: "run-9",
@@ -124,12 +136,23 @@ describe("checkout port conformance (all adapters)", () => {
   it("x402 adapter verifies only on facilitator isValid=true, and sends amount+recipient requirements", async () => {
     const captured: Array<{ url: string; body: unknown }> = [];
     const { fn } = stubFetch({ isValid: true, capture: captured });
-    const adapter = new X402CheckoutAdapter({ recipientAddress: RECIPIENT, network: "base-sepolia", fetchFn: fn });
-    const proof = Buffer.from(JSON.stringify({ signature: "0xsig", payer: PAYER, nonce: "n_1" })).toString("base64");
-    const verdict = await adapter.verifyCryptoPayment({ paymentProof: proof, expectedAmountUSD: 0.1 });
+    const adapter = new X402CheckoutAdapter({
+      recipientAddress: RECIPIENT,
+      network: "base-sepolia",
+      fetchFn: fn,
+    });
+    const proof = Buffer.from(
+      JSON.stringify({ signature: "0xsig", payer: PAYER, nonce: "n_1" }),
+    ).toString("base64");
+    const verdict = await adapter.verifyCryptoPayment({
+      paymentProof: proof,
+      expectedAmountUSD: 0.1,
+    });
     expect(verdict).toEqual({ verified: true, payer: PAYER, nonce: "n_1" });
     expect(captured).toHaveLength(1);
-    const req = captured[0].body as { paymentRequirements: { amount: string; payTo: string; network: string } };
+    const req = captured[0].body as {
+      paymentRequirements: { amount: string; payTo: string; network: string };
+    };
     // goal $0.10 at 6 USDC decimals = 100000 atomic.
     expect(req.paymentRequirements.amount).toBe("100000");
     expect(req.paymentRequirements.payTo).toBe(RECIPIENT);
@@ -139,8 +162,12 @@ describe("checkout port conformance (all adapters)", () => {
   it("x402 adapter fails closed: facilitator rejection, simulated proof, malformed proof, transport error", async () => {
     const denied = stubFetch({ isValid: false });
     const adapter = new X402CheckoutAdapter({ recipientAddress: RECIPIENT, fetchFn: denied.fn });
-    const good = Buffer.from(JSON.stringify({ signature: "0xsig", payer: PAYER, nonce: "n_1" })).toString("base64");
-    expect((await adapter.verifyCryptoPayment({ paymentProof: good, expectedAmountUSD: 0.1 })).verified).toBe(false);
+    const good = Buffer.from(
+      JSON.stringify({ signature: "0xsig", payer: PAYER, nonce: "n_1" }),
+    ).toString("base64");
+    expect(
+      (await adapter.verifyCryptoPayment({ paymentProof: good, expectedAmountUSD: 0.1 })).verified,
+    ).toBe(false);
 
     const calls: unknown[] = [];
     const counting = (async (url: string, init?: { body?: unknown }) => {
@@ -148,24 +175,43 @@ describe("checkout port conformance (all adapters)", () => {
       return { ok: true, json: async () => ({ isValid: true }) };
     }) as unknown as typeof fetch;
     const simAdapter = new X402CheckoutAdapter({ recipientAddress: RECIPIENT, fetchFn: counting });
-    const simulated = Buffer.from(JSON.stringify({ signature: "0xsig", payer: PAYER, nonce: "n_1", simulated: true })).toString("base64");
-    expect((await simAdapter.verifyCryptoPayment({ paymentProof: simulated, expectedAmountUSD: 0.1 })).verified).toBe(false);
+    const simulated = Buffer.from(
+      JSON.stringify({ signature: "0xsig", payer: PAYER, nonce: "n_1", simulated: true }),
+    ).toString("base64");
+    expect(
+      (await simAdapter.verifyCryptoPayment({ paymentProof: simulated, expectedAmountUSD: 0.1 }))
+        .verified,
+    ).toBe(false);
     // Simulated proofs are rejected BEFORE any network call.
     expect(calls).toHaveLength(0);
-    expect((await simAdapter.verifyCryptoPayment({ paymentProof: "not-json{{", expectedAmountUSD: 0.1 })).verified).toBe(false);
-    expect((await simAdapter.verifyCryptoPayment({ paymentProof: "", expectedAmountUSD: 0.1 })).verified).toBe(false);
+    expect(
+      (await simAdapter.verifyCryptoPayment({ paymentProof: "not-json{{", expectedAmountUSD: 0.1 }))
+        .verified,
+    ).toBe(false);
+    expect(
+      (await simAdapter.verifyCryptoPayment({ paymentProof: "", expectedAmountUSD: 0.1 })).verified,
+    ).toBe(false);
 
     const throwing = (async () => {
       throw new Error("network down");
     }) as unknown as typeof fetch;
     const downAdapter = new X402CheckoutAdapter({ recipientAddress: RECIPIENT, fetchFn: throwing });
-    expect((await downAdapter.verifyCryptoPayment({ paymentProof: good, expectedAmountUSD: 0.1 })).verified).toBe(false);
+    expect(
+      (await downAdapter.verifyCryptoPayment({ paymentProof: good, expectedAmountUSD: 0.1 }))
+        .verified,
+    ).toBe(false);
   });
 
   it("x402 adapter construction throws without an explicit valid recipient (no hardcoded fallback)", () => {
-    expect(() => new X402CheckoutAdapter({ recipientAddress: "" })).toThrow(/explicitly configured/);
-    expect(() => new X402CheckoutAdapter({ recipientAddress: "not-an-address" })).toThrow(/explicitly configured/);
-    expect(() => new X402CheckoutAdapter({ recipientAddress: RECIPIENT, network: "nope" })).toThrow(/unknown network/);
+    expect(() => new X402CheckoutAdapter({ recipientAddress: "" })).toThrow(
+      /explicitly configured/,
+    );
+    expect(() => new X402CheckoutAdapter({ recipientAddress: "not-an-address" })).toThrow(
+      /explicitly configured/,
+    );
+    expect(() => new X402CheckoutAdapter({ recipientAddress: RECIPIENT, network: "nope" })).toThrow(
+      /unknown network/,
+    );
   });
 });
 
@@ -175,7 +221,10 @@ describe("createCheckoutPorts composition root", () => {
   });
 
   it("returns an x402-only bundle for an explicit recipient, and null for an invalid one", () => {
-    const ports = createCheckoutPorts({ X402_RECIPIENT_ADDRESS: RECIPIENT, X402_NETWORK: "base-sepolia" });
+    const ports = createCheckoutPorts({
+      X402_RECIPIENT_ADDRESS: RECIPIENT,
+      X402_NETWORK: "base-sepolia",
+    });
     expect(ports).not.toBeNull();
     expect(ports!.x402?.rail).toBe("x402");
     expect(ports!.card).toBeNull();
@@ -186,7 +235,9 @@ describe("createCheckoutPorts composition root", () => {
     const withKey = createCheckoutPorts({ STRIPE_SECRET_KEY: "sk_test_fake" });
     expect(withKey).not.toBeNull();
     expect(withKey!.card?.rail).toBe("stripe");
-    expect(createCheckoutPorts({ STRIPE_MCP_SERVER_URL: "https://mcp.example.invalid" })).toBeNull();
+    expect(
+      createCheckoutPorts({ STRIPE_MCP_SERVER_URL: "https://mcp.example.invalid" }),
+    ).toBeNull();
   });
 });
 
@@ -197,18 +248,25 @@ describe("structural pins (ADR 0002 R1)", () => {
   }
 
   it("port module imports no Stripe/x402 client and no store client", () => {
-    const lines = importLines("src/services/checkoutPorts.ts");
+    const lines = importLines("src/supra/suprapay/ports/checkoutPorts.ts");
     for (const line of lines) {
-      expect(line).not.toMatch(/stripe|paymentStrategies|agenticPayments|x402Verifier|services\/payments/);
+      expect(line).not.toMatch(
+        /stripe|paymentStrategies|agenticPayments|x402Verifier|services\/payments/,
+      );
     }
     expect(lines.join("\n")).not.toMatch(/from\s+["']\.\.\/data\/d1|drizzle/);
   });
 
   it("domain modules import no gateway SDK and read no env", () => {
-    for (const rel of ["src/services/nativeMonetization.ts", "src/workflows/paymentWorkflowFlow.ts"]) {
+    for (const rel of [
+      "src/supra/suprarev/core/nativeMonetization.ts",
+      "src/workflows/paymentWorkflowFlow.ts",
+    ]) {
       const lines = importLines(rel);
       for (const line of lines) {
-        expect(line).not.toMatch(/paymentStrategies|agenticPayments|x402Verifier|services\/payments|stripeCheckoutAdapter|x402CheckoutAdapter|createCheckoutPorts/);
+        expect(line).not.toMatch(
+          /paymentStrategies|agenticPayments|x402Verifier|services\/payments|stripeCheckoutAdapter|x402CheckoutAdapter|createCheckoutPorts/,
+        );
       }
       const src = readFileSync(resolve(__dirname, `../${rel}`), "utf-8");
       expect(src).not.toMatch(/process\.env|env\.AGENT_DB/);

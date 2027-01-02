@@ -1,7 +1,7 @@
 /**
  * Issue #8482 (OrchestratorAgent DO exit, payments leg) — in-process
  * Worker/D1 dispatch for the payments ledger clients
- * (src/payments/ledger.ts, src/services/cfpayLedger.ts).
+ * (src/supra/suprapay/core/ledger.ts, src/supra/suprapay/core/cfpayLedger.ts).
  *
  * Those clients used to reach the ledger handler through a Durable
  * Object stub fetch. The handler already executes statelessly in the

@@ -16,19 +16,12 @@
  * NOT executed by this suite — see #2406 (explicit limitation).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  ETradeAgenticPaymentService,
-  TRADING_PAID_SERVICES,
-  payerScopeId,
-} from "../src/services/agenticPayments";
+import { ETradeAgenticPaymentService, TRADING_PAID_SERVICES, payerScopeId } from "@supra/pay";
 import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
-import { describeX402PaymentPath } from "../src/services/x402PaymentPath";
-import type { X402ClaimVerifier } from "../src/services/x402Verifier";
+import { describeX402PaymentPath } from "@supra/pay";
+import type { X402ClaimVerifier } from "@supra/pay";
 import { describeChallenge } from "../src/client/x402Pay";
-import {
-  handlePremiumRoutes,
-  type PremiumRouteDeps,
-} from "../src/server/routes/handlers/premium";
+import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
@@ -45,8 +38,7 @@ const MARKET_RESEARCH_PRICE = APPROVED_PREMIUM_PRICES["market-research"];
 const STOCK_SIGNALS_PRICE = APPROVED_PREMIUM_PRICES["stock-signals"];
 
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
+  const actual = await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
   const { approvedPremiumCatalogue } = await import("./premiumPriceCatalogueFixture");
   return {
     ...actual,
@@ -88,7 +80,11 @@ function makeService(claimVerifier: X402ClaimVerifier) {
   return { orm, service };
 }
 
-function paidRequest(service: ETradeAgenticPaymentService, tier: { resource: string; priceUSD: number }, txHash: string) {
+function paidRequest(
+  service: ETradeAgenticPaymentService,
+  tier: { resource: string; priceUSD: number },
+  txHash: string,
+) {
   const challenge = service.createX402Challenge(tier.resource, tier.priceUSD);
   const proof: X402PaymentProof = {
     payer: PAYER,
@@ -120,7 +116,9 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
       // descriptor — the approved price is the owner seed; the
       // descriptor keeps resource + rate limit.
       expect(APPROVED_PREMIUM_PRICES["options-scan"]).toBe(PROPOSED_SEED_PRICES["options-scan"]);
-      expect(APPROVED_PREMIUM_PRICES["market-research"]).toBe(PROPOSED_SEED_PRICES["market-research"]);
+      expect(APPROVED_PREMIUM_PRICES["market-research"]).toBe(
+        PROPOSED_SEED_PRICES["market-research"],
+      );
       expect(APPROVED_PREMIUM_PRICES["stock-signals"]).toBe(PROPOSED_SEED_PRICES["stock-signals"]);
       expect("priceUSD" in TRADING_PAID_SERVICES.OPTIONS_SCREENER).toBe(false);
       expect("priceUSD" in TRADING_PAID_SERVICES.MARKET_RESEARCH).toBe(false);
@@ -156,7 +154,9 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
         expect(body.paymentPath.kind).toBe("onchain");
         expect(body.paymentPath.label).toMatch(/testnet/i);
         expect(body.paymentPath.label).toMatch(/no real money/i);
-        const rows = (await orm.transactions.findMany()).filter((r: any) => r.checkoutUrl === def.resource);
+        const rows = (await orm.transactions.findMany()).filter(
+          (r: any) => r.checkoutUrl === def.resource,
+        );
         expect(rows).toHaveLength(0);
       });
 
@@ -190,7 +190,9 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
         expect(receipt.txHash).toBe(txHash);
         expect(receipt.payer).toBe(PAYER);
         expect(res.headers.get("Payment-Receipt")).toContain(`tx=${txHash}`);
-        const rows = (await orm.transactions.findMany()).filter((r: any) => r.gatewayRef === txHash);
+        const rows = (await orm.transactions.findMany()).filter(
+          (r: any) => r.gatewayRef === txHash,
+        );
         expect(rows).toHaveLength(1);
         expect(rows[0].action).toBe("agentic_payment");
         expect(rows[0].gateway).toBe("x402");
@@ -224,7 +226,13 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
         },
       });
       const fulfill = vi.fn().mockResolvedValue({ served: true });
-      const res = await service.handleGatedEndpoint(req, def.resource, def.priceUSD, def.description, fulfill);
+      const res = await service.handleGatedEndpoint(
+        req,
+        def.resource,
+        def.priceUSD,
+        def.description,
+        fulfill,
+      );
       expect(res.status).toBe(402);
       expect(fulfill).not.toHaveBeenCalled();
       const body = (await res.json()) as any;
@@ -240,9 +248,23 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
       // Issue #2408: the first serve meters; the replay meters nothing more.
       const meter = createInMemoryCanonicalReportStorePorts().usage;
       const opts = { meter, category: def.id };
-      const first = await service.handleGatedEndpoint(paidRequest(service, def, txHash), def.resource, def.priceUSD, def.description, fulfill, opts);
+      const first = await service.handleGatedEndpoint(
+        paidRequest(service, def, txHash),
+        def.resource,
+        def.priceUSD,
+        def.description,
+        fulfill,
+        opts,
+      );
       expect(first.status).toBe(200);
-      const second = await service.handleGatedEndpoint(paidRequest(service, def, txHash), def.resource, def.priceUSD, def.description, fulfill, opts);
+      const second = await service.handleGatedEndpoint(
+        paidRequest(service, def, txHash),
+        def.resource,
+        def.priceUSD,
+        def.description,
+        fulfill,
+        opts,
+      );
       expect(second.status).toBe(402);
       expect(fulfill).toHaveBeenCalledTimes(1);
       const body = (await second.json()) as any;
@@ -254,7 +276,13 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
       const { orm, service } = makeService(failingClaim);
       const def = { ...TRADING_PAID_SERVICES.MARKET_RESEARCH, priceUSD: MARKET_RESEARCH_PRICE };
       const fulfill = vi.fn().mockResolvedValue({ served: true });
-      const res = await service.handleGatedEndpoint(paidRequest(service, def, nextTxHash()), def.resource, def.priceUSD, def.description, fulfill);
+      const res = await service.handleGatedEndpoint(
+        paidRequest(service, def, nextTxHash()),
+        def.resource,
+        def.priceUSD,
+        def.description,
+        fulfill,
+      );
       expect(res.status).toBe(402);
       expect(fulfill).not.toHaveBeenCalled();
       const body = (await res.json()) as any;
@@ -270,7 +298,15 @@ describe("x402 end-to-end verification, Phase 1.1 (#2406)", () => {
         getOrm: () => ({ storeCanonicalReport: vi.fn() }),
       } as unknown as PremiumRouteDeps;
       for (const tier of TIERS) {
-        const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${tier.path}`, { method: "GET" }), new URL(`https://agent.internal${tier.path}`), tier.path, "s");
+        const res = await handlePremiumRoutes(
+          undefined,
+          undefined,
+          ctx,
+          new Request(`https://agent.internal${tier.path}`, { method: "GET" }),
+          new URL(`https://agent.internal${tier.path}`),
+          tier.path,
+          "s",
+        );
         expect(res, `expected a Response for ${tier.path}`).not.toBeNull();
         expect(res!.status).toBe(402);
         const body = (await res!.json()) as any;

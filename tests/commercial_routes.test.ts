@@ -369,7 +369,7 @@ describe("dedicated paid-submission route (#2015)", () => {
     const { ensurePriceCatalogueSchema } = await import("../src/data/d1PriceCatalogueAdapter");
     await ensurePriceCatalogueSchema(db);
     const { createD1LifecycleDb, D1LifecycleAdapter, ensureLifecycleSchema } = await import("../src/data/d1LifecycleAdapter");
-    const { recordFirstPaidRunEarning } = await import("../src/services/referralCredits");
+    const { recordFirstPaidRunEarning } = await import("@supra/pay");
     const lifecycleDb = createD1LifecycleDb(mock as unknown as D1Database);
     await ensureLifecycleSchema(lifecycleDb);
     const lifecycle = new D1LifecycleAdapter(lifecycleDb);

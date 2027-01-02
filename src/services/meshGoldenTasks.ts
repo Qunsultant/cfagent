@@ -35,7 +35,7 @@
  * scope, and it is enumerable.
  */
 import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
-import { AGENTIC_SPEND_AGENT_ID } from "../payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 import type { MeshCapabilityDoorEntry } from "../agents/registry";
 import type {
   GoldenObservation,

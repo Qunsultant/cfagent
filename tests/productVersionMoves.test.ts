@@ -24,16 +24,32 @@
 import { describe, it, expect, vi } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { createD1ProductDb, D1ProductAdapter, ensureProductSchema } from "../src/data/d1ProductAdapter";
+import {
+  createD1ProductDb,
+  D1ProductAdapter,
+  ensureProductSchema,
+} from "../src/data/d1ProductAdapter";
 import { InMemoryProductAdapter } from "../src/data/inMemoryProductAdapter";
-import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { createD1CommercialDb, D1CommercialAdapter, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
+import {
+  createD1SubscriptionDb,
+  D1SubscriptionAdapter,
+  ensureSubscriptionSchema,
+} from "@supra/sub";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
+import {
+  createD1CommercialDb,
+  D1CommercialAdapter,
+  ensureCommercialSchema,
+} from "../src/data/d1CommercialAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { createD1PriceCatalogueDb, D1PriceCatalogueAdapter, ensurePriceCatalogueSchema } from "../src/data/d1PriceCatalogueAdapter";
+import {
+  createD1PriceCatalogueDb,
+  D1PriceCatalogueAdapter,
+  ensurePriceCatalogueSchema,
+} from "../src/data/d1PriceCatalogueAdapter";
 import { DEFAULT_SEGMENT } from "../src/data/productPorts";
 import type { ProductStore } from "../src/data/productPorts";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import { runBulkMove } from "../src/services/versionMoves";
 import {
@@ -170,19 +186,41 @@ async function seedBulkFixture(stores: MoveStores) {
   // route follow. (Without it, createPlan falls back to the
   // name-derived id, which matches only 0058-seeded rows.)
   const v1 = await stores.subs.createPlan({
-    name: "Basic", priceUSD: 49.99, periodDays: 30, includedRuns: 20, effectiveFromMs: NOW - 1000, productId: product.id,
+    name: "Basic",
+    priceUSD: 49.99,
+    periodDays: 30,
+    includedRuns: 20,
+    effectiveFromMs: NOW - 1000,
+    productId: product.id,
   });
   await stores.subs.approvePlan(v1.id, "test-operator");
   const v2 = await stores.subs.createPlan({
-    name: "Basic", priceUSD: 59.99, periodDays: 30, includedRuns: 20, effectiveFromMs: NOW, productId: product.id,
+    name: "Basic",
+    priceUSD: 59.99,
+    periodDays: 30,
+    includedRuns: 20,
+    effectiveFromMs: NOW,
+    productId: product.id,
   });
   await stores.subs.approvePlan(v2.id, "test-operator");
   const e1 = await stores.subs.createPlan({
-    name: "Basic", priceUSD: 44.99, periodDays: 30, includedRuns: 20, segment: "enterprise", effectiveFromMs: NOW - 1000, productId: product.id,
+    name: "Basic",
+    priceUSD: 44.99,
+    periodDays: 30,
+    includedRuns: 20,
+    segment: "enterprise",
+    effectiveFromMs: NOW - 1000,
+    productId: product.id,
   });
   await stores.subs.approvePlan(e1.id, "test-operator");
   const e2 = await stores.subs.createPlan({
-    name: "Basic", priceUSD: 54.99, periodDays: 30, includedRuns: 20, segment: "enterprise", effectiveFromMs: NOW, productId: product.id,
+    name: "Basic",
+    priceUSD: 54.99,
+    periodDays: 30,
+    includedRuns: 20,
+    segment: "enterprise",
+    effectiveFromMs: NOW,
+    productId: product.id,
   });
   await stores.subs.approvePlan(e2.id, "test-operator");
   const sub1 = await seedHolder(stores, "user-1", v1.id, "sub-1", NOW + DAY);
@@ -190,10 +228,26 @@ async function seedBulkFixture(stores: MoveStores) {
   const sub3 = await seedHolder(stores, "user-3", v2.id, "sub-3", NOW + DAY);
   // Expired: the period ran in the past (a valid row whose
   // periodEndMs precedes the move instant).
-  const sub4 = await seedHolder(stores, "user-4", v1.id, "sub-4", NOW - 1000, undefined, NOW - 2 * DAY);
-  const premium = await stores.products.getOrCreateProduct({ name: "Premium", kind: "subscription" });
+  const sub4 = await seedHolder(
+    stores,
+    "user-4",
+    v1.id,
+    "sub-4",
+    NOW - 1000,
+    undefined,
+    NOW - 2 * DAY,
+  );
+  const premium = await stores.products.getOrCreateProduct({
+    name: "Premium",
+    kind: "subscription",
+  });
   const p1 = await stores.subs.createPlan({
-    name: "Premium", priceUSD: 59.99, periodDays: 30, includedRuns: 30, effectiveFromMs: NOW - 1000, productId: premium.id,
+    name: "Premium",
+    priceUSD: 59.99,
+    periodDays: 30,
+    includedRuns: 30,
+    effectiveFromMs: NOW - 1000,
+    productId: premium.id,
   });
   await stores.subs.approvePlan(p1.id, "test-operator");
   const sub5 = await seedHolder(stores, "user-5", p1.id, "sub-5", NOW + DAY);
@@ -203,7 +257,10 @@ async function seedBulkFixture(stores: MoveStores) {
 describe("bulk-move store methods (#3289 slice 2)", () => {
   it("create/get/update/list summaries + per-bulk-move audit rows, on both adapters", async () => {
     for (const { stores } of await makeMoveStores()) {
-      const product = await stores.products.getOrCreateProduct({ name: "Basic", kind: "subscription" });
+      const product = await stores.products.getOrCreateProduct({
+        name: "Basic",
+        kind: "subscription",
+      });
       const first = await stores.products.createBulkMove({
         id: "bulk-1",
         productId: product.id,
@@ -235,9 +292,14 @@ describe("bulk-move store methods (#3289 slice 2)", () => {
         startedAtMs: NOW + 1000,
       });
       // Newest first.
-      expect((await stores.products.listBulkMoves(product.id)).map((b) => b.id)).toEqual(["bulk-2", "bulk-1"]);
+      expect((await stores.products.listBulkMoves(product.id)).map((b) => b.id)).toEqual([
+        "bulk-2",
+        "bulk-1",
+      ]);
       expect(await stores.products.getBulkMove("bulk-missing")).toBeNull();
-      await expect(stores.products.updateBulkMove("bulk-missing", { status: "complete" })).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" }); // #5606 (G-3)
+      await expect(
+        stores.products.updateBulkMove("bulk-missing", { status: "complete" }),
+      ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_NOT_FOUND" }); // #5606 (G-3)
       const updated = await stores.products.updateBulkMove("bulk-1", {
         status: "complete",
         movedCount: 2,
@@ -303,7 +365,8 @@ describe("bulk-move store methods (#3289 slice 2)", () => {
 describe("the bulk-move driver (#3289 §9)", () => {
   it("a new version moves no one; a bulk move moves all live holders in scope and none outside it", async () => {
     for (const { stores } of await makeMoveStores()) {
-      const { product, v1, v2, e1, e2, p1, sub1, sub2, sub3, sub4, sub5 } = await seedBulkFixture(stores);
+      const { product, v1, v2, e1, e2, p1, sub1, sub2, sub3, sub4, sub5 } =
+        await seedBulkFixture(stores);
       // Before the bulk move, every holder still holds their version.
       expect((await stores.subs.getSubscription(sub1.id))?.planId).toBe(v1.id);
       expect((await stores.subs.getSubscription(sub2.id))?.planId).toBe(e1.id);
@@ -432,11 +495,23 @@ describe("the bulk-move driver (#3289 §9)", () => {
       // A "trial" segment whose effective version is proposed,
       // never approved: its holder must not move.
       const t1 = await stores.subs.createPlan({
-        name: "Basic", priceUSD: 39.99, periodDays: 30, includedRuns: 20, segment: "trial", effectiveFromMs: NOW - 1000, productId: product.id,
+        name: "Basic",
+        priceUSD: 39.99,
+        periodDays: 30,
+        includedRuns: 20,
+        segment: "trial",
+        effectiveFromMs: NOW - 1000,
+        productId: product.id,
       });
       await stores.subs.approvePlan(t1.id, "test-operator");
       const t2 = await stores.subs.createPlan({
-        name: "Basic", priceUSD: 49.99, periodDays: 30, includedRuns: 20, segment: "trial", effectiveFromMs: NOW, productId: product.id,
+        name: "Basic",
+        priceUSD: 49.99,
+        periodDays: 30,
+        includedRuns: 20,
+        segment: "trial",
+        effectiveFromMs: NOW,
+        productId: product.id,
       });
       await seedHolder(stores, "user-6", t1.id, "sub-6", NOW + DAY, "trial");
       const result = await runBulkMove({
@@ -529,10 +604,9 @@ describe("the bulk-move driver (#3289 §9)", () => {
       // Accumulated totals on the one summary row.
       expect(resumed.bulkMove?.movedCount).toBe(2);
       // Exactly one audit row per moved customer.
-      expect((await stores.products.listMovesForBulkMove(first.bulkMove!.id)).map((m) => m.userId)).toEqual([
-        "user-1",
-        "user-2",
-      ]);
+      expect(
+        (await stores.products.listMovesForBulkMove(first.bulkMove!.id)).map((m) => m.userId),
+      ).toEqual(["user-1", "user-2"]);
       // A finished bulk move refuses to resume.
       await expect(
         runBulkMove({
@@ -561,7 +635,10 @@ describe("the bulk-move driver (#3289 §9)", () => {
 
   it("a bulk move on a per-run product refuses, and on a missing product 404s", async () => {
     for (const { stores } of await makeMoveStores()) {
-      const perRun = await stores.products.getOrCreateProduct({ name: "Stock signals", kind: "per_run" });
+      const perRun = await stores.products.getOrCreateProduct({
+        name: "Stock signals",
+        kind: "per_run",
+      });
       await expect(
         runBulkMove({
           subs: stores.subs,
@@ -605,7 +682,15 @@ const call = (
   body?: unknown,
 ) => {
   const url = new URL(`https://agent.internal${path}`);
-  return handleAgenticPaymentsRoutes(undefined, undefined, ctx, req(method, path, login, body), url, url.pathname, "sess-1");
+  return handleAgenticPaymentsRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req(method, path, login, body),
+    url,
+    url.pathname,
+    "sess-1",
+  );
 };
 
 function ctxWith(env: Record<string, unknown>) {
@@ -638,22 +723,44 @@ async function seedRouteFixture(mock: MockD1Database) {
   const catalogue = new D1PriceCatalogueAdapter(catalogueDb);
   const product = await products.getOrCreateProduct({ name: "Basic", kind: "subscription" });
   const v1 = await subs.createPlan({
-    name: "Basic", priceUSD: 49.99, periodDays: 30, includedRuns: 20, effectiveFromMs: realNow - 2000, productId: product.id,
+    name: "Basic",
+    priceUSD: 49.99,
+    periodDays: 30,
+    includedRuns: 20,
+    effectiveFromMs: realNow - 2000,
+    productId: product.id,
   });
   await subs.approvePlan(v1.id, "test-operator");
   const v2 = await subs.createPlan({
-    name: "Basic", priceUSD: 59.99, periodDays: 30, includedRuns: 20, effectiveFromMs: realNow - 1000, productId: product.id,
+    name: "Basic",
+    priceUSD: 59.99,
+    periodDays: 30,
+    includedRuns: 20,
+    effectiveFromMs: realNow - 1000,
+    productId: product.id,
   });
   await subs.approvePlan(v2.id, "test-operator");
   await store.upsertAccount({ userId: "user-1", tenantId: "tenant-a", tier: "Free" });
   await subs.createSubscription({
-    id: "sub-1", userId: "user-1", tenantId: "tenant-a", planId: v1.id,
-    provider: "manual", providerPaymentRef: "ref-sub-1", periodStartMs: realNow, periodEndMs: realNow + DAY,
+    id: "sub-1",
+    userId: "user-1",
+    tenantId: "tenant-a",
+    planId: v1.id,
+    provider: "manual",
+    providerPaymentRef: "ref-sub-1",
+    periodStartMs: realNow,
+    periodEndMs: realNow + DAY,
   });
   await store.upsertAccount({ userId: "user-2", tenantId: "tenant-a", tier: "Free" });
   await subs.createSubscription({
-    id: "sub-2", userId: "user-2", tenantId: "tenant-a", planId: v1.id,
-    provider: "manual", providerPaymentRef: "ref-sub-2", periodStartMs: realNow, periodEndMs: realNow + DAY,
+    id: "sub-2",
+    userId: "user-2",
+    tenantId: "tenant-a",
+    planId: v1.id,
+    provider: "manual",
+    providerPaymentRef: "ref-sub-2",
+    periodStartMs: realNow,
+    periodEndMs: realNow + DAY,
   });
   return { products, subs, store, catalogue, product, v1, v2 };
 }
@@ -738,34 +845,65 @@ describe("Products routes (#3289 slice 2)", () => {
       { priceUSD: 10, periodDays: 30, includedRuns: 1, billingPeriod: "weekly" },
       { priceUSD: 10, periodDays: 30, includedRuns: 1, effectiveFromMs: 2000, effectiveToMs: 1000 },
     ]) {
-      const res = await call(ctx, "POST", `/payments/agentic/commercial/products/${productId}/versions`, "op1", bad);
+      const res = await call(
+        ctx,
+        "POST",
+        `/payments/agentic/commercial/products/${productId}/versions`,
+        "op1",
+        bad,
+      );
       expect(res?.status).toBe(400);
     }
     // The Free baseline carries no versions; per-run products
     // version through the catalogue route.
-    const freeRefused = await call(ctx, "POST", "/payments/agentic/commercial/products/prod-free/versions", "op1", {
-      priceUSD: 0, periodDays: 30, includedRuns: 0,
-    });
+    const freeRefused = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/products/prod-free/versions",
+      "op1",
+      {
+        priceUSD: 0,
+        periodDays: 30,
+        includedRuns: 0,
+      },
+    );
     expect(freeRefused?.status).toBe(409);
     const perRunRefused = await call(
-      ctx, "POST", "/payments/agentic/commercial/products/prod-per-run-stock/versions", "op1",
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/products/prod-per-run-stock/versions",
+      "op1",
       { priceUSD: 0.02, periodDays: 30, includedRuns: 0 },
     );
     expect(perRunRefused?.status).toBe(400);
-    const missing = await call(ctx, "POST", "/payments/agentic/commercial/products/prod-missing/versions", "op1", {
-      priceUSD: 10, periodDays: 30, includedRuns: 1,
-    });
+    const missing = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/products/prod-missing/versions",
+      "op1",
+      {
+        priceUSD: 10,
+        periodDays: 30,
+        includedRuns: 1,
+      },
+    );
     expect(missing?.status).toBe(404);
     // A version lands proposed with a server-assigned number.
-    const versionRes = await call(ctx, "POST", `/payments/agentic/commercial/products/${productId}/versions`, "op1", {
-      priceUSD: 19.99,
-      periodDays: 30,
-      includedRuns: 5,
-      trialDays: 7,
-      segment: "default",
-      features: ["Basic screening"],
-      billingPeriod: "monthly",
-    });
+    const versionRes = await call(
+      ctx,
+      "POST",
+      `/payments/agentic/commercial/products/${productId}/versions`,
+      "op1",
+      {
+        priceUSD: 19.99,
+        periodDays: 30,
+        includedRuns: 5,
+        trialDays: 7,
+        segment: "default",
+        features: ["Basic screening"],
+        billingPeriod: "monthly",
+      },
+    );
     expect(versionRes?.status).toBe(200);
     const plan = (await bodyOf(versionRes)).plan;
     expect(plan.version).toBe(1);
@@ -780,11 +918,19 @@ describe("Products routes (#3289 slice 2)", () => {
     // Approve: wrong product 404s; the right one approves with
     // the shared plan-approval audit event.
     const wrongProduct = await call(
-      ctx, "POST", `/payments/agentic/commercial/products/prod-free/versions/${plan.id}/approve`, "op1", {},
+      ctx,
+      "POST",
+      `/payments/agentic/commercial/products/prod-free/versions/${plan.id}/approve`,
+      "op1",
+      {},
     );
     expect(wrongProduct?.status).toBe(404);
     const approved = await call(
-      ctx, "POST", `/payments/agentic/commercial/products/${productId}/versions/${plan.id}/approve`, "op1", {},
+      ctx,
+      "POST",
+      `/payments/agentic/commercial/products/${productId}/versions/${plan.id}/approve`,
+      "op1",
+      {},
     );
     expect(approved?.status).toBe(200);
     expect((await bodyOf(approved)).plan.approvalStatus).toBe("approved");
@@ -795,19 +941,35 @@ describe("Products routes (#3289 slice 2)", () => {
     );
     // Deactivate: holders ride on, new purchases stop.
     const deactivated = await call(
-      ctx, "POST", `/payments/agentic/commercial/products/${productId}/versions/${plan.id}/deactivate`, "op1", {},
+      ctx,
+      "POST",
+      `/payments/agentic/commercial/products/${productId}/versions/${plan.id}/deactivate`,
+      "op1",
+      {},
     );
     expect(deactivated?.status).toBe(200);
     expect((await bodyOf(deactivated)).plan.active).toBe(false);
-    expect(ctx.audit).toHaveBeenCalledWith("commercial.plan.deactivated", "payments", { planId: plan.id });
+    expect(ctx.audit).toHaveBeenCalledWith("commercial.plan.deactivated", "payments", {
+      planId: plan.id,
+    });
     // The chain read shows the version with its final state.
-    const chain = await call(ctx, "GET", `/payments/agentic/commercial/products/${productId}/versions`, "op1");
+    const chain = await call(
+      ctx,
+      "GET",
+      `/payments/agentic/commercial/products/${productId}/versions`,
+      "op1",
+    );
     expect(chain?.status).toBe(200);
     const chainBody = await bodyOf(chain);
     expect(chainBody.versions).toHaveLength(1);
     expect(chainBody.versions[0].approvalStatus).toBe("approved");
     expect(chainBody.versions[0].active).toBe(false);
-    const chainMissing = await call(ctx, "GET", "/payments/agentic/commercial/products/prod-missing/versions", "op1");
+    const chainMissing = await call(
+      ctx,
+      "GET",
+      "/payments/agentic/commercial/products/prod-missing/versions",
+      "op1",
+    );
     expect(chainMissing?.status).toBe(404);
   });
 
@@ -816,32 +978,63 @@ describe("Products routes (#3289 slice 2)", () => {
     await ensureProductSchema(createD1ProductDb(mock as unknown as D1Database));
     await ensurePriceCatalogueSchema(createD1PriceCatalogueDb(mock as unknown as D1Database));
     const ctx = ctxWith({ AGENT_DB: mock, COMMERCIAL_STORE_OPERATORS: "op1" });
-    const noProduct = await call(ctx, "GET", "/payments/agentic/commercial/catalogue/versions", "op1");
+    const noProduct = await call(
+      ctx,
+      "GET",
+      "/payments/agentic/commercial/catalogue/versions",
+      "op1",
+    );
     expect(noProduct?.status).toBe(400);
     const missing = await call(
-      ctx, "GET", "/payments/agentic/commercial/catalogue/versions?productId=prod-missing", "op1",
+      ctx,
+      "GET",
+      "/payments/agentic/commercial/catalogue/versions?productId=prod-missing",
+      "op1",
     );
     expect(missing?.status).toBe(404);
     // The seeded stock chain reads (0058 backfill + seeds).
     const chain = await call(
-      ctx, "GET", "/payments/agentic/commercial/catalogue/versions?productId=prod-per-run-stock", "op1",
+      ctx,
+      "GET",
+      "/payments/agentic/commercial/catalogue/versions?productId=prod-per-run-stock",
+      "op1",
     );
     expect(chain?.status).toBe(200);
     expect((await bodyOf(chain)).versions.length).toBeGreaterThan(0);
-    const badFamily = await call(ctx, "POST", "/payments/agentic/commercial/catalogue/versions", "op1", {
-      family: "crypto", priceUSD: 1,
-    });
+    const badFamily = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/catalogue/versions",
+      "op1",
+      {
+        family: "crypto",
+        priceUSD: 1,
+      },
+    );
     expect(badFamily?.status).toBe(400);
-    const badPrice = await call(ctx, "POST", "/payments/agentic/commercial/catalogue/versions", "op1", {
-      family: "stock", priceUSD: -0.01,
-    });
+    const badPrice = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/catalogue/versions",
+      "op1",
+      {
+        family: "stock",
+        priceUSD: -0.01,
+      },
+    );
     expect(badPrice?.status).toBe(400);
-    const created = await call(ctx, "POST", "/payments/agentic/commercial/catalogue/versions", "op1", {
-      family: "stock",
-      priceUSD: 0.03,
-      segment: "default",
-      effectiveFromMs: NOW,
-    });
+    const created = await call(
+      ctx,
+      "POST",
+      "/payments/agentic/commercial/catalogue/versions",
+      "op1",
+      {
+        family: "stock",
+        priceUSD: 0.03,
+        segment: "default",
+        effectiveFromMs: NOW,
+      },
+    );
     expect(created?.status).toBe(200);
     const entry = (await bodyOf(created)).entry;
     expect(entry.approvalStatus).toBe("proposed");
@@ -858,14 +1051,26 @@ describe("Products routes (#3289 slice 2)", () => {
     const mock = new MockD1Database();
     const { product, v1, v2 } = await seedRouteFixture(mock);
     const ctx = ctxWith({ AGENT_DB: mock, COMMERCIAL_STORE_OPERATORS: "op1" });
-    const noReason = await call(ctx, "POST", `/payments/agentic/commercial/products/${product.id}/bulk-move`, "op1", {
-      dryRun: true,
-    });
+    const noReason = await call(
+      ctx,
+      "POST",
+      `/payments/agentic/commercial/products/${product.id}/bulk-move`,
+      "op1",
+      {
+        dryRun: true,
+      },
+    );
     expect(noReason?.status).toBe(400);
-    const preview = await call(ctx, "POST", `/payments/agentic/commercial/products/${product.id}/bulk-move`, "op1", {
-      reason: "preview",
-      dryRun: true,
-    });
+    const preview = await call(
+      ctx,
+      "POST",
+      `/payments/agentic/commercial/products/${product.id}/bulk-move`,
+      "op1",
+      {
+        reason: "preview",
+        dryRun: true,
+      },
+    );
     expect(preview?.status).toBe(200);
     const previewBody = await bodyOf(preview);
     expect(previewBody.bulkMove).toBeNull();
@@ -875,9 +1080,15 @@ describe("Products routes (#3289 slice 2)", () => {
     // The preview moved nobody.
     const subsDb = createD1SubscriptionDb(mock as unknown as D1Database);
     expect((await new D1SubscriptionAdapter(subsDb).getSubscription("sub-1"))?.planId).toBe(v1.id);
-    const run = await call(ctx, "POST", `/payments/agentic/commercial/products/${product.id}/bulk-move`, "op1", {
-      reason: "price rise",
-    });
+    const run = await call(
+      ctx,
+      "POST",
+      `/payments/agentic/commercial/products/${product.id}/bulk-move`,
+      "op1",
+      {
+        reason: "price rise",
+      },
+    );
     expect(run?.status).toBe(200);
     const runBody = await bodyOf(run);
     expect(runBody.bulkMove.status).toBe("complete");
@@ -889,11 +1100,19 @@ describe("Products routes (#3289 slice 2)", () => {
       expect.objectContaining({ productId: product.id, movedCount: 2, movedBy: "op1" }),
     );
     expect((await new D1SubscriptionAdapter(subsDb).getSubscription("sub-1"))?.planId).toBe(v2.id);
-    const list = await call(ctx, "GET", `/payments/agentic/commercial/products/${product.id}/bulk-moves`, "op1");
+    const list = await call(
+      ctx,
+      "GET",
+      `/payments/agentic/commercial/products/${product.id}/bulk-moves`,
+      "op1",
+    );
     expect(list?.status).toBe(200);
     expect((await bodyOf(list)).bulkMoves).toHaveLength(1);
     const detail = await call(
-      ctx, "GET", `/payments/agentic/commercial/products/${product.id}/bulk-moves/${runBody.bulkMove.id}`, "op1",
+      ctx,
+      "GET",
+      `/payments/agentic/commercial/products/${product.id}/bulk-moves/${runBody.bulkMove.id}`,
+      "op1",
     );
     expect(detail?.status).toBe(200);
     const detailBody = await bodyOf(detail);
@@ -901,12 +1120,18 @@ describe("Products routes (#3289 slice 2)", () => {
     // Equal movedAtMs makes the row order unspecified.
     expect(detailBody.moves.map((m: any) => m.userId).sort()).toEqual(["user-1", "user-2"]);
     const detailMissing = await call(
-      ctx, "GET", `/payments/agentic/commercial/products/${product.id}/bulk-moves/bulk-missing`, "op1",
+      ctx,
+      "GET",
+      `/payments/agentic/commercial/products/${product.id}/bulk-moves/bulk-missing`,
+      "op1",
     );
     expect(detailMissing?.status).toBe(404);
     // Resuming a finished bulk move is a conflict.
     const resumeFinished = await call(
-      ctx, "POST", `/payments/agentic/commercial/products/${product.id}/bulk-move`, "op1",
+      ctx,
+      "POST",
+      `/payments/agentic/commercial/products/${product.id}/bulk-move`,
+      "op1",
       { reason: "again", resumeBulkMoveId: runBody.bulkMove.id },
     );
     expect(resumeFinished?.status).toBe(409);

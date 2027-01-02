@@ -36,7 +36,7 @@ import {
   createD1PriceCatalogueDb,
   ensurePriceCatalogueSchema,
 } from "../src/data/d1PriceCatalogueAdapter";
-import { StripeCheckoutAdapter } from "../src/services/stripeCheckoutAdapter";
+import { StripeCheckoutAdapter } from "@supra/pay";
 
 const req = (method: string, path: string, login: string | null, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {

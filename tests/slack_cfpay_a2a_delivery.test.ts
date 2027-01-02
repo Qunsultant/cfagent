@@ -7,7 +7,7 @@ import {
 import * as slackFiles from "../src/supra/suprapub/adapters/slackFiles";
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import { BrowserService } from "../src/services/browserAgent";
-import * as cfpayA2A from "../src/services/cfpayA2A";
+import * as cfpayA2A from "@supra/pay";
 
 describe("Omnichannel Slack Delivery over cfpay A2A", () => {
   beforeEach(() => {

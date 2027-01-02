@@ -15,8 +15,11 @@ const mockCfpaySendEmailWithAttachments = vi.fn(async () => ({ ok: true, message
 const mockCfpaySendEmail = vi.fn(async () => ({ ok: true, messageId: "msg_456" }));
 const mockCfpayPostToSlack = vi.fn(async () => ({ ok: true }));
 
-vi.mock("../src/services/cfpayA2A", () => ({
-  getCfpayConfig: vi.fn((env: any) => (env?.CFPAY_A2A_TOKEN ? { token: env.CFPAY_A2A_TOKEN } : null)),
+vi.mock("@supra/pay", async (importOriginal) => ({
+  ...((await importOriginal()) as object),
+  getCfpayConfig: vi.fn((env: any) =>
+    env?.CFPAY_A2A_TOKEN ? { token: env.CFPAY_A2A_TOKEN } : null,
+  ),
   cfpaySendEmailWithAttachments: (...args: any[]) => mockCfpaySendEmailWithAttachments(...args),
   cfpaySendEmail: (...args: any[]) => mockCfpaySendEmail(...args),
   cfpayPostToSlack: (...args: any[]) => mockCfpayPostToSlack(...args),
@@ -30,9 +33,7 @@ vi.mock("../src/services/cfpayA2A", () => ({
  * shape as the fake in tests/screener-publishers-pdf.test.ts); the key
  * "pdf_run_100" carries no family prefix so it reads as itself.
  */
-function makeFakeBucket(
-  objects = new Map<string, { bytes: Uint8Array; fileName: string }>(),
-) {
+function makeFakeBucket(objects = new Map<string, { bytes: Uint8Array; fileName: string }>()) {
   return {
     objects,
     async get(key: string) {
@@ -97,10 +98,10 @@ describe("Complete Screener Reports and Omnichannel Delivery (UI, Slack, Email v
           rsi14: 45 + (i % 30),
           macdLine: 1.2,
           macdSignalLine: 1.0,
-          macdHistogram: (i % 2 === 0 ? 0.2 : -0.3),
+          macdHistogram: i % 2 === 0 ? 0.2 : -0.3,
           macdSignal: i % 2 === 0 ? "bullish" : "bearish",
-          gapPercent: (i % 3 === 0 ? 0.8 : -0.5),
-          gapDirection: (i % 3 === 0 ? ("up" as const) : ("down" as const)),
+          gapPercent: i % 3 === 0 ? 0.8 : -0.5,
+          gapDirection: i % 3 === 0 ? ("up" as const) : ("down" as const),
           historyBars: 60,
           historySource: "yahoo",
         },
@@ -117,7 +118,8 @@ describe("Complete Screener Reports and Omnichannel Delivery (UI, Slack, Email v
         matchedCount: 0,
         opportunities: [], // 0 standout matches
         allStocks,
-        filterSummary: "Universe: NASDAQ100, Sector: ALL, Day Chg >= 0%, Momentum >= 60, Quant Rating Buy/Strong Buy",
+        filterSummary:
+          "Universe: NASDAQ100, Sector: ALL, Day Chg >= 0%, Momentum >= 60, Quant Rating Buy/Strong Buy",
         discoveryMessage: "100 candidate quotes received from E*TRADE live feed",
         rejections: [
           { symbol: "SYM1", reason: "Momentum score 40 below 60" },
@@ -182,9 +184,7 @@ describe("Complete Screener Reports and Omnichannel Delivery (UI, Slack, Email v
       // Issue #6935 S1 (D29): the PDF comes from R2 now — seed the fake
       // bucket under the event's pdfKey instead of stubbing the agent.
       const bucket = makeFakeBucket(
-        new Map([
-          ["pdf_run_100", { bytes: pdfBytes, fileName: "nasdaq100-report.pdf" }],
-        ]),
+        new Map([["pdf_run_100", { bytes: pdfBytes, fileName: "nasdaq100-report.pdf" }]]),
       );
 
       const deps = {
@@ -213,9 +213,7 @@ describe("Complete Screener Reports and Omnichannel Delivery (UI, Slack, Email v
         opportunities: [],
         filterSummary: "Universe: NASDAQ100, Sector: ALL, Positive Day Change, Momentum >= 60",
         emailTo: "portfolio-manager@firm.com",
-        rejections: [
-          { symbol: "SYM1", reason: "Momentum score below 60" },
-        ],
+        rejections: [{ symbol: "SYM1", reason: "Momentum score below 60" }],
       };
 
       await publishScreenerCompleted(deps as any, event);

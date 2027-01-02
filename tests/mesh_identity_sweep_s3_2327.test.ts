@@ -18,7 +18,7 @@
  * - PaymentsAgent: budgetCheck requires an explicit agentId and fails
  *   closed without one; ScheduledAgent names the budget bucket it
  *   checks (AGENTIC_SPEND_AGENT_ID — the orchestrator-attributed
- *   spend its goals gate, per the src/payments/ledger.ts contract)
+ *   spend its goals gate, per the src/supra/suprapay/core/ledger.ts contract)
  *   explicitly at both call sites; the A2A payments.budget_check door
  *   requires agentId like payments.process already does.
  *
@@ -98,7 +98,7 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { dispatchPaymentsA2A } from "../src/agents/payments/a2aDispatch";
-import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
+import { AGENTIC_SPEND_AGENT_ID } from "@supra/pay";
 import { createD1BudgetCheckPort } from "../src/supra/supratik/adapters/do";
 import { GUARD_ALLOWLIST } from "../src/agents/payments/workerExecutor";
 import { compileGoal } from "../src/orchestrate";

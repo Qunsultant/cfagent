@@ -84,7 +84,7 @@ import { createPriceCatalogueAdapter } from "../../../data/createPriceCatalogueP
 import { createProfileAdapter } from "@supra/sec";
 import { createReferralCodeAdapters } from "../../../data/createReferralCodePorts";
 import { createStoreOperatorsAdapter, parseEnvOperators } from "@supra/sec";
-import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
 import { PLATFORM_ROUTE_SUFFIXES } from "../../../data/platformUrlCatalog";
 import type { CommercialStore } from "../../../data/commercialPorts";
 import type { LifecycleStore } from "../../../data/lifecyclePorts";
@@ -93,7 +93,7 @@ import type { OnboardingStateStore } from "../../../data/onboardingPorts";
 import type { UserProfileStore } from "@supra/sec";
 import type { PriceCatalogue, PriceEntry } from "../../../data/priceCataloguePorts";
 import type { StoreOperators } from "@supra/sec";
-import type { SubscriptionStore } from "../../../data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import {
   resolveEffectiveTenantId,
   resolvePlatformIdentity,
@@ -101,7 +101,7 @@ import {
   type PlatformIdentity,
 } from "../../../services/platformIdentity";
 import { captureSignupAttribution } from "../../../services/referralAttribution";
-import { activateTrialSubscription } from "../../../services/trialSubscriptionActivation";
+import { activateTrialSubscription } from "@supra/sub";
 import {
   extractIdempotencyKey,
   toUserProfileView,

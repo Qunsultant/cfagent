@@ -404,3 +404,8 @@ definition (Zod + JSON Schema, fail-closed at load) carrying
 hub/product/feature/capability on every route, complete for menus,
 sub-menus, tabs, sub-tabs, and deep links. Generated catalogs derive
 from it; no second navigation configuration copy exists.
+
+
+## FinHub mode residency (#7665 slice 2, #9188)
+
+Payment/subscription mode values moved to their FinHub capability homes (SupraPay/SupraRev/SupraSub); SupraSet remains the configuration capability owning resolution, not the finance values themselves.

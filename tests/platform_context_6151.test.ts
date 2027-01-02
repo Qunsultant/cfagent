@@ -56,7 +56,7 @@ import { parseExecutionContext, serializeExecutionContext } from "@supra/sec/doo
 import { invalidatePlatformContextSession, PLATFORM_CONTEXT_RE_RESOLUTION_EVENTS, resolvePlatformContext, type PlatformContextSources, type ResolvePlatformContextInput } from "@supra/sec/doors/platformContext";
 import { PLATFORM_CONTEXT_LIMITS } from "../src/config/platformContext";
 import type { CommercialStore } from "../src/data/commercialPorts";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { PlatformIdentity } from "../src/services/platformIdentity";
 
 const NOW = 1_800_000_000_000;

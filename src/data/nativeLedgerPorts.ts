@@ -3,7 +3,7 @@
  * umbrella #2146) — native ledger port.
  *
  * The native ledger is the TWIN of the cfpay ledger
- * (src/services/cfpayLedger.ts), not a rewrite of it: same row
+ * (src/supra/suprapay/core/cfpayLedger.ts), not a rewrite of it: same row
  * attribution shape, same dedupe contract (one charge + one
  * credit row per run; a replay returns the existing row), but a
  * different store and a different provenance prefix, so the

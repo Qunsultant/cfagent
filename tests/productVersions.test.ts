@@ -46,8 +46,8 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+} from "@supra/sub";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import {
   createD1PriceCatalogueDb,
   D1PriceCatalogueAdapter,
@@ -74,9 +74,9 @@ import {
 import { InMemoryNativeLedgerAdapter } from "../src/data/inMemoryNativeLedgerAdapter";
 import { mapChargeToJournalEntries } from "../src/data/journalPorts";
 import { moveSubscriptionToVersion, setAccountSegment } from "../src/services/versionMoves";
-import { NativeMonetizationGate } from "../src/services/nativeMonetization";
+import { NativeMonetizationGate } from "@supra/rev";
 import type { ProductStore } from "../src/data/productPorts";
-import type { SubscriptionStore } from "../src/data/subscriptionPorts";
+import type { SubscriptionStore } from "@supra/sub";
 import type { CommercialStore } from "../src/data/commercialPorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */

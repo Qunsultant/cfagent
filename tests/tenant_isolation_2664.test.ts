@@ -44,7 +44,7 @@ import {
   createD1CommercialDb,
   ensureCommercialSchema,
 } from "../src/data/d1CommercialAdapter";
-import { createD1SubscriptionDb, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import { createD1LifecycleDb, ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
 
 type D1Database = any;

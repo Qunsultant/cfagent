@@ -65,7 +65,7 @@ import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { InMemoryProfileAdapter } from "@supra/sec";
 import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";

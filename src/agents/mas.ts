@@ -4,8 +4,8 @@ import { tool } from "ai";
 import { z } from "zod";
 import type { AgentName, Env } from "../types";
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "./did";
-import { PaymentGatewayService, type SupportedGateway } from "../services/payments";
-import { registerDraftOwner } from "../payments/draftOwners";
+import { PaymentGatewayService, type SupportedGateway } from "@supra/pay";
+import { registerDraftOwner } from "@supra/pay";
 // Issue #278: single-owner TTL cache for AI Search queries + durable
 // scheduled-run reports searchable through this same path.
 import { getAiSearchCache, aiSearchCacheKey } from "../services/aiSearchCache";

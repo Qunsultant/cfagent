@@ -79,7 +79,7 @@
  * in this module moves funds.
  */
 
-import { TRADING_PAID_SERVICES } from "../services/agenticPayments";
+import { TRADING_PAID_SERVICES } from "@supra/pay";
 import {
   PRICE_FAMILIES,
   type PremiumPriceFamily,
@@ -98,27 +98,18 @@ import {
   resolveEffectiveVersion,
   type ProductRecord,
 } from "./productPorts";
-import {
-  isPlanPriceApproved,
-  type SubscriptionPlanRecord,
-} from "./subscriptionPorts";
+import { isPlanPriceApproved, type SubscriptionPlanRecord } from "@supra/sub";
 
 export type ProductTier = StoreTier;
 export type ProductAvailability =
-  | "purchasable"
-  | "entitlement-pending"
-  | "ungated-discovery"
-  | "unlisted";
+  "purchasable" | "entitlement-pending" | "ungated-discovery" | "unlisted";
 
 export function productId(family: PriceFamily, tier: ProductTier): string {
   return `${family}:${tier}`;
 }
 
 /** Join keys only (no prices, no names): family → gate service key. */
-export const FAMILY_GATE_KEY: Record<
-  PriceFamily,
-  keyof typeof TRADING_PAID_SERVICES | null
-> = {
+export const FAMILY_GATE_KEY: Record<PriceFamily, keyof typeof TRADING_PAID_SERVICES | null> = {
   stock: "STOCK_SIGNALS",
   options: "OPTIONS_SCREENER",
   goal: null,
@@ -164,10 +155,7 @@ export interface ProductServingCapability {
  * data — with the mesh registry's surface record — is the whole
  * listing join: no AGENT_CARDS import, no agent class name (#5828).
  */
-export const PRODUCT_SERVING_CAPABILITIES: Record<
-  PriceFamily,
-  ProductServingCapability | null
-> = {
+export const PRODUCT_SERVING_CAPABILITIES: Record<PriceFamily, ProductServingCapability | null> = {
   stock: { capability: "SupraRes", operations: ["screener.run_screen"] },
   goal: { capability: "SupraRes", operations: ["screener.run_goal_screen"] },
   options: { capability: "Trading", operations: ["trading.screen_options"] },
@@ -197,10 +185,7 @@ export function resolveProductPrice(
  * Ungated families have no gate name; their name is the provisional
  * family × tier label, never marketing copy presented as approved.
  */
-export function canonicalProductName(
-  family: PriceFamily,
-  tier: ProductTier,
-): string {
+export function canonicalProductName(family: PriceFamily, tier: ProductTier): string {
   const gateKey = FAMILY_GATE_KEY[family];
   if (gateKey) {
     return TRADING_PAID_SERVICES[gateKey].name;
@@ -274,8 +259,7 @@ export function buildProductCatalog(
     // #5828: listing reads registry data — the serving capability
     // mapping above plus the mesh registry's surface record
     // (registered + dispatchable). No card, no class name.
-    const surface =
-      servingAgent !== null ? getSurface(servingAgent) : undefined;
+    const surface = servingAgent !== null ? getSurface(servingAgent) : undefined;
     const registryEntry =
       servingAgent !== null &&
       PRODUCT_SERVING_CAPABILITIES[family] !== null &&
@@ -325,9 +309,7 @@ export function buildProductCatalog(
           availability: "ungated-discovery",
           requirements,
           listed: false,
-          unlistedReasons: [
-            "Free tier is ungated discovery, not a purchasable product",
-          ],
+          unlistedReasons: ["Free tier is ungated discovery, not a purchasable product"],
         });
         continue;
       }
@@ -420,9 +402,7 @@ export interface BuildCreatedProductRowsInput {
   runStatusSurfacePresent?: boolean;
 }
 
-export function buildCreatedProductRows(
-  input: BuildCreatedProductRowsInput,
-): ProductEntry[] {
+export function buildCreatedProductRows(input: BuildCreatedProductRowsInput): ProductEntry[] {
   const segment = input.segment ?? DEFAULT_SEGMENT;
   const runStatusSurface = input.runStatusSurfacePresent ?? true;
   const plansByProduct = new Map<string, SubscriptionPlanRecord[]>();
@@ -491,7 +471,9 @@ export function buildCreatedProductRows(
       periodDays: effective.periodDays,
       availability: approved ? "purchasable" : "unlisted",
       listed: approved,
-      unlistedReasons: approved ? [] : ["plan price not approved — only an approved plan price may be charged"],
+      unlistedReasons: approved
+        ? []
+        : ["plan price not approved — only an approved plan price may be charged"],
     });
   }
   return rows;
@@ -501,10 +483,7 @@ export function listedProducts(catalog: ProductEntry[]): ProductEntry[] {
   return catalog.filter((p) => p.listed);
 }
 
-export function getProduct(
-  catalog: ProductEntry[],
-  id: string,
-): ProductEntry | undefined {
+export function getProduct(catalog: ProductEntry[], id: string): ProductEntry | undefined {
   return catalog.find((p) => p.id === id);
 }
 
