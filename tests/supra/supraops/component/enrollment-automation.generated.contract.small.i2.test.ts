@@ -559,3 +559,21 @@ describe("pin catalogue (migrated from manual tests/pin_catalogue.test.ts)", () 
     }
   });
 });
+// Generation: preserved contract retired equivalent manual test tests/issue_7217_supratik_options_stores.test.ts archived same PR, titles preserved, manual census shrinks
+describe("issue #7217 — SupraTik options-discovery D1 store move", () => {
+  it("fails closed at point of use instead of selecting a DO fallback", async () => {
+    const { buildOptionsDiscoveryPorts } = await import("../../../../src/data/createOptionsDiscoveryPorts");
+    const ports = await buildOptionsDiscoveryPorts({}, { sql: {} as never });
+    await expect(ports.scanRuns.list({})).rejects.toThrow(/no DO fallback/);
+    await expect(ports.discoveryRuns.list({})).rejects.toThrow(/no DO fallback/);
+    await expect(ports.discoverySetupRuns.list()).rejects.toThrow(/no DO fallback/);
+    await expect(ports.discoveryAlerts.list("scope")).rejects.toThrow(/no DO fallback/);
+    await expect(ports.feedSnapshots.latest("u", "AAPL")).rejects.toThrow(/no DO fallback/);
+  });
+  it("the three options-discovery trigger routes are no longer delegated", async () => {
+    const { isDelegatedScheduleExecutionPath } = await import("../../../../src/supra/supratik/doors/schedulesHandler");
+    expect(isDelegatedScheduleExecutionPath("/api/schedules/trigger-options-analysis")).toBe(false);
+    expect(isDelegatedScheduleExecutionPath("/api/schedules/trigger-discovery")).toBe(false);
+    expect(isDelegatedScheduleExecutionPath("/api/schedules/trigger-iv-collection")).toBe(false);
+  });
+});
