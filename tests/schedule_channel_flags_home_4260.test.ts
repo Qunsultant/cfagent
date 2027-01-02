@@ -15,9 +15,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
 import ReactDOMServer from "react-dom/server";
-import { InMemoryFeatureFlagAdapter } from "../src/features/inMemoryFeatureFlagAdapter";
-import { EnvFeatureFlagAdapter } from "../src/features/envFeatureFlagAdapter";
-import { CfFlagshipAdapter, type FlagshipBindingLike } from "../src/features/cfFlagshipAdapter";
+import { InMemoryFeatureFlagAdapter } from "@supra/set";
+import { EnvFeatureFlagAdapter } from "@supra/set";
+import { CfFlagshipAdapter, type FlagshipBindingLike } from "@supra/set";
 import {
   SCHEDULE_CHANNELS,
   SCHEDULE_CHAT_FLAG,
@@ -26,7 +26,7 @@ import {
   SCHEDULES_FLAG,
   applyScheduleChannelToggle,
   resolveScheduleChannelFlagsView,
-} from "../src/features/scheduleChannelFlags";
+} from "@supra/tik";
 import { handleSchedulesRoutes } from "../src/supra/supratik/doors/schedulesHandler";
 import { MockSqlStorage } from "./mock-sql";
 import {

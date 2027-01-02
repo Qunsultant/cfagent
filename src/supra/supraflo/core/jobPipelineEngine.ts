@@ -132,7 +132,7 @@ import {
   stageIdBody,
   stepExecutionId,
 } from "../../../services/executionTreeIds";
-import type { MessagePublisher, StageName } from "../../../messaging/messagingPorts";
+import type { MessagePublisher, StageName } from "@supra/que";
 import {
   RETRY_BUCKET_NAMES,
   isRetryBucketName,

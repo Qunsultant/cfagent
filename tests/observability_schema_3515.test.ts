@@ -35,7 +35,7 @@ import {
   type McpPrincipal,
   type McpScope,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {
   return {

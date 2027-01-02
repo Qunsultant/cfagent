@@ -9,7 +9,7 @@ import {
 } from "@supra/flo/gateway-operations";
 import { readJobHistory } from "../../../data/createShardJobPorts";
 import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "../config/chatAwaitBudget";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 import {
   createPriceCatalogueAdapter,
   ensurePriceCatalogueSchema,

@@ -8,10 +8,10 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
-import { persistDeadLetterLanding } from "../src/messaging/deadLetterPersist";
-import { createDeadLetterRecord } from "../src/messaging/deadLetter";
-import { createScreenerEventsWorkHandler } from "../src/messaging/screenerEventsConsumer";
-import { CfQueueMessagingAdapter, consumeCfBatch, dispatchSubscriberBatch } from "../src/messaging/cfQueueMessagingAdapter";
+import { persistDeadLetterLanding } from "@supra/que";
+import { createDeadLetterRecord } from "@supra/que";
+import { createScreenerEventsWorkHandler } from "@supra/que/consumers";
+import { CfQueueMessagingAdapter, consumeCfBatch, dispatchSubscriberBatch } from "@supra/que";
 
 const ENVELOPE = {
   specversion: "1.0",
@@ -27,15 +27,32 @@ describe("dead-letter persist helper (#2000 slice 1)", () => {
   it("inserts exactly once per landing and runs the depth check after insert", async () => {
     const store = new InMemoryDeadLetterStoreAdapter();
     const sendAlert = vi.fn(async () => {});
-    const record = createDeadLetterRecord({ queue: "screener-events", reason: "no_handler", messageId: "env-1", runId: "job-1" });
-    await persistDeadLetterLanding({ store, threshold: 10, sendAlert, nowMs: 5000 }, record, ENVELOPE);
+    const record = createDeadLetterRecord({
+      queue: "screener-events",
+      reason: "no_handler",
+      messageId: "env-1",
+      runId: "job-1",
+    });
+    await persistDeadLetterLanding(
+      { store, threshold: 10, sendAlert, nowMs: 5000 },
+      record,
+      ENVELOPE,
+    );
     expect(await store.unreplayedCount()).toBe(1);
     const row = (await store.listUnreplayed(10))[0];
     expect(JSON.parse(row.envelopeJson as string)).toEqual(ENVELOPE);
     expect(sendAlert).not.toHaveBeenCalled();
     // Nine more landings cross the threshold: exactly one alert.
     for (let i = 0; i < 9; i++) {
-      await persistDeadLetterLanding({ store, threshold: 10, sendAlert, nowMs: 6000 + i }, createDeadLetterRecord({ queue: "screener-events", reason: "no_handler", messageId: `m-${i}` }), null);
+      await persistDeadLetterLanding(
+        { store, threshold: 10, sendAlert, nowMs: 6000 + i },
+        createDeadLetterRecord({
+          queue: "screener-events",
+          reason: "no_handler",
+          messageId: `m-${i}`,
+        }),
+        null,
+      );
     }
     expect(await store.unreplayedCount()).toBe(10);
     expect(sendAlert).toHaveBeenCalledTimes(1);
@@ -43,7 +60,9 @@ describe("dead-letter persist helper (#2000 slice 1)", () => {
 
   it("a failing store never throws; a null store is a no-op", async () => {
     const failing = {
-      insert: async () => { throw new Error("d1 down"); },
+      insert: async () => {
+        throw new Error("d1 down");
+      },
       listUnreplayed: async () => [],
       getById: async () => null,
       markReplayed: async () => false,
@@ -53,11 +72,25 @@ describe("dead-letter persist helper (#2000 slice 1)", () => {
     };
     const sendAlert = vi.fn(async () => {});
     await expect(
-      persistDeadLetterLanding({ store: failing as never, threshold: 10, sendAlert, nowMs: 5000 }, createDeadLetterRecord({ queue: "screener-events", reason: "no_handler" }), null),
+      persistDeadLetterLanding(
+        { store: failing as never, threshold: 10, sendAlert, nowMs: 5000 },
+        createDeadLetterRecord({
+          queue: "screener-events",
+          reason: "no_handler",
+        }),
+        null,
+      ),
     ).resolves.toBeUndefined();
     expect(sendAlert).not.toHaveBeenCalled();
     await expect(
-      persistDeadLetterLanding({ store: null, threshold: 10, sendAlert, nowMs: 5000 }, createDeadLetterRecord({ queue: "screener-events", reason: "no_handler" }), null),
+      persistDeadLetterLanding(
+        { store: null, threshold: 10, sendAlert, nowMs: 5000 },
+        createDeadLetterRecord({
+          queue: "screener-events",
+          reason: "no_handler",
+        }),
+        null,
+      ),
     ).resolves.toBeUndefined();
   });
 

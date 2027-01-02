@@ -60,7 +60,7 @@ This doc is the one home for the ways of working: the catalogue (§§1–5), the
 
 ## Daily generated SupraOne proof (#8719 / #8290)
 
-Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719). Generator home way (#9170): the one pipeline engine lives in SupraKit `src/supra/suprakit/generators/` (registry/contract/runner, registered generators, operations generator), SupraOps keeps gate/QA/proof and review-owner data, and script entrypoints are file doors only; catalogue projection generates from the one definition with planted-drift proof. Config contract tests are generated from their source definitions (`src/client/ad-display.config.json`, `config/genesis.json`), never from the existing generated test; planted source changes must change the generated expectations and stale outputs fail `--check`. The ad-display and genesis generators are `scripts/generate/generate-ad-display-config-test.ts` and `scripts/generate/generate-genesis-config-test.ts`; their generated suites are drift-tested and checked by `npm run gen:config-contract-tests:check` in `pretest`.
+Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719). Generator home way (#9170): the one pipeline engine lives in SupraKit `src/supra/suprakit/generators/` (registry/contract/runner, registered generators, operations generator), SupraOps keeps gate/QA/proof and review-owner data, and script entrypoints are file doors only; catalogue projection generates from the one definition with planted-drift proof. Config contract tests are generated from their source definitions (`src/client/ad-display.config.json`, `config/genesis.json`), never from the existing generated test; planted source changes must change the generated expectations and stale outputs fail `--check`. The ad-display and genesis generators are `scripts/generate/generate-config-contract-tests.ts` and `scripts/generate/generate-config-contract-tests.ts`; their generated suites are drift-tested and checked by `npm run gen:config-contract-tests:check` in `pretest`.
 
 Manual-test retirement way: a manual test retires only when its assertions migrate into a generated family in the same change, the manual file archives path-mirrored with a superseded-by marker naming the generated successor, and the census baseline regenerates with the shrink; a stale registry entry naming a deleted file is removed in the same change so the generated catalogue assertion stays true.
 
@@ -1447,3 +1447,14 @@ mechanism home [verify.md](supraops/verify.md), pointer only here.
 through its config-declared predecessor only when absent at the old
 head, with source/generator presence required; mechanism home
 [verify.md](supraops/verify.md), pointer only here.
+
+## Residency slice 1 (#7665, #9187)
+
+Queue transport is resident in SupraQue and feature-flag resolution in
+SupraSet behind their barrels; schedule-channel flag values live in
+SupraTik, the capability they gate. Consumers import capability barrels
+only, originals are archived superseded-by, and the archive census
+nonResident count falls by 22 against current main. Touched
+capabilities (SupraQue owning; SupraSet/SupraTik/SupraPub/SupraVia/
+SupraFlo consumers) each carry a distinct capability doc or generated
+mirrored test delta in this PR; no behaviour change.

@@ -28,7 +28,7 @@ import {
   resolveRunDetailMessage,
   RUN_DETAIL_MESSAGE_CATALOG,
 } from "../src/services/runDetails";
-import { STAGE_NAMES } from "../src/messaging/messagingPorts";
+import { STAGE_NAMES } from "@supra/que";
 import type { RunSummary } from "../src/services/runSummaries";
 
 const runMessages = (
