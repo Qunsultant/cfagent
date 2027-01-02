@@ -50,16 +50,13 @@ import {
   PIPELINE_TASK_ID_PREFIX,
   type ScheduledTasksPipelineDeps,
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import {
   createJobPipelineEventsHandler,
   extractJobPipelineCompletion,
   JOB_PIPELINE_EVENTS_CONSUMER_CONFIG,
-} from "../src/messaging/jobPipelineEventsConsumer";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+} from "@supra/que/consumers";
+import type { MessageEnvelope } from "@supra/que";
 import {
   stageMessage,
   stageIdempotencyKey,
@@ -200,11 +197,7 @@ describe("pipeline host wiring (#3543)", () => {
     // cadence derives from the head feed job's cadence) declare the
     // monthly interval; the enrich/analyze/generate/deliver families
     // keep their own 60-minute defaults, untouched by S1.
-    const monthlyIds = new Set([
-      "supraflo-seeding",
-      ...pipelineJobIds(),
-      ...pipelineChainJobIds(),
-    ]);
+    const monthlyIds = new Set(["supraflo-seeding", ...pipelineJobIds(), ...pipelineChainJobIds()]);
     // #6799: the three group universe jobs keep their own refresh
     // cadences (wikipedia weekly, holdings daily, listings weekly),
     // not the monthly dataset cadence.
@@ -240,7 +233,16 @@ describe("pipeline host wiring (#3543)", () => {
             feedJobConfig,
             applyDefinitionsSwitch: true,
           }),
-          { do: async (_name, configOrFn, maybeFn) => (typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn })) },
+          {
+            do: async (_name, configOrFn, maybeFn) =>
+              typeof configOrFn === "function"
+                ? configOrFn()
+                : maybeFn({
+                    step: { name: _name, count: 1 },
+                    attempt: 1,
+                    config: configOrFn,
+                  }),
+          },
           { jobId, ...opts },
           { workflowInstanceId: "wf-firing-1" },
         ).catch(() => undefined);
@@ -254,7 +256,9 @@ describe("pipeline host wiring (#3543)", () => {
     // the same dispatch the handler used to (same job, same
     // task id as scheduleId).
     await dispatchScheduledPipelineJob(
-      undefined, undefined, seamCtx,
+      undefined,
+      undefined,
+      seamCtx,
       "yahoo-quotes",
       feedSpec!.nodePath,
       pipelineScheduleTaskId(feedSpec!),
@@ -288,7 +292,9 @@ describe("pipeline host wiring (#3543)", () => {
   it("a host without AGENT_DB collects nothing and does not throw", async () => {
     const ctx = {
       env: {} as Env,
-      agentCtx: { storage: {} } as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+      agentCtx: {
+        storage: {},
+      } as unknown as ScheduledTasksPipelineDeps["agentCtx"],
     } satisfies ScheduledTasksPipelineDeps;
     // #6796: the spec collection replaces the declaration —
     // the no-D1 host collects no specs instead of declaring
@@ -307,7 +313,9 @@ describe("pipeline host wiring (#3543)", () => {
       },
     };
     await expect(
-      startPipelineJobWorkflow(undefined, undefined, seamCtx, "yahoo-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, seamCtx, "yahoo-quotes", {
+        trigger: "manual",
+      }),
     ).resolves.toEqual({ instanceId: "wf-seam-1" });
     expect(calls).toEqual([{ jobId: "yahoo-quotes", trigger: "manual" }]);
   });
@@ -315,7 +323,9 @@ describe("pipeline host wiring (#3543)", () => {
   it("the workflow start path refuses BY NAME without binding or AGENT_DB", async () => {
     const { ctx } = makeHostContext();
     await expect(
-      startPipelineJobWorkflow(undefined, undefined, ctx, "yahoo-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, ctx, "yahoo-quotes", {
+        trigger: "manual",
+      }),
     ).rejects.toThrow(/job_pipeline_workflow_not_configured/);
     const withBinding = makeHostContext({
       AGENT_DB: undefined,
@@ -324,7 +334,9 @@ describe("pipeline host wiring (#3543)", () => {
       } as unknown as Env["JOB_PIPELINE_WORKFLOW"],
     } as unknown as Partial<Env>);
     await expect(
-      startPipelineJobWorkflow(undefined, undefined, withBinding.ctx, "yahoo-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, withBinding.ctx, "yahoo-quotes", {
+        trigger: "manual",
+      }),
     ).rejects.toThrow(/job_pipeline_workflow_not_configured/);
   });
 
@@ -398,7 +410,14 @@ describe("pipeline host wiring (#3543)", () => {
       },
     });
     await expect(
-      handler(jobEvent("job.completed", { jobId: "j1", runId: "r1", state: "completed", artifactKeys: [] })),
+      handler(
+        jobEvent("job.completed", {
+          jobId: "j1",
+          runId: "r1",
+          state: "completed",
+          artifactKeys: [],
+        }),
+      ),
     ).resolves.toBe("processed");
     expect(routed).toHaveLength(1);
     await expect(
@@ -414,7 +433,14 @@ describe("pipeline host wiring (#3543)", () => {
       },
     });
     await expect(
-      failing(jobEvent("job.failed", { jobId: "j1", runId: "r2", state: "failed", artifactKeys: [] })),
+      failing(
+        jobEvent("job.failed", {
+          jobId: "j1",
+          runId: "r2",
+          state: "failed",
+          artifactKeys: [],
+        }),
+      ),
     ).resolves.toBe("retry");
   });
 
@@ -428,7 +454,9 @@ describe("pipeline host wiring (#3543)", () => {
     const consumer = cfg.queues.consumers?.find((c) => c.queue === "job-pipeline-events");
     expect(consumer).toBeDefined();
     expect(consumer!.max_batch_size).toBe(JOB_PIPELINE_EVENTS_CONSUMER_CONFIG.maxBatchSize);
-    expect(consumer!.max_batch_timeout).toBe(JOB_PIPELINE_EVENTS_CONSUMER_CONFIG.maxBatchTimeoutSeconds);
+    expect(consumer!.max_batch_timeout).toBe(
+      JOB_PIPELINE_EVENTS_CONSUMER_CONFIG.maxBatchTimeoutSeconds,
+    );
     expect(consumer!.max_retries).toBe(JOB_PIPELINE_EVENTS_CONSUMER_CONFIG.maxRetries);
     expect(consumer!.max_concurrency).toBe(JOB_PIPELINE_EVENTS_CONSUMER_CONFIG.maxConcurrency);
     expect(consumer!.dead_letter_queue).toBe(JOB_PIPELINE_EVENTS_CONSUMER_CONFIG.deadLetterQueue);
