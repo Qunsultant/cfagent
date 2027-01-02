@@ -32,7 +32,7 @@
  * residency builds; no second engine entry, no parallel
  * registry.
  */
-import { DataProviderId } from "@supra/tap";
+import type { DataProviderId } from "@supra/tap";
 import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts";
 import type { DeliveryDatasetStore } from "../../../data/deliveryDatasetPorts";
 

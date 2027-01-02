@@ -1191,8 +1191,7 @@ export class UnifiedOptionsService {
         case "config": {
           executionData = {
             config: this.config,
-            environment:
-              this.overrideEnv || (this.env.ETRADE_ENVIRONMENT === "live" ? "live" : "paper"),
+            environment: this.overrideEnv || (this.env.ETRADE_ENVIRONMENT === "live" ? "live" : "paper"),
           };
           summary = `ETAPI Options Configuration: Risk-Free Rate ${(this.config.strategyEngine.riskFreeRate * 100).toFixed(1)}%, Fee $${this.config.strategyEngine.feePerContract.toFixed(2)}/contract, Max DTE ${this.config.screener.defaultMaxDte}d, Atmosphere Band ${(this.config.screener.atmBandPct * 100).toFixed(1)}%.`;
           break;

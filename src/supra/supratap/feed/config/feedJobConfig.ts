@@ -20,7 +20,7 @@
 import {
   SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES,
   resolveFeedScheduleIntervalMinutes,
-} from "@supra/tik";
+} from "@supra/tik/config";
 import { createFeedJobConfigAdapter } from "../ports/createFeedJobConfigPorts";
 import type { Env } from "../../../../types";
 import {

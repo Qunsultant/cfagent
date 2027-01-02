@@ -26,7 +26,7 @@
  * nasdaq100 — the stored index list IS the platform's persisted
  * Nasdaq-100 universe copy, the copy every quotes job reads.
  */
-import { resolveFeedScheduleIntervalMinutes } from "@supra/tik";
+import { resolveFeedScheduleIntervalMinutes } from "@supra/tik/config";
 import type { IndexId } from "../../../../trading";
 import { DataProvider, DataProviderId } from "../../core/providers/providerContract";
 import type { BrokerOptionChain, BrokerOptionExpireDate, Env } from "../../../../types";

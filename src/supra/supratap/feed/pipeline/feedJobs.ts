@@ -34,7 +34,7 @@
  * contract violations throw (unknown job id — a caller bug).
  */
 import { SUPRATAP_CONFIGURATION } from "../../config/feedJobConfiguration";
-import { SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES } from "@supra/tik";
+import { SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES } from "@supra/tik/config";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../../config/tenantDefaults";
 import { UNIVERSE_DEFINITIONS } from "../../seeds/universes";
 import { resolveProviderDataset } from "@supra/flo/vocabulary";

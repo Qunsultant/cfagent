@@ -25,7 +25,7 @@
  * every chain the same way (#3931). There is no provider
  * special case here.
  */
-import { resolveFeedScheduleIntervalMinutes } from "@supra/tik";
+import { resolveFeedScheduleIntervalMinutes } from "@supra/tik/config";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { pipeId } from "../../../services/executionTreeIds";
 import type { IndexId } from "../../../trading/indexMembershipConfig";

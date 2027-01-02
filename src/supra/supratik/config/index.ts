@@ -48,3 +48,4 @@ export * from "./staleAsyncJobReap";
 // index, whose graph reaches low-level schedule services, so
 // aggregating it would cycle guard/mode consumers. Catalogue
 // consumers use `@supra/tik/config/catalogue` (./catalogue.ts).
+export * from "./feedScheduleDeclaration";

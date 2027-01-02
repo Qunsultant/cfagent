@@ -28,7 +28,7 @@
  * (createPipelineStepRegistry) — no second engine entry.
  */
 import type { IndexId } from "../../../trading";
-import { DataProviderId } from "@supra/tap";
+import type { DataProviderId } from "@supra/tap";
 import type { FeedDatasetArtifact, FeedDatasetStore } from "@supra/tap";
 import type { EnrichedDatasetStore } from "../../../data/enrichedDatasetPorts";
 import {

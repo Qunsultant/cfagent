@@ -296,7 +296,10 @@ export function createDeliverChannelSenders(env: Record<string, unknown>): {
   const emailPort = createEmailSender(env as never);
   if (cfpay || emailPort) {
     senders.email = async ({ to, subject, text, html, attachment }) => {
-      const check = validateEmailRecipient(to, env.EMAIL_TO_ALLOWED_DOMAINS as string | undefined);
+      const check = validateEmailRecipient(
+        to,
+        env.EMAIL_TO_ALLOWED_DOMAINS as string | undefined,
+      );
       if (!check.ok) return { ok: false, error: check.reason ?? "Recipient not allowed." };
       if (attachment && emailPort) {
         const sent = await emailPort.send({

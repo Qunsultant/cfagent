@@ -31,7 +31,7 @@
  * residency builds; no second engine entry, no parallel
  * registry.
  */
-import { DataProviderId } from "@supra/tap";
+import type { DataProviderId } from "@supra/tap";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
 import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts";
 // SupraDoc #7152 — type-only: the generate step's writer wiring.
