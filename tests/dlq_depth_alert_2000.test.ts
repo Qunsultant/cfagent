@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
-import { maybeAlertDlqDepth } from "../src/messaging/dlqDepthAlert";
+import { maybeAlertDlqDepth } from "@supra/que";
 
 async function storeWith(n: number) {
   const store = new InMemoryDeadLetterStoreAdapter();

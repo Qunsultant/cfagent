@@ -70,8 +70,8 @@ import {
   type JobPipelineDeps,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import {
   createAsyncCapabilityEngine,
   createExecutionDeadline,
