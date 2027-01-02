@@ -580,3 +580,17 @@ and stored bodies; durable submission and await. Numbered Part modules are
 not a permitted decomposition; facades (`a2aDispatch`, `chatTurnContext`,
 `chatTurnHelpers`, `copilotPorts`, `durableTurnSubmission`) re-export the
 same public surface.
+
+
+## Gateway operation clients as consumers
+
+A capability consuming another capability invokes the generated
+operation by its generated name at its gateway path through this
+gateway, carrying validated claims for the middleware to
+revalidate and a per-call credential resolved from a reference —
+never a stored secret, never an in-process call. SupraTap is the
+first such consumer family: its gateway operation client port and
+HTTP adapter invoke consumed Flo, Tik, and Sec generated
+operations, and served Set and Lin surfaces verbatim, through
+this one transport. Middleware validation, limits, audit, and
+error format apply once, here, for every such call.
