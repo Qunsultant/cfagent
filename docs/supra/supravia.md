@@ -221,7 +221,7 @@ screener reference conforms with zero violations and zero
 grandfathered entries. Full standard:
 [`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
 "Resource-path grammar"; enforcement is the census pin
-`tests/supravia_path_grammar_7925.test.ts` (existing slug-mounted
+`tests/supra/supravia/component/supravia-path-grammar.generated.contract.small.i2.test.ts` (existing slug-mounted
 violations grandfathered by name, ratchet only shrinks; screener
 reference zero-violation pin).
 

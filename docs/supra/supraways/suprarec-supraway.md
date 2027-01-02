@@ -124,7 +124,7 @@ SupraWay is not a capability and has no folder).
 
 Outcome shapes are Rec-owned; capabilities record through the port
 into the one event log, never a capability-local ledger or table.
-Enforcement: `tests/suprapub_wiring_c_7890.test.ts`.
+Enforcement: `tests/supra/suprapub/component/suprapub-wiring.generated.contract.small.i2.test.ts`.
 
 ### The DO-exit adapter way (suprarec-SW-DOEXIT)
 
