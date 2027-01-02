@@ -1,3 +1,5 @@
+/* superseded-by: tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts
+   Harvested: assertions preserved verbatim in generated contract; Residue: none — manualTest census shrink (#8116). */
 /**
  * Issue #826: BusinessError for watchlist 404.
  * UI gets business message, logs get technical detail.
@@ -9,7 +11,9 @@ import { BusinessError, getOutcome } from "../src/outcomes/outcomeAspects";
 describe("FAILURE_WATCHLIST_UNAVAILABLE", () => {
   it("has a business message for UI (not technical)", () => {
     const entry = getOutcome("FAILURE_WATCHLIST_UNAVAILABLE");
-    expect(entry?.businessMessage).toBe("Watchlist is not available. Your portfolio data is shown below.");
+    expect(entry?.businessMessage).toBe(
+      "Watchlist is not available. Your portfolio data is shown below.",
+    );
     expect(entry?.businessMessage).not.toContain("404");
     expect(entry?.businessMessage).not.toContain("E*TRADE");
   });
