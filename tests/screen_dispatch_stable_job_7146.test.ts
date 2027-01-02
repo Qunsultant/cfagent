@@ -32,7 +32,7 @@ import {
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { buildScenario } from "../src/services/goalScenarioEngine";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
+import { InMemoryMessagingAdapter } from "@supra/que";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { SCREENER_COMMAND_ARTIFACT_KEY } from "../src/supra/supraflo/workflows/screenerCollation";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";

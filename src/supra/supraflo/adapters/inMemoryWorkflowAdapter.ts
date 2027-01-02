@@ -52,8 +52,8 @@ import {
 import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
 import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { InMemoryMessagingAdapter } from "../../../messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../../../messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import { JobPipelineControl } from "../core/jobPipelineEngine";
 import { jobRunRecorderFromStore } from "../ports/jobRunRecorder";
 

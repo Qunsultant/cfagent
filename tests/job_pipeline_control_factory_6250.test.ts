@@ -57,8 +57,8 @@ import {
   createBuiltinStepRegistry,
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 
 /** A sink that records every event it receives (tests/otel_job_pipeline_observers_6179 idiom). */
 function recordingSink() {

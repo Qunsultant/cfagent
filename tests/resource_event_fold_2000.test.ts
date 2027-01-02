@@ -27,7 +27,7 @@ import {
   guardResourceEvent,
 } from "../src/observability/resourceEventGuard";
 import { bucketTotals } from "../src/telemetry/resourceUsagePorts";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {
   return {

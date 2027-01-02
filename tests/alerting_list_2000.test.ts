@@ -39,7 +39,7 @@ import {
 import {
   foldEnvelopeToEvent,
 } from "../src/observability/observabilityPorts";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import { createGoalGatherEnrichment } from "../src/services/goalGather";
 import type { ETradeQuote } from "../src/types";
 

@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
-import { replayDeadLetter } from "../src/messaging/deadLetterReplay";
+import { replayDeadLetter } from "@supra/que";
 
 const ENVELOPE = {
   specversion: "1.0",

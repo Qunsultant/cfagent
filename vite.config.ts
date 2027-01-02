@@ -383,6 +383,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/supraset/client.ts"),
       },
       {
+        find: "@supra/set/flags",
+        replacement: configPath("./src/supra/supraset/flags.ts"),
+      },
+      {
         find: "@supra/set",
         replacement: configPath("./src/supra/supraset/index.ts"),
       },
@@ -999,6 +1003,14 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprasku/index.ts"),
       },
       {
+        find: "@supra/que/client",
+        replacement: configPath("./src/supra/supraque/client.ts"),
+      },
+      {
+        find: "@supra/que/consumers",
+        replacement: configPath("./src/supra/supraque/consumers.ts"),
+      },
+      {
         find: "@supra/que",
         replacement: configPath("./src/supra/supraque/index.ts"),
       },
@@ -1238,6 +1250,7 @@ export default defineConfig({
       "@supra/reg/providers": configPath("./src/supra/suprareg/client/stockScreenProviders.ts"),
       "@supra/reg": configPath("./src/supra/suprareg/index.ts"),
       "@supra/set/client": configPath("./src/supra/supraset/client.ts"),
+      "@supra/set/flags": configPath("./src/supra/supraset/flags.ts"),
       "@supra/set": configPath("./src/supra/supraset/index.ts"),
       "@supra/lin": configPath("./src/supra/supralin/index.ts"),
       "@supra/who": configPath("./src/supra/suprawho/index.ts"),
@@ -1572,6 +1585,8 @@ export default defineConfig({
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
       "@supra/sku/seeds": configPath("./src/supra/suprasku/seeds/index.ts"),
       "@supra/sku": configPath("./src/supra/suprasku/index.ts"),
+      "@supra/que/client": configPath("./src/supra/supraque/client.ts"),
+      "@supra/que/consumers": configPath("./src/supra/supraque/consumers.ts"),
       "@supra/que": configPath("./src/supra/supraque/index.ts"),
       "@supra/cap": configPath("./src/supra/supracap/index.ts"),
       "@supra/sim": configPath("./src/supra/suprasim/index.ts"),

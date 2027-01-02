@@ -79,7 +79,7 @@ import {
   createRefundPorts,
   ensureRefundSchema,
 } from "../../../data/createRefundPorts";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 
 import { sagaLegPort, type SagaLegBinding } from "../workflows/sagaLegPort";
 

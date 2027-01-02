@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_FEATURE_FLAGS } from "../src/features/featureFlagPorts";
+import { ALL_FEATURE_FLAGS } from "@supra/set";
 import { dispatchResearchEngineRun } from "../src/supra/supraflo/workflows/researchScreenEngine";
 
 describe("Issue #5122 (Sub-issue 8 of #5109) — Research Release & Operations", () => {

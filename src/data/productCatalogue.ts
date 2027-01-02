@@ -88,7 +88,7 @@ import {
 } from "./priceCataloguePorts";
 import { VALID_TIERS, type StoreTier } from "./commercialPorts";
 import { getSurface } from "../agents/registry";
-import { isKnownFeatureFlag, type FeatureFlag } from "../features/featureFlagPorts";
+import { isKnownFeatureFlag, type FeatureFlag } from "@supra/set";
 // Issue #4696 — created products are subscription-store rows: the
 // builder below reads plan rows + product rows (both supplied by the
 // caller; this module still reads no store itself).

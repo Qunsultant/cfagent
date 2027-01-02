@@ -23,7 +23,7 @@
  * operator-only, and no saga refund execution is built here.
  */
 import type { Env } from "../../../types";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";

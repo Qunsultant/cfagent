@@ -24,7 +24,7 @@
  * resource fields (see screenerNames.ts for the reference
  * implementation) — never hand-spelled. This checker is the
  * census mechanism: the census is GENERATED in CI from the
- * served OpenAPI document (tests/supravia_path_grammar_7925.test.ts)
+ * served OpenAPI document (tests/supra/supravia/component/supravia-path-grammar.generated.contract.small.i2.test.ts)
  * — no hand-maintained grandfather/ratchet list exists
  * (Venus 2026-12-24: no more manual pins). Screener zero is
  * asserted mechanically; every remaining violation must carry

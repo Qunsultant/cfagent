@@ -66,7 +66,7 @@ import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResi
 import { stageQueueSendFromEnv } from "../adapters/stageQueueTransport";
 
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
-import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
+import { createJobPipelineMessaging } from "@supra/que";
 import { createDeadLetterStoreAdapter } from "../../../data/createDeadLetterStorePorts";
 
 import { envStrings } from "../core/envStrings";
