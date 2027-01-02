@@ -103,8 +103,8 @@ import {
 } from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
   JobPipelineControl,
