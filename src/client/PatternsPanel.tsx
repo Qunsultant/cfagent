@@ -48,7 +48,7 @@ import {
 } from "@supra/reg/client";
 import type { CatalogFileDefinition } from "@supra/reg/client";
 import { downloadTextFile } from "@supra/doc/client";
-import type { StockPattern } from "../workflows/stockPatternCatalog";
+import type { StockPattern } from "../supra/supraflo/client";
 import type { StockScreenerFilter } from "../types";
 
 export interface PatternsPanelProps {
