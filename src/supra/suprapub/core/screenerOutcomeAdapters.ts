@@ -8,11 +8,7 @@ import {
   type ScreenerTrace,
 } from "../../../services/screenerTrace";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
-import {
-  absoluteReportUrl,
-  optionsReportUrl,
-  screenerReportUrl,
-} from "../../suprares/core/screenerReportUrl";
+import { absoluteReportUrl, optionsReportUrl, screenerReportUrl } from "@supra/res";
 
 export function screenerOutcomeFromEvent(
   event: import("../../../events/screenerEvents").ScreenerEvent,
