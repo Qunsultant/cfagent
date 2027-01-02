@@ -86,7 +86,7 @@ import {
   SCREENER_STORE_STEP,
 } from "./screenerPipelineJobs";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
-import { runScreenOnGenericHost, type ScreenerEngineStep } from "../../../workflows/screenDispatch";
+import { runScreenOnGenericHost, type ScreenerEngineStep } from "../workflows/screenDispatch";
 
 import type { JobPipelineDeps } from "../core/jobPipelineEngine";
 import {
@@ -95,7 +95,7 @@ import {
   shardScreenRequest,
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
-} from "../../../workflows/screenerCollation";
+} from "../workflows/screenerCollation";
 
 /** Single-attempt policy: a throwing unit fails fast (no retry sleeps in tests). */
 const SINGLE_ATTEMPT_POLICY = {

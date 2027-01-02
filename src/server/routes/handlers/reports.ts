@@ -1685,7 +1685,8 @@ export async function handleReportsRoutes(
         await readStore("jobRunRecords", async () => {
           const { listD1JobRunRecordSummaries, runSummaryFromJobRunRecord } =
             await import("../../../services/runSummaries");
-          const { isInnerShardScanJobId } = await import("../../../workflows/optionsScreenEngine");
+          const { isInnerShardScanJobId } =
+            await import("../../../supra/supraflo/workflows/optionsScreenEngine");
           let rows: RunSummary[];
           if (deps.jobRunRecordReader) {
             const records = await deps.jobRunRecordReader(limit);
@@ -1893,7 +1894,8 @@ export async function handleReportsRoutes(
         listScheduledReports,
         resolveCanonicalReportBody,
       } = await import("../../../services/scheduledReports");
-      const { buildReplayFromRecord } = await import("../../../workflows/reportReplay");
+      const { buildReplayFromRecord } =
+        await import("../../../supra/supraflo/workflows/reportReplay");
       let hit: ScheduledReportHit | null = null;
       if (reportId) {
         hit = await getScheduledReportById(deps.env ?? {}, reportId, { userLogin });

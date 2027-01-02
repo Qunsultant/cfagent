@@ -116,8 +116,8 @@ import {
   optionsStageStorageFromArtifacts,
   strategyScreenJobDefinition,
   strategyScreenJobId,
-} from "../../../workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
+} from "../workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 import {
   decodeOptionsRequestShape,
   OptionsStepPortsError,
@@ -127,7 +127,7 @@ import {
   validateUniverseDepsStageInput,
   type BrokerStageInput,
   type UniverseDepsStageInput,
-} from "../../../workflows/optionsStepPorts";
+} from "../workflows/optionsStepPorts";
 import { OPTIONS_PIPELINE_STAGES } from "../core/stageRuntimeIds";
 import { startManagedWorkflowInstance } from "./workflowInstanceSeam";
 import { workflowIdForJob } from "../ports/workflowPorts";
