@@ -447,7 +447,10 @@ import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import { traceForMcp } from "../src/mcps/openaimp/agentDbReadCommands";
 import { newTraceContext, formatTraceparent } from "../src/observability/observabilityPorts";
-import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
+import type {
+  ScreenerWorkflowDeps,
+  ShardScreenResult,
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -800,14 +803,14 @@ import {
   type PaymentWorkflowDeps,
   type PaymentWorkflowOutcome,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import { NativeMonetizationGate } from "../src/services/nativeMonetization";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { PaidScreenStorePorts } from "../src/services/paidScreenSubmission";
-import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
+import { workflowTenantId } from "../src/supra/supraflo/workflows/screenerWorkflowRoutes";
 
 const PAID_EMAIL = "alice@example.com";
 const STOCK_PRICE_USD = 0.02;

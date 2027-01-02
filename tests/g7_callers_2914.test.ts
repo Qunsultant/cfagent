@@ -48,7 +48,7 @@ import {
   buildParentScreenCommand,
   shardsForUniverse,
   startStockScreenWorkflowOrNull,
-} from "../src/workflows/screenExecutionBroker";
+} from "../src/supra/supraflo/workflows/screenExecutionBroker";
 import { startScheduledShardedChain } from "../archive/src/workflows/startScheduledShardedChain.deprecated";
 import { copilotStockScreenPort } from "../src/supra/supravia/core/copilotPorts";
 
@@ -305,7 +305,7 @@ describe("caller pins (#2914)", () => {
   });
 
   it("the capability inventory reconciles the cache and records the goal decision", () => {
-    const inv = read("workflows/stockScreenCapability.ts");
+    const inv = read("supra/supraflo/workflows/stockScreenCapability.ts");
     expect(inv).toContain("screener-delivery-cache");
     expect(inv).toContain("delivery cache (not a recorder)");
     expect(inv).toContain("2026-11-03");
