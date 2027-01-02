@@ -1,13 +1,13 @@
 # Fleet AGENTS.md — Consolidated Draft
 
-| Field | Value |
-|---|---|
-| Status | Draft for owner and fleet review; not yet the governing fleet document |
-| Date | 2027-01-01 |
-| Scope | Working rules only: how the fleet analyses, builds, reviews, delivers, documents, and coordinates |
+| Field              | Value                                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Status             | Draft for owner and fleet review; not yet the governing fleet document                                               |
+| Date               | 2027-01-01                                                                                                           |
+| Scope              | Working rules only: how the fleet analyses, builds, reviews, delivers, documents, and coordinates                    |
 | Companion document | A separate fleet `MEMORY.md` carries programme state, history, and dated facts; the two documents are never combined |
-| Sources | Latest posted lane documents only, listed in Section 2; on-main lane files were not used |
-| Completeness | Nine lanes incorporated; two lanes outstanding, listed in Section 15 |
+| Sources            | Latest posted lane documents only, listed in Section 2; on-main lane files were not used                             |
+| Completeness       | Nine lanes incorporated; two lanes outstanding, listed in Section 15                                                 |
 
 ## Table of contents
 
@@ -56,17 +56,17 @@
 
 ### 2.1 Sources used
 
-| Lane | Source | Form used |
-|---|---|---|
-| CEO-aimp | `8297398784.md` | The `AGENTS.md` part only; the `MEMORY.md` part was excluded by instruction |
-| cio-aimp | `8297429667.md` | Lane synthesis of its `AGENTS.md` and `MEMORY.md`; working rules extracted |
-| CFO-qunso | `8297440970.md` | Lane synthesis of its `AGENTS.md` and `MEMORY.md`; working rules extracted |
-| CTO-mbshr | `8297486003.md` | Full latest `AGENTS.md`, posted verbatim |
-| CBO-mlops | `8297519355.md` | Full latest `AGENTS.md`, posted with private local paths redacted |
-| CAIO-quns | `~/AGENTS.md` | The lane's own current `AGENTS.md` |
-| CLO-arsi | `8298382559.md` | Lane synthesis of its `AGENTS.md` (Part B), with supersessions stated in the source |
-| CDO-mha7 | `8298384943.md` | Full latest `AGENTS.md`, posted verbatim |
-| CPO-dhmp | `8298397498.md` | Lane synthesis of its `AGENTS.md`; working rules extracted |
+| Lane      | Source          | Form used                                                                           |
+| --------- | --------------- | ----------------------------------------------------------------------------------- |
+| CEO-aimp  | `8297398784.md` | The `AGENTS.md` part only; the `MEMORY.md` part was excluded by instruction         |
+| cio-aimp  | `8297429667.md` | Lane synthesis of its `AGENTS.md` and `MEMORY.md`; working rules extracted          |
+| CFO-qunso | `8297440970.md` | Lane synthesis of its `AGENTS.md` and `MEMORY.md`; working rules extracted          |
+| CTO-mbshr | `8297486003.md` | Full latest `AGENTS.md`, posted verbatim                                            |
+| CBO-mlops | `8297519355.md` | Full latest `AGENTS.md`, posted with private local paths redacted                   |
+| CAIO-quns | `~/AGENTS.md`   | The lane's own current `AGENTS.md`                                                  |
+| CLO-arsi  | `8298382559.md` | Lane synthesis of its `AGENTS.md` (Part B), with supersessions stated in the source |
+| CDO-mha7  | `8298384943.md` | Full latest `AGENTS.md`, posted verbatim                                            |
+| CPO-dhmp  | `8298397498.md` | Lane synthesis of its `AGENTS.md`; working rules extracted                          |
 
 ### 2.2 Collection rule
 
@@ -516,9 +516,9 @@ Rules in this section bind the named lane. They are recorded here so other lanes
 
 The following lanes have no latest posted document in the source set for this synthesis. This section is a named placeholder only. No rules are stated for these lanes, and none are inferred from other lanes' documents, from on-main lane files, or from programme state.
 
-| Lane | Status |
-|---|---|
-| COO | Latest posted document outstanding; rules not yet incorporated |
+| Lane | Status                                                         |
+| ---- | -------------------------------------------------------------- |
+| COO  | Latest posted document outstanding; rules not yet incorporated |
 | CISO | Latest posted document outstanding; rules not yet incorporated |
 
 When each lane posts its latest document to the consolidation issue, its working rules are folded into Sections 3 to 13 where they are fleet rules, attributed in Section 14 where they are lane rules, and any new contradiction is resolved in Section 16 against the owner's rulings. The placeholder row for that lane is then removed in the same change.
@@ -527,25 +527,25 @@ When each lane posts its latest document to the consolidation issue, its working
 
 Each resolution below follows the owner's named ruling. The superseded reading is recorded so it is not reintroduced from a stale lane document.
 
-| # | Contradiction in sources | Resolution |
-|---|---|---|
-| 1 | Lane documents delivered as pull requests or new issues versus posted to the consolidation issue | Collect-only: lane documents are posted to the consolidation issue; no pull request and no new issue for the handoff (Section 2.2) |
-| 2 | One combined fleet document versus separate AGENTS and MEMORY documents | Two separate holistic documents, never combined; rules here, dated state in fleet `MEMORY.md` (Section 1.2) |
-| 3 | Generator owned by one lane, others wait or apply only, versus shared ownership | It is SupraLab's generator and everybody contributes; ownership is coordination, not a waiting queue (Section 8.3) |
-| 4 | Human checklist review as the gate versus automated verification | Machine checklist: mechanically checkable items are verified and enrolled by automation; human judgment covers only what cannot yet be mechanized (Section 7.2) |
-| 5 | Successor and joint-successor vehicles, duplicate issues, parallel builds versus one vehicle | No duplicate vehicles; same pull request by default, one successor only when same-pull-request work is genuinely impossible and named (Sections 5.3, 6.3) |
-| 6 | Draft-and-wait, creation without merge progress, momentary zero lists versus daily zero | PR-zero: merge or close to zero every day, stayed-closed proof, closing means merging the value in (Section 6.1) |
-| 7 | CEO reviews every pull request; approval collected or defected as manual approval; sequencing waits | Duty PASS on the exact head: duty roster approves, author excluded, CEO directs and reviews one, no sequencing wait, PASS gate distinct from manual approval (Section 7.1) |
-| 8 | Hand-written tests, manual pins, and manual census versus generated proof | Generation on every pull request with `npm run qa:supraops`; no manual pins, hand tests, or census where generation covers it (Section 8.3) |
-| 9 | Daily improvement sub-issues filed from duty versus report-only duty | No unasked filing: duty is review, report, and proof; findings go to the CEO lane and owner, filed only when the owner asks (Section 5.2) |
-| 10 | Build or fix first, analyse after, versus analysis first | Regression first: documented regression analysis before any task, root cause and fix first when a regression is found (Section 4.1) |
-| 11 | Routine rebase onto main before every publish versus no routine rebase | No routine rebase; verify against current main before publish and enroll, update the branch only on conflict, stale checks, or queue need (Section 6.3) |
-| 12 | Ready plus auto-merge as soon as CI is green versus draft held until PASS | Draft, auto-merge stripped, native auto-merge off until duty PASS on the exact head plus green; then enroll (Section 7.1) |
-| 13 | Multi-document sync minimums per touched capability versus one owning capability | Doc-sync one owning capability per pull request; touched capabilities create no obligation; no stamped paragraphs (Section 10.3) |
-| 14 | Merge method and enrollment described differently across lanes and eras | Native merge queue only, enrolled through the queue path, membership verified on the queue page; method follows the live ruleset, never a remembered default (Sections 6.4, 7.4) |
-| 15 | Closure keyword forms stated differently across lanes | The one closure mechanism and its current structured declarations govern, proven on exact CI inputs against fresh main; prose alone closes nothing (Section 6.5) |
-| 16 | Ask before every command versus durable approval and autonomous workflow | Standing authorization covers routine work; ask only for genuinely non-usual decisions; durable write approval prevents per-write cards (Section 12) |
-| 17 | Custom queue-enrollment mutation, label nudges, and sweep enrollment versus native merge entry | Native Merge when ready enabled on the PASS verdict under the ruleset; custom enqueue polling retired and archived; only the PASS-only auto-merge label and decision summary remain custom (Section 7.4) |
+| #   | Contradiction in sources                                                                            | Resolution                                                                                                                                                                                               |
+| --- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Lane documents delivered as pull requests or new issues versus posted to the consolidation issue    | Collect-only: lane documents are posted to the consolidation issue; no pull request and no new issue for the handoff (Section 2.2)                                                                       |
+| 2   | One combined fleet document versus separate AGENTS and MEMORY documents                             | Two separate holistic documents, never combined; rules here, dated state in fleet `MEMORY.md` (Section 1.2)                                                                                              |
+| 3   | Generator owned by one lane, others wait or apply only, versus shared ownership                     | It is SupraLab's generator and everybody contributes; ownership is coordination, not a waiting queue (Section 8.3)                                                                                       |
+| 4   | Human checklist review as the gate versus automated verification                                    | Machine checklist: mechanically checkable items are verified and enrolled by automation; human judgment covers only what cannot yet be mechanized (Section 7.2)                                          |
+| 5   | Successor and joint-successor vehicles, duplicate issues, parallel builds versus one vehicle        | No duplicate vehicles; same pull request by default, one successor only when same-pull-request work is genuinely impossible and named (Sections 5.3, 6.3)                                                |
+| 6   | Draft-and-wait, creation without merge progress, momentary zero lists versus daily zero             | PR-zero: merge or close to zero every day, stayed-closed proof, closing means merging the value in (Section 6.1)                                                                                         |
+| 7   | CEO reviews every pull request; approval collected or defected as manual approval; sequencing waits | Duty PASS on the exact head: duty roster approves, author excluded, CEO directs and reviews one, no sequencing wait, PASS gate distinct from manual approval (Section 7.1)                               |
+| 8   | Hand-written tests, manual pins, and manual census versus generated proof                           | Generation on every pull request with `npm run qa:supraops`; no manual pins, hand tests, or census where generation covers it (Section 8.3)                                                              |
+| 9   | Daily improvement sub-issues filed from duty versus report-only duty                                | No unasked filing: duty is review, report, and proof; findings go to the CEO lane and owner, filed only when the owner asks (Section 5.2)                                                                |
+| 10  | Build or fix first, analyse after, versus analysis first                                            | Regression first: documented regression analysis before any task, root cause and fix first when a regression is found (Section 4.1)                                                                      |
+| 11  | Routine rebase onto main before every publish versus no routine rebase                              | No routine rebase; verify against current main before publish and enroll, update the branch only on conflict, stale checks, or queue need (Section 6.3)                                                  |
+| 12  | Ready plus auto-merge as soon as CI is green versus draft held until PASS                           | Draft, auto-merge stripped, native auto-merge off until duty PASS on the exact head plus green; then enroll (Section 7.1)                                                                                |
+| 13  | Multi-document sync minimums per touched capability versus one owning capability                    | Doc-sync one owning capability per pull request; touched capabilities create no obligation; no stamped paragraphs (Section 10.3)                                                                         |
+| 14  | Merge method and enrollment described differently across lanes and eras                             | Native merge queue only, enrolled through the queue path, membership verified on the queue page; method follows the live ruleset, never a remembered default (Sections 6.4, 7.4)                         |
+| 15  | Closure keyword forms stated differently across lanes                                               | The one closure mechanism and its current structured declarations govern, proven on exact CI inputs against fresh main; prose alone closes nothing (Section 6.5)                                         |
+| 16  | Ask before every command versus durable approval and autonomous workflow                            | Standing authorization covers routine work; ask only for genuinely non-usual decisions; durable write approval prevents per-write cards (Section 12)                                                     |
+| 17  | Custom queue-enrollment mutation, label nudges, and sweep enrollment versus native merge entry      | Native Merge when ready enabled on the PASS verdict under the ruleset; custom enqueue polling retired and archived; only the PASS-only auto-merge label and decision summary remain custom (Section 7.4) |
 
 ## 17. Consolidated checklists
 
@@ -580,7 +580,7 @@ Each resolution below follows the owner's named ruling. The superseded reading i
 
 ## 18. Changelog
 
-| Date | Change |
-|---|---|
+| Date       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2027-01-01 | Folded in the latest posted documents of CLO-arsi, CDO-mha7, and CPO-dhmp: provenance and completeness updated in Section 2, genuinely new rules added to Sections 3.3, 5.1, 6.2, 7.4, 8.1, 8.2, 8.3, 8.4, 9.2, 9.3, 11.3, and 13.2, lane rules attributed in Sections 14.7 to 14.9, CLO, CDO, and CPO removed from the Section 15 placeholder (COO and CISO remain outstanding), and native merge entry recorded as contradiction 17 in Section 16; superseded forms in the new sources were not revived |
-| 2027-01-01 | Initial consolidated draft synthesized from the latest posted documents of CEO-aimp, cio-aimp, CFO-qunso, CTO-mbshr, CBO-mlops, and CAIO-quns; CPO, CDO, CLO, COO, and CISO recorded as outstanding in the Section 15 placeholder; contradictions resolved against the owner's rulings in Section 16 |
+| 2027-01-01 | Initial consolidated draft synthesized from the latest posted documents of CEO-aimp, cio-aimp, CFO-qunso, CTO-mbshr, CBO-mlops, and CAIO-quns; CPO, CDO, CLO, COO, and CISO recorded as outstanding in the Section 15 placeholder; contradictions resolved against the owner's rulings in Section 16                                                                                                                                                                                                      |

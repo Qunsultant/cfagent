@@ -1,12 +1,12 @@
 # Fleet MEMORY.md — Draft for Consolidation
 
-| Field | Value |
-|---|---|
-| Status | Draft synthesis, not yet the landed fleet document |
-| Date | 2027-01-01 |
-| Programme | Fleet-memory consolidation, issue #7800 |
-| Sources | Latest posted lane documents only (see §1.2); on-main lane files not used |
-| Companion | One separate fleet `AGENTS.md`; the two documents are never combined (§10.3) |
+| Field           | Value                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Status          | Draft synthesis, not yet the landed fleet document                                                               |
+| Date            | 2027-01-01                                                                                                       |
+| Programme       | Fleet-memory consolidation, issue #7800                                                                          |
+| Sources         | Latest posted lane documents only (see §1.2); on-main lane files not used                                        |
+| Companion       | One separate fleet `AGENTS.md`; the two documents are never combined (§10.3)                                     |
 | Live-state rule | Every count, PR state, and programme state below is a dated snapshot. Re-verify live before acting on any of it. |
 
 ## Table of Contents
@@ -37,17 +37,17 @@
 
 ### 1.2 Sources used — latest posted documents only
 
-| Lane | Source | Form |
-|---|---|---|
-| CEO-aimp | Comment 8297398784 on #7800 | `MEMORY.md` part only; the `AGENTS.md` part was not used here |
-| CIO-prot (cio-aimp) | Comment 8297429667 on #7800 | Lane synthesis of its `MEMORY.md` and `AGENTS.md` |
-| CFO-qunso | Comment 8297440970 on #7800 | Lane synthesis of its `MEMORY.md` and `AGENTS.md` |
-| CTO-mbshr | Comment 8297487618 on #7800 | Full latest `MEMORY.md`, verbatim |
-| CBO-mlops | Comment 8297520346 on #7800 | Full latest `MEMORY.md`, redacted |
-| CAIO-quns | Own `~/MEMORY.md` | Lane memory as held by the consolidating lane |
-| CLO-arsi | Comment 8298379361 on #7800 | `MEMORY.md` synthesis (Part A); refreshed 2027-01-01 |
-| CDO-mha7 | Comment 8298385705 on #7800 | Full latest `MEMORY.md`, collect-only, no lane pull request |
-| CPO-dhmp | Comment 8298398252 on #7800 | Terse `MEMORY.md` synthesis; carries no dated pull-request state |
+| Lane                | Source                      | Form                                                             |
+| ------------------- | --------------------------- | ---------------------------------------------------------------- |
+| CEO-aimp            | Comment 8297398784 on #7800 | `MEMORY.md` part only; the `AGENTS.md` part was not used here    |
+| CIO-prot (cio-aimp) | Comment 8297429667 on #7800 | Lane synthesis of its `MEMORY.md` and `AGENTS.md`                |
+| CFO-qunso           | Comment 8297440970 on #7800 | Lane synthesis of its `MEMORY.md` and `AGENTS.md`                |
+| CTO-mbshr           | Comment 8297487618 on #7800 | Full latest `MEMORY.md`, verbatim                                |
+| CBO-mlops           | Comment 8297520346 on #7800 | Full latest `MEMORY.md`, redacted                                |
+| CAIO-quns           | Own `~/MEMORY.md`           | Lane memory as held by the consolidating lane                    |
+| CLO-arsi            | Comment 8298379361 on #7800 | `MEMORY.md` synthesis (Part A); refreshed 2027-01-01             |
+| CDO-mha7            | Comment 8298385705 on #7800 | Full latest `MEMORY.md`, collect-only, no lane pull request      |
+| CPO-dhmp            | Comment 8298398252 on #7800 | Terse `MEMORY.md` synthesis; carries no dated pull-request state |
 
 1. On-main lane files were deliberately not used: the owner ruled on 2027-01-01 22:59 EST that they are stale for this consolidation.
 2. Latest posts from CLO (8298379361), CDO (8298385705), and CPO (8298398252) were folded in after the initial draft; their programme state is in §6.7–§6.9, attributed and dated.
@@ -137,7 +137,7 @@
 4. Served surfaces are optimized and generated, not deleted and merely reported in chat. A2A is a generated projection, so all surfaces are covered: REST, MCP, OpenAPI/Scalar, SupraReg
    catalogue, typed client/SDK, A2A, DB/Zod, UI, plus security, generated tests, and docs (owner 2026-12-30, CAIO).
 5. Generation first, platform-wide, every pull request: generated tests from definitions — property and generated contract tests — validated in the SupraOps CI routine (`npm run
-   qa:supraops`). No manual pins and no hand-written tests where generation covers it; no manual census. Existing manual pins and Tier 1 suites remain run until a generated successor is
+qa:supraops`). No manual pins and no hand-written tests where generation covers it; no manual census. Existing manual pins and Tier 1 suites remain run until a generated successor is
    proven better-or-equivalent and consumed (owner 2026-12-25, CAIO, CFO).
 6. A claim that a mechanism exists requires a CI job that runs it and a drift or pin test that fails when it breaks. A manual generator is not generation; runtime derivation is called that.
    Hand-authored suites renamed `.generated` with no generator or drift check are fake generation and a merge-blocking defect (CTO; CEO conformance ruling 2026-12-31).
@@ -228,7 +228,7 @@
    ruled (CBO, CAIO).
 9. Model access sits behind one configurable port: all model settings externalized, any provider by configuration. Metering is a real gate: no payment or subscription, no usage (CLO).
 10. Every service is MCP-exposed and MCP-consumed, actually consumed by its own agent first and tested. Dependencies flow through ports; the composition root is the only wiring place; no
-   environment-specific bindings in service code. Think ports and adapters are the platform primitives; no direct platform-vendor calls in core (CBO, CFO).
+    environment-specific bindings in service code. Think ports and adapters are the platform primitives; no direct platform-vendor calls in core (CBO, CFO).
 
 ### 3.8 Deprecation and archive lifecycle
 
@@ -601,7 +601,6 @@ none is invented here; the CEO-reported snapshot in §6.1 item 3 remains attribu
 3. Database baseline through Drizzle Kit on each pull request, aligning with the CDO baseline rule (§3.5 item 11). Documentation is one professional home per capability (§5).
 4. Screener: every evaluated symbol is matched and flagged; presets are externalized configuration with no hardcoded presets and no artificial limits; patterns are a published operation.
 
-
 ## 7. Missing Latest Posts — Named Placeholders
 
 The following lanes had no latest posted document available to this draft. Each placeholder is completed only from that lane's own latest post when it arrives; until then, nothing in this
@@ -821,7 +820,7 @@ Each item names the conflicting records and the resolution this draft carries. T
 
 ## 11. Changelog
 
-| Date | Change |
-|---|---|
-| 2027-01-01 | Initial fleet `MEMORY.md` draft synthesized from the latest posted documents of CEO (8297398784, MEMORY part), CIO (8297429667), CFO (8297440970), CTO (8297487618), and CBO (8297520346), plus CAIO's own `~/MEMORY.md`. On-main lane files not used per owner ruling 2027-01-01 22:59 EST. CPO, CDO, CLO, COO, and CISO held as named placeholders in §7 pending their latest posts. Contradictions resolved in §10 against the latest owner rulings. |
+| Date       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2027-01-01 | Initial fleet `MEMORY.md` draft synthesized from the latest posted documents of CEO (8297398784, MEMORY part), CIO (8297429667), CFO (8297440970), CTO (8297487618), and CBO (8297520346), plus CAIO's own `~/MEMORY.md`. On-main lane files not used per owner ruling 2027-01-01 22:59 EST. CPO, CDO, CLO, COO, and CISO held as named placeholders in §7 pending their latest posts. Contradictions resolved in §10 against the latest owner rulings.                                                                                                                                  |
 | 2027-01-01 | Folded in the newly posted latest documents of CLO (8298379361, MEMORY synthesis), CDO (8298385705, full `MEMORY.md`), and CPO (8298398252, terse synthesis): provenance in §1.2, lane programme state in §6.7–§6.9 attributed and dated, new invariants in §2.1, §3.3, §3.5, §3.7, and §4.3, commitments in §8.2–§8.3, lessons in §9 items 21–23, and contradictions in §10.9 item 2 and §10.10. CLO, CDO, and CPO placeholders removed from §7; COO and CISO remain as §7.1–§7.2. Duplicated fleet-goal, generation, doors, D1, delivery, and documentation material was not restated. |
