@@ -84,6 +84,22 @@ Consolidated away by #7712 (functions preserved, files removed):
 CI machinery layout (#8758 slice 3): see the sole home,
 [docs/supra/supraops.md](../../../supra/supraops.md).
 
+## Composite setup action (#9205)
+
+`.github/actions/setup-node-workspace` is the one in-job setup sequence
+after checkout: Node from `.nvmrc`, npm/`node_modules` caches, `npm ci`
+only on an exact `node_modules` cache miss (lockfile-keyed, the same cache
+`ci.yml` uses), and generated outputs (`run`/`artifact`/`none`), with
+optional Vitest/Playwright caches and a deliberate re-checkout mode.
+Checkout itself stays in each calling job, because a local composite
+action is read from the workspace and cannot perform the first checkout.
+Callers keep triggers, permissions, job names, checkouts, exact
+`npm ci` arguments, and every post-setup step unchanged; action pins bump
+in this one file. Migrated callers: SupraOps QA
+(`.github/workflows/supraops-qa.yml`) and the Deploy and Post-deploy QA
+jobs in `.github/workflows/deploy.yml`. `ci.yml` migration is held for its
+own slice under #9200.
+
 ## Definition validator step (#9162)
 
 The SupraOps QA workflow "definition validator" step runs
