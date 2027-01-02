@@ -1449,6 +1449,13 @@ head, with source/generator presence required; mechanism home
 [verify.md](supraops/verify.md), pointer only here.
 
 
-## Residency slice 2 (#7665, #9188)
+## Residency slice 1 (#7665, #9187)
 
-FinHub finance is resident in SupraPay (owning), SupraRev and SupraSub behind their barrels, with browser-safe client entries for pure vocabulary. Archive census nonResident falls by 58 against current main; touched consumer capabilities carry generated mirrored deltas. No behaviour change.
+Queue transport is resident in SupraQue and feature-flag resolution in
+SupraSet behind their barrels; schedule-channel flag values live in
+SupraTik, the capability they gate. Consumers import capability barrels
+only, originals are archived superseded-by, and the archive census
+nonResident count falls by 22 against current main. Touched
+capabilities (SupraQue owning; SupraSet/SupraTik/SupraPub/SupraVia/
+SupraFlo consumers) each carry a distinct capability doc or generated
+mirrored test delta in this PR; no behaviour change.
