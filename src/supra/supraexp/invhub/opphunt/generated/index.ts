@@ -13,13 +13,13 @@ export const OPPHUNT_GENERATED_SECTIONS: ReadonlyArray<GeneratedSectionDescripto
     area: "opphunt",
     title: "Opportunity Hunt",
     kind: "generated",
-    operation: null,
+    operation: { path: "/api/opportunity-hunt/run", method: "post" },
     form: {
       submitLabel: "Run Opportunity Hunt",
-      pickers: [{ property: "providerId", kind: "provider" }],
+      pickProperties: [],
     },
     table: {
-      rowProperty: "rows",
+      rowProperty: "setups",
       ariaLabel: "Opportunity Hunt results",
       emptyText: "No Opportunity Hunt results yet.",
     },
