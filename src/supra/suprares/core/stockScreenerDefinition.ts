@@ -265,6 +265,18 @@ export const STOCK_SCREENER_DEFINITION = defineCapability({
       "ScreenerTasksResponseSchema",
       "free",
     ]),
+    operation([
+      "patterns_list",
+      "get",
+      "/api/v2/screener/patterns",
+      "List screener pattern definitions",
+      "mcp:read",
+      "consumer",
+      "screenerService.patternsList",
+      {},
+      "PatternsListResponseSchema",
+      "free",
+    ]),
   ],
   businessRules: [
     {
