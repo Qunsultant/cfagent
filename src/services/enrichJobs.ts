@@ -47,27 +47,19 @@ import {
   computeSma,
   computeTechnicals,
   marketDataResearchBarsToDailyBars,
-  scrubFailureMessage,
-  type DataProviderId,
   type IndexId,
-  type QuoteResult,
   type ScreeningIndicators,
   type YahooDailyBar,
 } from "../trading";
+import { scrubFailureMessage, type DataProviderId, type QuoteResult } from "@supra/tap";
 import {
   feedDatasetRowCount,
   type FeedDatasetArtifact,
   type FeedDatasetStore,
   type FeedSentimentRow,
 } from "@supra/tap";
-import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../data/jobRunRecordPorts";
-import {
-  normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "../data/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import {
   type EnrichedDatasetArtifact,
   type EnrichedDatasetStore,
@@ -334,7 +326,10 @@ function resolveElementsKnob(
   const raw = env[knobKey(jobId, "ELEMENTS")];
   if (typeof raw !== "string" || !raw.trim()) return [...fallback];
   return validateEnrichElements(
-    raw.split(",").map((s) => s.trim()).filter(Boolean),
+    raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
   );
 }
 
@@ -426,19 +421,11 @@ export const ENRICH_JOB_DEFAULTS = {
  * elements for jobs with a technicals join source, plus the
  * sentiment element for jobs with a sentiment join source).
  */
-export function buildEnrichJobRegistry(
-  env: Record<string, string | undefined>,
-): EnrichJobRegistry {
+export function buildEnrichJobRegistry(env: Record<string, string | undefined>): EnrichJobRegistry {
   const feedRegistry = buildFeedJobRegistry(env);
-  const fundamentalsJobs = feedRegistry
-    .list()
-    .filter((j) => j.dataset === "fundamentals");
-  const technicalsJobs = feedRegistry
-    .list()
-    .filter((j) => j.dataset === "technicals");
-  const sentimentJobs = feedRegistry
-    .list()
-    .filter((j) => j.dataset === "sentiment");
+  const fundamentalsJobs = feedRegistry.list().filter((j) => j.dataset === "fundamentals");
+  const technicalsJobs = feedRegistry.list().filter((j) => j.dataset === "technicals");
+  const sentimentJobs = feedRegistry.list().filter((j) => j.dataset === "sentiment");
   const registry = new EnrichJobRegistry();
   for (const feed of feedRegistry.list()) {
     if (feed.dataset !== "quotes") continue;
@@ -672,7 +659,10 @@ export function computeEnrichment(input: EnrichComputationInput): EnrichComputat
     }
     const bySymbol = new Map<string, Record<string, unknown>>();
     for (const row of artifact.fundamentals ?? []) {
-      bySymbol.set(row.symbol.toUpperCase(), row.fundamentals as unknown as Record<string, unknown>);
+      bySymbol.set(
+        row.symbol.toUpperCase(),
+        row.fundamentals as unknown as Record<string, unknown>,
+      );
     }
     joinRows.set(source.feedJobId, bySymbol);
   }
@@ -768,11 +758,7 @@ export function computeEnrichment(input: EnrichComputationInput): EnrichComputat
           unavailable.push(element);
           if (sentimentJoinPresent) {
             joinMissing.add(fields.symbol);
-            noteGap(
-              element,
-              ENRICH_GAP_REASONS.symbolNotInJoinDataset,
-              fields.symbol,
-            );
+            noteGap(element, ENRICH_GAP_REASONS.symbolNotInJoinDataset, fields.symbol);
           }
           continue;
         }
@@ -799,11 +785,7 @@ export function computeEnrichment(input: EnrichComputationInput): EnrichComputat
           unavailable.push(element);
           if (technicalsJoinPresent) {
             joinMissing.add(fields.symbol);
-            noteGap(
-              element,
-              ENRICH_GAP_REASONS.symbolNotInJoinDataset,
-              fields.symbol,
-            );
+            noteGap(element, ENRICH_GAP_REASONS.symbolNotInJoinDataset, fields.symbol);
           }
           continue;
         }
@@ -847,7 +829,10 @@ export function computeEnrichment(input: EnrichComputationInput): EnrichComputat
             element,
             "intradayPosition",
             fields.high > fields.low
-              ? Math.min(1, Math.max(0, (fields.lastPrice - fields.low) / (fields.high - fields.low)))
+              ? Math.min(
+                  1,
+                  Math.max(0, (fields.lastPrice - fields.low) / (fields.high - fields.low)),
+                )
               : null,
           );
           break;
@@ -910,8 +895,7 @@ export function computeEnrichment(input: EnrichComputationInput): EnrichComputat
                   1,
                   Math.max(
                     0,
-                    (fields.lastPrice - fields.week52Low) /
-                      (fields.week52High - fields.week52Low),
+                    (fields.lastPrice - fields.week52Low) / (fields.week52High - fields.week52Low),
                   ),
                 )
               : null,
@@ -1086,8 +1070,7 @@ export async function resolveFeedInputArtifact(
       // it never matches a universe filter (an undefined filter
       // still matches it — the caller asked for no universe).
       (universeIndex === undefined ||
-        (a.universe.kind === "index" &&
-          a.universe.index === universeIndex)),
+        (a.universe.kind === "index" && a.universe.index === universeIndex)),
   );
 }
 
@@ -1198,42 +1181,40 @@ export async function runEnrichJob(
       },
       async () => {
         const stored = await deps.enrichedStore.store({
-      jobId: def.id,
-      feedJobId: def.feedJobId,
-      sourceId: def.sourceId,
-      dataset: def.dataset,
-      universe: partial.inputArtifact?.universe ?? {
-        kind: "index",
-        index: def.universe.index,
-        label: def.universe.label,
-        snapshotDate: null,
-        sourceLabel: null,
-        size: 0,
-      },
-      inputArtifactId: partial.inputArtifact?.id ?? "",
-      inputRunId: partial.inputArtifact?.run.runId ?? "",
-      inputAsOf: partial.inputArtifact?.asOf ?? "",
-      elements,
-      gaps: partial.gaps,
-      elementCoverage: partial.elementCoverage,
-      rows: partial.rows,
-      run: {
-        runId,
-        trigger,
-        kind,
-        startedAt,
-        finishedAt,
-        status: partial.status,
-        requested: partial.requested,
-        received: partial.received,
-        failed: partial.failed,
-        missingSymbols: partial.inputArtifact
-          ? partial.inputArtifact.run.missingSymbols
-          : [],
-        codedError: partial.codedError,
-        errorMessage: partial.errorMessage,
-      },
-      nowIso: finishedAt,
+          jobId: def.id,
+          feedJobId: def.feedJobId,
+          sourceId: def.sourceId,
+          dataset: def.dataset,
+          universe: partial.inputArtifact?.universe ?? {
+            kind: "index",
+            index: def.universe.index,
+            label: def.universe.label,
+            snapshotDate: null,
+            sourceLabel: null,
+            size: 0,
+          },
+          inputArtifactId: partial.inputArtifact?.id ?? "",
+          inputRunId: partial.inputArtifact?.run.runId ?? "",
+          inputAsOf: partial.inputArtifact?.asOf ?? "",
+          elements,
+          gaps: partial.gaps,
+          elementCoverage: partial.elementCoverage,
+          rows: partial.rows,
+          run: {
+            runId,
+            trigger,
+            kind,
+            startedAt,
+            finishedAt,
+            status: partial.status,
+            requested: partial.requested,
+            received: partial.received,
+            failed: partial.failed,
+            missingSymbols: partial.inputArtifact ? partial.inputArtifact.run.missingSymbols : [],
+            codedError: partial.codedError,
+            errorMessage: partial.errorMessage,
+          },
+          nowIso: finishedAt,
         });
         storedId = stored.id;
         return stored;
@@ -1301,19 +1282,13 @@ export async function runEnrichJob(
   // place of the job's: one parameterized job per (source, dataset),
   // universe per run.
   const runUniverseIndex =
-    inputArtifact.universe.kind === "index"
-      ? inputArtifact.universe.index
-      : def.universe.index;
+    inputArtifact.universe.kind === "index" ? inputArtifact.universe.index : def.universe.index;
 
   // The snapshot series: the input bucket's history (the same
   // read that resolved the input — reads never fetch), restricted
   // to the run's universe when the input names a stored list, so
   // the history elements never blend two universes' series.
-  const seriesArtifacts = await deps.datasetStore.listRuns(
-    def.sourceId,
-    def.dataset,
-    10,
-  );
+  const seriesArtifacts = await deps.datasetStore.listRuns(def.sourceId, def.dataset, 10);
   const joinArtifacts = new Map<string, FeedDatasetArtifact>();
   for (const source of enrichFrom) {
     const join = await resolveFeedInputArtifact(
@@ -1435,9 +1410,7 @@ export async function buildEnrichStatus(
   };
   if (!usable) return base;
   const asOfMs = Date.parse(usable.createdAt);
-  const ageSeconds = Number.isNaN(asOfMs)
-    ? 0
-    : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
+  const ageSeconds = Number.isNaN(asOfMs) ? 0 : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
   return {
     ...base,
     snapshot: {

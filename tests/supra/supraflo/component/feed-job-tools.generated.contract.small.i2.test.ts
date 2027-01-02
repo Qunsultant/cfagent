@@ -1,4 +1,4 @@
-// @generated Generation: generated mirrored suite; retired equivalent manual test tests/feed_job_tools_3535.test.ts moved same PR (#8027, check (r)), titles/assertions preserved
+// Mirrored suite (check (r)); retired equivalent manual test tests/feed_job_tools_3535.test.ts moved same PR (#8027, check (r)), titles/assertions preserved
 /**
  * Issue #3535 — the feed-job copilot tools.
  *
@@ -38,11 +38,7 @@ import {
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../../../../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../../../../src/types";
 import type { Env } from "../../../../src/types";
 

@@ -58,7 +58,7 @@ import type {
   HistoricalBarsResult,
   NewsResult,
   QuoteResult,
-} from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type { IndexListFetchService } from "../src/services/indexListProducer";
 import type {
   MarketDataResearchCompanyFundamentals,
@@ -223,12 +223,8 @@ describe("Issue #3992 PR-2 — refresh-leg timeout (FEED_REFRESH_TIMEOUT)", () =
 
   it("the coded vocabulary names the refresh timeout distinctly", () => {
     expect(FEED_JOB_CODES.refreshTimeout).toBe("FEED_REFRESH_TIMEOUT");
-    expect(FEED_JOB_CODES.refreshTimeout).not.toBe(
-      FEED_JOB_CODES.universeRefreshFailed,
-    );
-    expect(FEED_JOB_CODES.refreshTimeout).not.toBe(
-      FEED_JOB_CODES.universeMissing,
-    );
+    expect(FEED_JOB_CODES.refreshTimeout).not.toBe(FEED_JOB_CODES.universeRefreshFailed);
+    expect(FEED_JOB_CODES.refreshTimeout).not.toBe(FEED_JOB_CODES.universeMissing);
     expect(REFRESH_MS).toBeGreaterThan(0);
   });
 
@@ -267,9 +263,7 @@ describe("Issue #3992 PR-2 — refresh-leg timeout (FEED_REFRESH_TIMEOUT)", () =
       expect(settled).toBe(true);
       expect(result.status).toBe("failed");
       expect(result.codedError).toBe("FEED_REFRESH_TIMEOUT");
-      expect(result.codedError).not.toBe(
-        FEED_JOB_CODES.universeRefreshFailed,
-      );
+      expect(result.codedError).not.toBe(FEED_JOB_CODES.universeRefreshFailed);
       const runs = await datasetStore.listRuns("yahoo", "quotes");
       expect(runs).toHaveLength(1);
       expect(runs[0].run.codedError).toBe("FEED_REFRESH_TIMEOUT");
@@ -693,9 +687,7 @@ describe("Issue #3992 PR-2 — refresh-leg timeout (FEED_REFRESH_TIMEOUT)", () =
       expect(settled).toBe(true);
       expect(result.status).toBe("failed");
       expect(result.codedError).toBe("FEED_REFRESH_TIMEOUT");
-      expect(result.codedError).not.toBe(
-        FEED_JOB_CODES.universeRefreshFailed,
-      );
+      expect(result.codedError).not.toBe(FEED_JOB_CODES.universeRefreshFailed);
       const runs = await datasetStore.listRuns("yahoo", "sentiment");
       expect(runs).toHaveLength(1);
       expect(runs[0].run.codedError).toBe("FEED_REFRESH_TIMEOUT");

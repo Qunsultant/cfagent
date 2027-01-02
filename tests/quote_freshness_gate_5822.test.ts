@@ -36,10 +36,7 @@ import {
 } from "../src/services/quoteCache";
 import type { NasdaqStockListing } from "@supra/tap";
 import type { ETradeQuote, MarketDataResearchQuote } from "../src/types";
-import type {
-  DataProvider,
-  DataRunContext,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataRunContext } from "@supra/tap";
 
 const RUN_CTX: DataRunContext = { runId: "pin-run", userLogin: "pin-user" };
 
@@ -277,11 +274,7 @@ describe("quote freshness gate — live-quotes gap-fill (#5822)", () => {
     }));
     const yahoo = countingYahoo();
     setCachedQuote("yahoo:BBB", yahooRow("BBB", 77));
-    const deps = bindLiveQuotesQuoteDeps(
-      primary.provider,
-      yahoo.provider,
-      RUN_CTX
-    );
+    const deps = bindLiveQuotesQuoteDeps(primary.provider, yahoo.provider, RUN_CTX);
     const rows = await deps.fetchQuotes!(["AAA", "BBB"]);
     expect(rows.map((r) => r.symbol)).toEqual(["AAA", "BBB"]);
     expect(rows.find((r) => r.symbol === "BBB")?.lastPrice).toBe(77);

@@ -45,14 +45,8 @@ import type { MessagingPorts } from "@supra/que";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
-import {
-  buildFeedJobRegistry as buildFeedRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  type FeedStepDeps,
-} from "@supra/tap";
+import { buildFeedJobRegistry as buildFeedRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, type FeedStepDeps } from "@supra/tap";
 import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
@@ -71,15 +65,8 @@ import {
   resolveGenerateJob,
   type GenerateStepDeps,
 } from "../src/supra/supraflo/adapters/generatePipelineJobs";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
-import type {
-  MarketDataResearchCompanyFundamentals,
-  MarketDataResearchQuote,
-} from "../src/types";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
+import type { MarketDataResearchCompanyFundamentals, MarketDataResearchQuote } from "../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -114,16 +101,18 @@ function fakeProvider(id: DataProvider["id"]): DataProvider {
     isConfigured: () => true,
     getQuotesBatch: async (symbols: string[]) => {
       const wanted = new Set(symbols.map((s) => s.toUpperCase()));
-      const result = SYMBOLS.map((s) => quote(s)).filter((q) =>
-        wanted.has(q.symbol.toUpperCase()),
-      );
+      const result = SYMBOLS.map((s) => quote(s)).filter((q) => wanted.has(q.symbol.toUpperCase()));
       return { providerId: id, capability: "quotes", result } as DataResult<QuoteResult[]>;
     },
     getFundamentals: async (symbol: string) =>
       ({
         providerId: id,
         capability: "fundamentals",
-        result: { symbol, marketCap: 1_000_000, peTrailing: 25 } as MarketDataResearchCompanyFundamentals,
+        result: {
+          symbol,
+          marketCap: 1_000_000,
+          peTrailing: 25,
+        } as MarketDataResearchCompanyFundamentals,
       }) as DataResult<MarketDataResearchCompanyFundamentals>,
   };
 }
@@ -331,9 +320,7 @@ describe("the analyze → generate chain on the plane (#3538)", () => {
       "xlsx",
     ]);
     expect(artifact?.reports[0]?.canonical.status).toBe("not_wired");
-    expect(artifact?.reports[0]?.canonical.reason).toBe(
-      "canonical_report_store_not_wired",
-    );
+    expect(artifact?.reports[0]?.canonical.reason).toBe("canonical_report_store_not_wired");
     // Run records + events: the run is on the platform machinery.
     const record = h.runStore.listByJob(GENERATE_ID)[0];
     expect(record?.system).toBe("job-pipeline");

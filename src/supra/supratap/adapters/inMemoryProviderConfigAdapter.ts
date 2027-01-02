@@ -11,7 +11,7 @@
  * honours the same unit-of-work contract the D1 adapter gets
  * from the transaction aspect's batch leg.
  */
-import type { DataProviderCapability, DataProviderId } from "../../../trading";
+import { DataProviderCapability, DataProviderId } from "../core/providers/providerContract";
 import type { ProviderDefinitionId } from "../seeds/providers";
 import {
   DEFAULT_PROVIDER_SEEDS,
@@ -25,7 +25,7 @@ import {
   type ProviderConfigWrite,
   type ProviderLifecycleState,
 } from "../ports/providerConfigPorts";
-import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
+import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg/catalogue";
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

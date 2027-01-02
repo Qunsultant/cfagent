@@ -32,26 +32,17 @@ import {
   seedProviderConfigs,
   bootstrapDataProviders,
   upsertProviderConfig,
-} from "../src/trading/dataProviders/providerConfigStore";
+} from "@supra/tap";
 import {
   transitionProvider,
   ProviderLifecycleError,
   isCredentialReference,
   type ProviderLifecycleAuditEvent,
   type ProviderVerifier,
-} from "../src/trading/dataProviders/lifecycle";
-import {
-  DataProviderRegistry,
-  DataProviderNotFoundError,
-} from "../src/trading/dataProviders/registry";
-import type {
-  DataProvider,
-  DataProviderId,
-} from "../src/trading/dataProviders/contract";
-import {
-  ensureCaptureTable,
-  DATA_CAPTURE_TABLE,
-} from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
+import { DataProviderRegistry, DataProviderNotFoundError } from "@supra/tap";
+import type { DataProvider, DataProviderId } from "@supra/tap";
+import { ensureCaptureTable, DATA_CAPTURE_TABLE } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -93,10 +84,17 @@ async function driveTo(
   sql: MockSqlStorage,
   id: string,
   state: string,
-  sink?: (e: ProviderLifecycleAuditEvent) => void
+  sink?: (e: ProviderLifecycleAuditEvent) => void,
 ) {
   const deps = { audit: sink, verifier: okVerifier };
-  if (state === "registered" || state === "configured" || state === "verified" || state === "enabled" || state === "disabled" || state === "deprovisioned") {
+  if (
+    state === "registered" ||
+    state === "configured" ||
+    state === "verified" ||
+    state === "enabled" ||
+    state === "disabled" ||
+    state === "deprovisioned"
+  ) {
     await transitionProvider(sql, id, "register", ACTOR, {
       ...deps,
       register: { adapterKind: `${id}-adapter`, precedence: 42 },
@@ -170,7 +168,9 @@ describe("lifecycle service: legal transition walk", () => {
     expect(reenabled.lifecycleState).toBe("enabled");
     expect(reenabled.enabled).toBe(true);
 
-    const deprovisioned = await transitionProvider(sql, "acme", "deprovision", ACTOR, { audit: sink });
+    const deprovisioned = await transitionProvider(sql, "acme", "deprovision", ACTOR, {
+      audit: sink,
+    });
     expect(deprovisioned.lifecycleState).toBe("deprovisioned");
     expect(deprovisioned.enabled).toBe(false);
     expect(deprovisioned.credentialRef).toBeNull();
@@ -253,7 +253,9 @@ describe("lifecycle service: illegal transitions are rejected and change nothing
     const sql = newStore();
     await driveTo(sql, "acme", "registered");
     await expect(
-      transitionProvider(sql, "acme", "register", ACTOR, { register: { adapterKind: "x", precedence: 1 } })
+      transitionProvider(sql, "acme", "register", ACTOR, {
+        register: { adapterKind: "x", precedence: 1 },
+      }),
     ).rejects.toBeInstanceOf(ProviderLifecycleError);
     expect(getProviderConfig(sql, "acme" as DataProviderId)?.lifecycleState).toBe("registered");
   });
@@ -313,7 +315,9 @@ describe("credential reference validation", () => {
     // Secret-shaped fixtures are assembled from fragments at runtime:
     // a literal in the source would trip the repo's secret scanner even
     // though the value is fake (the scanner reads history, not intent).
-    const hexToken = ["a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6"].join("");
+    const hexToken = ["a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6"].join(
+      "",
+    );
     const skShaped = ["sk", "live", "9f8e7d6c"].join("-");
     expect(isCredentialReference("my secret value")).toBe(false); // whitespace
     expect(isCredentialReference(hexToken)).toBe(false); // hex token
@@ -334,7 +338,19 @@ describe("credential reference validation", () => {
     try {
       await transitionProvider(sql, "acme", "configure", ACTOR, {
         audit: sink,
-        configure: { credentialRef: ["a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6"].join("") },
+        configure: {
+          credentialRef: [
+            "a1b2",
+            "c3d4",
+            "e5f6",
+            "a1b2",
+            "c3d4",
+            "e5f6",
+            "a1b2",
+            "c3d4",
+            "e5f6",
+          ].join(""),
+        },
       });
     } catch (err) {
       thrown = err;
@@ -360,7 +376,10 @@ describe("verify: the check is real and its failures are honest", () => {
     await driveTo(sql, "acme", "configured");
     let thrown: any = null;
     try {
-      await transitionProvider(sql, "acme", "verify", ACTOR, { audit: sink, verifier: failVerifier });
+      await transitionProvider(sql, "acme", "verify", ACTOR, {
+        audit: sink,
+        verifier: failVerifier,
+      });
     } catch (err) {
       thrown = err;
     }
@@ -382,7 +401,7 @@ describe("verify: the check is real and its failures are honest", () => {
       throw new Error("connection refused");
     };
     await expect(
-      transitionProvider(sql, "acme", "verify", ACTOR, { verifier: throwing })
+      transitionProvider(sql, "acme", "verify", ACTOR, { verifier: throwing }),
     ).rejects.toBeInstanceOf(ProviderLifecycleError);
     expect(getProviderConfig(sql, "acme" as DataProviderId)?.lifecycleState).toBe("configured");
   });
@@ -418,7 +437,7 @@ describe("deprovision: routes withdrawn, credential cleared, captures untouched"
        VALUES (?, ?, ?, '{}', 'run-1', 'default', 'octocat', '2026-10-23T00:00:00.000Z', 'captured', 'provider-response', 'blob:1', 10, 'deadbeef', 'digest', 'retained-365d', NULL, '2026-10-23T00:00:00.000Z')`,
       "cap-1",
       "etrade",
-      "quotes"
+      "quotes",
     );
 
     const record = await transitionProvider(sql, "etrade", "deprovision", ACTOR, {});
@@ -433,11 +452,11 @@ describe("deprovision: routes withdrawn, credential cleared, captures untouched"
     const registry = new DataProviderRegistry();
     registry.register(stubAdapter("etrade", ["quotes", "optionsChains"]));
     expect(() =>
-      registry.resolveRoute("quotes", listProviderConfigs(sql), listCapabilityRoutes(sql))
+      registry.resolveRoute("quotes", listProviderConfigs(sql), listCapabilityRoutes(sql)),
     ).toThrow(DataProviderNotFoundError);
 
     const captures = Array.from(
-      sql.exec(`SELECT id FROM ${DATA_CAPTURE_TABLE} WHERE provider_id = ?`, "etrade")
+      sql.exec(`SELECT id FROM ${DATA_CAPTURE_TABLE} WHERE provider_id = ?`, "etrade"),
     ) as any[];
     expect(captures).toHaveLength(1);
     expect(captures[0].id).toBe("cap-1");
@@ -484,7 +503,7 @@ function callRoute(
   ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
-  body?: unknown
+  body?: unknown,
 ): Promise<Response> {
   const url = new URL(`https://agent.internal${path}`);
   const request = new Request(url, {
@@ -492,7 +511,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    path,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("routes: reads", () => {
@@ -504,7 +531,13 @@ describe("routes: reads", () => {
     const res = await callRoute(ctx, "GET", "/data-providers");
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
-    expect(body.providers.map((p: any) => p.id)).toEqual(["alpaca", "etrade", "public", "yahoo", "nasdaq"]);
+    expect(body.providers.map((p: any) => p.id)).toEqual([
+      "alpaca",
+      "etrade",
+      "public",
+      "yahoo",
+      "nasdaq",
+    ]);
     const etrade = body.providers.find((p: any) => p.id === "etrade");
     expect(etrade.declaredCapabilities).toEqual(["quotes", "optionsChains"]);
 
@@ -559,7 +592,15 @@ describe("routes: reads", () => {
     const sql = newStore();
     const { ctx } = makeRouteCtx(sql);
     const url = new URL("https://agent.internal/audit");
-    const out = await handleDataProviderRoutes(undefined, undefined, ctx, new Request(url), url, "/audit", "s");
+    const out = await handleDataProviderRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(url),
+      url,
+      "/audit",
+      "s",
+    );
     expect(out).toBeNull();
   });
 });
@@ -595,14 +636,18 @@ describe("routes: mutations", () => {
 
     // configure with a secret-shaped value → 409; with a reference → 200.
     res = await callRoute(ctx, "POST", "/data-providers/acme/configure", {
-      credentialRef: ["a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6"].join(""),
+      credentialRef: ["a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6", "a1b2", "c3d4", "e5f6"].join(
+        "",
+      ),
     });
     expect(res.status).toBe(409);
     res = await callRoute(ctx, "POST", "/data-providers/acme/configure", {
       credentialRef: "env:ACME_API_KEY",
     });
     expect(res.status).toBe(200);
-    expect(getProviderConfig(sql, "acme" as DataProviderId)?.credentialRef).toBe("env:ACME_API_KEY");
+    expect(getProviderConfig(sql, "acme" as DataProviderId)?.credentialRef).toBe(
+      "env:ACME_API_KEY",
+    );
 
     // verify for an adapter-less provider → honest 409 (no verifier built).
     res = await callRoute(ctx, "POST", "/data-providers/acme/verify");
@@ -613,9 +658,17 @@ describe("routes: mutations", () => {
     // The audit surface (recordAudit) saw accepted AND rejected rows.
     const lifecycleRows = auditRows.filter((r) => r.type === "data_provider.lifecycle");
     expect(lifecycleRows.length).toBeGreaterThanOrEqual(5);
-    expect(lifecycleRows.some((r) => r.payload.outcome === "accepted" && r.payload.action === "register")).toBe(true);
-    expect(lifecycleRows.some((r) => r.payload.outcome === "rejected" && r.payload.action === "enable")).toBe(true);
-    expect(lifecycleRows.some((r) => r.payload.outcome === "rejected" && r.payload.action === "verify")).toBe(true);
+    expect(
+      lifecycleRows.some(
+        (r) => r.payload.outcome === "accepted" && r.payload.action === "register",
+      ),
+    ).toBe(true);
+    expect(
+      lifecycleRows.some((r) => r.payload.outcome === "rejected" && r.payload.action === "enable"),
+    ).toBe(true);
+    expect(
+      lifecycleRows.some((r) => r.payload.outcome === "rejected" && r.payload.action === "verify"),
+    ).toBe(true);
     expect(lifecycleRows.every((r) => r.payload.actor === ACTOR)).toBe(true);
   });
 

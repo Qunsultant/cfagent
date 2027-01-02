@@ -50,8 +50,8 @@ import type {
   BrokerOptionChain,
   BrokerOptionExpireDate,
 } from "../../types";
-import type { DataProvider } from "../dataProviders/contract";
-import { createPublicDataProviderFromEnv } from "../dataProviders/adapters";
+import type { DataProvider } from "@supra/tap";
+import { createPublicDataProviderFromEnv } from "@supra/tap";
 import { PublicTradingMcpClient } from "../../mcps/public/publicTradingMcp";
 import {
   parsePublicAccounts,
@@ -105,10 +105,12 @@ export class PublicTradingPlatform implements ITradingPlatform {
     orm: DatabaseORM | undefined,
     userLogin: string,
     overrideEnv?: TradingMode,
-    deps?: PublicPlatformDeps
+    deps?: PublicPlatformDeps,
   ) {
     if (!userLogin) {
-      throw new Error("PublicTradingPlatform requires an explicit userLogin (issue #1185: no default identity).");
+      throw new Error(
+        "PublicTradingPlatform requires an explicit userLogin (issue #1185: no default identity).",
+      );
     }
     this.env = env;
     this.orm = orm;
@@ -146,7 +148,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
   private async refuseDeploymentCredential(): Promise<void> {
     if ((await getPublicCredentialSource(this.env, this.userLogin)) === "deployment") {
       throw new Error(
-        "PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY: the deployment PUBLIC_API_KEY serves reads only and is shared by every tenant on this deployment; paste your own Public token in Settings to preview, place or cancel orders."
+        "PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY: the deployment PUBLIC_API_KEY serves reads only and is shared by every tenant on this deployment; paste your own Public token in Settings to preview, place or cancel orders.",
       );
     }
   }
@@ -161,7 +163,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
     if (this.environment() !== "paper") return null;
     if (!publicNoPaperModeOutcomeExists()) {
       throw new Error(
-        "FAILURE_PUBLIC_NO_PAPER_MODE is missing from the outcome catalog; refusing to proceed rather than silently calling the broker."
+        "FAILURE_PUBLIC_NO_PAPER_MODE is missing from the outcome catalog; refusing to proceed rather than silently calling the broker.",
       );
     }
     return publicNoPaperModeRefusal();
@@ -214,7 +216,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
     if (timeInForce === "cls") return;
     if (timeInForce === "opg") {
       throw new Error(
-        `PUBLIC_AUCTION_ON_OPEN_UNSUPPORTED: Public.com documents the on-close order types (MARKET_ON_CLOSE, LIMIT_ON_CLOSE) and no on-open type, so an OPG (MOO/LOO) order cannot be placed. Choose "At the close" or a plain day order; nothing was sent.`
+        `PUBLIC_AUCTION_ON_OPEN_UNSUPPORTED: Public.com documents the on-close order types (MARKET_ON_CLOSE, LIMIT_ON_CLOSE) and no on-open type, so an OPG (MOO/LOO) order cannot be placed. Choose "At the close" or a plain day order; nothing was sent.`,
       );
     }
     // Issue #4668 (matrix gap 14): live tools/list on the hosted MCP server verified
@@ -222,7 +224,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
     // `expiration_time` which this path does not carry yet.
     if (timeInForce === "gtc" || timeInForce === "ioc" || timeInForce === "fok") return;
     throw new Error(
-      `PUBLIC_TIME_IN_FORCE_UNVERIFIED: Public.com ${String(timeInForce).toUpperCase()} requires an expiration_time or unverified term this path does not carry. Choose DAY, GTC, IOC, or FOK; nothing was sent.`
+      `PUBLIC_TIME_IN_FORCE_UNVERIFIED: Public.com ${String(timeInForce).toUpperCase()} requires an expiration_time or unverified term this path does not carry. Choose DAY, GTC, IOC, or FOK; nothing was sent.`,
     );
   }
 
@@ -289,7 +291,9 @@ export class PublicTradingPlatform implements ITradingPlatform {
     };
   }
 
-  async getQuoteDetailed(symbol: string): Promise<{ quote: BrokerQuote | null; error: string | null }> {
+  async getQuoteDetailed(
+    symbol: string,
+  ): Promise<{ quote: BrokerQuote | null; error: string | null }> {
     try {
       return { quote: await this.getQuote(symbol), error: null };
     } catch (err) {
@@ -316,7 +320,9 @@ export class PublicTradingPlatform implements ITradingPlatform {
    * method exists.
    */
   async screenMarkets(filter: StockScreenerFilter = {}): Promise<StockScreenResult> {
-    return new NeutralMarketScreener({ quoteSource: platformQuoteSource(this) }).screenMarkets(filter);
+    return new NeutralMarketScreener({ quoteSource: platformQuoteSource(this) }).screenMarkets(
+      filter,
+    );
   }
 
   /**
@@ -330,7 +336,9 @@ export class PublicTradingPlatform implements ITradingPlatform {
     const accounts = await this.getAccounts();
     const account = accounts[0];
     if (!account) {
-      throw new Error("no Public account was found for this token; connect Public in Settings first.");
+      throw new Error(
+        "no Public account was found for this token; connect Public in Settings first.",
+      );
     }
     return { account, accountId: account.accountId };
   }
@@ -340,7 +348,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
     const portfolio = this.trading.parseResult(
       await this.trading.callTradingTool("get_portfolio", {
         accountId: { names: ["account_id", "accountId"], value: accountId },
-      })
+      }),
     );
     const { positions, buyingPower } = parsePublicPositions(portfolio);
     if (buyingPower !== undefined) account.cashAvailableForInvestment = buyingPower;
@@ -384,10 +392,12 @@ export class PublicTradingPlatform implements ITradingPlatform {
    * only identifier the broker's own lot tool accepts.
    */
   async getPositionLots(accountKey: string, positionId: string): Promise<BrokerPositionLot[]> {
-    const symbol = String(positionId ?? "").trim().toUpperCase();
+    const symbol = String(positionId ?? "")
+      .trim()
+      .toUpperCase();
     if (!symbol) {
       throw new Error(
-        "a Public tax-lot read needs the position's symbol (this broker's positions carry no numeric id)."
+        "a Public tax-lot read needs the position's symbol (this broker's positions carry no numeric id).",
       );
     }
     const accountId = accountKey || (await this.resolveAccount()).accountId;
@@ -422,7 +432,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
       (params.takeProfitPercent === undefined || params.stopLossPercent === undefined)
     ) {
       throw new Error(
-        "Bracket percent exits need both takeProfitPercent and stopLossPercent (both or neither)."
+        "Bracket percent exits need both takeProfitPercent and stopLossPercent (both or neither).",
       );
     }
     const percentExits = percentRequested
@@ -467,7 +477,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
         proposerDid: AGENT_DIDS.TRADING,
         authorizerDid: userDid,
         proofSignature: "",
-      }
+      },
     );
     // A preflight that carries no price leaves the draft priced from
     // the entry price above, never zero.
@@ -488,7 +498,9 @@ export class PublicTradingPlatform implements ITradingPlatform {
       authorizerDid: userDid,
     });
     draft.proofSignature = didProof.signature;
-    const priceSource = decodeOrderPriceSource((params as { priceSourceJson?: unknown }).priceSourceJson);
+    const priceSource = decodeOrderPriceSource(
+      (params as { priceSourceJson?: unknown }).priceSourceJson,
+    );
     draft.previewNotes = JSON.stringify({
       kind: "public-order-v1",
       orderClass: params.orderClass,
@@ -529,11 +541,11 @@ export class PublicTradingPlatform implements ITradingPlatform {
     orderId: string,
     authorizerDid: string,
     decision: "approved" | "rejected",
-    expectedTerms?: ExpectedTradeTerms
+    expectedTerms?: ExpectedTradeTerms,
   ): Promise<BrokerOrderExecutionResult> {
     await this.refuseDeploymentCredential();
     const now = new Date().toISOString();
-    const record = await this.orm?.trades?.findById(orderId) as
+    const record = (await this.orm?.trades?.findById(orderId)) as
       | {
           symbol?: string;
           action?: string;
@@ -553,7 +565,11 @@ export class PublicTradingPlatform implements ITradingPlatform {
 
     if (decision === "rejected") {
       if (record && this.orm?.trades) {
-        await this.orm.trades.update(orderId, { status: "rejected", authorizerDid, updatedAt: now });
+        await this.orm.trades.update(orderId, {
+          status: "rejected",
+          authorizerDid,
+          updatedAt: now,
+        });
       }
       return {
         success: false,
@@ -567,19 +583,39 @@ export class PublicTradingPlatform implements ITradingPlatform {
         quantity,
         executionPrice: 0,
         totalSettled: 0,
-        didAttestation: { proposerDid: AGENT_DIDS.TRADING, authorizerDid, signature: proofSignature },
+        didAttestation: {
+          proposerDid: AGENT_DIDS.TRADING,
+          authorizerDid,
+          signature: proofSignature,
+        },
         message: `Public.com order ${orderId} rejected by human authorizer (${authorizerDid}).`,
         timestamp: now,
       };
     }
 
     if (!record) {
-      return this.failedExecution(orderId, authorizerDid, symbol, action, quantity, proofSignature, now,
-        `Public.com order draft '${orderId}' was not found. Nothing was executed; preview the order first.`);
+      return this.failedExecution(
+        orderId,
+        authorizerDid,
+        symbol,
+        action,
+        quantity,
+        proofSignature,
+        now,
+        `Public.com order draft '${orderId}' was not found. Nothing was executed; preview the order first.`,
+      );
     }
     if (record.status !== "previewed") {
-      return this.failedExecution(orderId, authorizerDid, symbol, action, quantity, proofSignature, now,
-        `Public.com order draft '${orderId}' is '${record.status}', not 'previewed'. Only a previewed draft may execute.`);
+      return this.failedExecution(
+        orderId,
+        authorizerDid,
+        symbol,
+        action,
+        quantity,
+        proofSignature,
+        now,
+        `Public.com order draft '${orderId}' is '${record.status}', not 'previewed'. Only a previewed draft may execute.`,
+      );
     }
     if (expectedTerms) {
       const mismatch =
@@ -587,8 +623,16 @@ export class PublicTradingPlatform implements ITradingPlatform {
         expectedTerms.action !== action ||
         expectedTerms.quantity !== quantity;
       if (mismatch) {
-        return this.failedExecution(orderId, authorizerDid, symbol, action, quantity, proofSignature, now,
-          `Public.com order draft '${orderId}' terms changed after approval; refusing to execute under the old approval.`);
+        return this.failedExecution(
+          orderId,
+          authorizerDid,
+          symbol,
+          action,
+          quantity,
+          proofSignature,
+          now,
+          `Public.com order draft '${orderId}' terms changed after approval; refusing to execute under the old approval.`,
+        );
       }
     }
 
@@ -642,7 +686,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
     quantity: number,
     proofSignature: string,
     now: string,
-    message: string
+    message: string,
   ): BrokerOrderExecutionResult {
     return {
       success: false,
@@ -720,7 +764,8 @@ export class PublicTradingPlatform implements ITradingPlatform {
           action: params.action,
           quantity: params.quantity,
           // Issue #4958: same derivation at the placement seam.
-          orderType: publicAuctionOrderType(params.orderType, params.timeInForce) ?? params.orderType,
+          orderType:
+            publicAuctionOrderType(params.orderType, params.timeInForce) ?? params.orderType,
           limitPrice: params.limitPrice,
           // Issue #4654 (matrix gap 4): the stop price travels to the wire for
           // a stop type; it was accepted by the arg builder but never passed.
@@ -798,7 +843,11 @@ export class PublicTradingPlatform implements ITradingPlatform {
   async replaceOrderRemote(params: ReplaceOrderParams): Promise<BrokerReplaceOrderResult> {
     const orderId = String(params?.orderId ?? "").trim();
     if (!orderId) {
-      return { success: false, orderId: "", message: "A replace needs the order id. Nothing was replaced." };
+      return {
+        success: false,
+        orderId: "",
+        message: "A replace needs the order id. Nothing was replaced.",
+      };
     }
     const paperRefusal = this.noPaperModeRefusalCode();
     if (paperRefusal) {
@@ -814,7 +863,8 @@ export class PublicTradingPlatform implements ITradingPlatform {
       return {
         success: false,
         orderId,
-        message: "A replace needs at least one change (quantity, limit price, stop price or time-in-force). Nothing was replaced.",
+        message:
+          "A replace needs at least one change (quantity, limit price, stop price or time-in-force). Nothing was replaced.",
       };
     }
 
@@ -827,10 +877,18 @@ export class PublicTradingPlatform implements ITradingPlatform {
       order = parsed?.order ?? parsed;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      return { success: false, orderId, message: `The order could not be read: ${message}. Nothing was replaced.` };
+      return {
+        success: false,
+        orderId,
+        message: `The order could not be read: ${message}. Nothing was replaced.`,
+      };
     }
     if (!order) {
-      return { success: false, orderId, message: `Public.com did not return order ${orderId}. Nothing was replaced.` };
+      return {
+        success: false,
+        orderId,
+        message: `Public.com did not return order ${orderId}. Nothing was replaced.`,
+      };
     }
 
     const status = String(order.status ?? "").toUpperCase();
@@ -853,7 +911,12 @@ export class PublicTradingPlatform implements ITradingPlatform {
           "replace_parent_unsupported: this order is a bracket ENTRY. Public.com cannot replace an entry without orphaning its exits — cancel the bracket and place a fresh one. Nothing was replaced.",
       };
     }
-    if (bracketId !== undefined && bracketId !== null && String(bracketId) !== orderId && params.quantity !== undefined) {
+    if (
+      bracketId !== undefined &&
+      bracketId !== null &&
+      String(bracketId) !== orderId &&
+      params.quantity !== undefined
+    ) {
       return {
         success: false,
         orderId,
@@ -878,9 +941,14 @@ export class PublicTradingPlatform implements ITradingPlatform {
       );
       const payload = this.trading.parseResult(text) as any;
       const errorMessage = payload?.error ?? payload?.message ?? payload?.detail;
-      const acceptedId = payload?.orderId ?? payload?.order_id ?? payload?.requestId ?? payload?.request_id;
+      const acceptedId =
+        payload?.orderId ?? payload?.order_id ?? payload?.requestId ?? payload?.request_id;
       if (errorMessage && !acceptedId) {
-        return { success: false, orderId, message: `Public.com did not accept the replacement: ${String(errorMessage)}` };
+        return {
+          success: false,
+          orderId,
+          message: `Public.com did not accept the replacement: ${String(errorMessage)}`,
+        };
       }
       return {
         success: true,
@@ -916,7 +984,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
       chainType?: "CALL" | "PUT" | "CALLPUT";
       includeRawResponse?: boolean;
     },
-    requestBudget?: OptionRequestBudget
+    requestBudget?: OptionRequestBudget,
   ): Promise<BrokerOptionChain | null> {
     const envelope = await this.dataProvider.getOptionsChain!(
       {
@@ -930,7 +998,7 @@ export class PublicTradingPlatform implements ITradingPlatform {
         chainType: params.chainType,
       },
       undefined,
-      requestBudget
+      requestBudget,
     );
     return envelope.result as BrokerOptionChain;
   }
@@ -938,9 +1006,13 @@ export class PublicTradingPlatform implements ITradingPlatform {
   async getOptionExpireDates(
     symbol: string,
     expiryType?: string,
-    requestBudget?: OptionRequestBudget
+    requestBudget?: OptionRequestBudget,
   ): Promise<BrokerOptionExpireDate[]> {
-    const envelope = await this.dataProvider.getOptionExpiryDates!(symbol, undefined, requestBudget);
+    const envelope = await this.dataProvider.getOptionExpiryDates!(
+      symbol,
+      undefined,
+      requestBudget,
+    );
     return envelope.result as BrokerOptionExpireDate[];
   }
 }

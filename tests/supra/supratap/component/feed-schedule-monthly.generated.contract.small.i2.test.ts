@@ -27,19 +27,19 @@
  * drifted — the rewrite must never silently revert it.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores } from "../../../../src/data/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore } from "../../../../src/data/inMemoryJobRunRecordAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/supra/supraflo/core/jobPipelineEngine";
+} from "../../../../src/supra/supraflo/core/jobPipelineEngine";
 import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
 import {
   buildAllFeedPipelineJobDefinitions,
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
 } from "@supra/tap";
-import type { JobDefinition } from "../src/data/jobPipelinePorts";
+import type { JobDefinition } from "../../../../src/data/jobPipelinePorts";
 
 const T0 = Date.parse("2026-11-08T12:00:00.000Z");
 const JOB = "yahoo-quotes";
@@ -98,10 +98,9 @@ async function plantStaleName(
   return stale;
 }
 
-describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
-  it("the defaults are cadence 43200 / stale 44640, with no per-job literal override", () => {
+describe("FEED_JOB_DEFAULTS freshness budget; SupraTik owns monthly schedule (#4306 S1, slice A)", () => {
+  it("the defaults declare stale 44640 and no cadence, with no per-job literal override", () => {
     expect(FEED_JOB_DEFAULTS).toEqual({
-      cadenceMinutes: 43200,
       staleAfterMinutes: 44640,
       // #7245 — the options-chains shard-count default (one
       // symbol per unit at the default universe size).
@@ -115,19 +114,23 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
     });
     const registry = buildFeedJobRegistry({});
     for (const job of registry.list()) {
-      expect(job.cadenceMinutes).toBe(43200);
+      expect(job).not.toHaveProperty("cadenceMinutes");
       expect(job.staleAfterMinutes).toBe(44640);
     }
   });
 
-  it("the env knobs still override the monthly defaults per job", () => {
+  it("the freshness env knob overrides per job; cadence knob is schedule-only", () => {
     const registry = buildFeedJobRegistry({
       FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "10080",
       FEED_JOB_YAHOO_QUOTES_STALE_MINUTES: "11520",
     });
-    expect(registry.get(JOB)?.cadenceMinutes).toBe(10080);
+    expect(registry.get(JOB)).not.toHaveProperty("cadenceMinutes");
     expect(registry.get(JOB)?.staleAfterMinutes).toBe(11520);
-    expect(registry.get("alpaca-quotes")?.cadenceMinutes).toBe(43200);
+    const raws = buildAllFeedPipelineJobDefinitions({
+      FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "10080",
+    });
+    const yahoo = raws.find((raw) => (raw as { jobId?: unknown }).jobId === JOB);
+    expect(intervalMinutesOf(yahoo)).toBe(10080);
   });
 });
 
@@ -148,9 +151,7 @@ describe("monthly interval at the platform boundary (#4306 S1)", () => {
     // #7523 — the group universe jobs also run monthly: the
     // owner rule (2026-12-10) is a monthly default for ANY job.
     const universes = new Map(
-      raws
-        .filter(isUniverse)
-        .map((raw) => [(raw as { jobId: string }).jobId, raw]),
+      raws.filter(isUniverse).map((raw) => [(raw as { jobId: string }).jobId, raw]),
     );
     // #7523: the monthly default applies to every job — the
     // universe jobs' former weekly (10080) / daily (1440) seed
@@ -175,16 +176,10 @@ describe("monthly interval at the platform boundary (#4306 S1)", () => {
   });
 
   it("44640 minutes (31 days) exceeds the cap and must never be emitted", () => {
-    const registry = buildFeedJobRegistry({
-      FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "44640",
-    });
-    expect(registry.get(JOB)?.cadenceMinutes).toBe(44640);
     const raws = buildAllFeedPipelineJobDefinitions({
       FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "44640",
     });
-    const yahoo = raws.find(
-      (raw) => (raw as { jobId?: unknown }).jobId === JOB,
-    );
+    const yahoo = raws.find((raw) => (raw as { jobId?: unknown }).jobId === JOB);
     expect(yahoo).toBeDefined();
     const seconds = intervalMinutesOf(yahoo) * 60;
     expect(seconds).toBe(2_678_400);

@@ -50,10 +50,11 @@ import {
   toEventCalendarInfo,
   type SymbolEventCalendar,
 } from "./eventCalendar";
-import { bindYahooHistoryDeps, resolveYahooHistoryProvider, type DataProvider } from "../trading";
-import type { CaptureBlobStorage } from "../trading";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../data/providerCapturePorts";
+import { bindYahooHistoryDeps, resolveYahooHistoryProvider } from "../trading";
+import { type DataProvider } from "@supra/tap";
+import { CaptureBlobStorage } from "@supra/tap";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { ProviderCaptureStore } from "@supra/tap";
 import type { YahooDailyBar } from "../trading";
 import {
   chainAggregatesFromContracts,

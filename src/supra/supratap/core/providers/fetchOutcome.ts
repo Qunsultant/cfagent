@@ -39,13 +39,13 @@
  *    hostile fixture in the E7 suite).
  */
 
-import type { DataProviderCapability, DataProviderId } from "./contract";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import type { DataProviderCapability, DataProviderId } from "./providerContract";
+import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "trading/dataProviders/fetchOutcome",
+  component: "supra/supratap/core/providers/fetchOutcome",
 });
 
 /** The classified vocabulary of fetch-failure kinds. */
@@ -61,10 +61,7 @@ export const FETCH_FAILURE_KINDS = [
 export type FetchFailureKind = (typeof FETCH_FAILURE_KINDS)[number];
 
 export function isFetchFailureKind(value: unknown): value is FetchFailureKind {
-  return (
-    typeof value === "string" &&
-    (FETCH_FAILURE_KINDS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (FETCH_FAILURE_KINDS as readonly string[]).includes(value);
 }
 
 /** Attribution for one fetch attempt — the run/tenant scope the outcome belongs to. */
@@ -146,11 +143,7 @@ function kindFromMessage(message: string): FetchFailureKind | null {
   ) {
     return "auth";
   }
-  if (
-    text.includes("rate limit") ||
-    text.includes("too many requests") ||
-    /\b429\b/.test(text)
-  ) {
+  if (text.includes("rate limit") || text.includes("too many requests") || /\b429\b/.test(text)) {
     return "rate_limit";
   }
   if (
@@ -271,14 +264,20 @@ const REDACTED = "[redacted]";
 export function scrubFailureMessage(message: string): string {
   let out = String(message ?? "");
   // Authorization headers and bearer tokens, wherever they appear.
-  out = out.replace(/authorization\s*[:=]\s*["']?\s*(?:bearer\s+)?[^\s"',}]+["']?/gi, `authorization: ${REDACTED}`);
+  out = out.replace(
+    /authorization\s*[:=]\s*["']?\s*(?:bearer\s+)?[^\s"',}]+["']?/gi,
+    `authorization: ${REDACTED}`,
+  );
   out = out.replace(/bearer\s+[A-Za-z0-9._~+/=-]+/gi, `Bearer ${REDACTED}`);
   // URL query credentials (?access_token=…&…).
-  out = out.replace(/([?&](?:access_token|refresh_token|api_key|apikey|token|secret|key)=)[^&\s]+/gi, `$1${REDACTED}`);
+  out = out.replace(
+    /([?&](?:access_token|refresh_token|api_key|apikey|token|secret|key)=)[^&\s]+/gi,
+    `$1${REDACTED}`,
+  );
   // key=value / key: value credential forms.
   out = out.replace(
     /\b(access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|client[_-]?secret|secret|password|passwd|token)\b(\s*[:=]\s*)["']?[^\s"',}]+["']?/gi,
-    `$1$2${REDACTED}`
+    `$1$2${REDACTED}`,
   );
   // JWTs (three base64url segments, header segment starts eyJ).
   out = out.replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, REDACTED);
@@ -288,7 +287,7 @@ export function scrubFailureMessage(message: string): string {
   out = out.replace(/\b[0-9a-fA-F]{32,}\b/g, REDACTED);
   // Long opaque runs (≥40 chars) mixing letters and digits.
   out = out.replace(/[A-Za-z0-9+/=_-]{40,}/g, (run) =>
-    /[A-Za-z]/.test(run) && /[0-9]/.test(run) ? REDACTED : run
+    /[A-Za-z]/.test(run) && /[0-9]/.test(run) ? REDACTED : run,
   );
   if (out.length > MAX_FAILURE_MESSAGE_LENGTH) {
     out = out.slice(0, MAX_FAILURE_MESSAGE_LENGTH);
@@ -313,7 +312,7 @@ export function scrubFailureMessage(message: string): string {
 export async function trackFetchOutcome<T>(
   recorder: FetchOutcomeRecorder,
   meta: FetchOutcomeMeta,
-  fetchFn: () => Promise<T>
+  fetchFn: () => Promise<T>,
 ): Promise<T> {
   try {
     const result = await fetchFn();

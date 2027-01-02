@@ -2,7 +2,7 @@
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { resolveScheduledLogin } from "./screenerBaselineBinding";
 import type { UniversalEnvContext } from "../../../config/environment";
 import {

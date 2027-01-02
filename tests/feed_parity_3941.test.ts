@@ -27,22 +27,18 @@ import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../src/data/r2CaptureBlobAdapter";
 import { feedStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { feedStepDepsForScheduledAgent } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
+import { createProviderCaptureAdapter } from "@supra/tap";
 import {
   createD1ProviderCaptureDb,
   ensureProviderCaptureSchema,
   D1ProviderCaptureAdapter,
-} from "../src/data/d1ProviderCaptureAdapter";
-import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
+} from "@supra/tap";
+import { InMemoryProviderCaptureAdapter } from "@supra/tap";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createBlobStore } from "../src/services/blobStoreR2Adapter";
-import {
-  getCaptureBlob,
-  putCaptureBlob,
-  type CaptureBlobStorage,
-} from "../src/data/providerCapturePorts";
+import { getCaptureBlob, putCaptureBlob, type CaptureBlobStorage } from "@supra/tap";
 import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import {
   JobPipelineControl,
@@ -141,8 +137,7 @@ function makeFakeBucket() {
       const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
       objects.set(key, {
         bytes,
-        contentType: (options?.httpMetadata as { contentType?: string } | undefined)
-          ?.contentType,
+        contentType: (options?.httpMetadata as { contentType?: string } | undefined)?.contentType,
         customMetadata: options?.customMetadata as Record<string, string> | undefined,
       });
       puts.push({ key, options });
@@ -277,7 +272,10 @@ describe("R2 capture-blob storage (#3941)", () => {
   it("round-trips values through the R2 blob seam", async () => {
     const bucket = makeFakeBucket();
     const storage = createR2CaptureBlobStorage({ REPORTS_BUCKET: bucket as never })!;
-    await storage.put("data-capture:default:abc", { storedAt: "2026-11-11T00:00:00.000Z", r2Key: "data-capture:default:abc" });
+    await storage.put("data-capture:default:abc", {
+      storedAt: "2026-11-11T00:00:00.000Z",
+      r2Key: "data-capture:default:abc",
+    });
     expect(await storage.get("data-capture:default:abc")).toEqual({
       storedAt: "2026-11-11T00:00:00.000Z",
       r2Key: "data-capture:default:abc",
@@ -292,7 +290,10 @@ describe("R2 capture-blob storage (#3941)", () => {
     const raw = new TextEncoder().encode(JSON.stringify({ hello: "raw" }));
     await store.put("data-capture:default:abc", raw, { contentType: "application/json" });
     const storage = createR2CaptureBlobStorage(env)!;
-    await storage.put("data-capture:default:abc", { storedAt: "2026-11-11T00:00:00.000Z", r2Key: "data-capture:default:abc" });
+    await storage.put("data-capture:default:abc", {
+      storedAt: "2026-11-11T00:00:00.000Z",
+      r2Key: "data-capture:default:abc",
+    });
     const back = await store.get("data-capture:default:abc");
     expect(back).not.toBeNull();
     expect(new TextDecoder().decode(back!.bytes)).toBe(JSON.stringify({ hello: "raw" }));
@@ -314,14 +315,11 @@ describe("capture-wired provider factory honesty (#3941)", () => {
       blobStorage: createR2CaptureBlobStorage({ REPORTS_BUCKET: bucket as never })!,
     });
     expect(provider?.id).toBe("yahoo");
-    const alpaca = createCaptureWiredFeedProvider(
-      buildFeedJobRegistry({}).get("alpaca-quotes")!,
-      {
-        env,
-        capturePort: new InMemoryProviderCaptureAdapter(),
-        blobStorage: createR2CaptureBlobStorage({ REPORTS_BUCKET: bucket as never })!,
-      },
-    );
+    const alpaca = createCaptureWiredFeedProvider(buildFeedJobRegistry({}).get("alpaca-quotes")!, {
+      env,
+      capturePort: new InMemoryProviderCaptureAdapter(),
+      blobStorage: createR2CaptureBlobStorage({ REPORTS_BUCKET: bucket as never })!,
+    });
     expect(alpaca?.id).toBe("alpaca");
   });
 
@@ -392,8 +390,19 @@ describe("getCaptureBlob cross-residency read (#3941)", () => {
     const env = { REPORTS_BUCKET: bucket as never };
     const storage = makeDoStorage();
     const bytes = new TextEncoder().encode(JSON.stringify({ live: 1 }));
-    await putCaptureBlob(env, storage as unknown as CaptureBlobStorage, "data-capture:default:abc", bytes);
-    expect(await getCaptureBlob(env, storage as unknown as CaptureBlobStorage, "data-capture:default:abc")).toEqual(bytes);
+    await putCaptureBlob(
+      env,
+      storage as unknown as CaptureBlobStorage,
+      "data-capture:default:abc",
+      bytes,
+    );
+    expect(
+      await getCaptureBlob(
+        env,
+        storage as unknown as CaptureBlobStorage,
+        "data-capture:default:abc",
+      ),
+    ).toEqual(bytes);
   });
 
   it("a metadata miss falls back to the R2 object under the bare key", async () => {
@@ -416,7 +425,11 @@ describe("getCaptureBlob cross-residency read (#3941)", () => {
     const env = { REPORTS_BUCKET: bucket as never };
     const empty = makeDoStorage();
     expect(
-      await getCaptureBlob(env, empty as unknown as CaptureBlobStorage, "data-capture:default:nope"),
+      await getCaptureBlob(
+        env,
+        empty as unknown as CaptureBlobStorage,
+        "data-capture:default:nope",
+      ),
     ).toBeNull();
   });
 
@@ -463,9 +476,7 @@ describe("workflow-residency feed wiring (#3941)", () => {
     return control;
   }
 
-  async function runYahooQuotes(
-    deps: ReturnType<typeof feedStepDepsForWorkflow>,
-  ) {
+  async function runYahooQuotes(deps: ReturnType<typeof feedStepDepsForWorkflow>) {
     const control = await makeControl(createFeedStepRegistry(deps));
     const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
@@ -475,9 +486,7 @@ describe("workflow-residency feed wiring (#3941)", () => {
   it("a Yahoo pull completes in workflow residency with dataset + D1 capture", async () => {
     stubYahoo();
     const mock = new MockD1Database();
-    await ensureProviderCaptureSchema(
-      createD1ProviderCaptureDb(mock as never),
-    );
+    await ensureProviderCaptureSchema(createD1ProviderCaptureDb(mock as never));
     await seedUniverse(mock);
     const bucket = makeFakeBucket();
     const env = { AGENT_DB: mock, REPORTS_BUCKET: bucket } as unknown as Env;
@@ -579,7 +588,9 @@ describe("workflow-residency feed wiring (#3941)", () => {
       price: number;
     }[];
     expect(
-      rawQuotes.map((q) => ({ symbol: q.symbol, price: q.price })).sort((a, b) => a.symbol.localeCompare(b.symbol)),
+      rawQuotes
+        .map((q) => ({ symbol: q.symbol, price: q.price }))
+        .sort((a, b) => a.symbol.localeCompare(b.symbol)),
     ).toEqual([
       { symbol: "AAPL", price: 150.25 },
       { symbol: "MSFT", price: 300.5 },
@@ -619,7 +630,11 @@ describe("workflow-residency feed wiring (#3941)", () => {
     // identity and the "no identity" path is unreachable that way.
     // A MALFORMED env value still yields null (fail closed) — that
     // is the remaining way to reach the no-identity case.
-    const plain = { AGENT_DB: mock, REPORTS_BUCKET: bucket, SERVICE_USER_LOGIN: "not a login!" } as unknown as Env;
+    const plain = {
+      AGENT_DB: mock,
+      REPORTS_BUCKET: bucket,
+      SERVICE_USER_LOGIN: "not a login!",
+    } as unknown as Env;
     const plainDeps = feedStepDepsForWorkflow(plain, createJobPipelineStoresFromD1(mock as never));
     expect(plainDeps.providerFor(etradeDef())).toBeUndefined();
     const withLogin = {
@@ -627,7 +642,10 @@ describe("workflow-residency feed wiring (#3941)", () => {
       REPORTS_BUCKET: bucket,
       SERVICE_USER_LOGIN: "svc-test",
     } as unknown as Env;
-    const loginDeps = feedStepDepsForWorkflow(withLogin, createJobPipelineStoresFromD1(mock as never));
+    const loginDeps = feedStepDepsForWorkflow(
+      withLogin,
+      createJobPipelineStoresFromD1(mock as never),
+    );
     expect(loginDeps.providerFor(etradeDef())?.id).toBe("etrade");
   });
 

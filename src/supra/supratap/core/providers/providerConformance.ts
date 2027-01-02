@@ -29,7 +29,7 @@ import type {
   DataProviderCapability,
   DataProviderId,
   OptionsChainRequest,
-} from "./contract";
+} from "./providerContract";
 
 export interface ConformanceCheck {
   capability: DataProviderCapability;
@@ -90,7 +90,11 @@ function checkScreenUniverse(result: unknown): string[] {
   if (!Array.isArray(result)) return ["screen universe result is not an array"];
   const failures: string[] = [];
   for (const [i, item] of result.entries()) {
-    if (!isRecord(item) || typeof item.symbol !== "string" || typeof item.companyName !== "string") {
+    if (
+      !isRecord(item) ||
+      typeof item.symbol !== "string" ||
+      typeof item.companyName !== "string"
+    ) {
       failures.push(`universe entry ${i} lacks a string symbol/companyName`);
       break;
     }
@@ -121,7 +125,9 @@ function checkFundamentals(result: unknown, symbol: string): string[] {
   if (!isRecord(result)) return ["fundamentals result is not an object"];
   const failures: string[] = [];
   if (result.symbol !== symbol) {
-    failures.push(`fundamentals symbol "${String(result.symbol)}" does not echo probe symbol "${symbol}"`);
+    failures.push(
+      `fundamentals symbol "${String(result.symbol)}" does not echo probe symbol "${symbol}"`,
+    );
   }
   if (typeof result.companyName !== "string" || result.companyName === "") {
     failures.push("fundamentals have no companyName string");
@@ -155,22 +161,22 @@ function unwrapEnvelope(
   provider: DataProvider,
   capability: DataProviderCapability,
   envelope: unknown,
-  failures: string[]
+  failures: string[],
 ): unknown {
   if (!isRecord(envelope) || !("result" in envelope)) {
     failures.push(
-      `${capability} result is not a provenance envelope ({ providerId, capability, result })`
+      `${capability} result is not a provenance envelope ({ providerId, capability, result })`,
     );
     return undefined;
   }
   if (envelope.providerId !== provider.id) {
     failures.push(
-      `provenance providerId "${String(envelope.providerId)}" does not match the serving provider "${provider.id}"`
+      `provenance providerId "${String(envelope.providerId)}" does not match the serving provider "${provider.id}"`,
     );
   }
   if (envelope.capability !== capability) {
     failures.push(
-      `provenance capability "${String(envelope.capability)}" does not match the probed capability "${capability}"`
+      `provenance capability "${String(envelope.capability)}" does not match the probed capability "${capability}"`,
     );
   }
   return envelope.result;
@@ -183,10 +189,13 @@ function unwrapEnvelope(
  */
 export async function runDataProviderConformance(
   provider: DataProvider,
-  probe: ConformanceProbe = {}
+  probe: ConformanceProbe = {},
 ): Promise<ConformanceReport> {
   const symbol = probe.symbol ?? "AAPL";
-  const chainRequest = probe.chainRequest ?? { symbol, chainType: "CALLPUT" as const };
+  const chainRequest = probe.chainRequest ?? {
+    symbol,
+    chainType: "CALLPUT" as const,
+  };
   const checks: ConformanceCheck[] = [];
 
   for (const capability of provider.capabilities) {
@@ -195,32 +204,84 @@ export async function runDataProviderConformance(
       switch (capability) {
         case "quotes":
           if (!provider.getQuote) failures.push("declares quotes but does not implement getQuote");
-          else failures.push(...checkQuote(unwrapEnvelope(provider, capability, await provider.getQuote(symbol), failures), symbol));
+          else
+            failures.push(
+              ...checkQuote(
+                unwrapEnvelope(provider, capability, await provider.getQuote(symbol), failures),
+                symbol,
+              ),
+            );
           break;
         case "optionsChains":
-          if (!provider.getOptionsChain) failures.push("declares optionsChains but does not implement getOptionsChain");
-          else failures.push(...checkOptionsChain(unwrapEnvelope(provider, capability, await provider.getOptionsChain(chainRequest), failures), symbol));
+          if (!provider.getOptionsChain)
+            failures.push("declares optionsChains but does not implement getOptionsChain");
+          else
+            failures.push(
+              ...checkOptionsChain(
+                unwrapEnvelope(
+                  provider,
+                  capability,
+                  await provider.getOptionsChain(chainRequest),
+                  failures,
+                ),
+                symbol,
+              ),
+            );
           break;
         case "screenUniverse":
-          if (!provider.getScreenUniverse) failures.push("declares screenUniverse but does not implement getScreenUniverse");
-          else failures.push(...checkScreenUniverse(unwrapEnvelope(provider, capability, await provider.getScreenUniverse(), failures)));
+          if (!provider.getScreenUniverse)
+            failures.push("declares screenUniverse but does not implement getScreenUniverse");
+          else
+            failures.push(
+              ...checkScreenUniverse(
+                unwrapEnvelope(provider, capability, await provider.getScreenUniverse(), failures),
+              ),
+            );
           break;
         case "historicalBars":
-          if (!provider.getHistoricalBars) failures.push("declares historicalBars but does not implement getHistoricalBars");
-          else failures.push(...checkHistoricalBars(unwrapEnvelope(provider, capability, await provider.getHistoricalBars(symbol), failures)));
+          if (!provider.getHistoricalBars)
+            failures.push("declares historicalBars but does not implement getHistoricalBars");
+          else
+            failures.push(
+              ...checkHistoricalBars(
+                unwrapEnvelope(
+                  provider,
+                  capability,
+                  await provider.getHistoricalBars(symbol),
+                  failures,
+                ),
+              ),
+            );
           break;
         case "fundamentals":
-          if (!provider.getFundamentals) failures.push("declares fundamentals but does not implement getFundamentals");
-          else failures.push(...checkFundamentals(unwrapEnvelope(provider, capability, await provider.getFundamentals(symbol), failures), symbol));
+          if (!provider.getFundamentals)
+            failures.push("declares fundamentals but does not implement getFundamentals");
+          else
+            failures.push(
+              ...checkFundamentals(
+                unwrapEnvelope(
+                  provider,
+                  capability,
+                  await provider.getFundamentals(symbol),
+                  failures,
+                ),
+                symbol,
+              ),
+            );
           break;
         case "news":
           if (!provider.getNews) failures.push("declares news but does not implement getNews");
-          else failures.push(...checkNews(unwrapEnvelope(provider, capability, await provider.getNews(symbol), failures)));
+          else
+            failures.push(
+              ...checkNews(
+                unwrapEnvelope(provider, capability, await provider.getNews(symbol), failures),
+              ),
+            );
           break;
       }
     } catch (err) {
       failures.push(
-        `provider threw during ${capability} probe: ${err instanceof Error ? err.message : String(err)}`
+        `provider threw during ${capability} probe: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
     checks.push({ capability, ok: failures.length === 0, failures });

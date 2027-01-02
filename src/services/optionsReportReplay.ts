@@ -7,19 +7,10 @@
  * R2-pointer rows with missing/unresolvable objects), or its stored captures
  * are absent. Never overwrites the original run, its artifacts, or deliveries.
  */
-import {
-  createD1ProviderCaptureDb,
-  D1ProviderCaptureAdapter,
-} from "../data/d1ProviderCaptureAdapter";
-import type { DataCaptureRecord } from "../data/providerCapturePorts";
-import {
-  resolveCanonicalReportBody,
-  type ScheduledReportHit,
-} from "./scheduledReports";
-import {
-  recordUnifiedOptionsRun,
-  type OptionsCanonicalStore,
-} from "./optionsServeRecord";
+import { createD1ProviderCaptureDb, D1ProviderCaptureAdapter } from "@supra/tap";
+import type { DataCaptureRecord } from "@supra/tap";
+import { resolveCanonicalReportBody, type ScheduledReportHit } from "./scheduledReports";
+import { recordUnifiedOptionsRun, type OptionsCanonicalStore } from "./optionsServeRecord";
 import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
@@ -42,7 +33,10 @@ export interface ReplayOptionsReportDeps {
   /** Must carry AGENT_DB (captures are D1, #7530) unless listCaptures is injected. */
   env?: Record<string, unknown> & { AGENT_DB?: D1Database };
   findSourceReport: (sourceRunId: string, userLogin: string) => Promise<ScheduledReportHit | null>;
-  listCaptures?: (tenantId: string, runId: string) => Promise<DataCaptureRecord[]> | DataCaptureRecord[];
+  listCaptures?: (
+    tenantId: string,
+    runId: string,
+  ) => Promise<DataCaptureRecord[]> | DataCaptureRecord[];
   resolveBody?: (hit: ScheduledReportHit) => Promise<string | null>;
 }
 
@@ -131,9 +125,7 @@ export async function replayOptionsReport(
   const embeddedCaptureIds = Array.isArray(parsedBody.captureIds)
     ? parsedBody.captureIds.filter((c): c is string => typeof c === "string" && c.length > 0)
     : [];
-  const captureIds = Array.from(
-    new Set([...captures.map((c) => c.id), ...embeddedCaptureIds]),
-  );
+  const captureIds = Array.from(new Set([...captures.map((c) => c.id), ...embeddedCaptureIds]));
 
   if (input.requireCaptures !== false && captures.length === 0 && captureIds.length === 0) {
     return {
@@ -143,7 +135,8 @@ export async function replayOptionsReport(
     };
   }
 
-  const replayRunId = input.replayRunId?.trim() || `replay:${sourceRunId}:${crypto.randomUUID().slice(0, 8)}`;
+  const replayRunId =
+    input.replayRunId?.trim() || `replay:${sourceRunId}:${crypto.randomUUID().slice(0, 8)}`;
   const r2Pointer = hit.bodyR2Key ?? null;
   const replayedFrom = {
     runId: sourceRunId,
@@ -167,8 +160,10 @@ export async function replayOptionsReport(
         parsedBody.strategyMode === "no-view"
           ? parsedBody.strategyMode
           : undefined,
-      candidateLimit: typeof parsedBody.candidateLimit === "number" ? parsedBody.candidateLimit : undefined,
-      alternatives: typeof parsedBody.alternatives === "number" ? parsedBody.alternatives : undefined,
+      candidateLimit:
+        typeof parsedBody.candidateLimit === "number" ? parsedBody.candidateLimit : undefined,
+      alternatives:
+        typeof parsedBody.alternatives === "number" ? parsedBody.alternatives : undefined,
       farDated: typeof parsedBody.farDated === "boolean" ? parsedBody.farDated : undefined,
       allowedStrategiesResolved: Array.isArray(parsedBody.allowedStrategiesResolved)
         ? parsedBody.allowedStrategiesResolved.filter((s): s is string => typeof s === "string")
@@ -177,9 +172,10 @@ export async function replayOptionsReport(
       thesis: typeof parsedBody.thesis === "string" ? parsedBody.thesis : undefined,
       scanRunId: typeof parsedBody.scanRunId === "string" ? parsedBody.scanRunId : undefined,
       filter: parsedBody.filter,
-      result: parsedBody.result && typeof parsedBody.result === "object"
-        ? (parsedBody.result as Record<string, unknown>)
-        : undefined,
+      result:
+        parsedBody.result && typeof parsedBody.result === "object"
+          ? (parsedBody.result as Record<string, unknown>)
+          : undefined,
       provenance: {
         ...(parsedBody.provenance && typeof parsedBody.provenance === "object"
           ? (parsedBody.provenance as Record<string, unknown>)

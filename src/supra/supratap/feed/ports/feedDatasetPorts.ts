@@ -32,22 +32,16 @@
  * carries the record types, the pure read resolver, and the port
  * interface ONLY (ADR 0002 R1/R2).
  */
-import type {
+import type { IndexId } from "../../../../trading";
+import {
   DataProviderId,
   FundamentalsResult,
   HistoricalBarsResult,
-  IndexId,
   QuoteResult,
-} from "../../../../trading";
-import type {
-  BrokerOptionChain,
-  BrokerOptionExpireDate,
-} from "../../../../types";
+} from "../../core/providers/providerContract";
+import type { BrokerOptionChain, BrokerOptionExpireDate } from "../../../../types";
 
-import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "../../../../data/jobRunRecordPorts";
 
 export type FeedDatasetRunStatus = "completed" | "partial" | "failed";
 /** Issue #4767 — the dataset run trigger is the pipeline's five dispatch modes, not two. */
@@ -109,9 +103,7 @@ export interface FeedDatasetSymbolUniverse {
   size: number;
 }
 
-export type FeedDatasetUniverse =
-  | FeedDatasetIndexUniverse
-  | FeedDatasetSymbolUniverse;
+export type FeedDatasetUniverse = FeedDatasetIndexUniverse | FeedDatasetSymbolUniverse;
 
 export interface FeedDatasetArtifact {
   id: string;
@@ -265,10 +257,7 @@ export interface FeedDatasetStoreOptions {
   keepPerDataset?: number;
 }
 
-export type FeedDatasetStoreInput = Omit<
-  FeedDatasetArtifact,
-  "id" | "createdAt"
-> & {
+export type FeedDatasetStoreInput = Omit<FeedDatasetArtifact, "id" | "createdAt"> & {
   /** Injectable clock (tests); defaults to now. */
   nowIso?: string;
   /**
@@ -300,16 +289,10 @@ export interface FeedDatasetStore {
   get(id: string): Promise<FeedDatasetArtifact | undefined>;
   /** The newest artifact for (source, dataset) — the LAST RUN,
    *  whatever its outcome; undefined when the job has never run. */
-  latest(
-    sourceId: DataProviderId,
-    dataset: string,
-  ): Promise<FeedDatasetArtifact | undefined>;
+  latest(sourceId: DataProviderId, dataset: string): Promise<FeedDatasetArtifact | undefined>;
   /** The newest artifact a reader may serve: completed or partial
    *  with at least one quote. A failed run never poisons reads. */
-  latestUsable(
-    sourceId: DataProviderId,
-    dataset: string,
-  ): Promise<FeedDatasetArtifact | undefined>;
+  latestUsable(sourceId: DataProviderId, dataset: string): Promise<FeedDatasetArtifact | undefined>;
   /** Run history for (source, dataset), newest first. */
   listRuns(
     sourceId: DataProviderId,
@@ -346,7 +329,7 @@ export type FeedQuotesResolution =
 
 function quoteSymbol(quote: QuoteResult): string {
   return typeof (quote as { symbol?: unknown }).symbol === "string"
-    ? ((quote as { symbol: string }).symbol.toUpperCase())
+    ? (quote as { symbol: string }).symbol.toUpperCase()
     : "";
 }
 
@@ -397,8 +380,7 @@ export function resolveFeedQuotesFromArtifact(args: {
   const ageSeconds = Number.isNaN(asOfMs)
     ? 0
     : Math.max(0, Math.floor((args.nowMs - asOfMs) / 1000));
-  const stale =
-    args.maxAgeSeconds !== undefined && ageSeconds > args.maxAgeSeconds;
+  const stale = args.maxAgeSeconds !== undefined && ageSeconds > args.maxAgeSeconds;
   // #4065: a quotes read needs a stored-list universe — an
   // explicit-symbol artifact names no list, so it is unusable
   // here (a labelled miss, never a fabricated index).

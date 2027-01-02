@@ -33,18 +33,15 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  recordCapture,
-  type DataCaptureRecord,
-} from "../src/trading/dataProviders/captureStore";
+import { recordCapture, type DataCaptureRecord } from "@supra/tap";
 import {
   aggregateProviderHealth,
   deriveProviderHealth,
   PROVIDER_HEALTH_THRESHOLDS,
   type CaptureAggregates,
   type ProviderHealth,
-} from "../src/trading/dataProviders/providerHealth";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+} from "@supra/tap";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -99,10 +96,7 @@ interface WriteOpts {
   tenantId?: string;
 }
 
-async function writeCapture(
-  sql: MockSqlStorage,
-  opts: WriteOpts
-): Promise<DataCaptureRecord> {
+async function writeCapture(sql: MockSqlStorage, opts: WriteOpts): Promise<DataCaptureRecord> {
   const storage = opts.fail ? failingBlobStorage() : okBlobStorage();
   return recordCapture(
     sql as any,
@@ -118,7 +112,7 @@ async function writeCapture(
         ? { rawPayload: opts.payload, rawKind: "provider-response" as const }
         : {}),
       fetchedAt: opts.fetchedAt,
-    }
+    },
   );
 }
 
@@ -140,13 +134,62 @@ async function writeCapture(
  */
 async function writeEtradeSet(sql: MockSqlStorage): Promise<DataCaptureRecord[]> {
   const out: DataCaptureRecord[] = [];
-  out.push(await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: "2026-10-22T10:00:00.000Z", payload: { a: 1 } }));
-  out.push(await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: "2026-10-22T12:00:00.000Z", payload: { z: 0 } }));
-  out.push(await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: "2026-10-23T08:00:00.000Z", payload: "hello" }));
-  out.push(await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: "2026-10-23T09:00:00.000Z", payload: { b: 2 }, fail: true }));
-  out.push(await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: "2026-10-23T10:00:00.000Z", payload: { c: 3 } }));
-  out.push(await writeCapture(sql, { providerId: "etrade", capability: "optionsChains", fetchedAt: "2026-10-23T07:00:00.000Z", payload: [1, 2, 3] }));
-  out.push(await writeCapture(sql, { providerId: "etrade", capability: "optionsChains", fetchedAt: "2026-10-23T07:30:00.000Z" }));
+  out.push(
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: "2026-10-22T10:00:00.000Z",
+      payload: { a: 1 },
+    }),
+  );
+  out.push(
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: "2026-10-22T12:00:00.000Z",
+      payload: { z: 0 },
+    }),
+  );
+  out.push(
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: "2026-10-23T08:00:00.000Z",
+      payload: "hello",
+    }),
+  );
+  out.push(
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: "2026-10-23T09:00:00.000Z",
+      payload: { b: 2 },
+      fail: true,
+    }),
+  );
+  out.push(
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: "2026-10-23T10:00:00.000Z",
+      payload: { c: 3 },
+    }),
+  );
+  out.push(
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "optionsChains",
+      fetchedAt: "2026-10-23T07:00:00.000Z",
+      payload: [1, 2, 3],
+    }),
+  );
+  out.push(
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "optionsChains",
+      fetchedAt: "2026-10-23T07:30:00.000Z",
+    }),
+  );
   return out;
 }
 
@@ -266,8 +309,18 @@ describe("provider health aggregation (issue #1235)", () => {
 
   it("three failures as the latest records aggregate to down; a later success resets the streak", async () => {
     const sql = new MockSqlStorage();
-    for (const t of ["2026-10-23T09:00:00.000Z", "2026-10-23T10:00:00.000Z", "2026-10-23T11:00:00.000Z"]) {
-      await writeCapture(sql, { providerId: "public", capability: "quotes", fetchedAt: t, payload: { q: 1 }, fail: true });
+    for (const t of [
+      "2026-10-23T09:00:00.000Z",
+      "2026-10-23T10:00:00.000Z",
+      "2026-10-23T11:00:00.000Z",
+    ]) {
+      await writeCapture(sql, {
+        providerId: "public",
+        capability: "quotes",
+        fetchedAt: t,
+        payload: { q: 1 },
+        fail: true,
+      });
     }
     const down = aggregateProviderHealth(sql as any, TENANT, "public", NOW);
     expect(down.consecutiveFailures).toBe(3);
@@ -276,10 +329,25 @@ describe("provider health aggregation (issue #1235)", () => {
     expect(down.lastFailureAt).toBe("2026-10-23T11:00:00.000Z");
     expect(down.status).toBe("down");
 
-    for (const t of ["2026-10-23T08:00:00.000Z", "2026-10-23T09:00:00.000Z", "2026-10-23T10:00:00.000Z"]) {
-      await writeCapture(sql, { providerId: "alpaca", capability: "quotes", fetchedAt: t, payload: { q: 1 }, fail: true });
+    for (const t of [
+      "2026-10-23T08:00:00.000Z",
+      "2026-10-23T09:00:00.000Z",
+      "2026-10-23T10:00:00.000Z",
+    ]) {
+      await writeCapture(sql, {
+        providerId: "alpaca",
+        capability: "quotes",
+        fetchedAt: t,
+        payload: { q: 1 },
+        fail: true,
+      });
     }
-    await writeCapture(sql, { providerId: "alpaca", capability: "quotes", fetchedAt: "2026-10-23T11:00:00.000Z", payload: { q: 2 } });
+    await writeCapture(sql, {
+      providerId: "alpaca",
+      capability: "quotes",
+      fetchedAt: "2026-10-23T11:00:00.000Z",
+      payload: { q: 2 },
+    });
     const reset = aggregateProviderHealth(sql as any, TENANT, "alpaca", NOW);
     expect(reset.consecutiveFailures).toBe(0);
     expect(reset.failureRate).toBe(0.75);
@@ -320,31 +388,79 @@ describe("deriveProviderHealth boundaries (issue #1235)", () => {
 
   it("below every threshold with a successful latest record is healthy", () => {
     expect(
-      deriveProviderHealth(agg({ totalCaptures: 10, capturedCount: 9, failedCount: 1, failureRate: 0.1, consecutiveFailures: 0 }))
+      deriveProviderHealth(
+        agg({
+          totalCaptures: 10,
+          capturedCount: 9,
+          failedCount: 1,
+          failureRate: 0.1,
+          consecutiveFailures: 0,
+        }),
+      ),
     ).toBe("healthy");
     expect(
-      deriveProviderHealth(agg({ totalCaptures: 6, capturedCount: 5, failedCount: 1, failureRate: 1 / 6, consecutiveFailures: 0 }))
+      deriveProviderHealth(
+        agg({
+          totalCaptures: 6,
+          capturedCount: 5,
+          failedCount: 1,
+          failureRate: 1 / 6,
+          consecutiveFailures: 0,
+        }),
+      ),
     ).toBe("healthy");
   });
 
   it("failureRate exactly at 0.2 is degraded", () => {
     expect(
-      deriveProviderHealth(agg({ totalCaptures: 5, capturedCount: 4, failedCount: 1, failureRate: 0.2, consecutiveFailures: 0 }))
+      deriveProviderHealth(
+        agg({
+          totalCaptures: 5,
+          capturedCount: 4,
+          failedCount: 1,
+          failureRate: 0.2,
+          consecutiveFailures: 0,
+        }),
+      ),
     ).toBe("degraded");
   });
 
   it("a failed latest record is degraded even at a low overall rate, at 1 and 2 consecutive", () => {
     expect(
-      deriveProviderHealth(agg({ totalCaptures: 100, capturedCount: 99, failedCount: 1, failureRate: 0.01, consecutiveFailures: 1 }))
+      deriveProviderHealth(
+        agg({
+          totalCaptures: 100,
+          capturedCount: 99,
+          failedCount: 1,
+          failureRate: 0.01,
+          consecutiveFailures: 1,
+        }),
+      ),
     ).toBe("degraded");
     expect(
-      deriveProviderHealth(agg({ totalCaptures: 100, capturedCount: 98, failedCount: 2, failureRate: 0.02, consecutiveFailures: 2 }))
+      deriveProviderHealth(
+        agg({
+          totalCaptures: 100,
+          capturedCount: 98,
+          failedCount: 2,
+          failureRate: 0.02,
+          consecutiveFailures: 2,
+        }),
+      ),
     ).toBe("degraded");
   });
 
   it("3 consecutive failures is down regardless of the overall rate", () => {
     expect(
-      deriveProviderHealth(agg({ totalCaptures: 100, capturedCount: 97, failedCount: 3, failureRate: 0.03, consecutiveFailures: 3 }))
+      deriveProviderHealth(
+        agg({
+          totalCaptures: 100,
+          capturedCount: 97,
+          failedCount: 3,
+          failureRate: 0.03,
+          consecutiveFailures: 3,
+        }),
+      ),
     ).toBe("down");
   });
 });
@@ -364,14 +480,18 @@ function makeRouteCtx(sql: MockSqlStorage) {
   return ctx;
 }
 
-function callRoute(
-  ctx: DataProviderRoutesDeps,
-  method: string,
-  path: string
-): Promise<Response> {
+function callRoute(ctx: DataProviderRoutesDeps, method: string, path: string): Promise<Response> {
   const url = new URL(`https://agent.internal${path}`);
   const request = new Request(url, { method });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    path,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("GET /data-providers health block (issue #1235)", () => {
@@ -383,10 +503,31 @@ describe("GET /data-providers health block (issue #1235)", () => {
     // timestamps close to now rather than the fixed fixture clock).
     const recent = (minsAgo: number) => new Date(Date.now() - minsAgo * 60_000).toISOString();
     const lastSuccess = recent(5);
-    await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: recent(30), payload: { a: 1 } });
-    await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: recent(20), payload: { b: 2 }, fail: true });
-    await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: recent(10), payload: { c: 3 } });
-    await writeCapture(sql, { providerId: "etrade", capability: "quotes", fetchedAt: lastSuccess, payload: { d: 4 } });
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: recent(30),
+      payload: { a: 1 },
+    });
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: recent(20),
+      payload: { b: 2 },
+      fail: true,
+    });
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: recent(10),
+      payload: { c: 3 },
+    });
+    await writeCapture(sql, {
+      providerId: "etrade",
+      capability: "quotes",
+      fetchedAt: lastSuccess,
+      payload: { d: 4 },
+    });
 
     const ctx = makeRouteCtx(sql);
     const res = await callRoute(ctx, "GET", "/data-providers");
@@ -561,12 +702,17 @@ async function waitForText(text: string, timeoutMs = 6000) {
     if (container.textContent?.includes(text)) return;
     await flush(50);
   }
-  throw new Error(`Timed out waiting for "${text}". Panel text: ${container.textContent?.slice(0, 900)}`);
+  throw new Error(
+    `Timed out waiting for "${text}". Panel text: ${container.textContent?.slice(0, 900)}`,
+  );
 }
 
 function providerItem(id: string): Element {
   const item = container.querySelector(`[data-provider-id="${id}"]`);
-  if (!item) throw new Error(`No provider item rendered for "${id}". Panel: ${container.textContent?.slice(0, 500)}`);
+  if (!item)
+    throw new Error(
+      `No provider item rendered for "${id}". Panel: ${container.textContent?.slice(0, 500)}`,
+    );
   return item;
 }
 
@@ -602,8 +748,12 @@ describe("DataProvidersPanel health rendering (issue #1235)", () => {
     expect(etrade.textContent).toContain("Healthy");
     expect(etrade.textContent).toContain("Captures: 12");
     expect(etrade.textContent).toContain("Failure rate: 8%");
-    expect(etrade.textContent).toContain(`Last success: ${fmtDataProviderTime("2026-10-23T11:30:00.000Z")}`);
-    expect(etrade.textContent).toContain(`Last failure: ${fmtDataProviderTime("2026-10-23T09:15:00.000Z")}`);
+    expect(etrade.textContent).toContain(
+      `Last success: ${fmtDataProviderTime("2026-10-23T11:30:00.000Z")}`,
+    );
+    expect(etrade.textContent).toContain(
+      `Last failure: ${fmtDataProviderTime("2026-10-23T09:15:00.000Z")}`,
+    );
     expect(etrade.textContent).toContain("Captured data: 2 KB");
     expect(etrade.textContent).toContain("quotes: 8 captures (1 failed)");
     expect(etrade.textContent).toContain("optionsChains: 4 captures (0 failed)");

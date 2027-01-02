@@ -39,20 +39,14 @@ import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import {
-  InMemoryFeedJobConfigStore,
-  parseFeedJobConfigRow,
-} from "@supra/tap";
+import { InMemoryFeedJobConfigStore, parseFeedJobConfigRow } from "@supra/tap";
 import { resolveFeedJobConfig, resolveFeedJobConfigFromStore } from "@supra/tap";
 import { INDEX_MIN_MEMBERS } from "../src/trading/indexMembership";
 import {
   produceIndexListSnapshot,
   type IndexListFetchService,
 } from "../src/services/indexListProducer";
-import {
-  executeIndexListRefreshJob,
-  INDEX_REFRESH_INDICES,
-} from "../src/services/indexListJob";
+import { executeIndexListRefreshJob, INDEX_REFRESH_INDICES } from "../src/services/indexListJob";
 import {
   buildFeedJobRegistry,
   runFeedJob,
@@ -68,11 +62,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchCompanyFundamentals } from "../src/types";
 
 const MEMBERS = ["AAPL", "MSFT", "NVDA"];
@@ -264,7 +254,7 @@ describe("feed-job config floors (#7358)", () => {
     expect(() =>
       parseFeedJobConfigRow({
         key: "feedJob:minMembers:nasdaq100",
-        valueJson: "\"fifty\"",
+        valueJson: '"fifty"',
         updatedAtMs: 0,
       }),
     ).toThrow("FEED_JOB_CONFIG_INVALID");
@@ -299,9 +289,10 @@ describe("refresh-job floor (#7358)", () => {
       getMembers: async (index) => ({
         index,
         snapshotDate: today(),
-        symbols: (index === "nasdaq100" ? MANY : Array.from({ length: 600 }, (_, i) => `S${i}`)).map(
-          (symbol) => ({ symbol }),
-        ),
+        symbols: (index === "nasdaq100"
+          ? MANY
+          : Array.from({ length: 600 }, (_, i) => `S${i}`)
+        ).map((symbol) => ({ symbol })),
         source: "wikipedia",
         sourceLabel: "Wikipedia component table",
         derivedFromHoldings: false,
@@ -511,11 +502,9 @@ describe("universe refresh trigger (#7358)", () => {
     return { stores, control };
   }
 
-  function scheduleOf(
-    raw: unknown,
-  ): { enabled?: boolean; interval?: string } | undefined {
-    return (raw as { root?: { schedule?: { enabled?: boolean; interval?: string } } })
-      .root?.schedule;
+  function scheduleOf(raw: unknown): { enabled?: boolean; interval?: string } | undefined {
+    return (raw as { root?: { schedule?: { enabled?: boolean; interval?: string } } }).root
+      ?.schedule;
   }
 
   it("ensure + registerSchedules yields the three group universe jobs with enabled intervals", async () => {
@@ -580,9 +569,10 @@ describe("universe refresh trigger (#7358)", () => {
   it("ensure leaves a disabled non-universe schedule alone (scoping pin)", async () => {
     const { stores, control } = makeControl();
     const defs = buildAllFeedPipelineJobDefinitions({});
-    const quotes = defs.find(
-      (d) => (d as { jobId: string }).jobId === "yahoo-quotes",
-    ) as Record<string, any>;
+    const quotes = defs.find((d) => (d as { jobId: string }).jobId === "yahoo-quotes") as Record<
+      string,
+      any
+    >;
     // The catalog says enabled for this pull job; the stored
     // copy is disabled. The #3530 preserve rule keeps it
     // disabled — the #7358 repair is universe-only.

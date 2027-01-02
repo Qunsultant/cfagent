@@ -38,7 +38,7 @@
  * carries the record types and the port interface ONLY
  * (ADR 0002 R1/R2).
  */
-import type { DataProviderId } from "../trading";
+import type { DataProviderId } from "@supra/tap";
 import type {
   FeedDatasetRunStatus,
   FeedDatasetRunTrigger,
@@ -134,10 +134,7 @@ export interface EnrichedDatasetStoreOptions {
   keepPerJob?: number;
 }
 
-export type EnrichedDatasetStoreInput = Omit<
-  EnrichedDatasetArtifact,
-  "id" | "createdAt"
-> & {
+export type EnrichedDatasetStoreInput = Omit<EnrichedDatasetArtifact, "id" | "createdAt"> & {
   /** Injectable clock (tests); defaults to now. */
   nowIso?: string;
 };
@@ -171,8 +168,6 @@ export function compareEnrichedArtifactsNewestFirst(
 }
 
 /** Whether a stored artifact may be served to readers. */
-export function isUsableEnrichedArtifact(
-  artifact: EnrichedDatasetArtifact,
-): boolean {
+export function isUsableEnrichedArtifact(artifact: EnrichedDatasetArtifact): boolean {
   return artifact.run.status !== "failed" && artifact.rows.length > 0;
 }

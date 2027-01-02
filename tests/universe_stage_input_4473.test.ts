@@ -53,9 +53,9 @@ import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipeline
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import type { UniverseDepsResidencyPorts } from "../src/workflows/universeDepsResidency";
-import type { ProviderConfigStore } from "../src/data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../src/data/providerCapturePorts";
-import type { CaptureBlobStorage } from "../src/data/providerCapturePorts";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { ProviderCaptureStore } from "@supra/tap";
+import type { CaptureBlobStorage } from "@supra/tap";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
@@ -141,7 +141,13 @@ function targetDate(): string {
 /** The listings the injected fetcher returns: two symbols, both chain-fixtured below. */
 const LISTINGS: NasdaqStockListing[] = [
   { symbol: "AAPL", companyName: "Apple Inc", exchange: "nasdaq", change: 0, changePercent: 0 },
-  { symbol: "MSFT", companyName: "Microsoft Corp", exchange: "nasdaq", change: 0, changePercent: 0 },
+  {
+    symbol: "MSFT",
+    companyName: "Microsoft Corp",
+    exchange: "nasdaq",
+    change: 0,
+    changePercent: 0,
+  },
 ];
 
 function fakeUniverseDeps(
@@ -258,9 +264,19 @@ function recordingJournal() {
   return {
     names,
     step: {
-      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
+      do: async <T>(
+        name: string,
+        configOrFn: unknown,
+        maybeFn?: (ctx: never) => Promise<T>,
+      ): Promise<T> => {
         names.push(name);
-        return (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
+        return typeof configOrFn === "function"
+          ? (configOrFn as () => Promise<T>)()
+          : (maybeFn as (ctx: never) => Promise<T>)({
+              step: { name, count: 1 },
+              attempt: 1,
+              config: configOrFn,
+            } as never);
       },
     },
   };
@@ -330,12 +346,14 @@ function stepCtx(overrides: {
  * touched, so a test that reaches them fails loudly instead of
  * passing on a silent stub.
  */
-function fakeProviderPorts(overrides: {
-  routePrimary?: string;
-  nasdaqEnabled?: boolean;
-  onOutcome?: (meta: Record<string, unknown>) => void;
-  onCapture?: (input: Record<string, unknown>) => void;
-} = {}): UniverseDepsResidencyPorts {
+function fakeProviderPorts(
+  overrides: {
+    routePrimary?: string;
+    nasdaqEnabled?: boolean;
+    onOutcome?: (meta: Record<string, unknown>) => void;
+    onCapture?: (input: Record<string, unknown>) => void;
+  } = {},
+): UniverseDepsResidencyPorts {
   const routePrimary = overrides.routePrimary ?? "nasdaq";
   const nasdaqEnabled = overrides.nasdaqEnabled ?? true;
   const configRecord = {
@@ -467,11 +485,7 @@ describe("shared rebuild constructs the screener with universe deps (#4473)", ()
       const jobId = optionsScreenJobId(runId);
       const control = new JobPipelineControl(flowDeps);
       await control.defineJob(
-        optionsScreenJobDefinition(
-          jobId,
-          withUniverse(DISCOVERY_MANUAL_REQUEST),
-          "tester",
-        ),
+        optionsScreenJobDefinition(jobId, withUniverse(DISCOVERY_MANUAL_REQUEST), "tester"),
       );
       const outcome = await runJobPipelineWorkflowFlow(flowDeps, recordingJournal().step, {
         jobId,
@@ -548,11 +562,7 @@ describe("shared rebuild constructs the screener with universe deps (#4473)", ()
       const jobId = optionsScreenJobId(runId);
       const control = new JobPipelineControl(flowDeps);
       await control.defineJob(
-        optionsScreenJobDefinition(
-          jobId,
-          withUniverse(DISCOVERY_GOAL_REQUEST),
-          "tester",
-        ),
+        optionsScreenJobDefinition(jobId, withUniverse(DISCOVERY_GOAL_REQUEST), "tester"),
       );
       const outcome = await runJobPipelineWorkflowFlow(flowDeps, recordingJournal().step, {
         jobId,
@@ -589,11 +599,7 @@ describe("shared rebuild constructs the screener with universe deps (#4473)", ()
       const jobId = optionsScreenJobId(runId);
       const control = new JobPipelineControl(flowDeps);
       await control.defineJob(
-        optionsScreenJobDefinition(
-          jobId,
-          withUniverse(SYMBOL_MANUAL_REQUEST),
-          "tester",
-        ),
+        optionsScreenJobDefinition(jobId, withUniverse(SYMBOL_MANUAL_REQUEST), "tester"),
       );
       const outcome = await runJobPipelineWorkflowFlow(flowDeps, recordingJournal().step, {
         jobId,
@@ -739,9 +745,7 @@ describe("resolving steps resolve deps from the stage input (#4473)", () => {
     );
     await expect(
       registry.resolve(OPTIONS_SCREEN_STEP)(stepCtx({ jobId }) as never),
-    ).rejects.toThrowError(
-      expect.objectContaining({ code: "stage_port_unavailable" }),
-    );
+    ).rejects.toThrowError(expect.objectContaining({ code: "stage_port_unavailable" }));
     try {
       await registry.resolve(OPTIONS_SCREEN_STEP)(stepCtx({ jobId }) as never);
       expect.unreachable("the step must refuse when the input has no factory");
@@ -841,9 +845,7 @@ describe("residency factory resolves live deps from the stage input (#4473)", ()
         { userLogin: "tester", runId: "engine-run-4473", universe: UNIVERSE_INPUT },
         { fetchListings: async () => LISTINGS },
       ),
-    ).rejects.toThrowError(
-      expect.objectContaining({ code: "stage_port_unavailable" }),
-    );
+    ).rejects.toThrowError(expect.objectContaining({ code: "stage_port_unavailable" }));
     try {
       await resolveUniverseDepsFromStageInput(
         {} as Env,
@@ -867,9 +869,7 @@ describe("residency factory resolves live deps from the stage input (#4473)", ()
           blobStorage: null,
         },
       ),
-    ).rejects.toThrowError(
-      expect.objectContaining({ code: "stage_port_unavailable" }),
-    );
+    ).rejects.toThrowError(expect.objectContaining({ code: "stage_port_unavailable" }));
     try {
       await resolveUniverseDepsFromStageInput(
         {} as Env,
@@ -934,9 +934,7 @@ describe("residency factory resolves live deps from the stage input (#4473)", ()
         runId: "engine-run-4473",
         universe: UNIVERSE_INPUT,
       }),
-    ).rejects.toThrowError(
-      expect.objectContaining({ code: "stage_port_unavailable" }),
-    );
+    ).rejects.toThrowError(expect.objectContaining({ code: "stage_port_unavailable" }));
   });
 });
 
@@ -1001,9 +999,7 @@ describe("start seams stamp the universe stage input (#4473)", () => {
           startWorkflow: async () => ({ instanceId: "never" }),
         },
       ),
-    ).rejects.toThrowError(
-      expect.objectContaining({ code: "stage_request_unrecognized" }),
-    );
+    ).rejects.toThrowError(expect.objectContaining({ code: "stage_request_unrecognized" }));
     const definition = await stores.definitions.getDefinition(
       strategyScreenJobId("universe-seam:strategy:bad"),
     );
@@ -1095,9 +1091,7 @@ describe("start seams stamp the universe stage input (#4473)", () => {
           startWorkflow: async () => ({ instanceId: "never" }),
         },
       ),
-    ).rejects.toThrowError(
-      expect.objectContaining({ code: "stage_port_unavailable" }),
-    );
+    ).rejects.toThrowError(expect.objectContaining({ code: "stage_port_unavailable" }));
     try {
       await startGoalOptionsLegWorkflow(
         {} as Env,
@@ -1201,4 +1195,3 @@ describe("the #4450 gate stands unchanged (#4473)", () => {
     expect(decision.reason).toMatch(/4473/);
   });
 });
-

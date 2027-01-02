@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -29,10 +29,7 @@ import {
   ensureScheduledAgentPipelineJobs,
   type ScheduledTasksPipelineDeps,
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
@@ -210,7 +207,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("feed run visibility (#6235)", () => {
@@ -247,11 +252,11 @@ describe("feed run visibility (#6235)", () => {
     const doRowCount =
       doTables.length === 0
         ? 0
-        : (
+        : ((
             sql.exec("SELECT COUNT(*) AS n FROM job_run_records") as Array<{
               n: number;
             }>
-          )[0]?.n ?? -1;
+          )[0]?.n ?? -1);
     expect(doRowCount).toBe(0);
 
     const view = await control.getJob("etrade-quotes");

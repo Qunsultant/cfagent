@@ -130,7 +130,7 @@ import {
 } from "@supra/pub/delivery";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
 import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
 import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";

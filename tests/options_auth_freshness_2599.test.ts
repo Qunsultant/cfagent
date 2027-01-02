@@ -29,7 +29,7 @@ import {
   panelAuthResponse,
 } from "../src/services/optionsAuthFreshness";
 import type { ETradeAuthPreflightDeps } from "../src/services/etradeAuthPreflight";
-import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
+import { createYahooDataProvider } from "@supra/tap";
 import { recordStrategyScreenRun } from "../src/services/optionsServeRecord";
 
 function deps(over: Partial<ETradeAuthPreflightDeps>): ETradeAuthPreflightDeps {
@@ -55,10 +55,7 @@ describe("classifyChainFreshness", () => {
 
   it("exactly at the default threshold is still fresh (inclusive boundary)", () => {
     expect(DEFAULT_OPTIONS_CHAIN_MAX_AGE_MINUTES).toBe(15);
-    const f = classifyChainFreshness(
-      minutesAgo(DEFAULT_OPTIONS_CHAIN_MAX_AGE_MINUTES),
-      NOW,
-    );
+    const f = classifyChainFreshness(minutesAgo(DEFAULT_OPTIONS_CHAIN_MAX_AGE_MINUTES), NOW);
     expect(f.state).toBe("fresh");
     expect(f.ageMinutes).toBe(15);
   });
@@ -293,12 +290,7 @@ describe("never Yahoo-substituted chains", () => {
     const adapter = createYahooDataProvider(inner as never);
     // #3932: news joins the declared capabilities (Yahoo News
     // search); the pin is still the absence of optionsChains.
-    expect(adapter.capabilities).toEqual([
-      "quotes",
-      "historicalBars",
-      "fundamentals",
-      "news",
-    ]);
+    expect(adapter.capabilities).toEqual(["quotes", "historicalBars", "fundamentals", "news"]);
     expect(adapter.capabilities).not.toContain("optionsChains");
   });
 });

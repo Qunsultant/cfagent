@@ -31,7 +31,7 @@
  * residency builds; no second engine entry, no parallel
  * registry.
  */
-import type { DataProviderId } from "../../../trading";
+import type { DataProviderId } from "@supra/tap";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
 import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts";
 // SupraDoc #7152 — type-only: the generate step's writer wiring.
@@ -53,18 +53,16 @@ import {
   generateNotConfigured,
 } from "@supra/doc";
 export { GENERATE_APPLY_STEP, GENERATE_NOT_CONFIGURED, generateNotConfigured };
-import {
-  unitPartitionSymbols,
-  FEED_PIPELINE_CATALOG,
-} from "@supra/tap";
+import { unitPartitionSymbols, FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { ANALYZE_PIPELINE_CATALOG } from "./analyzePipelineJobs";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
-import type {
-  JobPipelineControl,
-  JobStatusView,
-} from "../core/jobPipelineEngine";
+import type { JobPipelineControl, JobStatusView } from "../core/jobPipelineEngine";
 import { withSchedulePreserved } from "../core/jobPipelineEngine";
-import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext } from "../core/jobPipelineSteps";
+import {
+  JobStepRegistry,
+  refuseGoalScreenParam,
+  type JobStepContext,
+} from "../core/jobPipelineSteps";
 
 /** One catalog entry: how the surfaces name and find a generate job. */
 export interface GeneratePipelineCatalogEntry {
@@ -92,15 +90,10 @@ export interface GeneratePipelineCatalogEntry {
  * the exact-unique bare "yahoo", which resolves here as
  * "yahoo generate" (#2144: unique resolution, never a guess).
  */
-const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter(
-  (e) => e.dataset === "quotes",
-);
+const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter((e) => e.dataset === "quotes");
 const SOURCE_JOB_COUNT = new Map<string, number>();
 for (const entry of QUOTES_FEED_ENTRIES) {
-  SOURCE_JOB_COUNT.set(
-    entry.sourceId,
-    (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1,
-  );
+  SOURCE_JOB_COUNT.set(entry.sourceId, (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1);
 }
 const ANALYZE_BY_JOB_ID = new Map(ANALYZE_PIPELINE_CATALOG.map((e) => [e.jobId, e]));
 export const GENERATE_PIPELINE_CATALOG: readonly GeneratePipelineCatalogEntry[] =
@@ -142,21 +135,15 @@ export const GENERATE_PIPELINE_CATALOG: readonly GeneratePipelineCatalogEntry[] 
  * guessing (the #2144 rule, the feed/enrich/analyze resolvers'
  * idiom).
  */
-export function resolveGenerateJob(
-  query: string,
-): GeneratePipelineCatalogEntry | null {
+export function resolveGenerateJob(query: string): GeneratePipelineCatalogEntry | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const byId = GENERATE_PIPELINE_CATALOG.find((e) => e.jobId === q);
   if (byId) return byId;
-  const exact = GENERATE_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => a === q),
-  );
+  const exact = GENERATE_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => a === q));
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) return null;
-  const containing = GENERATE_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => q.includes(a)),
-  );
+  const containing = GENERATE_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => q.includes(a)));
   return containing.length === 1 ? containing[0] : null;
 }
 
@@ -164,9 +151,7 @@ export function resolveGenerateJob(
  *  job. The rules (reports, formats) live in the step params —
  *  configuration the operator changes through configureJob,
  *  never code. */
-export function buildGeneratePipelineJobDefinition(
-  def: GenerateJobDefinition,
-): unknown {
+export function buildGeneratePipelineJobDefinition(def: GenerateJobDefinition): unknown {
   return {
     jobId: def.id,
     name: `Generate — ${def.sourceId} ${def.dataset} (${def.universe.label})`,
@@ -222,19 +207,14 @@ export async function ensureGeneratePipelineJobs(
   // #7245 — one list read, not one read per job (see the feed
   // ensure's note): the per-job getDefinition was 16,400 SELECTs
   // per Data Providers panel read. Same rows, same compare.
-  const storedById = new Map(
-    (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
-  );
+  const storedById = new Map((await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]));
   for (const raw of buildAllGeneratePipelineJobDefinitions(env)) {
     const jobId = (raw as { jobId: string }).jobId;
     const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
     const effective = withSchedulePreserved(raw, existing);
-    if (
-      existing &&
-      JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
-    ) {
+    if (existing && JSON.stringify(existing.rawConfig) === JSON.stringify(effective)) {
       ensured.push(jobId);
       continue;
     }
@@ -307,10 +287,7 @@ function stringParams(value: unknown): string[] | undefined {
  * direct-test callers (tests 5825/5885/5886) exercise the legacy
  * handler's behavior here, pinned as deprecated code.
  */
-export function registerGenerateStep(
-  registry: JobStepRegistry,
-  deps: GenerateStepDeps,
-): void {
+export function registerGenerateStep(registry: JobStepRegistry, deps: GenerateStepDeps): void {
   registry.register(GENERATE_APPLY_STEP, async (ctx: JobStepContext) => {
     // Issue #5886 (6d): the market chain refuses a goalScreen
     // param by name — a goal run belongs on the goalScreen
@@ -336,9 +313,7 @@ export function registerGenerateStep(
     if (ctx.shardKey) {
       const shards = (await deps.shardsFor?.(def.id)) ?? [];
       const input = await deps.analyzedStore.latestUsable(def.analyzeJobId);
-      const inputSymbols = input
-        ? input.rows.map((r) => r.symbol.toUpperCase())
-        : [];
+      const inputSymbols = input ? input.rows.map((r) => r.symbol.toUpperCase()) : [];
       // Issue #6752 — the one partition decision: a universe
       // shard generates from its whole input, never one partition.
       symbols = unitPartitionSymbols(ctx, shards, inputSymbols) ?? undefined;
@@ -355,14 +330,10 @@ export function registerGenerateStep(
       def.id,
       {
         trigger: ctx.trigger,
-      kind: ctx.runKind,
+        kind: ctx.runKind,
         runId: ctx.runId,
-        ...(stringParams(ctx.params.reports)
-          ? { reports: stringParams(ctx.params.reports) }
-          : {}),
-        ...(stringParams(ctx.params.formats)
-          ? { formats: stringParams(ctx.params.formats) }
-          : {}),
+        ...(stringParams(ctx.params.reports) ? { reports: stringParams(ctx.params.reports) } : {}),
+        ...(stringParams(ctx.params.formats) ? { formats: stringParams(ctx.params.formats) } : {}),
         // Issue #2863 (S3, re-homed in #5884 6b3): the run's
         // validated criteria (its filters) ride the report
         // document — present only when the run screened on
@@ -488,18 +459,14 @@ export async function buildGenerateJobSurfaceView(args: {
         state: args.pipeline.instance?.state ?? "idle",
         currentRunId: args.pipeline.instance?.currentRunId ?? null,
         lastRunStatus: args.pipeline.latestRun?.outcome ?? null,
-        lastRunAt:
-          args.pipeline.latestRun?.finished ??
-          args.pipeline.latestRun?.started ??
-          null,
+        lastRunAt: args.pipeline.latestRun?.finished ?? args.pipeline.latestRun?.started ?? null,
         stages: args.pipeline.stages,
       }
     : null;
   let nextScheduledRun: string | null = null;
   const schedule = args.pipeline?.definition.config.schedule;
   if (schedule?.enabled) {
-    const anchor =
-      args.pipeline?.instance?.runStartedAt ?? generate?.lastRun?.startedAt ?? null;
+    const anchor = args.pipeline?.instance?.runStartedAt ?? generate?.lastRun?.startedAt ?? null;
     const cadence = def?.cadenceMinutes ?? null;
     if (anchor && cadence) {
       const at = Date.parse(anchor);

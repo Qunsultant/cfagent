@@ -4,7 +4,7 @@
  * newest-first per (source, dataset), keep-per-dataset prune on
  * store, latestUsable skipping failed/empty runs.
  */
-import type { DataProviderId } from "../../../../trading";
+import { DataProviderId } from "../../core/providers/providerContract";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
@@ -43,9 +43,7 @@ export class InMemoryFeedDatasetStore implements FeedDatasetStore {
 
   private mine(sourceId: DataProviderId, dataset: string): FeedDatasetRow[] {
     return this.rows
-      .filter(
-        (r) => r.artifact.sourceId === sourceId && r.artifact.dataset === dataset,
-      )
+      .filter((r) => r.artifact.sourceId === sourceId && r.artifact.dataset === dataset)
       .sort(byNewestFirst);
   }
 
@@ -88,8 +86,7 @@ export class InMemoryFeedDatasetStore implements FeedDatasetStore {
     sourceId: DataProviderId,
     dataset: string,
   ): Promise<FeedDatasetArtifact | undefined> {
-    return this.mine(sourceId, dataset).find((r) => isUsable(r.artifact))
-      ?.artifact;
+    return this.mine(sourceId, dataset).find((r) => isUsable(r.artifact))?.artifact;
   }
 
   async listRuns(

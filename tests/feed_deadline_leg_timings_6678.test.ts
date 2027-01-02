@@ -30,15 +30,8 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "@supra/que";
 import { buildFeedJobRegistry } from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  ensureFeedPipelineJobs,
-} from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();

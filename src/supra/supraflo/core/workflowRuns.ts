@@ -59,7 +59,7 @@ import {
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
-import type { DataProviderId } from "../../../trading";
+import type { DataProviderId } from "@supra/tap";
 import type { ScanRunSummary } from "../../../trading";
 import type { BindingFilter } from "../../../services/bindingFilter";
 import { matchesBindingFilter } from "../../../services/bindingFilter";

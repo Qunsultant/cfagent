@@ -48,17 +48,10 @@ import {
 import { InMemoryMessagingAdapter } from "@supra/que";
 import type { MessagingPorts } from "@supra/que";
 import { buildFeedJobRegistry } from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  ensureFeedPipelineJobs,
-} from "@supra/tap";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { FEED_JOB_TIMEOUTS } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");

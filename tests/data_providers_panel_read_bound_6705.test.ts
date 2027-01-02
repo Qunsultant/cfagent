@@ -12,7 +12,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -66,7 +66,15 @@ function makeCtx(door: FeedPipelineDoorLike): DataProviderRoutesDeps {
 
 function callList(ctx: DataProviderRoutesDeps): Promise<Response> {
   const url = new URL("https://agent.internal/data-providers");
-  return handleDataProviderRoutes(undefined, undefined, ctx, new Request(url), url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    new Request(url),
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("Data Providers panel read bound (#6705)", () => {

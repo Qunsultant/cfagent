@@ -5,26 +5,26 @@
  * src/trading/dataProviders/adapters.ts; every data adapter (E*TRADE broker
  * adapter here, siblings in their slices) consumes this one copy.
  */
-import type { DataProvider, DataResult } from "../../../trading/dataProviders/contract";
+import type { DataProvider, DataResult } from "../core/providers/providerContract";
 import {
   trackFetchOutcome,
   type FetchOutcomeMeta,
   type FetchOutcomeRecorder,
-} from "../../../trading/dataProviders/fetchOutcome";
+} from "../core/providers/fetchOutcome";
 import type {
   CaptureBlobEnv,
   CaptureBlobStorage,
   DataCaptureRecord,
   DataCaptureRetentionClass,
   RecordCaptureInput,
-} from "../../../trading/dataProviders/captureStore";
-import type { ProviderCaptureStore } from "../../../data/providerCapturePorts";
+} from "../ports/providerCapturePorts";
+import type { ProviderCaptureStore } from "../ports/providerCapturePorts";
 
 /** Tag a wrapped result with its provenance envelope (payload by reference). */
 export function tag<T>(
   providerId: DataProvider["id"],
   capability: DataProvider["capabilities"][number],
-  result: T
+  result: T,
 ): DataResult<T> {
   return { providerId, capability, result };
 }
@@ -40,7 +40,7 @@ export function tag<T>(
 export async function trackedFetch<T>(
   recorder: FetchOutcomeRecorder | undefined,
   meta: FetchOutcomeMeta,
-  fetchFn: () => Promise<T>
+  fetchFn: () => Promise<T>,
 ): Promise<T> {
   return recorder ? trackFetchOutcome(recorder, meta, fetchFn) : fetchFn();
 }
@@ -81,7 +81,7 @@ export class FeedCaptureUnwiredError extends Error {
 export async function recordCaptureViaDeps(
   capture: AdapterCaptureDeps,
   blobDeps: { storage: CaptureBlobStorage; env: CaptureBlobEnv },
-  input: RecordCaptureInput
+  input: RecordCaptureInput,
 ): Promise<DataCaptureRecord | null> {
   if (!capture.capturePort) {
     throw new FeedCaptureUnwiredError();

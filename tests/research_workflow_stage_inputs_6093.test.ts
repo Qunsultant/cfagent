@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
 import { applyMigrations } from "../src/data/migrationRunner";
-import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
-import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
+import { createProviderConfigAdapter, ensureProviderConfigTables } from "@supra/tap";
+import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "@supra/tap";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { registerResearchSteps } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
@@ -69,9 +69,9 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
       requireStageInputs: true,
       runOodaAnalysis,
     });
-    await expect(registry.resolve("analyze.ooda")(ctx({ input: null, kind: "analysis" }))).rejects.toThrow(
-      "research_stage_input_missing",
-    );
+    await expect(
+      registry.resolve("analyze.ooda")(ctx({ input: null, kind: "analysis" })),
+    ).rejects.toThrow("research_stage_input_missing");
     expect(runOodaAnalysis).not.toHaveBeenCalled();
   });
 
@@ -89,7 +89,10 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
     const door = {
       runResearchStage: vi.fn(async () => feed),
       runResearchEvaluate: vi.fn(async () => null),
-      runResearchAndPublish: vi.fn(async () => ({ success: true, report: { runId: "run-6093", ideas: [] } })),
+      runResearchAndPublish: vi.fn(async () => ({
+        success: true,
+        report: { runId: "run-6093", ideas: [] },
+      })),
     };
     // The workflow feed computes over the D1 provider build: the
     // research stores + provider tables exist, no live provider

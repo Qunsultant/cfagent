@@ -37,18 +37,15 @@ import {
   getCuratedStockBySymbol,
   type CuratedStockSecurity,
 } from "../config/curatedStockUniverse";
-import type { DataProvider, DataRunContext } from "./dataProviders/contract";
-import type {
-  CapabilityRouteRecord,
-  ProviderConfigRecord,
-} from "./dataProviders/providerConfigStore";
-import { transitionProviderViaPort } from "./dataProviders/lifecycle";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../data/providerCapturePorts";
+import type { DataProvider, DataRunContext } from "@supra/tap";
+import type { CapabilityRouteRecord, ProviderConfigRecord } from "@supra/tap";
+import { transitionProviderViaPort } from "@supra/tap";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { ProviderCaptureStore } from "@supra/tap";
 import type { FeedSentimentRow } from "@supra/tap";
-import type { DataProviderPorts } from "../data/buildDataProviderPorts";
-import { createNasdaqDataProvider, verifyNasdaqDataProvider } from "./dataProviders/adapters";
-import { DataProviderNotFoundError, DataProviderRegistry } from "./dataProviders/registry";
+import type { DataProviderPorts } from "@supra/tap";
+import { createNasdaqDataProvider, verifyNasdaqDataProvider } from "@supra/tap";
+import { DataProviderNotFoundError, DataProviderRegistry } from "@supra/tap";
 import { computeScreeningIndicators } from "./screeningIndicators";
 import { DEFAULT_SCREENER_CONFIG, type ScreenerConfig } from "./screenerConfig";
 import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";

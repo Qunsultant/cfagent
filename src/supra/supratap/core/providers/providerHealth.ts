@@ -58,9 +58,9 @@
  * nothing.
  */
 
-import type { DataProviderCapability, DataProviderId } from "./contract";
-import type { DataCaptureRecord } from "./captureStore";
-import type { ProviderCaptureStore } from "../../data/providerCapturePorts";
+import type { DataProviderCapability, DataProviderId } from "./providerContract";
+import type { DataCaptureRecord } from "../../ports/providerCapturePorts";
+import type { ProviderCaptureStore } from "../../ports/providerCapturePorts";
 import type { FetchFailureKind } from "./fetchOutcome";
 
 export type ProviderHealthStatus = "healthy" | "degraded" | "down" | "no-data";
@@ -169,16 +169,13 @@ function isFailureRecord(record: DataCaptureRecord): boolean {
   return record.status === "capture_failed" || record.status === "fetch_failed";
 }
 
-function aggregateRecords(
-  records: readonly DataCaptureRecord[],
-  nowMs: number
-): CaptureAggregates {
+function aggregateRecords(records: readonly DataCaptureRecord[], nowMs: number): CaptureAggregates {
   // Chronological order is the derivation's backbone (last times,
   // streak). The store reads fetched_at ASC; re-sort stably here so
   // equal timestamps keep insertion order and the "latest" record
   // is deterministic regardless of the backing store's tie order.
   const sorted = [...records].sort((a, b) =>
-    a.fetchedAt < b.fetchedAt ? -1 : a.fetchedAt > b.fetchedAt ? 1 : 0
+    a.fetchedAt < b.fetchedAt ? -1 : a.fetchedAt > b.fetchedAt ? 1 : 0,
   );
   const out = emptyAggregates();
   const windowStart = nowMs - PROVIDER_HEALTH_THRESHOLDS.windowMs;
@@ -205,10 +202,8 @@ function aggregateRecords(
       out.latestFetchFailureKind = record.failureKind;
     }
   }
-  out.failureRate =
-    out.totalCaptures > 0 ? out.failedCount / out.totalCaptures : 0;
-  out.fetchFailureRate =
-    out.fetchAttempts > 0 ? out.fetchFailures / out.fetchAttempts : 0;
+  out.failureRate = out.totalCaptures > 0 ? out.failedCount / out.totalCaptures : 0;
+  out.fetchFailureRate = out.fetchAttempts > 0 ? out.fetchFailures / out.fetchAttempts : 0;
   for (let i = sorted.length - 1; i >= 0; i--) {
     if (!isFailureRecord(sorted[i])) break;
     out.consecutiveFailures += 1;
@@ -228,20 +223,14 @@ function aggregateRecords(
  * v1-shaped aggregates object — no fetch fields — derives exactly
  * the E6 status).
  */
-export function deriveProviderHealth(
-  aggregates: CaptureAggregates
-): ProviderHealthStatus {
+export function deriveProviderHealth(aggregates: CaptureAggregates): ProviderHealthStatus {
   if (aggregates.totalCaptures === 0) return "no-data";
-  if (
-    aggregates.consecutiveFailures >=
-    PROVIDER_HEALTH_THRESHOLDS.downConsecutiveFailures
-  ) {
+  if (aggregates.consecutiveFailures >= PROVIDER_HEALTH_THRESHOLDS.downConsecutiveFailures) {
     return "down";
   }
   if (
     aggregates.failureRate >= PROVIDER_HEALTH_THRESHOLDS.degradedFailureRate ||
-    (aggregates.fetchFailureRate ?? 0) >=
-      PROVIDER_HEALTH_THRESHOLDS.degradedFetchFailureRate ||
+    (aggregates.fetchFailureRate ?? 0) >= PROVIDER_HEALTH_THRESHOLDS.degradedFetchFailureRate ||
     aggregates.consecutiveFailures >= 1
   ) {
     return "degraded";
@@ -257,19 +246,22 @@ export function deriveProviderHealth(
  */
 export function aggregateProviderHealthFromRecords(
   records: readonly DataCaptureRecord[],
-  now: number = Date.now()
+  now: number = Date.now(),
 ): ProviderHealth {
   const aggregates = aggregateRecords(records, now);
-  const byCapability: Partial<Record<DataProviderCapability, CaptureAggregates>> =
-    {};
+  const byCapability: Partial<Record<DataProviderCapability, CaptureAggregates>> = {};
   const capabilities = [...new Set(records.map((r) => r.capability))].sort();
   for (const capability of capabilities) {
     byCapability[capability] = aggregateRecords(
       records.filter((r) => r.capability === capability),
-      now
+      now,
     );
   }
-  return { ...aggregates, status: deriveProviderHealth(aggregates), byCapability };
+  return {
+    ...aggregates,
+    status: deriveProviderHealth(aggregates),
+    byCapability,
+  };
 }
 
 /**
@@ -281,10 +273,10 @@ export async function aggregateProviderHealthViaPort(
   port: ProviderCaptureStore,
   tenantId: string,
   providerId: DataProviderId,
-  now: number = Date.now()
+  now: number = Date.now(),
 ): Promise<ProviderHealth> {
   return aggregateProviderHealthFromRecords(
     await port.listCapturesByProvider(tenantId, providerId),
-    now
+    now,
   );
 }

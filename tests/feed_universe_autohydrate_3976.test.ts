@@ -43,19 +43,12 @@ import {
   FEED_JOB_CODES,
   type FeedJobDefinition,
 } from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  ensureFeedPipelineJobs,
-} from "@supra/tap";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { IndexListFetchService } from "../src/services/indexListProducer";
 import type { MarketDataResearchCompanyFundamentals } from "../src/types";
 
@@ -112,9 +105,7 @@ function quotesProvider(): DataProvider {
 
 describe("Issue #3976 — feed-runner universe auto-hydrate (incident)", () => {
   it("the coded vocabulary names a universe refresh failure", () => {
-    expect(FEED_JOB_CODES.universeRefreshFailed).toBe(
-      "FEED_UNIVERSE_REFRESH_FAILED",
-    );
+    expect(FEED_JOB_CODES.universeRefreshFailed).toBe("FEED_UNIVERSE_REFRESH_FAILED");
   });
 
   it("runner hydration: an empty universe store + wired refresh completes the run and stores the list", async () => {
@@ -216,9 +207,7 @@ describe("Issue #3976 — feed-runner universe auto-hydrate (incident)", () => {
     expect(result.status).toBe("failed");
     expect(result.codedError).toBe(FEED_JOB_CODES.universeMissing);
     const artifact = await datasetStore.latest("yahoo", "quotes");
-    expect(artifact?.run.errorMessage).toContain(
-      "Refresh the index list first.",
-    );
+    expect(artifact?.run.errorMessage).toContain("Refresh the index list first.");
   });
 
   it("fundamentals runner: a throwing refresh is recorded as FEED_UNIVERSE_REFRESH_FAILED", async () => {

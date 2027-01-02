@@ -31,10 +31,7 @@ import {
   withTransaction,
   type D1BatchDatabase,
 } from "../../../aspects/transactionAspect";
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "../../../trading/dataProviders/contract";
+import type { DataProviderCapability, DataProviderId } from "../core/providers/providerContract";
 import type { ProviderDefinitionId } from "../seeds/providers";
 import {
   DEFAULT_PROVIDER_SEEDS,
@@ -48,7 +45,7 @@ import {
   type ProviderConfigWrite,
   type ProviderLifecycleState,
 } from "../ports/providerConfigPorts";
-import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
+import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg/catalogue";
 
 /** Drizzle D1 database object carrying the provider-config schema. */
 export type ProviderConfigDb = DrizzleD1Database<{

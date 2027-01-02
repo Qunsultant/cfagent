@@ -9,7 +9,10 @@
  * mapping Worker bindings to port implementations.
  */
 import { describe, expect, it } from "vitest";
-import { createGatewayPorts, requireGatewayPorts } from "../../../../src/gateway/createGatewayPorts";
+import {
+  createGatewayPorts,
+  requireGatewayPorts,
+} from "../../../../src/gateway/createGatewayPorts";
 import { getGatewayOptions, resolveGatewayConfig } from "../../../../src/gateway/gatewayConfig";
 
 // NOTE (#411 pin): the no_live_ai_binding guard scans test files
@@ -21,12 +24,22 @@ const runStub = async () => ({ response: "x" });
 describe("resolveGatewayConfig", () => {
   it("parses gateway id, cache TTL seconds, and rate limit RPM", () => {
     expect(
-      resolveGatewayConfig({ AI_GATEWAY_ID: " gw-1 ", AI_GATEWAY_CACHE_TTL: "120", AI_GATEWAY_RATE_LIMIT_RPM: "60" }),
+      resolveGatewayConfig({
+        AI_GATEWAY_ID: " gw-1 ",
+        AI_GATEWAY_CACHE_TTL: "120",
+        AI_GATEWAY_RATE_LIMIT_RPM: "60",
+      }),
     ).toEqual({ gatewayId: "gw-1", cacheTtlSeconds: 120, rateLimitRpm: 60 });
   });
 
   it("blank or invalid values degrade to undefined, never throw", () => {
-    expect(resolveGatewayConfig({ AI_GATEWAY_ID: "  ", AI_GATEWAY_CACHE_TTL: "abc", AI_GATEWAY_RATE_LIMIT_RPM: "-5" })).toEqual({
+    expect(
+      resolveGatewayConfig({
+        AI_GATEWAY_ID: "  ",
+        AI_GATEWAY_CACHE_TTL: "abc",
+        AI_GATEWAY_RATE_LIMIT_RPM: "-5",
+      }),
+    ).toEqual({
       gatewayId: undefined,
       cacheTtlSeconds: undefined,
       rateLimitRpm: undefined,
@@ -73,5 +86,12 @@ describe("createGatewayPorts", () => {
 
   it("requireGatewayPorts throws a business error when the factory returns null", () => {
     expect(() => requireGatewayPorts({} as never)).toThrow(/AI binding/i);
+  });
+});
+
+describe("SupraVia consumes provider port types from the SupraTap barrel (#7665 slice A)", () => {
+  it("exposes buildDataProviderPorts through @supra/tap", async () => {
+    const tap = await import("@supra/tap");
+    expect(typeof tap.buildDataProviderPorts).toBe("function");
   });
 });

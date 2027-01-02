@@ -46,8 +46,7 @@ beforeEach(() => {
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -61,21 +60,12 @@ import { MockSqlStorage } from "./mock-sql";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
-import { createETradeDataProvider } from "../src/trading/dataProviders/adapters";
+import { createETradeDataProvider } from "@supra/tap";
 import { bindEtradeQuoteDeps } from "../src/trading/screenerPipeline";
-import { bootstrapDataProviders } from "../src/trading/dataProviders/providerConfigStore";
-import {
-  listProviderConfigs,
-  listCapabilityRoutes,
-} from "../src/trading/dataProviders/providerConfigStore";
-import {
-  DataProviderRegistry,
-  DataProviderNotFoundError,
-} from "../src/trading/dataProviders/registry";
-import {
-  listCapturesByRun,
-  readCaptureRaw,
-} from "../src/trading/dataProviders/captureStore";
+import { bootstrapDataProviders } from "@supra/tap";
+import { listProviderConfigs, listCapabilityRoutes } from "@supra/tap";
+import { DataProviderRegistry, DataProviderNotFoundError } from "@supra/tap";
+import { listCapturesByRun, readCaptureRaw } from "@supra/tap";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { InMemoryScanRunStore } from "../src/trading/options/scanRunStore";
 import type { Env, ETradeQuote } from "../src/types";
@@ -85,8 +75,18 @@ import type { Env, ETradeQuote } from "../src/types";
 // ---------------------------------------------------------------------------
 
 const BATCH_SYMBOLS = [
-  "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META",
-  "TSLA", "AMD", "NFLX", "INTC", "CRM", "ORCL",
+  "AAPL",
+  "MSFT",
+  "NVDA",
+  "AMZN",
+  "GOOGL",
+  "META",
+  "TSLA",
+  "AMD",
+  "NFLX",
+  "INTC",
+  "CRM",
+  "ORCL",
 ];
 
 function quoteFixture(symbol: string, price = 100): ETradeQuote {
@@ -282,9 +282,7 @@ describe("fetchQuotes onWireResponse hook (issue #1157)", () => {
     // The payload is the full wire object — wrapper and the fields
     // normalization drops included.
     expect(seen[0].payload).toEqual(batchWirePayload(BATCH_SYMBOLS.slice(0, 10)));
-    expect(
-      seen[0].payload.QuoteResponse.QuoteData[0].All.wireOnlySentinel
-    ).toBe("wire-AAPL");
+    expect(seen[0].payload.QuoteResponse.QuoteData[0].All.wireOnlySentinel).toBe("wire-AAPL");
     expect(hooked.map((q) => q.symbol)).toEqual(BATCH_SYMBOLS);
 
     // Without the option: no callback exists to fire, and the quotes
@@ -297,7 +295,7 @@ describe("fetchQuotes onWireResponse hook (issue #1157)", () => {
     const liveEnv = { ETRADE_ENVIRONMENT: "live" } as Env;
     const service = new ETradeService(liveEnv, undefined, "test-user");
     const fetchQuotes = vi.fn(async (symbols: string[], _options?: any) =>
-      symbols.map((s) => quoteFixture(s))
+      symbols.map((s) => quoteFixture(s)),
     );
     service.client = {
       getEnvConfig: () => ({ isLive: true }),
@@ -355,7 +353,7 @@ describe("etrade adapter batch quotes + expiry dates (issue #1157)", () => {
         sql,
         { storage: deps.blobStorage, env: {} },
         "tenant-a",
-        record.id
+        record.id,
       );
       expect(read!.rawBytes).toEqual(expectedBytes);
     }
@@ -364,9 +362,12 @@ describe("etrade adapter batch quotes + expiry dates (issue #1157)", () => {
   it("without capture deps, getQuotesBatch is the plain parity path: no wire callback is supplied and the trace option is forwarded", async () => {
     const surface = fakeETradeSurface();
     const traceSentinel = { traceId: "trace-sentinel" };
-    const provider = createETradeDataProvider(surface as any, {
-      trace: traceSentinel,
-    } as any);
+    const provider = createETradeDataProvider(
+      surface as any,
+      {
+        trace: traceSentinel,
+      } as any,
+    );
     const envelope = await provider.getQuotesBatch!(BATCH_SYMBOLS);
     expect(envelope.result.map((q) => q.symbol)).toEqual(BATCH_SYMBOLS);
     expect(surface.batchCalls).toHaveLength(1);
@@ -416,10 +417,10 @@ describe("bootstrapDataProviders (issue #1157)", () => {
 
     // No config rows exist yet — resolution fails explicitly.
     expect(() =>
-      registry.resolveRoute("quotes", listProviderConfigs(sql), listCapabilityRoutes(sql))
+      registry.resolveRoute("quotes", listProviderConfigs(sql), listCapabilityRoutes(sql)),
     ).toThrow(DataProviderNotFoundError);
     expect(() =>
-      registry.resolveRoute("optionsChains", listProviderConfigs(sql), listCapabilityRoutes(sql))
+      registry.resolveRoute("optionsChains", listProviderConfigs(sql), listCapabilityRoutes(sql)),
     ).toThrow(DataProviderNotFoundError);
 
     bootstrapDataProviders(sql);
@@ -427,7 +428,7 @@ describe("bootstrapDataProviders (issue #1157)", () => {
     const quotes = registry.resolveRoute(
       "quotes",
       listProviderConfigs(sql),
-      listCapabilityRoutes(sql)
+      listCapabilityRoutes(sql),
     );
     expect(quotes.primary.id).toBe("alpaca");
     // #2144: quotes never resolves a gap-fill, even though the
@@ -436,7 +437,7 @@ describe("bootstrapDataProviders (issue #1157)", () => {
     const chains = registry.resolveRoute(
       "optionsChains",
       listProviderConfigs(sql),
-      listCapabilityRoutes(sql)
+      listCapabilityRoutes(sql),
     );
     expect(chains.primary.id).toBe("alpaca");
     expect(chains.gapFill?.id).toBe("etrade");
@@ -586,7 +587,7 @@ describe("UnifiedOptionsService platform cutover (issue #1157)", () => {
       store,
       undefined,
       undefined,
-      deps
+      deps,
     );
     const result = await service.execute({
       action: "opportunities",
@@ -608,12 +609,8 @@ describe("UnifiedOptionsService platform cutover (issue #1157)", () => {
     expect(captures.every((c) => c.providerId === "etrade")).toBe(true);
     // Both chain-shaped fetches went through the adapter: the expiry
     // lookup (kind=expiryDates) and at least one chain fetch.
-    expect(
-      captures.some((c) => (c.requestParams as any).kind === "expiryDates")
-    ).toBe(true);
-    expect(
-      captures.some((c) => (c.requestParams as any).kind === undefined)
-    ).toBe(true);
+    expect(captures.some((c) => (c.requestParams as any).kind === "expiryDates")).toBe(true);
+    expect(captures.some((c) => (c.requestParams as any).kind === undefined)).toBe(true);
 
     // --- without deps: identical scan output, zero captures ---
     const plainStore = new InMemoryScanRunStore();
@@ -622,7 +619,7 @@ describe("UnifiedOptionsService platform cutover (issue #1157)", () => {
       plainLogin,
       undefined,
       undefined,
-      plainStore
+      plainStore,
     );
     const plainResult = await plainService.execute({
       action: "opportunities",

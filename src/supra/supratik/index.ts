@@ -118,6 +118,8 @@ export * from "./core/jobs";
 export * from "./core/goals";
 export * from "./core/autopilot";
 export * from "./core/feedSchedules";
+/** Feed schedule interval declaration — SupraTik owns schedules (slice A). */
+export * from "./config/feedScheduleDeclaration";
 export { scheduledAgentStoresService } from "./core/stores";
 export { scheduledAgentWatchdogService } from "./core/watchdog";
 export { scheduledAgentServiceTriggerService } from "./core/serviceTriggers";

@@ -124,7 +124,7 @@ import {
   type JobStepResult,
 } from "../../supraflo/core/jobPipelineSteps";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
-import { scrubFailureMessage } from "../../../trading";
+import { scrubFailureMessage } from "@supra/tap";
 import type { ScreenerPdfOptions } from "./renderers/screenerReportPdf";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";

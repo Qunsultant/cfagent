@@ -21,14 +21,10 @@ import type {
 } from "../../types";
 import type { TradingMode } from "../../config/modeSwitch";
 import type { DatabaseORM } from "../../orm";
-import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
+import type { DataProviderPorts } from "@supra/tap";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
 import { TradingPlatformRegistry } from "../registry";
-import {
-  defaultBrokerId,
-  defaultTradingMode,
-  environmentForTradingType,
-} from "../brokerCatalog";
+import { defaultBrokerId, defaultTradingMode, environmentForTradingType } from "../brokerCatalog";
 import { resolveTenantBroker } from "../../services/tenantProviders";
 import { readTenantBrokerSelection } from "../../services/providerConnections";
 import { platformChainSource } from "../optionChainSource";
@@ -40,7 +36,7 @@ import {
   type DataRunContext,
   type OptionsChainRequest,
   type Tier,
-} from "../dataProviders";
+} from "@supra/tap";
 import { DEFAULT_MAX_DTE, DynamicOptionsScreener } from "../optionsScreener";
 import type { OptionChainSource } from "../optionChainSource";
 import {
@@ -66,7 +62,14 @@ import {
   runOptionsScanViaEngine,
   type OptionsEngineStores,
 } from "../../workflows/optionsScreenEngine";
-import { OpportunityScanner, type OpportunityScanResult, type ScanMode, type ScanRequestRecord, type ScanRequestTemplate, type ScanSymbolOverride } from "./opportunityScanner";
+import {
+  OpportunityScanner,
+  type OpportunityScanResult,
+  type ScanMode,
+  type ScanRequestRecord,
+  type ScanRequestTemplate,
+  type ScanSymbolOverride,
+} from "./opportunityScanner";
 import type { ScanRunStore } from "./scanRunStore";
 import { applyProfileFields, toProfileRef, type StrategyProfile } from "./strategyProfile";
 import type { StrategyProfileStore } from "./strategyProfileStore";
@@ -93,14 +96,7 @@ export type UnifiedOptionsAction =
   | "catalog"
   | "discovery";
 
-export type OmnichannelContext =
-  | "ui"
-  | "slack"
-  | "email"
-  | "voice"
-  | "webhook"
-  | "mcp"
-  | "chat";
+export type OmnichannelContext = "ui" | "slack" | "email" | "voice" | "webhook" | "mcp" | "chat";
 
 export interface UnifiedOptionsRequest {
   action: UnifiedOptionsAction;
@@ -260,7 +256,6 @@ export function buildOpportunityScanSummary(scanResult: OpportunityScanResult): 
     : `Opportunity scan across ${scanResult.scanned} symbols: found ${scanResult.withTrades} actionable trade setups. (mode: per-name best)${gateSegment}${partialSegment}`;
 }
 
-
 /** Request-body fields a caller expressed (issue #28): a field counts
  *  as expressed when it is present (not undefined) in the body. These
  *  are the StrategyRequest-level fields a saved profile can supply;
@@ -275,12 +270,35 @@ export function buildOpportunityScanSummary(scanResult: OpportunityScanResult): 
  *  semantically identical filters produce the same segment (a hit) and
  *  any differing field produces a different one (a miss). */
 const FILTER_CACHE_FIELDS = [
-  "underlyingSymbols", "maxUnderlyings", "sector", "contractType",
-  "minVolume", "minOpenInterest", "maxSpreadPct", "maxQuoteAgeSeconds",
-  "minDelta", "maxDelta", "minGamma", "maxGamma", "minTheta", "maxTheta",
-  "minVega", "maxVega", "minRho", "maxRho", "minPrice", "maxPrice",
-  "minImpliedVolatility", "maxImpliedVolatility", "minDte", "maxDte",
-  "expirationDteBands", "moneyness", "maxStrikeDistancePct", "limit", "sortBy",
+  "underlyingSymbols",
+  "maxUnderlyings",
+  "sector",
+  "contractType",
+  "minVolume",
+  "minOpenInterest",
+  "maxSpreadPct",
+  "maxQuoteAgeSeconds",
+  "minDelta",
+  "maxDelta",
+  "minGamma",
+  "maxGamma",
+  "minTheta",
+  "maxTheta",
+  "minVega",
+  "maxVega",
+  "minRho",
+  "maxRho",
+  "minPrice",
+  "maxPrice",
+  "minImpliedVolatility",
+  "maxImpliedVolatility",
+  "minDte",
+  "maxDte",
+  "expirationDteBands",
+  "moneyness",
+  "maxStrikeDistancePct",
+  "limit",
+  "sortBy",
 ] as const;
 
 function filterCacheSegment(filter: OptionScreenerFilter): string {
@@ -313,7 +331,16 @@ function stableCacheStringify(value: unknown): string {
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableCacheStringify(v)}`).join(",")}}`;
 }
 
-const PROFILE_BODY_FIELDS = ["thesis", "expectedIvDirection", "maxPlannedLoss", "minRewardRisk", "allowedStrategies", "optimizationBias", "minDte", "maxDte"] as const;
+const PROFILE_BODY_FIELDS = [
+  "thesis",
+  "expectedIvDirection",
+  "maxPlannedLoss",
+  "minRewardRisk",
+  "allowedStrategies",
+  "optimizationBias",
+  "minDte",
+  "maxDte",
+] as const;
 export function bodyPresentFields(req: UnifiedOptionsRequest, includePosture: boolean): string[] {
   const present: string[] = PROFILE_BODY_FIELDS.filter((field) => req[field] !== undefined);
   if (includePosture) {
@@ -344,9 +371,12 @@ function buildUnifiedViewedRequest(
 ): StrategyRequest {
   const mode = resolveStrategyMode(req);
   if (mode === "no-view") {
-    throw new Error("strategyMode \"no-view\" cannot run a viewed unified action; use the no-view path (constraint-only, no thesis/target/date/IV)");
+    throw new Error(
+      'strategyMode "no-view" cannot run a viewed unified action; use the no-view path (constraint-only, no thesis/target/date/IV)',
+    );
   }
-  const allowedStrategies = req.allowedStrategies && req.allowedStrategies.length > 0 ? req.allowedStrategies : ["all"];
+  const allowedStrategies =
+    req.allowedStrategies && req.allowedStrategies.length > 0 ? req.allowedStrategies : ["all"];
   const request: StrategyRequest = {
     symbol,
     thesis: req.thesis || "bullish",
@@ -394,21 +424,32 @@ function buildUnifiedViewedRequest(
 function createPlatformOptionsClient(
   client: ETradeRestClient,
   provider: DataProvider,
-  runContext: DataRunContext
+  runContext: DataRunContext,
 ): ETradeRestClient {
   return new Proxy(client, {
     get(target, prop) {
       if (prop === "getOptionChains") {
-        return async (params: OptionsChainRequest, requestBudget?: import("../interfaces").OptionRequestBudget) =>
-          (await (requestBudget
-            ? provider.getOptionsChain!(params, runContext, requestBudget)
-            : provider.getOptionsChain!(params, runContext))).result;
+        return async (
+          params: OptionsChainRequest,
+          requestBudget?: import("../interfaces").OptionRequestBudget,
+        ) =>
+          (
+            await (requestBudget
+              ? provider.getOptionsChain!(params, runContext, requestBudget)
+              : provider.getOptionsChain!(params, runContext))
+          ).result;
       }
       if (prop === "getOptionExpireDates") {
-        return async (symbol: string, expiryType?: string, requestBudget?: import("../interfaces").OptionRequestBudget) =>
-          (await (requestBudget
-            ? provider.getOptionExpiryDates!(symbol, runContext, requestBudget)
-            : provider.getOptionExpiryDates!(symbol, runContext))).result;
+        return async (
+          symbol: string,
+          expiryType?: string,
+          requestBudget?: import("../interfaces").OptionRequestBudget,
+        ) =>
+          (
+            await (requestBudget
+              ? provider.getOptionExpiryDates!(symbol, runContext, requestBudget)
+              : provider.getOptionExpiryDates!(symbol, runContext))
+          ).result;
       }
       const value = Reflect.get(target, prop);
       return typeof value === "function" ? value.bind(target) : value;
@@ -482,12 +523,14 @@ export class UnifiedOptionsService {
     profileStore?: StrategyProfileStore,
     platformDeps?: ETradeCaptureDeps,
     callerTier: Tier = "freemium",
-    dataProviderPorts?: DataProviderPorts | null
+    dataProviderPorts?: DataProviderPorts | null,
   ) {
     // Issue #1185: the service resolves the owner's stored token and
     // scopes its runs/profiles by login — an explicit login is required.
     if (!userLogin) {
-      throw new Error("UnifiedOptionsService requires an explicit userLogin (issue #1185: no default identity).");
+      throw new Error(
+        "UnifiedOptionsService requires an explicit userLogin (issue #1185: no default identity).",
+      );
     }
     this.config = getEtapiConfig(env, overrideEnv);
     this.orm = orm;
@@ -520,7 +563,7 @@ export class UnifiedOptionsService {
    */
   static async screenContractsRetired4068(
     client: OptionChainSource | undefined,
-    filter: OptionScreenerFilter
+    filter: OptionScreenerFilter,
   ): Promise<OptionScreenResult> {
     return new DynamicOptionsScreener(client).screenOptions(filter);
   }
@@ -555,9 +598,13 @@ export class UnifiedOptionsService {
     source: OptionChainSource | undefined,
     symbols: string[],
     template: ScanRequestTemplate,
-    options: Parameters<OpportunityScanner["scan"]>[2] = {}
+    options: Parameters<OpportunityScanner["scan"]>[2] = {},
   ): Promise<OpportunityScanResult> {
-    return new OpportunityScanner(new DynamicOptionsScreener(source)).scan(symbols, template, options);
+    return new OpportunityScanner(new DynamicOptionsScreener(source)).scan(
+      symbols,
+      template,
+      options,
+    );
   }
 
   private getCacheKey(req: UnifiedOptionsRequest, profile?: StrategyProfile): string {
@@ -635,7 +682,9 @@ export class UnifiedOptionsService {
     const effectiveTargetDate =
       req.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
     const allowedSegment = req.allowedStrategies ? [...req.allowedStrategies].sort().join("+") : "";
-    const calendarSegment = req.eventCalendarBySymbol ? stableCacheStringify(req.eventCalendarBySymbol) : "";
+    const calendarSegment = req.eventCalendarBySymbol
+      ? stableCacheStringify(req.eventCalendarBySymbol)
+      : "";
     // Issue #14: a discovery result is a persisted run — its key must
     // segment on the universe (the action reads `symbols`, not the
     // single `sym` the key leads with) and on the discovery wiring,
@@ -643,7 +692,10 @@ export class UnifiedOptionsService {
     // an unwired instance must never serve a wired instance's run.
     const discoverySegment =
       req.action === "discovery"
-        ? `${[...(req.symbols ?? (req.symbol ? [req.symbol] : []))].map((s) => s.toUpperCase().trim()).sort().join("+")}:${this.injectedDataProviderPorts ? "disc-wired" : "disc-unwired"}`
+        ? `${[...(req.symbols ?? (req.symbol ? [req.symbol] : []))]
+            .map((s) => s.toUpperCase().trim())
+            .sort()
+            .join("+")}:${this.injectedDataProviderPorts ? "disc-wired" : "disc-unwired"}`
         : "";
     return `${req.action}:${sym}:${req.thesis || ""}:${req.riskProfile || ""}:${req.targetPrice || ""}:${req.mode || ""}:${perSymbol}:${profileSegment}:${req.limit ?? ""}:${statedTargetSegment}:${req.minDte ?? ""}:${req.maxDte ?? ""}:${req.offset ?? ""}:${this.userLogin}:${envSegment}:${filterSegment}:${req.maxSymbols ?? ""}:${effectiveTargetDate}:${req.expectedIvDirection || ""}:${allowedSegment}:${req.maxPlannedLoss ?? ""}:${req.minRewardRisk ?? ""}:${req.optimizationBias ?? ""}:${calendarSegment}:${req.question ?? ""}:${this.scanRunStore ? "store" : "nostore"}:${discoverySegment}:${req.evaluateAllStrategies === true ? "allstrat" : ""}:${req.strategyMode ?? ""}:${req.farDated === true ? "fardated" : req.farDated === false ? "neardated" : ""}:${req.candidateLimit ?? ""}`;
   }
@@ -662,7 +714,10 @@ export class UnifiedOptionsService {
    * A resolution failure throws and surfaces as an error;
    * there is NO silent fallback to the direct client.
    */
-  async resolveEngineClient(): Promise<{ engineClient: ETradeRestClient | OptionChainSource; platformRunId?: string }> {
+  async resolveEngineClient(): Promise<{
+    engineClient: ETradeRestClient | OptionChainSource;
+    platformRunId?: string;
+  }> {
     // Issue #5104 (DEFAULT part of B1): the manual entry reads the
     // broker through the presence-aware seam — an unconfigured tenant
     // falls back to the EXISTING vocabulary default:
@@ -674,8 +729,7 @@ export class UnifiedOptionsService {
     if (brokerRead.status === "store_unavailable") {
       throw new Error(brokerRead.error);
     }
-    const broker =
-      brokerRead.status === "unconfigured" ? defaultBrokerId() : brokerRead.brokerId;
+    const broker = brokerRead.status === "unconfigured" ? defaultBrokerId() : brokerRead.brokerId;
     // The platform runs in the vocabulary default mode on the
     // fallback — never in the caller's override environment, so a
     // defaulted broker never runs live on a stored environment it
@@ -760,7 +814,7 @@ export class UnifiedOptionsService {
         provider.id,
         await configPort.listProviderConfigs(),
         await configPort.listCapabilityRoutes(),
-        this.callerTier
+        this.callerTier,
       );
       engineClient = createPlatformOptionsClient(etrade.client, namedProvider, {
         runId: platformRunId,
@@ -769,7 +823,6 @@ export class UnifiedOptionsService {
     }
     return { engineClient, platformRunId };
   }
-
 
   /**
    * Issue #3186 step 3e - the saved-profile resolution execute()
@@ -808,7 +861,8 @@ export class UnifiedOptionsService {
     // profile-less result (nor cached itself). An unknown id/name, or
     // no store wired, is an error result in the service's existing
     // style; the action does NOT silently run without the profile.
-    const { profile: strategyProfile, error: profileError } = await this.resolveStrategyProfile(req);
+    const { profile: strategyProfile, error: profileError } =
+      await this.resolveStrategyProfile(req);
     const cacheKey = this.getCacheKey(req, strategyProfile);
 
     const cached = MEMORY_CACHE.get(cacheKey);
@@ -858,18 +912,15 @@ export class UnifiedOptionsService {
           // the kernel is only the universe-scan / inference / run
           // persistence pre-stage, which no kernel stage owns.
           if (!this.injectedDataProviderPorts) {
-            executionData = { error: "Discovery isn't wired in this context (no D1 provider ports)." };
+            executionData = {
+              error: "Discovery isn't wired in this context (no D1 provider ports).",
+            };
             summary = "Discovery isn't wired in this context (no D1 provider ports).";
             break;
           }
           const discoverySymbols = [
             ...new Set(
-              (req.symbols && req.symbols.length > 0
-                ? req.symbols
-                : req.symbol
-                  ? [req.symbol]
-                  : []
-              )
+              (req.symbols && req.symbols.length > 0 ? req.symbols : req.symbol ? [req.symbol] : [])
                 .map((s) => s.toUpperCase().trim())
                 .filter(Boolean),
             ),
@@ -879,9 +930,8 @@ export class UnifiedOptionsService {
             summary = "Discovery needs at least one symbol.";
             break;
           }
-          const { createDiscoveryService, formatDiscoveryRunSummary } = await import(
-            "../../services/discoveryService"
-          );
+          const { createDiscoveryService, formatDiscoveryRunSummary } =
+            await import("../../services/discoveryService");
           const discoveryPorts = await this.dataProviderPorts();
           const discoveryService = createDiscoveryService({
             env: this.env,
@@ -944,7 +994,8 @@ export class UnifiedOptionsService {
         case "best_trade": {
           const symbol = (req.symbol || "SPY").toUpperCase().trim();
           const targetPrice = req.targetPrice || (req.thesis === "bearish" ? 100 : 150);
-          const targetDate = req.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
+          const targetDate =
+            req.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
           // Issue #2600: one builder for all viewed actions (mode,
           // far-dated bands, DTE window, candidateLimit) — previously
           // this copy dropped evaluateAllStrategies, minDte/maxDte,
@@ -955,7 +1006,11 @@ export class UnifiedOptionsService {
           // Issue #28: a selected profile layers under the body's own
           // fields — fields present in the body stay explicit.
           const effectiveRequest = strategyProfile
-            ? applyProfileFields(strategyRequest, strategyProfile, new Set(bodyPresentFields(req, false))).merged
+            ? applyProfileFields(
+                strategyRequest,
+                strategyProfile,
+                new Set(bodyPresentFields(req, false)),
+              ).merged
             : strategyRequest;
 
           const pipelineResult = await UnifiedOptionsService.runStrategyPipeline(
@@ -971,10 +1026,14 @@ export class UnifiedOptionsService {
           // Issue #26: every single-name pipeline result carries the
           // per-strategy-type roll-up (best-per-type + ledger counts),
           // built by the same pure builder the NLQ actions use.
-          const typeRollup = buildTypeRollup(pipelineResult.strategies.evaluations, pipelineResult.ranked);
+          const typeRollup = buildTypeRollup(
+            pipelineResult.strategies.evaluations,
+            pipelineResult.ranked,
+          );
           if (req.action === "best_trade") {
             const bestCandidate = pipelineResult.bestTrade?.best?.candidate;
-            const bestScore = pipelineResult.bestTrade?.best?.compositeScore ?? bestCandidate?.score;
+            const bestScore =
+              pipelineResult.bestTrade?.best?.compositeScore ?? bestCandidate?.score;
             executionData = {
               bestTrade: pipelineResult.bestTrade,
               evaluations: pipelineResult.strategies.evaluations,
@@ -986,25 +1045,40 @@ export class UnifiedOptionsService {
               ? `Best trade for ${symbol} (${effectiveRequest.thesis}): ${bestCandidate.label} (Score: ${bestScore})`
               : `No suitable option trade found for ${symbol} matching ${effectiveRequest.thesis} criteria.`;
           } else {
-            executionData = { ...pipelineResult, typeRollup, ...(strategyProfile ? { profileRef: toProfileRef(strategyProfile) } : {}) };
+            executionData = {
+              ...pipelineResult,
+              typeRollup,
+              ...(strategyProfile ? { profileRef: toProfileRef(strategyProfile) } : {}),
+            };
             summary = `Generated ${pipelineResult.ranked.length} evaluated strategy candidates for ${symbol}.`;
           }
           break;
         }
 
         case "opportunities": {
-          const symbols = req.symbols && req.symbols.length > 0 ? req.symbols : (req.symbol ? [req.symbol.toUpperCase()] : []);
+          const symbols =
+            req.symbols && req.symbols.length > 0
+              ? req.symbols
+              : req.symbol
+                ? [req.symbol.toUpperCase()]
+                : [];
           if (symbols.length === 0) {
-            throw new Error("Provide explicit symbols or a live universe for options screening; no static symbols are substituted.");
+            throw new Error(
+              "Provide explicit symbols or a live universe for options screening; no static symbols are substituted.",
+            );
           }
-          const targetDate = req.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
+          const targetDate =
+            req.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
           const template: ScanRequestTemplate = {
             thesis: req.thesis || "bullish",
             targetDate,
             expectedIvDirection: req.expectedIvDirection || "unchanged",
             maxPlannedLoss: req.maxPlannedLoss || 1000,
             minRewardRisk: req.minRewardRisk || 1.5,
-            allowedStrategies: req.allowedStrategies && req.allowedStrategies.length > 0 ? req.allowedStrategies : ["all"],
+            allowedStrategies:
+              req.allowedStrategies && req.allowedStrategies.length > 0
+                ? req.allowedStrategies
+                : ["all"],
             optimizationBias: req.optimizationBias,
             ...(req.perSymbol ? { perSymbol: req.perSymbol } : {}),
             // Issue #103: the template fields the request grew to
@@ -1045,7 +1119,9 @@ export class UnifiedOptionsService {
             // Issue #16: per-name event calendars, server-fetched by
             // the caller — the scan judges event risk per name and
             // reports coverage in its result.
-            ...(req.eventCalendarBySymbol ? { eventCalendarBySymbol: req.eventCalendarBySymbol } : {}),
+            ...(req.eventCalendarBySymbol
+              ? { eventCalendarBySymbol: req.eventCalendarBySymbol }
+              : {}),
             // Issue #103: `offset` paginates strategy-fit fits
             // alongside `limit`; forwarded (and cached) the same way.
             ...(req.offset !== undefined ? { offset: req.offset } : {}),
@@ -1069,11 +1145,17 @@ export class UnifiedOptionsService {
             ...(req.profileName !== undefined ? { profileName: req.profileName } : {}),
             ...(req.limit !== undefined ? { limit: req.limit } : {}),
             ...(req.offset !== undefined ? { offset: req.offset } : {}),
-            ...(req.expectedIvDirection !== undefined ? { expectedIvDirection: req.expectedIvDirection } : {}),
-            ...(req.optimizationBias !== undefined ? { optimizationBias: req.optimizationBias } : {}),
+            ...(req.expectedIvDirection !== undefined
+              ? { expectedIvDirection: req.expectedIvDirection }
+              : {}),
+            ...(req.optimizationBias !== undefined
+              ? { optimizationBias: req.optimizationBias }
+              : {}),
             ...(req.maxPlannedLoss !== undefined ? { maxPlannedLoss: req.maxPlannedLoss } : {}),
             ...(req.minRewardRisk !== undefined ? { minRewardRisk: req.minRewardRisk } : {}),
-            ...(req.allowedStrategies !== undefined ? { allowedStrategies: req.allowedStrategies } : {}),
+            ...(req.allowedStrategies !== undefined
+              ? { allowedStrategies: req.allowedStrategies }
+              : {}),
             ...(req.perSymbol !== undefined ? { perSymbol: req.perSymbol } : {}),
             ...(req.statedTarget !== undefined ? { statedTarget: req.statedTarget } : {}),
             ...(req.minDte !== undefined ? { minDte: req.minDte } : {}),
@@ -1081,7 +1163,8 @@ export class UnifiedOptionsService {
             // Issue #2600: the four controls as submitted (mode as
             // resolved, so a stored run replays the scope it ran).
             ...(req.strategyMode !== undefined || req.evaluateAllStrategies !== undefined
-              ? { strategyMode: resolveStrategyMode(req) } : {}),
+              ? { strategyMode: resolveStrategyMode(req) }
+              : {}),
             ...(req.farDated !== undefined ? { farDated: req.farDated } : {}),
             ...(req.candidateLimit !== undefined ? { candidateLimit: req.candidateLimit } : {}),
           };
@@ -1139,7 +1222,8 @@ export class UnifiedOptionsService {
         case "compare": {
           const symbol = (req.symbol || "SPY").toUpperCase().trim();
           const targetPrice = req.targetPrice || 100;
-          const targetDate = req.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
+          const targetDate =
+            req.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
           // Issue #2600: same viewed-request builder as strategies /
           // best_trade (see that case). Issue #16: this name's event
           // calendar is server-fetched by the caller — the engine
@@ -1148,7 +1232,11 @@ export class UnifiedOptionsService {
           // Issue #28: a selected profile layers under the body's own
           // fields — fields present in the body stay explicit.
           const effectiveRequest = strategyProfile
-            ? applyProfileFields(strategyRequest, strategyProfile, new Set(bodyPresentFields(req, false))).merged
+            ? applyProfileFields(
+                strategyRequest,
+                strategyProfile,
+                new Set(bodyPresentFields(req, false)),
+              ).merged
             : strategyRequest;
           const pipelineResult = await UnifiedOptionsService.runStrategyPipeline(
             engineClient,
@@ -1167,10 +1255,13 @@ export class UnifiedOptionsService {
               effectiveRequest,
               req.riskProfile || "balanced",
               pipelineResult.snapshot.contracts,
-              candidates
+              candidates,
             );
           } catch (e: any) {
-            llmJudgment = { status: "error", error: e?.message || "LLM comparison ranking failed." };
+            llmJudgment = {
+              status: "error",
+              error: e?.message || "LLM comparison ranking failed.",
+            };
           }
           executionData = {
             mode: "same_candidate_ranking",
@@ -1181,9 +1272,15 @@ export class UnifiedOptionsService {
               candidateCount: candidates.length,
               // Issue #26: per-type roll-up over the FULL ranked set
               // (not the top-10 slice above).
-              typeRollup: buildTypeRollup(pipelineResult.strategies.evaluations, pipelineResult.ranked),
+              typeRollup: buildTypeRollup(
+                pipelineResult.strategies.evaluations,
+                pipelineResult.ranked,
+              ),
             },
-            llm: llmJudgment?.status === "error" ? llmJudgment : { status: "complete", ...llmJudgment },
+            llm:
+              llmJudgment?.status === "error"
+                ? llmJudgment
+                : { status: "complete", ...llmJudgment },
             contracts: pipelineResult.snapshot.contracts,
           };
           summary = `Quant vs LLM comparison for ${symbol}: evaluated ${candidates.length} candidates.`;
@@ -1206,7 +1303,8 @@ export class UnifiedOptionsService {
           // wiring this action onto it would change its pinned
           // compare-pattern output and is deliberately not done here.
           const symbol = (req.symbol || "NVDA").toUpperCase().trim();
-          const question = req.question || "Find the strongest options strategy ideas across available chains.";
+          const question =
+            req.question || "Find the strongest options strategy ideas across available chains.";
           // Issue #2600: same viewed-request builder as strategies /
           // best_trade (see that case). Issue #16: this name's event
           // calendar is server-fetched by the caller — the engine
@@ -1220,7 +1318,11 @@ export class UnifiedOptionsService {
           // Issue #28: a selected profile layers under the body's own
           // fields — fields present in the body stay explicit.
           const effectiveRequest = strategyProfile
-            ? applyProfileFields(strategyRequest, strategyProfile, new Set(bodyPresentFields(req, false))).merged
+            ? applyProfileFields(
+                strategyRequest,
+                strategyProfile,
+                new Set(bodyPresentFields(req, false)),
+              ).merged
             : strategyRequest;
           const pipelineResult = await UnifiedOptionsService.runStrategyPipeline(
             engineClient,
@@ -1239,7 +1341,7 @@ export class UnifiedOptionsService {
               effectiveRequest,
               req.riskProfile || "balanced",
               pipelineResult.snapshot.contracts,
-              candidates
+              candidates,
             );
           } catch (e: any) {
             llmJudgment = { status: "error", error: e?.message || "LLM evaluation failed." };
@@ -1248,7 +1350,8 @@ export class UnifiedOptionsService {
             mode: "llm_evaluation_of_quant_candidates",
             ...(strategyProfile ? { profileRef: toProfileRef(strategyProfile) } : {}),
             deprecatedAction: req.action,
-            notice: "llm_ideas evaluates the quant pipeline's candidates, following the compare pattern (issue #29); standalone LLM generation lives in the kernel via RecommendationService.discoverLlmIdeas (#1639, D8).",
+            notice:
+              "llm_ideas evaluates the quant pipeline's candidates, following the compare pattern (issue #29); standalone LLM generation lives in the kernel via RecommendationService.discoverLlmIdeas (#1639, D8).",
             symbol,
             question,
             quant: {
@@ -1257,9 +1360,15 @@ export class UnifiedOptionsService {
               candidateCount: candidates.length,
               // Issue #26: per-type roll-up over the FULL ranked set
               // (not the top-10 slice above).
-              typeRollup: buildTypeRollup(pipelineResult.strategies.evaluations, pipelineResult.ranked),
+              typeRollup: buildTypeRollup(
+                pipelineResult.strategies.evaluations,
+                pipelineResult.ranked,
+              ),
             },
-            llm: llmJudgment?.status === "error" ? llmJudgment : { status: "complete", ...llmJudgment },
+            llm:
+              llmJudgment?.status === "error"
+                ? llmJudgment
+                : { status: "complete", ...llmJudgment },
             contracts: pipelineResult.snapshot.contracts,
           };
           summary = `LLM evaluation of quant candidates for ${symbol}: evaluated ${candidates.length} candidates (standalone LLM generation: kernel discoverLlmIdeas, #1639).`;
@@ -1279,7 +1388,6 @@ export class UnifiedOptionsService {
 
     return this.formatResponse(req, executionData, summary, isFromCache);
   }
-
 
   /**
    * Issue #3186 step 3e - the FormattedOmnichannelResponse assembly,
@@ -1343,7 +1451,12 @@ export class UnifiedOptionsService {
     };
   }
 
-  private formatForSlack(data: any, req: UnifiedOptionsRequest, summary: string, meta: any): SlackBlockKitPayload {
+  private formatForSlack(
+    data: any,
+    req: UnifiedOptionsRequest,
+    summary: string,
+    meta: any,
+  ): SlackBlockKitPayload {
     const sym = (req.symbol || "OPTIONS").toUpperCase();
     const blocks: any[] = [
       {
@@ -1364,7 +1477,11 @@ export class UnifiedOptionsService {
     ];
 
     const topOpp = Array.isArray(data.opportunities) ? data.opportunities[0] : null;
-    const bt = data.bestTrade?.best?.candidate || data.bestTrade?.candidate || data.bestTrade || topOpp?.pick?.best?.candidate;
+    const bt =
+      data.bestTrade?.best?.candidate ||
+      data.bestTrade?.candidate ||
+      data.bestTrade ||
+      topOpp?.pick?.best?.candidate;
     const score = data.bestTrade?.best?.compositeScore ?? bt?.score ?? topOpp?.score ?? 0;
 
     if (req.action === "config" && data.config) {
@@ -1372,12 +1489,21 @@ export class UnifiedOptionsService {
       blocks.push({
         type: "section",
         fields: [
-          { type: "mrkdwn", text: `*Risk-Free Rate:*\n${(cfg.strategyEngine.riskFreeRate * 100).toFixed(1)}%` },
-          { type: "mrkdwn", text: `*Fee / Contract:*\n$${cfg.strategyEngine.feePerContract.toFixed(2)}` },
+          {
+            type: "mrkdwn",
+            text: `*Risk-Free Rate:*\n${(cfg.strategyEngine.riskFreeRate * 100).toFixed(1)}%`,
+          },
+          {
+            type: "mrkdwn",
+            text: `*Fee / Contract:*\n$${cfg.strategyEngine.feePerContract.toFixed(2)}`,
+          },
           { type: "mrkdwn", text: `*Max DTE:*\n${cfg.screener.defaultMaxDte} days` },
           { type: "mrkdwn", text: `*ATM Band:*\n${(cfg.screener.atmBandPct * 100).toFixed(1)}%` },
           { type: "mrkdwn", text: `*Max Combinations:*\n${cfg.strategyEngine.maxCombinations}` },
-          { type: "mrkdwn", text: `*Unusual Vol/OI Ratio:*\n${cfg.screener.unusualVolumeOiRatio}x` },
+          {
+            type: "mrkdwn",
+            text: `*Unusual Vol/OI Ratio:*\n${cfg.screener.unusualVolumeOiRatio}x`,
+          },
         ],
       });
     } else if (req.action === "catalog" && data.strategies) {
@@ -1398,7 +1524,10 @@ export class UnifiedOptionsService {
         fields: [
           { type: "mrkdwn", text: `*Top Strategy:*\n*${bt.label}* (${bt.symbol || sym})` },
           { type: "mrkdwn", text: `*Score:*\n*${score}/100*` },
-          { type: "mrkdwn", text: `*Max Profit:*\n${bt.maxProfitUnbounded ? "Unlimited (∞)" : `$${bt.maxProfit?.toFixed(2) || "N/A"}`}` },
+          {
+            type: "mrkdwn",
+            text: `*Max Profit:*\n${bt.maxProfitUnbounded ? "Unlimited (∞)" : `$${bt.maxProfit?.toFixed(2) || "N/A"}`}`,
+          },
           { type: "mrkdwn", text: `*Max Loss:*\n$${bt.maxLoss?.toFixed(2) || "N/A"}` },
           { type: "mrkdwn", text: `*Net Debit/Credit:*\n$${bt.netDebit?.toFixed(2) || "0.00"}` },
           { type: "mrkdwn", text: `*Target R/R:*\n${bt.targetRewardRisk?.toFixed(2) || "N/A"}x` },
@@ -1416,7 +1545,12 @@ export class UnifiedOptionsService {
       }
 
       if (bt.legs && bt.legs.length > 0) {
-        const legsSummary = bt.legs.map((l: any) => `• ${l.side} ${l.quantity}x ${l.symbol} $${l.strike} ${l.optionType} exp ${l.expirationDate}`).join("\n");
+        const legsSummary = bt.legs
+          .map(
+            (l: any) =>
+              `• ${l.side} ${l.quantity}x ${l.symbol} $${l.strike} ${l.optionType} exp ${l.expirationDate}`,
+          )
+          .join("\n");
         blocks.push({
           type: "section",
           text: {
@@ -1464,8 +1598,14 @@ export class UnifiedOptionsService {
     } else if (data.ranked && data.ranked.length > 0) {
       const top3 = data.ranked.slice(0, 3);
       const fields = top3.flatMap((r: any, idx: number) => [
-        { type: "mrkdwn", text: `*#${idx + 1} ${r.candidate.label}*\nScore: *${r.candidate.score}*` },
-        { type: "mrkdwn", text: `Max P/L: +$${r.candidate.maxProfit || "∞"} / -$${r.candidate.maxLoss}\nR/R: ${r.candidate.targetRewardRisk?.toFixed(2)}x` },
+        {
+          type: "mrkdwn",
+          text: `*#${idx + 1} ${r.candidate.label}*\nScore: *${r.candidate.score}*`,
+        },
+        {
+          type: "mrkdwn",
+          text: `Max P/L: +$${r.candidate.maxProfit || "∞"} / -$${r.candidate.maxLoss}\nR/R: ${r.candidate.targetRewardRisk?.toFixed(2)}x`,
+        },
       ]);
       blocks.push({
         type: "section",
@@ -1474,9 +1614,13 @@ export class UnifiedOptionsService {
     }
 
     if (Array.isArray(data.opportunities) && data.opportunities.length > 1) {
-      const oppsText = data.opportunities.slice(1, 4).map((o: any) =>
-        `• *${o.symbol}*: ${o.pick?.best?.candidate?.label || "Setup"} (Score: ${o.score})`
-      ).join("\n");
+      const oppsText = data.opportunities
+        .slice(1, 4)
+        .map(
+          (o: any) =>
+            `• *${o.symbol}*: ${o.pick?.best?.candidate?.label || "Setup"} (Score: ${o.score})`,
+        )
+        .join("\n");
       blocks.push({
         type: "section",
         text: {
@@ -1503,11 +1647,20 @@ export class UnifiedOptionsService {
     };
   }
 
-  private formatForEmailHtml(data: any, req: UnifiedOptionsRequest, summary: string, meta: any): string {
+  private formatForEmailHtml(
+    data: any,
+    req: UnifiedOptionsRequest,
+    summary: string,
+    meta: any,
+  ): string {
     const sym = (req.symbol || "OPTIONS").toUpperCase();
     let cardsHtml = "";
     const topOpp = Array.isArray(data.opportunities) ? data.opportunities[0] : null;
-    const bt = data.bestTrade?.best?.candidate || data.bestTrade?.candidate || data.bestTrade || topOpp?.pick?.best?.candidate;
+    const bt =
+      data.bestTrade?.best?.candidate ||
+      data.bestTrade?.candidate ||
+      data.bestTrade ||
+      topOpp?.pick?.best?.candidate;
     const score = data.bestTrade?.best?.compositeScore ?? bt?.score ?? topOpp?.score ?? 0;
 
     if (req.action === "config" && data.config) {
@@ -1532,38 +1685,46 @@ export class UnifiedOptionsService {
         </div>
       `;
     } else if (bt && bt.label) {
-      const legsHtml = (bt.legs || []).map((l: any) =>
-        `<tr>
-          <td style="padding: 10px; border-bottom: 1px solid ${SERVER_PALETTE.slate800};"><span style="color:${l.side?.toLowerCase() === 'buy' ? SERVER_PALETTE.green500 : SERVER_PALETTE.danger};font-weight:bold;">${l.side}</span></td>
+      const legsHtml = (bt.legs || [])
+        .map(
+          (l: any) =>
+            `<tr>
+          <td style="padding: 10px; border-bottom: 1px solid ${SERVER_PALETTE.slate800};"><span style="color:${l.side?.toLowerCase() === "buy" ? SERVER_PALETTE.green500 : SERVER_PALETTE.danger};font-weight:bold;">${l.side}</span></td>
           <td style="padding: 10px; border-bottom: 1px solid ${SERVER_PALETTE.slate800}; font-weight: 600;">${l.quantity}x</td>
           <td style="padding: 10px; border-bottom: 1px solid ${SERVER_PALETTE.slate800}; font-weight: bold; color: ${SERVER_PALETTE.accent};">$${l.strike}</td>
-          <td style="padding: 10px; border-bottom: 1px solid ${SERVER_PALETTE.slate800};"><span style="background:${l.optionType === 'CALL' ? SERVER_PALETTE.accentAlpha20 : SERVER_PALETTE.roseAlpha20};padding:2px 8px;border-radius:4px;font-size:11px;color:${l.optionType === 'CALL' ? SERVER_PALETTE.accent : SERVER_PALETTE.danger};font-weight:bold;">${l.optionType}</span></td>
+          <td style="padding: 10px; border-bottom: 1px solid ${SERVER_PALETTE.slate800};"><span style="background:${l.optionType === "CALL" ? SERVER_PALETTE.accentAlpha20 : SERVER_PALETTE.roseAlpha20};padding:2px 8px;border-radius:4px;font-size:11px;color:${l.optionType === "CALL" ? SERVER_PALETTE.accent : SERVER_PALETTE.danger};font-weight:bold;">${l.optionType}</span></td>
           <td style="padding: 10px; border-bottom: 1px solid ${SERVER_PALETTE.slate800};">${l.expirationDate}</td>
           <td style="padding: 10px; border-bottom: 1px solid ${SERVER_PALETTE.slate800}; color: ${SERVER_PALETTE.textPrimary};">$${l.entryPrice ? Number(l.entryPrice).toFixed(2) : "0.00"}</td>
-        </tr>`
-      ).join("");
+        </tr>`,
+        )
+        .join("");
 
       const popPct = bt.modelImpliedProbabilityOfProfit
         ? `${Math.round(bt.modelImpliedProbabilityOfProfit * 100)}%`
         : "68%";
 
-      const breakevensStr = Array.isArray(bt.breakevens) && bt.breakevens.length > 0
-        ? bt.breakevens.map((b: number) => `$${Number(b).toFixed(2)}`).join(", ")
-        : "N/A";
+      const breakevensStr =
+        Array.isArray(bt.breakevens) && bt.breakevens.length > 0
+          ? bt.breakevens.map((b: number) => `$${Number(b).toFixed(2)}`).join(", ")
+          : "N/A";
 
       const greeks = bt.netGreeks || { delta: 0, gamma: 0, theta: 0, vega: 0 };
 
       let otherOppsHtml = "";
       if (Array.isArray(data.opportunities) && data.opportunities.length > 1) {
-        const oppRows = data.opportunities.slice(1, 5).map((o: any) =>
-          `<tr>
+        const oppRows = data.opportunities
+          .slice(1, 5)
+          .map(
+            (o: any) =>
+              `<tr>
             <td style="padding: 8px; border-bottom: 1px solid ${SERVER_PALETTE.slate800}; font-weight: bold; color: ${SERVER_PALETTE.accent};">${o.symbol}</td>
             <td style="padding: 8px; border-bottom: 1px solid ${SERVER_PALETTE.slate800};">${o.pick?.best?.candidate?.label || "Opportunity"}</td>
             <td style="padding: 8px; border-bottom: 1px solid ${SERVER_PALETTE.slate800}; color: ${SERVER_PALETTE.green500};">+$${o.pick?.best?.candidate?.maxProfit ? Number(o.pick?.best?.candidate?.maxProfit).toFixed(2) : "∞"}</td>
             <td style="padding: 8px; border-bottom: 1px solid ${SERVER_PALETTE.slate800}; color: ${SERVER_PALETTE.sentimentVeryBearish};">-$${Number(o.pick?.best?.candidate?.maxLoss || 0).toFixed(2)}</td>
             <td style="padding: 8px; border-bottom: 1px solid ${SERVER_PALETTE.slate800}; font-weight: bold;">${o.score}</td>
-          </tr>`
-        ).join("");
+          </tr>`,
+          )
+          .join("");
 
         otherOppsHtml = `
           <div style="margin-top: 20px; background: ${SERVER_PALETTE.card}; border: 1px solid ${SERVER_PALETTE.slate800}; border-radius: 8px; padding: 14px;">
@@ -1691,11 +1852,20 @@ export class UnifiedOptionsService {
     `;
   }
 
-  private formatForEmailText(data: any, req: UnifiedOptionsRequest, summary: string, meta: any): string {
+  private formatForEmailText(
+    data: any,
+    req: UnifiedOptionsRequest,
+    summary: string,
+    meta: any,
+  ): string {
     const sym = (req.symbol || "OPTIONS").toUpperCase();
     let text = `E*TRADE Options Intelligence: ${sym}\n\n${summary}\n\n`;
     const topOpp = Array.isArray(data.opportunities) ? data.opportunities[0] : null;
-    const bt = data.bestTrade?.best?.candidate || data.bestTrade?.candidate || data.bestTrade || topOpp?.pick?.best?.candidate;
+    const bt =
+      data.bestTrade?.best?.candidate ||
+      data.bestTrade?.candidate ||
+      data.bestTrade ||
+      topOpp?.pick?.best?.candidate;
     const score = data.bestTrade?.best?.compositeScore ?? bt?.score ?? topOpp?.score ?? 0;
 
     if (bt && bt.label) {
@@ -1716,7 +1886,11 @@ export class UnifiedOptionsService {
     return text;
   }
 
-  private formatForVoice(data: any, req: UnifiedOptionsRequest, summary: string): { spokenText: string; displayMarkdown: string } {
+  private formatForVoice(
+    data: any,
+    req: UnifiedOptionsRequest,
+    summary: string,
+  ): { spokenText: string; displayMarkdown: string } {
     const sym = (req.symbol || "options").toUpperCase();
     let spokenText = summary;
     let displayMarkdown = `### 📊 Options Analysis: ${sym}\n\n${summary}`;
@@ -1724,7 +1898,8 @@ export class UnifiedOptionsService {
     const score = data.bestTrade?.best?.compositeScore ?? bt?.score ?? 0;
 
     if (bt && bt.label) {
-      spokenText = `For ${sym}, the top recommended strategy is a ${bt.label} with a score of ${score} out of one hundred. ` +
+      spokenText =
+        `For ${sym}, the top recommended strategy is a ${bt.label} with a score of ${score} out of one hundred. ` +
         `The trade has an estimated maximum loss of ${Math.round(bt.maxLoss)} dollars and a target reward to risk ratio of ${bt.targetRewardRisk?.toFixed(1) || "2"} to one.`;
 
       displayMarkdown = `### 🏆 Top Option Trade: ${sym} - ${bt.label}
@@ -1741,7 +1916,12 @@ ${(bt.legs || []).map((l: any) => `- **${l.side}** ${l.quantity}x \`${sym}\` $${
     return { spokenText, displayMarkdown };
   }
 
-  private formatForWebhook(data: any, req: UnifiedOptionsRequest, summary: string, meta: any): Record<string, unknown> {
+  private formatForWebhook(
+    data: any,
+    req: UnifiedOptionsRequest,
+    summary: string,
+    meta: any,
+  ): Record<string, unknown> {
     return {
       status: "success",
       action: req.action,
@@ -1751,7 +1931,12 @@ ${(bt.legs || []).map((l: any) => `- **${l.side}** ${l.quantity}x \`${sym}\` $${
     };
   }
 
-  private formatForMcp(data: any, req: UnifiedOptionsRequest, summary: string, meta: any): Record<string, unknown> {
+  private formatForMcp(
+    data: any,
+    req: UnifiedOptionsRequest,
+    summary: string,
+    meta: any,
+  ): Record<string, unknown> {
     return {
       content: [
         {

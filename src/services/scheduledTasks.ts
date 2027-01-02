@@ -24,7 +24,7 @@ import type {
   ScreenedStockItem,
 } from "../types";
 import type { DatabaseORM } from "../orm";
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
@@ -152,7 +152,7 @@ import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 // same adapter at the CSV seam below).
 import { adaptOpportunityScanToOptionScreenResult } from "@supra/doc";
 import type { ScanRunStore } from "../trading";
-import type { ETradeCaptureDeps } from "../trading";
+import { ETradeCaptureDeps } from "@supra/tap";
 import type {
   DiscoveryConstraintSet,
   DiscoveryRunStatus,
@@ -2588,7 +2588,8 @@ export class ScheduledTasksService {
               ...(yahooDataMode ? { provider: "yahoo" as const, yahooDataMode } : {}),
             }),
           paymentBinding: paymentWorkflowBinding(this.env) as
-            import("../supra/supraflo/ports/paymentWorkflowSubmission").PaymentWorkflowBinding | undefined,
+            | import("../supra/supraflo/ports/paymentWorkflowSubmission").PaymentWorkflowBinding
+            | undefined,
           awaitOutcome: { kind: "none" },
         });
         if (outcome.kind === "refused") throw new BusinessError(outcome.message);

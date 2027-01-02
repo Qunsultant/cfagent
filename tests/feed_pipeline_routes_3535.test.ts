@@ -15,7 +15,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -23,14 +23,13 @@ import {
 } from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import {
-  buildFeedJobRegistry,
-  YAHOO_QUOTES_JOB_ID,
-  type FeedJobDefinition,
-} from "@supra/tap";
+import { buildFeedJobRegistry, YAHOO_QUOTES_JOB_ID, type FeedJobDefinition } from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
@@ -47,7 +46,7 @@ import {
   ENRICH_PIPELINE_CATALOG,
   buildEnrichJobSurfaceView,
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 
@@ -209,7 +208,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("pipeline feed-jobs routes (#3535)", () => {
@@ -228,10 +235,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/feed-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: FeedJobSurfaceView[] };
     // #4065: the Alpaca options-chains job joins the provider's jobs.
-    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual([
-      "alpaca-quotes",
-      "alpaca-options-chains",
-    ]);
+    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-quotes", "alpaca-options-chains"]);
   });
 
   it("the provider list view carries the feedJobs array", async () => {
@@ -242,7 +246,10 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
     expect(Array.isArray(yahoo.feedJobs)).toBe(true);
     expect(yahoo.feedJobs).toHaveLength(4); // #7523 parameterized
-    expect(yahoo.feedJobs[0]).toMatchObject({ jobId: YAHOO_QUOTES_JOB_ID, feed: { state: "never-run" } });
+    expect(yahoo.feedJobs[0]).toMatchObject({
+      jobId: YAHOO_QUOTES_JOB_ID,
+      feed: { state: "never-run" },
+    });
   });
 
   it("POST run dispatches through the door with the session login and audits", async () => {
@@ -312,9 +319,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     expect(jobs.length).toBeGreaterThan(0);
     expect(jobs.every((job) => job.sourceId === "yahoo")).toBe(true);
     expect(
-      jobs.every(
-        (job) => job.feed === null && job.pipeline === null && job.schedule === null,
-      ),
+      jobs.every((job) => job.feed === null && job.pipeline === null && job.schedule === null),
     ).toBe(true);
     const post = await callRoute(
       ctx,

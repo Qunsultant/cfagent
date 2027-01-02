@@ -42,11 +42,7 @@ import {
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { resolveFeedJob, resolveFeedJobWithUniverse } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 // ---------------------------------------------------------------------------
@@ -184,9 +180,7 @@ describe("sector Yahoo quotes feed jobs (#4250)", () => {
     expect(resolveFeedJobWithUniverse("financials")?.entry.jobId).toBe("yahoo-quotes");
     expect(resolveFeedJobWithUniverse("information-technology")?.entry.jobId).toBe("yahoo-quotes");
     expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-quotes");
-    expect(resolveFeedJob("yahoo quotes")?.jobId).toBe(
-      "yahoo-quotes",
-    );
+    expect(resolveFeedJob("yahoo quotes")?.jobId).toBe("yahoo-quotes");
   });
 });
 
@@ -219,9 +213,7 @@ describe("runFeedJob sector Yahoo quotes jobs (#4250)", () => {
       expect(calls[0].symbols).toEqual(SYMBOLS);
       const artifact = await datasetStore.latest("yahoo", "quotes");
       expect(artifact?.jobId).toBe("yahoo-quotes");
-      expect(
-        artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol),
-      ).toEqual(SYMBOLS);
+      expect(artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol)).toEqual(SYMBOLS);
       expect(artifact?.universe).toMatchObject({
         index: s.index,
         label: s.label,
@@ -244,16 +236,18 @@ describe("runFeedJob sector Yahoo quotes jobs (#4250)", () => {
           datasetStore,
         },
         "yahoo-quotes",
-        { runId: `feed-run-${s.slug}-nouniverse`, now: () => new Date(T0), universe: s.index as never },
+        {
+          runId: `feed-run-${s.slug}-nouniverse`,
+          now: () => new Date(T0),
+          universe: s.index as never,
+        },
       );
       expect(result.status).toBe("failed");
       expect(result.codedError).toBe(FEED_JOB_CODES.universeMissing);
       expect(calls).toHaveLength(0);
       const artifact = await datasetStore.latest("yahoo", "quotes");
       expect(artifact?.run.codedError).toBe(FEED_JOB_CODES.universeMissing);
-      expect(artifact?.run.errorMessage ?? "").toContain(
-        `No stored ${s.label} index list exists`,
-      );
+      expect(artifact?.run.errorMessage ?? "").toContain(`No stored ${s.label} index list exists`);
     });
   }
 });
