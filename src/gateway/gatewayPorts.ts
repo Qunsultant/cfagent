@@ -34,7 +34,7 @@
  */
 import type { FlexibleSchema, ToolSet } from "ai";
 import { BreakerBudgetExhaustedError, BreakerOpenError, type CircuitBreaker } from "../breakers/breakerPorts";
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import { isRetryable } from "../models/router";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

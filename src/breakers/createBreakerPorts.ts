@@ -34,7 +34,7 @@ import {
   type BreakerStateChangeEvent,
   type CircuitBreaker,
 } from "./breakerPorts";
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type { BreakerStateStore } from "./breakerStateStorePorts";
 import { DurableCircuitBreaker } from "./durableBreakerAdapter";
 import { createStructuredLogger } from "../observability/structuredLogger";

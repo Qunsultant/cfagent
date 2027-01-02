@@ -34,7 +34,7 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { stepExecutionId } from "../src/services/executionTreeIds";
-import type { MessageEnvelope, MessagePublisher } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope, MessagePublisher } from "@supra/que";
 
 const JOB_ID = "restartable";
 const RUN = "run-live";

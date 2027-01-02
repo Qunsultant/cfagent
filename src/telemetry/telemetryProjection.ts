@@ -31,7 +31,7 @@ import type {
   ThesisRealizationInput,
 } from "./telemetryPorts";
 import { toRealizationRecordedEnvelope } from "./telemetryPorts";
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 export interface ReportIdeaLike {
   symbol: string;

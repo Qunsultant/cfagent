@@ -40,7 +40,7 @@ refusal, door-catalogue registration). Added by #7627.
 One family entry per capability on the one contract; retry policy is
 operator-changeable through the existing door, validated by name,
 never clamped; recorded defaults resolve when settings are absent.
-Enforcement: `tests/suprapub_wiring_c_7890.test.ts`,
+Enforcement: `tests/supra/suprapub/component/suprapub-wiring.generated.contract.small.i2.test.ts`,
 `tests/supraset_foundation_7627.test.ts`.
 
 ## Seeding conformance delta (#7827, #8070 successor)

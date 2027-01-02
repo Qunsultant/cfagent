@@ -57,8 +57,8 @@ import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDef
 import type { JobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessageEnvelope, MessagingPorts } from "@supra/que";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

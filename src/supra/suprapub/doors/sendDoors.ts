@@ -58,7 +58,7 @@
 import { z } from "zod";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { deliveryOutcomeRecordId, type DeliveryOutcomeRecorder } from "@supra/rec/ports";
-import type { MessageProducer } from "../../../messaging/messagingPorts";
+import type { MessageProducer } from "@supra/que";
 import type { PubRetryPolicy } from "@supra/set";
 import { deliverOnce } from "../core/deliver";
 import type { SupraPubChannel } from "../core/channels";
@@ -453,7 +453,7 @@ export async function supraPubSend(
       if (policy.enabled && attempt < policy.maxAttempts) {
         let producer = deps?.retryProducer;
         if (producer === undefined) {
-          const { createMessagingPorts } = await import("../../../messaging/createMessagingPorts");
+          const { createMessagingPorts } = await import("@supra/que");
           producer = createMessagingPorts(env as never)?.producer ?? null;
         }
         await publishDeliveryRetry({

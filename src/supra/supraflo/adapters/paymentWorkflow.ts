@@ -169,7 +169,7 @@ import {
   mapFailureCreditToJournalEntries,
 } from "../../../data/journalPorts";
 import { postJournalBestEffort } from "../../../services/journalPosting";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 
 import type { WorkflowJobCommand } from "../ports/workflowPorts";
 

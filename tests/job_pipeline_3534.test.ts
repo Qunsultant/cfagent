@@ -17,10 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { createD1JobPipelineDb, D1JobPipelineStores } from "../src/data/d1JobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { jobRunRecorderFromD1 } from "../src/data/createJobRunRecordPorts";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import type { JobRunRecordStore } from "../src/data/jobRunRecordPorts";
@@ -38,12 +35,9 @@ import {
   createBuiltinStepRegistry,
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
-import {
-  JOB_PIPELINE_QUEUE_NOT_CONFIGURED,
-  createJobPipelineMessaging,
-} from "../src/messaging/createJobPipelineMessaging";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessageEnvelope, MessagingPorts } from "@supra/que";
+import { JOB_PIPELINE_QUEUE_NOT_CONFIGURED, createJobPipelineMessaging } from "@supra/que";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2964's). */
@@ -62,7 +56,10 @@ class MockD1Database {
             const info = db.prepare(sql).run(...(params as any[]));
             return {
               success: true,
-              meta: { changes: info.changes, last_row_id: info.lastInsertRowid },
+              meta: {
+                changes: info.changes,
+                last_row_id: info.lastInsertRowid,
+              },
               results: [],
             };
           },
@@ -177,7 +174,10 @@ const DUMMY = {
   name: "Dummy two-step job",
   root: {
     kind: "dummy",
-    steps: [{ step: "record", params: { n: 1 } }, { step: "record", params: { n: 2 } }],
+    steps: [
+      { step: "record", params: { n: 1 } },
+      { step: "record", params: { n: 2 } },
+    ],
     executionMode: { delivery: "sync" },
   },
 };
@@ -352,7 +352,13 @@ describe("J1 management operations", () => {
       now: () => new Date(Date.parse("2026-11-06T12:00:00.000Z") + blockInvocations),
       newRunId: () => "run-block",
     });
-    return { h, control, enteredPromise, release: () => release(), count: () => blockInvocations };
+    return {
+      h,
+      control,
+      enteredPromise,
+      release: () => release(),
+      count: () => blockInvocations,
+    };
   }
 
   const BLOCKING_JOB = {
@@ -449,18 +455,32 @@ describe("J1 management operations", () => {
   it("refuses invalid management operations with coded errors", async () => {
     const h = makeHarness();
     await h.control.defineJob(DUMMY);
-    await expect(h.control.pauseJob("dummy")).rejects.toMatchObject({ code: "job_not_pausable" });
-    await expect(h.control.resumeJob("dummy")).rejects.toMatchObject({ code: "job_not_resumable" });
-    await expect(h.control.cancelJob("dummy")).rejects.toMatchObject({ code: "job_not_cancellable" });
-    await expect(h.control.runJob("missing")).rejects.toMatchObject({ code: "job_not_found" });
-    await expect(h.control.pauseJob("missing")).rejects.toMatchObject({ code: "job_not_found" });
+    await expect(h.control.pauseJob("dummy")).rejects.toMatchObject({
+      code: "job_not_pausable",
+    });
+    await expect(h.control.resumeJob("dummy")).rejects.toMatchObject({
+      code: "job_not_resumable",
+    });
+    await expect(h.control.cancelJob("dummy")).rejects.toMatchObject({
+      code: "job_not_cancellable",
+    });
+    await expect(h.control.runJob("missing")).rejects.toMatchObject({
+      code: "job_not_found",
+    });
+    await expect(h.control.pauseJob("missing")).rejects.toMatchObject({
+      code: "job_not_found",
+    });
   });
 
   it("fails a run honestly when its configuration names an unknown step or unconfigured shards", async () => {
     const h = makeHarness();
     await h.control.defineJob({
       jobId: "bad-step",
-      root: { kind: "dummy", steps: [{ step: "does-not-exist" }], executionMode: { delivery: "sync" } },
+      root: {
+        kind: "dummy",
+        steps: [{ step: "does-not-exist" }],
+        executionMode: { delivery: "sync" },
+      },
     });
     const bad = await h.control.runJob("bad-step");
     expect(bad.state).toBe("failed");
@@ -481,7 +501,6 @@ describe("J1 management operations", () => {
     expect(shardView.history[0].error).toContain("shard keys");
   });
 });
-
 
 describe("J1 scheduling, configuration, and processing options", () => {
   it("registers the job's own schedule and each sub-job's schedule with the schedule host", async () => {
@@ -511,11 +530,22 @@ describe("J1 scheduling, configuration, and processing options", () => {
     };
     const registered = await h.control.registerSchedules(host);
     expect(registered).toHaveLength(2);
-    expect(registrations[0]).toMatchObject({ jobId: "scheduled-job", nodePath: "", interval: "every 30 minutes" });
-    expect(registrations[1]).toMatchObject({ jobId: "scheduled-job", nodePath: "0", cron: "*/15 * * * *" });
+    expect(registrations[0]).toMatchObject({
+      jobId: "scheduled-job",
+      nodePath: "",
+      interval: "every 30 minutes",
+    });
+    expect(registrations[1]).toMatchObject({
+      jobId: "scheduled-job",
+      nodePath: "0",
+      cron: "*/15 * * * *",
+    });
 
     // A sub-job is individually runnable on its own scope, stamped as scheduled.
-    const scoped = await h.control.runJob("scheduled-job", { trigger: "scheduled", scopePath: "0" });
+    const scoped = await h.control.runJob("scheduled-job", {
+      trigger: "scheduled",
+      scopePath: "0",
+    });
     expect(scoped.state).toBe("completed");
     expect(h.stepLog.map((s) => s.kind)).toEqual(["feed"]);
     const view = await h.control.getJob("scheduled-job");
@@ -578,7 +608,10 @@ describe("J1 scheduling, configuration, and processing options", () => {
     await h.control.runJob("mutable");
     expect(h.stepLog[0].itemCount).toBe(1);
     const updated = await h.control.configureJob("mutable", {
-      root: { executionMode: { delivery: "async", pacing: "online" }, inputs: { items: ["x", "y"] } },
+      root: {
+        executionMode: { delivery: "async", pacing: "online" },
+        inputs: { items: ["x", "y"] },
+      },
     });
     expect(updated.version).toBe(2);
     h.stepLog.length = 0;
@@ -592,9 +625,24 @@ describe("J1 scheduling, configuration, and processing options", () => {
     const invalid: Array<[string, unknown]> = [
       ["missing jobId", { root: { kind: "dummy" } }],
       ["missing root", { jobId: "x" }],
-      ["bad mode value", { jobId: "x", root: { kind: "dummy", executionMode: { pacing: "sideways" } } }],
-      ["schedule without cadence", { jobId: "x", root: { kind: "dummy", schedule: { enabled: true } } }],
-      ["inMemory not boolean", { jobId: "x", root: { kind: "dummy", processing: { inMemory: "yes" } } }],
+      [
+        "bad mode value",
+        {
+          jobId: "x",
+          root: { kind: "dummy", executionMode: { pacing: "sideways" } },
+        },
+      ],
+      [
+        "schedule without cadence",
+        { jobId: "x", root: { kind: "dummy", schedule: { enabled: true } } },
+      ],
+      [
+        "inMemory not boolean",
+        {
+          jobId: "x",
+          root: { kind: "dummy", processing: { inMemory: "yes" } },
+        },
+      ],
       ["step without a name", { jobId: "x", root: { kind: "dummy", steps: [{ params: {} }] } }],
     ];
     for (const [label, raw] of invalid) {
@@ -613,12 +661,8 @@ describe("J1 substrates — D1 adapters, queue composition root, workflow flow",
     // #7530 DO-exit — pipeline stores and run record both land
     // in D1, through the jobRunRecorderFromD1 engine seam.
     const d1 = new MockD1Database();
-    const stores = new D1JobPipelineStores(
-      createD1JobPipelineDb(d1 as unknown as D1Database),
-    );
-    const runStore = new D1JobRunRecordStore(
-      createD1JobRunRecordDb(d1 as unknown as D1Database),
-    );
+    const stores = new D1JobPipelineStores(createD1JobPipelineDb(d1 as unknown as D1Database));
+    const runStore = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as unknown as D1Database));
     let tick = 0;
     const base = Date.parse("2026-11-06T12:00:00.000Z");
     const control = createJobPipelineControl({
@@ -646,7 +690,9 @@ describe("J1 substrates — D1 adapters, queue composition root, workflow flow",
     expect(unconfigured.state).toBe(JOB_PIPELINE_QUEUE_NOT_CONFIGURED);
     expect(unconfigured.ports).toBeNull();
 
-    const malformed = createJobPipelineMessaging({ JOB_PIPELINE_EVENTS: { nope: true } });
+    const malformed = createJobPipelineMessaging({
+      JOB_PIPELINE_EVENTS: { nope: true },
+    });
     expect(malformed.state).toBe(JOB_PIPELINE_QUEUE_NOT_CONFIGURED);
 
     const configured = createJobPipelineMessaging({
@@ -680,7 +726,13 @@ describe("J1 substrates — D1 adapters, queue composition root, workflow flow",
       {
         do: async (name, configOrFn, maybeFn) => {
           journaled.push(name);
-          return typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
+          return typeof configOrFn === "function"
+            ? configOrFn()
+            : maybeFn({
+                step: { name, count: 1 },
+                attempt: 1,
+                config: configOrFn,
+              });
         },
       },
       { jobId: "dummy", trigger: "scheduled" },
@@ -696,7 +748,16 @@ describe("J1 substrates — D1 adapters, queue composition root, workflow flow",
           publisher: null,
           steps: createBuiltinStepRegistry(),
         },
-        { do: async (_name, configOrFn, maybeFn) => (typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn })) },
+        {
+          do: async (_name, configOrFn, maybeFn) =>
+            typeof configOrFn === "function"
+              ? configOrFn()
+              : maybeFn({
+                  step: { name: _name, count: 1 },
+                  attempt: 1,
+                  config: configOrFn,
+                }),
+        },
         { jobId: "" },
       ),
     ).rejects.toMatchObject({ code: "job_config_invalid" });

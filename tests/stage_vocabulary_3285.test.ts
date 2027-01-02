@@ -26,7 +26,7 @@ import {
   WORKFLOW_CATALOG,
   type WorkflowDeclaration,
 } from "../src/supra/supraflo/core/workflowCatalog";
-import { STAGE_NAMES } from "../src/messaging/messagingPorts";
+import { STAGE_NAMES } from "@supra/que";
 import {
   OPTIONS_ADDRESSABLE_STAGES,
   OPTIONS_DISPLAY_STAGES,
