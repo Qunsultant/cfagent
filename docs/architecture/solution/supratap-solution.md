@@ -334,3 +334,57 @@ consumed with the boundary stated:
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Added protocol-only cross-hub communication, independent hub deployment, and platform context as validated claims. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## Capability leverage design: protocol-only consumption
+
+SupraTap consumes other capabilities only through generated
+API/MCP operations invoked by generated name through the one
+gateway, published events, or persisted artifacts. The design has
+three parts in the capability home: validated claims
+(`ports/validatedClaims.ts`, versioned, fail-closed, credential
+reference only, never a secret or a shared context object), the
+one gateway operation client port
+(`ports/gatewayOperationClient.ts` with the HTTP adapter in
+`adapters/gatewayOperationHttpClient.ts`), and the leverage
+execution contract (`core/capabilityLeverage.ts` with hook ports
+in `core/leverageHooks.ts`). Execution order per call is fixed:
+validate claims, pre-execution refusal, breaker admission,
+gateway invoke, then SLI, ledger, event, and audit hooks over the
+settled outcome. A refusal at any gate invokes nothing downstream
+and refuses by name; unbound hooks are named in the outcome.
+
+Operation identity truth is the SupraReg generated catalogue.
+SupraTap keeps no registry or catalogue of its own: the consumed
+operation refs in code are client bindings only, and the generated
+mirrored contract test pins every generated ref against the
+catalogue (API name, MCP name, path, method). Served surfaces that
+predate generated naming are recorded verbatim with
+`generated: false` and are not generated conformance until their
+owning definitions generate canonical names.
+
+### Leverage disposition (one row per capability)
+
+| Capability | Disposition | Contract |
+| --- | --- | --- |
+| SupraSet | consumed-operation | `set_get_setting` / `set_get_research_config` served operations, recorded verbatim, `generated: false`; configuration resolved by operation, never an imported resolver |
+| SupraReg | consumed-operation | generated operation catalogue identity carried on every operation ref; no private registry |
+| SupraFlo | consumed-operation | `api_flo_run_feed_job` / `api_flo_get_feed_job_status` generated operations |
+| SupraTik | consumed-operation | `api_tik_schedule_create` / `api_tik_schedule_list` generated operations; manual and scheduled runs invoke the same acquisition operation |
+| SupraVia | consumed-operation | the one gateway transport for every operation call; middleware validates claims, limits, and audit once |
+| SupraSec | consumed-operation | `api_sec_get_governed_halt` served operation, recorded verbatim, `generated: false` until catalogue generation includes it; authorization and credential references revalidated at point of use, secrets never in claims |
+| SupraLin | consumed-operation | `lin_record_audit_event` served operation, recorded verbatim, `generated: false`, for lineage and audit records |
+| SupraBrk | hook-port | breaker admission per source operation; home not on main yet, hook bound by the host when it lands, never duplicated here |
+| SupraObs | hook-port | SLI recording per source, dataset, and universe; home not on main yet, hook bound by the host when it lands |
+| SupraQue | hook-port | ingest event publication; no generated queue operation on main yet |
+| SupraRec | hook-port | one run-ledger record per run; no generated ledger operation on main yet |
+| SupraPre | hook-port | pre-execution refusal for spend and rate before source calls; no generated operation on main yet |
+| SupraAud | hook-port | audit verdicts over merged artifacts and completeness claims |
+| SupraIVV | hook-port | generated contract tests plus audit-verdict conformance evidence; independent proof, not a runtime dependency |
+| SupraWho | not-consumed-boundary | identity arrives as validated claims from the entry boundary; no identity operation per run |
+| SupraExp | not-consumed-boundary | experience shell presents the generated interface and reads artifacts; no data path back into ingestion |
+| SupraOps | not-consumed-boundary | generation pipeline, quality gates, and census at build time; not a runtime call |
+
+Hook binding is host composition: each hook port is bound when
+its owning capability lands the operation, with the owning lane
+named in the plan. Until then the hook is unbound and named in
+every outcome, which is the honest state, not a silent pass.

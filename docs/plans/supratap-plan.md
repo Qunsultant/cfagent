@@ -192,3 +192,23 @@ cost within declared budgets.
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Professional structure, implementation schedule, and tracking references confined to the plan. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## Slice D capability leverage (Qunsultant/cfagent#9199)
+
+- Scope: validated claims, gateway operation client port and HTTP
+  adapter, leverage execution contract with hook ports, consumed
+  operation refs pinned against the generated catalogue, claims
+  consumer wired in the feed-run handler. Programme
+  Qunsultant/cfagent#7665, SupraTap programme
+  Qunsultant/cfagent#7683; this slice closes neither.
+- Residue, named with owners: SupraBrk and SupraObs hook binding
+  waits on their homes landing (draft Qunsultant/cfagent#9171,
+  CTO lane); SupraQue, SupraRec, SupraPre, and SupraAud hook
+  binding waits on each owning capability generating its
+  operation; SupraSet, SupraLin, and SupraSec canonical generated catalogue names wait
+  on their owning definitions (served names recorded verbatim
+  until then); feed run-path migration onto gateway clients for
+  job execution and scheduling is a later slice, not claimed here.
+- Proof: required checks green by name on the exact head, then
+  Docker and live proof after merge; merged is not live and the
+  linked acceptance does not close on merge alone.
