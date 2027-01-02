@@ -1,3 +1,4 @@
+// superseded-by: tests/supra/supraops/component/options-flows-tab-wiring-2027.generated.contract.small.i2.test.ts
 /**
  * Flows tab migration pin (#1804 S2, issue #2027): OptionsFlowsHub runs
  * its inner tabs on the shared `useUrlSyncedTabs` hook with `?flowsTab=`
@@ -15,7 +16,7 @@ describe("OptionsFlowsHub tab wiring (S2 phase 3)", () => {
   const hubSrc = readFileSync("src/client/options/flows/OptionsFlowsHub.tsx", "utf8");
 
   it("uses the shared hook with ?flowsTab= and the live default", () => {
-    expect(hubSrc).toContain('useUrlSyncedTabs<FlowSubTab>');
+    expect(hubSrc).toContain("useUrlSyncedTabs<FlowSubTab>");
     expect(hubSrc).toContain('param: "flowsTab"');
     expect(hubSrc).toContain('defaultTab: "live"');
   });
