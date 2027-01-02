@@ -1,3 +1,4 @@
+// superseded-by: tests/supra/supraops/component/adapter-s2.generated.contract.small.i2.test.ts
 /**
  * Issue #1776 (#1717 Adapter S2) — DO-SQLite remainder.
  *
