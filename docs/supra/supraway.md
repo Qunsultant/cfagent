@@ -1447,3 +1447,4 @@ mechanism home [verify.md](supraops/verify.md), pointer only here.
 through its config-declared predecessor only when absent at the old
 head, with source/generator presence required; mechanism home
 [verify.md](supraops/verify.md), pointer only here.
+Census automation (#9227): broker-named identifier census manual test retired into generated contract `tests/supra/supraops/component/broker-named-identifier-census.generated.contract.small.i2.test.ts` by `scripts/supraops/verify/generate-broker-census-test.mjs`, wired into gen/gen:all/gen:check.

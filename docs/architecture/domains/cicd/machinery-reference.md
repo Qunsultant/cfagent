@@ -711,3 +711,4 @@ carry the existing `stock-hub` route id. The allow
 and the generated catalogue/nav-config paths, with reason and expiry;
 it authorizes no new StockHub naming and expires with the EquityHub
 route rename successor.
+Census automation (#9227): `scripts/ci/archive-census.mjs` computes the census delta from source at the base ref and head in SupraOps QA and again in the merge group against current main; hand-edited baseline edits fail Policy check (af), no body census claim is required or trusted, and the baseline file is a frozen local fallback whose successor is the gate-computed delta.
