@@ -35,7 +35,8 @@
  * throw (unknown job id — a caller bug; an unknown rule-set
  * or threshold name in configuration — a configuration bug).
  */
-import { scrubFailureMessage, type DataProviderId, type IndexId } from "../trading";
+import { type IndexId } from "../trading";
+import { scrubFailureMessage, type DataProviderId } from "@supra/tap";
 import {
   calculateDynamicRsi,
   computeFactorGrades,

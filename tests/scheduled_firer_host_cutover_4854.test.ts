@@ -54,8 +54,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
-import type { ProviderConfigStore } from "../src/data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../src/data/providerCapturePorts";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { ProviderCaptureStore } from "@supra/tap";
 import type { UniverseDepsResidencyPorts } from "../src/workflows/universeDepsResidency";
 import {
   jobRunRecorderFromStore,

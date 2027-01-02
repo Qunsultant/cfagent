@@ -45,10 +45,7 @@ import {
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
-import {
-  buildDataProviderPorts,
-  type DataProviderPorts,
-} from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts, type DataProviderPorts } from "@supra/tap";
 import { resolveUniverseDepsFromStageInput } from "../../../workflows/universeDepsResidency";
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "./stageQueueTransport";
@@ -66,7 +63,7 @@ import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import type { AsyncDeliverySuppressor } from "@supra/pub";
 import { createFeedDatasetAdapter } from "@supra/tap";
-import { createProviderCaptureAdapter } from "../../../data/createProviderCapturePorts";
+import { createProviderCaptureAdapter } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { feedRunSettledObserverForEnv } from "@supra/tap";

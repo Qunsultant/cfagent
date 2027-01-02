@@ -58,10 +58,7 @@ import type {
   FeedDatasetArtifact,
   FeedOptionsChainRow,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult } from "@supra/tap";
 import type {
   JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";

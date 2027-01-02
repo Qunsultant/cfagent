@@ -50,8 +50,8 @@ import type {
   BrokerOptionChain,
   BrokerOptionExpireDate,
 } from "../../types";
-import type { DataProvider } from "../dataProviders/contract";
-import { createPublicDataProviderFromEnv } from "../dataProviders/adapters";
+import type { DataProvider } from "@supra/tap";
+import { createPublicDataProviderFromEnv } from "@supra/tap";
 import { PublicTradingMcpClient } from "../../mcps/public/publicTradingMcp";
 import {
   parsePublicAccounts,

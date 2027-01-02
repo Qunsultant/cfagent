@@ -95,15 +95,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { MockSqlStorage } from "./mock-sql";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
-import type {
-  DataProvider,
-  DataProviderCapability,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataProviderCapability } from "@supra/tap";
 import {
   DataProviderRegistry,
   DataProviderNotFoundError,
   DataProviderTierError,
-} from "../src/trading/dataProviders/registry";
+} from "@supra/tap";
 import {
   bootstrapDataProviders,
   ensureProviderRoutingTable,
@@ -114,13 +111,13 @@ import {
   seedProviderConfigs,
   upsertCapabilityRoute,
   upsertProviderConfig,
-} from "../src/trading/dataProviders/providerConfigStore";
+} from "@supra/tap";
 import {
   transitionProvider,
   ProviderLifecycleError,
   type ProviderLifecycleAuditEvent,
-} from "../src/trading/dataProviders/lifecycle";
-import { listCapturesByRun } from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
+import { listCapturesByRun } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,

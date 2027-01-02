@@ -33,7 +33,7 @@ import { DatabaseORM } from "../src/orm";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
-import { createETradeDataProvider } from "../src/trading/dataProviders/adapters";
+import { createETradeDataProvider } from "@supra/tap";
 import {
   DATA_CAPTURE_TABLE,
   D1ProviderCaptureAdapter,
@@ -41,7 +41,7 @@ import {
   generateCollectionRunId,
   resolveRunContext,
   canonicalJson,
-} from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
 import type {
   Env,
   ETradeQuote,
