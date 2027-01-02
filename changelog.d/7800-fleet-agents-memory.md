@@ -1,0 +1,1 @@
+- Fleet consolidation (#7800): two separate holistic documents `docs/agents/fleet-memory/AGENTS.md` and `docs/agents/fleet-memory/MEMORY.md` combined from latest lane AGENTS.md/MEMORY.md posted on the issue; COO-spr9/CISO-bhdm latest outstanding at first publication, named in both documents. #CAIO-quns
