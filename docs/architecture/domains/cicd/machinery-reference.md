@@ -4,6 +4,8 @@ Double-archive retirement on #8936: 20 `archive/archive/**` copies deleted, sing
 
 SupraOps QA format step: `scripts/supraops/format-check.mjs` runs Prettier `--check` on changed code/config files, applying `config/prettierignore` mechanically. A pre-existing unformatted file touched only for a small defect fix is listed in `config/prettierignore` with its reason (#8682, #8698, #8954) instead of forcing a whole-file reformat that buries the fix and re-adds legacy lines as added lines for trusted Policy Gate checks; the entry is removed in the slice that reformats that file.
 
+Policy Gate merge_group aggregate runs diff-only with no PR body; body-dependent check legs (e.g. check (ai) renamed-generated-file Generation: leg) are enforced in per-PR evaluation only, never in the aggregate, so queued PRs are not ejected on declarations the aggregate cannot read.
+
 Client-graph gate (#8912): required `client-graph` full-verification step runs `tests/client_graph_no_node_8328.test.ts`, reading client import allow/block lists from `clientImports` in `config/full-verification.json` (block wins, `@supra/*` default-deny; add/remove entries config-only, no code change).
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
@@ -29,7 +31,7 @@ not from reading 13 YAML files.
 
 ## PR-closure package (#8758 slice 1)
 
-`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module within the config module-line bound), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Closure-proof determinism (#8843): the generated-source proof compares generator blobs at `old_head_sha`/`old_base_sha` (a generated-only watchdog leg reads change-dict paths, never crashes), duplicate conflicting absorption/old-delta/generated records fail closed named instead of last-wins shadowing (identical duplicates pass), and the bundle builder emits canonical order with an order-insensitive `bundle_hash`, so successor-order permutation cannot change the verdict or hash. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
+`pr-closed.yml` is thin: trigger, permissions, concurrency, env wiring, one entrypoint call per job. Decision logic lives in `scripts/ci/pr_closure/` (parsers, proof, disposition, diff, bundle, classify, workflow jobs; each module within the config module-line bound), shared one-way helpers in `scripts/ci/shared/`, policy in `config/ci/pr-closure.json`. No Bash JSON assembly remains in the closure path; replay fixtures in `tests/ci/pr_closure/` prove verdicts unchanged. Bundle determinism (#8843): trees/blobs/content read from local git first (API fallback, full-SHA refs only, blob cache), `gh` reads retry transient rate limits per `gh_retry_delays_seconds` in `config/ci/pr-closure.json` (writes never retry), and watchdog alerts name the exact proof failure reason. Closure-proof determinism (#8843): the generated-source proof compares generator blobs at `old_head_sha`/`old_base_sha` (a generated-only watchdog leg reads change-dict paths, never crashes), duplicate conflicting absorption/old-delta/generated records fail closed named instead of last-wins shadowing (identical duplicates pass), and the bundle builder emits canonical order with an order-insensitive `bundle_hash`, so successor-order permutation cannot change the verdict or hash. Replay residue (#9182): deprecated-archive imports resolve from the original mirror location, long JSON script entries prove by exact command superset, and a moved generator proves through its config-declared predecessor with presence required. Target architecture: [`workflow-script-architecture.md`](workflow-script-architecture.md).
 
 Mechanism completion (#8843) is defined once in [`docs/supra/supraops/verify.md`](../../../supra/supraops/verify.md) (Mechanism completion section); this reference points there and does not restate it.
 
@@ -155,7 +157,7 @@ Current targets:
 | `codeql-stale`      | `stale-check`     | 15 min             | Open PRs' check runs: the backend `CodeQL` check stuck QUEUED >900s while `Analyze (javascript-typescript)` succeeded | Re-triggers `codeql.yml` once + PR comment; still stuck → escalation issue; dedupe = marker comment naming the head SHA                                                                                                                                                                                             |
 | `security-alerts`   | `security-alerts` | 360 min            | Open security alerts (code-scanning primary; secret-scanning + Dependabot attempted, token-limited)                   | Files one `[SecOps self-heal]` issue per alert (labels `self-heal`, `security`), cap 25 per run; closes the issue when the alert is fixed/dismissed; dedupe marker `<!-- secops-alert:<source>:<n> -->`                                                                                                             |
 | `dependency-audit`  | `command`         | 10080 min (weekly) | npm advisories via `npm audit --audit-level=high`                                                                     | On failure files an issue (labels `self-heal`, `dependency`) instead of a bare red run                                                                                                                                                                                                                              |
-| `closed-pr-sweep`   | `closed-pr-sweep` | 60 min             | PRs closed unmerged within `windowDays`                                                                               | Re-verifies with the one closure verdict core (`scripts/ci/watchdog/targets/closed_pr.py` delegating to `pr_closure.workflow_sweep.run_sweep`, policy `config/ci/pr-closure.json` `enforcement.*`); reopens + labels `unmerged-work-detected` any unproven closure, no label bypass (#3437 anti-work-loss backstop) |
+| `closed-pr-sweep`   | `closed-pr-sweep` | 60 min             | PRs closed unmerged within `windowDays`                                                                               | Re-verifies with the one closure verdict core (`scripts/ci/watchdog/targets/closed_pr.py` delegating to `pr_closure.workflow_sweep.run_sweep`, policy `config/ci/pr-closure.json` `enforcement.*`); reopens + labels `unmerged-work-detected` any unproven closure, no label bypass (#3437 anti-work-loss backstop); also reconciles declared superseded-open PRs through the same verdict core — PASS auto-closes with stayed-closed re-verification, FAIL names residue (#8843) |
 
 Kind-specific field vocabulary (flat on each target): `windowMinutes`
 (lookback window), `excludeSelf` (skip the watchdog's own runs),
@@ -709,3 +711,12 @@ carry the existing `stock-hub` route id. The allow
 and the generated catalogue/nav-config paths, with reason and expiry;
 it authorizes no new StockHub naming and expires with the EquityHub
 route rename successor.
+
+## Shared script library
+
+SupraOps scripts share one parameterized argument parser at
+`scripts/supraops/shared/parse-args.mjs`. Callers declare flags,
+types, defaults, required fields, and caller-compatible error
+messages; no script copies a local parseArgs implementation.
+Replay proof: `tests/ci/shared/parse_args_replay_test.mjs`.
+

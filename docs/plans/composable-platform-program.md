@@ -43,7 +43,7 @@ parallel-mechanism problem at platform scale.
 **SupraSku boundary (owner, 2026-12-28): SupraSku is a listing
 capability only.** It lists products; it does not own planning,
 delivery, tracking, or the product/feature/capability mapping, and no
-SupraSku document, plan, or product-master surface is a planning
+SupraSku document, plan, or product-listing surface is a planning
 mechanism. Planning and daily tracking live in this plan, the
 tracking register (§3), and GitHub issues under #7665; the catalogue
 identity lives in the SupraReg generated mapping (§3).

@@ -9,6 +9,7 @@
  */
 export { navConfigData } from "./config/navConfigData";
 export * from "./hubs/equityhub/paidScreenSubmit";
+export * from "./hubs/equityhub/patternApplyHandoff";
 
 /**
  * The Fluent seam (#7788): Microsoft Fluent wrapped once behind

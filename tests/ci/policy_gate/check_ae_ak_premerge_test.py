@@ -210,6 +210,22 @@ class GeneratedProofTest(RepoCase):
         failures = ai.check(ctx)
         self.assertTrue(any("hand-rename" in f for f in failures), failures)
 
+    def test_renamed_generated_passes_diff_only_aggregate(self):
+        # merge_group aggregate: diff-only, empty body. The rename leg
+        # is body-dependent and enforced per-PR with the real body;
+        # aggregate must not eject queued PRs for it.
+        git(self.repo, "checkout", "-q", "main")
+        self.write("tests/x.generated.contract.test.ts", "// gen\n")
+        self.commit("add generated")
+        git(self.repo, "checkout", "-qb", "pr2")
+        git(self.repo, "mv", "tests/x.generated.contract.test.ts",
+            "tests/y.generated.contract.test.ts")
+        self.commit("rename")
+        ctx = self.ctx(title="", body="", labels=[])
+        ctx.diff_only = True
+        ctx.merge_base = "main"
+        self.assertEqual(ai.check(ctx), [])
+
 
 class ConsumerProofTest(RepoCase):
     def test_planted_foundation_only_fails(self):
@@ -291,6 +307,72 @@ class ConfigBypassTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.load_mutated(
                 lambda p: p.__setitem__("reviewAuthorExcluded", "yes"))
+
+class CriteriaRegistryDriftTest(unittest.TestCase):
+    """Planted bypass fixtures for check (al)."""
+    def _root(self, mutate):
+        import shutil
+        from pathlib import Path
+        tmp = Path(tempfile.mkdtemp())
+        for rel in ["config/ci/pr-approval-criteria.json",
+                    "config/full-verification.json",
+                    "docs/supra/supraops/verify.md"]:
+            dst = tmp / rel; dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(rel, dst)
+        checks = tmp / "scripts/supraops/verify/policy_gate/checks"
+        checks.mkdir(parents=True)
+        for f in Path("scripts/supraops/verify/policy_gate/checks").glob("check_*.py"):
+            shutil.copy(f, checks / f.name)
+        mutate(tmp)
+        return tmp
+    def _validate(self, root):
+        sys.path.insert(0, "scripts/supraops/verify")
+        from policy_gate.checks.check_al_criteria_registry import validate
+        return validate(root)
+    def test_clean_tree_passes(self):
+        from pathlib import Path
+        self.assertEqual(self._validate(Path.cwd()), [])
+    def test_planted_hand_edit_drift_fails(self):
+        def m(tmp):
+            p = tmp / "docs/supra/supraops/verify.md"
+            p.write_text(p.read_text().replace("(a) linked issue", "(a) renamed"))
+        self.assertTrue(any("drift" in f for f in self._validate(self._root(m))))
+    def test_planted_unregistered_check_fails(self):
+        def m(tmp):
+            (tmp / "scripts/supraops/verify/policy_gate/checks/check_zz_new.py").write_text("")
+        self.assertTrue(any("not in criteria registry" in f for f in self._validate(self._root(m))))
+    def test_planted_mechanism_removed_fails(self):
+        def m(tmp):
+            p = tmp / "config/ci/pr-approval-criteria.json"
+            d = json.loads(p.read_text()); d["criteria"][0]["mechanism"] = "NO CODE"
+            p.write_text(json.dumps(d))
+            v = tmp / "docs/supra/supraops/verify.md"
+            import re
+            v.write_text(re.sub(r"(\| 1 \| \(a\) linked issue \| )`[^`]+`", r"\1`NO CODE`", v.read_text()))
+        self.assertTrue(any("without mechanism" in f for f in self._validate(self._root(m))))
+
+    def test_target_state_criteria_registered(self):
+        d = json.loads(Path("config/ci/pr-approval-criteria.json").read_text())
+        names = {c["criterion"] for c in d["criteria"]}
+        for required in ["no NLQ surface", "no intermediary layer",
+                         "one gateway only, no doors",
+                         "deprecate/archive decided items same PR",
+                         "API generated from single capability definition",
+                         "MCP generated from single capability definition",
+                         "UI generated from single capability definition",
+                         "tests generated from single capability definition",
+                         "documentation generated from single capability definition",
+                         "all capability surfaces generated, no hand surface"]:
+            self.assertIn(required, names)
+        self.assertNotIn("handDoor", names)
+
+class PolicyGateTriggerTest(unittest.TestCase):
+    def test_no_duplicate_cancelled_triggers(self):
+        from pathlib import Path
+        y = Path(".github/workflows/policy-gate.yml").read_text()
+        self.assertIn("types: [opened, synchronize, reopened, ready_for_review]", y)
+        for banned in ["labeled", "unlabeled", "edited", "pull_request_review"]:
+            self.assertNotIn(banned, y)
 
 if __name__ == "__main__":
     unittest.main()

@@ -62,6 +62,8 @@ This doc is the one home for the ways of working: the catalogue (§§1–5), the
 
 Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719). Generator home way (#9170): the one pipeline engine lives in SupraKit `src/supra/suprakit/generators/` (registry/contract/runner, registered generators, operations generator), SupraOps keeps gate/QA/proof and review-owner data, and script entrypoints are file doors only; catalogue projection generates from the one definition with planted-drift proof.
 
+Manual-test retirement way: a manual test retires only when its assertions migrate into a generated family in the same change, the manual file archives path-mirrored with a superseded-by marker naming the generated successor, and the census baseline regenerates with the shrink; a stale registry entry naming a deleted file is removed in the same change so the generated catalogue assertion stays true.
+
 Operation contract generation way: generated invalid cases must be cases the schema actually refuses — nullable type arrays generate a valid member, an undeclared-property case is emitted only for schemas that refuse undeclared properties, and a defaulted field is never a missing-required case; a generated suite that cannot parse or that asserts refusal the schema does not perform is a generator defect, fixed in the generator and regenerated, never hand-edited in the output (#8921).
 
 Generated outputs are gitignored and generated in CI; closure proof judges source/generator, never the generated delta, and a generated-only delta never reopens a closed PR (owner 2026-12-27). The generated-only watchdog leg reads each change record's path; passing dict records to the path predicate raised AttributeError and the sweep reopened proven closures (#9061). Closure-proof determinism (#8843): the generated-source proof reads generator blobs at the old head/base SHAs and the generated-only watchdog leg never crashes on change records; duplicate conflicting proof records fail closed named (no last-wins shadowing), and bundle ordering/hash are canonical so successor order cannot change the verdict.
@@ -1440,3 +1442,8 @@ process home [verify.md](supraops/verify.md), pointer only here.
 judged only by its generator/source proof (mapped) or header-generator
 blob proof (unmapped), never by allowance or artifact evolution;
 mechanism home [verify.md](supraops/verify.md), pointer only here.
+
+**Addition 2026-12-31 (#9182):** a moved generator proves closure
+through its config-declared predecessor only when absent at the old
+head, with source/generator presence required; mechanism home
+[verify.md](supraops/verify.md), pointer only here.

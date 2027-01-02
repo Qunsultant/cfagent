@@ -69,7 +69,8 @@ class GeneratedSourceTest(unittest.TestCase):
             GENERATED_PATH,
             [{"added": ["x"]}],
             3,
-            [(8248, "mergesha", {GENERATOR: "genblob"})],
+            [(8248, "mergesha", {GENERATOR: "genblob",
+                                 "archive/x.md": "archblob"})],
             {},
         )
         self.assertIsNotNone(entry)

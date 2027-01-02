@@ -36,7 +36,8 @@ from pr_closure.classify_statement import (
 )
 from pr_closure.classify_tokens import (
     _TOKEN_RE, _extra_run_allowed, _normalized_tokens,
-    code_tokens, target_of, token_containment_count,
+    code_tokens, is_long_json_entry, json_entry_superset_count,
+    target_of, token_containment_count,
 )
 
 IMPORT_RE = re.compile(
@@ -212,6 +213,24 @@ def specifier_resolves(path, specifier, tree_paths):
             candidates.add(stem + replacement)
             candidates.add(base + "/index" + replacement)
     return bool(candidates & set(tree_paths))
+
+
+_DEPRECATED_ARCHIVE_RE = re.compile(
+    r"^archive/((?:[^/]+/)*[^/]+)\.deprecated\.([^./]+)$"
+)
+
+
+def deprecated_archive_mirror(path):
+    """Original location of a path-mirrored deprecated archive file
+    (#8964 A1): archive/<orig>.deprecated.<ext> -> <orig>.<ext>.
+    Any other path is itself. A retired file keeps its original
+    relative imports, so specifier resolution for it is judged
+    from the original location; the target must still resolve in
+    the successor tree."""
+    match = _DEPRECATED_ARCHIVE_RE.match(path or "")
+    if not match:
+        return path
+    return f"{match.group(1)}.{match.group(2)}"
 
 
 def archive_candidates(path):
