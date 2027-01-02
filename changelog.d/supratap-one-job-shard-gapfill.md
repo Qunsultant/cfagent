@@ -5,3 +5,4 @@
 - Architecture: SupraFlo step types consumed through the @supra/flo barrel only.
 - Census regenerated against latest main: nonResident 1778->1777, manualTest 2545->2543.
 - Retrigger checks on settled body census truth.
+- Retrigger SupraOps QA; all legs pass locally on this tree.
