@@ -14,23 +14,12 @@
  * never a silent inline substitute. No command layer.
  */
 import { z } from "zod";
-import { declareToolScope } from "@supra/sec/authz/mcpPermissionPorts";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import {
-  defineOperation,
-  operationCatalogueDeclaration,
-  operationMcpToolMetadata,
-  registerMcpOperations,
-  type AnyOperationDeclaration,
-  type OperationCaller,
-} from "@supra/via/gateway";
 import type { Env } from "../../../types";
 import { INDEX_LIST_ADAPTER_KINDS } from "../ports/indexListStrategy";
 import { indicesForRefreshOperation } from "../core/indexListJob";
+import { SUPRATAP_SLUG, tapApiNameFor, tapMcpNameFor } from "./operationIdentity";
 
-export const SUPRATAP_SLUG = "tap" as const;
-export const tapApiNameFor = (operation: string) => "api_tap_" + operation;
-export const tapMcpNameFor = (operation: string) => "mcp_tap_" + operation;
+export { SUPRATAP_SLUG, tapApiNameFor, tapMcpNameFor };
 
 export const indexListRefreshInputSchema = z
   .object({
@@ -77,7 +66,10 @@ export function configureIndexListOperationExecutor(next: IndexListOperationExec
   executor = next;
 }
 
-async function execute(env: Env, input: IndexListRefreshInput): Promise<IndexListRefreshOutput> {
+export async function executeIndexListRefresh(
+  env: Env,
+  input: IndexListRefreshInput,
+): Promise<IndexListRefreshOutput> {
   const envelope = (data: unknown): IndexListRefreshOutput => ({
     operation: "index_list_refresh",
     apiName: tapApiNameFor("index_list_refresh"),
@@ -100,47 +92,4 @@ async function execute(env: Env, input: IndexListRefreshInput): Promise<IndexLis
       seedJobId: INDEX_LIST_SEED_JOB_BY_OPERATION[input.operation],
     }),
   );
-}
-
-export const SUPRATAP_OPERATIONS: AnyOperationDeclaration[] = [
-  defineOperation({
-    capability: "supratap",
-    slug: SUPRATAP_SLUG,
-    operation: "index_list_refresh",
-    method: "post",
-    path: "/api/v2/tap/" + tapApiNameFor("index_list_refresh"),
-    description:
-      "Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo",
-    schema: { input: { body: indexListRefreshInputSchema }, output: indexListRefreshOutputSchema },
-    permission: { scope: "mcp:write", mode: "session", hitl: "none" },
-    service: {
-      name: "supraTapService.indexListRefresh",
-      execute: (input: IndexListRefreshInput, context: { env: Env }) => execute(context.env, input),
-    },
-    execution: "sync",
-    audit: { event: "supratap.index_list_refresh" },
-    limits: { rateLimit: { max: 60, windowMs: 60_000 } },
-    source: "supratap/doors/indexListDoors.ts:SUPRATAP_OPERATIONS",
-  }) as AnyOperationDeclaration,
-];
-
-/** SupraReg catalogue projection, derived from the one definition. */
-export const SUPRATAP_CATALOGUE = SUPRATAP_OPERATIONS.map(operationCatalogueDeclaration);
-
-export const SUPRATAP_MCP_TOOL_METADATA = operationMcpToolMetadata(SUPRATAP_OPERATIONS);
-
-/**
- * MCP tool generated from the same definition through the one
- * gateway registrar (#8769): SupraSec gate, audit and trace once.
- * The hand registerTool loop is retired.
- */
-export function registerSupraTapMcpTools(
-  server: McpServer,
-  env: Env,
-  caller: OperationCaller,
-): void {
-  for (const op of SUPRATAP_OPERATIONS) {
-    declareToolScope(op.mcpName, op.scope === "write" ? "mcp:write" : "mcp:read");
-  }
-  registerMcpOperations(server, env, caller, SUPRATAP_OPERATIONS);
 }

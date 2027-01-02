@@ -11,11 +11,13 @@
  * in CI over the existing generated outputs).
  */
 import { readFileSync } from "node:fs";
+import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import {
   GenerationRunner,
   capabilityCatalogueGenerator,
   defaultGeneratorRegistry,
+  generateOperationContractCases,
   projectCapabilityCatalogue,
 } from "../../../../src/supra/suprakit/generators/index";
 import { STOCK_SCREENER_DEFINITION } from "../../../../src/supra/suprares/core/stockScreenerDefinition";
@@ -135,6 +137,37 @@ describe("SupraKit generator extraction (#9170)", () => {
       expect(readFileSync(artifact.path, "utf8")).toContain(
         "generate-preserved-contract-tests.mjs",
       );
+    }
+  });
+});
+
+describe("generated valid cases respect exclusive numeric bounds", () => {
+  it("zod positive() fields never generate zero", () => {
+    const inputSchema = z
+      .object({
+        shardSize: z.number().int().positive(),
+        freshnessBudgetMs: z.number().int().positive(),
+        ratio: z.number().positive().max(1),
+      })
+      .strict();
+    const definitions = [
+      {
+        method: "post",
+        path: "/api/v2/probe/positive",
+        inputSchema,
+        outputSchema: z.object({ ok: z.boolean() }),
+        scope: "write",
+      },
+    ] as never;
+    for (let seed = 0; seed < 50; seed++) {
+      const cases = generateOperationContractCases(definitions, {
+        seed,
+        validCasesPerOperation: 3,
+        strictSecurityMetadata: false,
+      });
+      for (const testCase of cases.filter((c) => c.kind === "valid")) {
+        expect(inputSchema.safeParse(testCase.input).success).toBe(true);
+      }
     }
   });
 });

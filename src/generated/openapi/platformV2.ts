@@ -38005,6 +38005,126 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/tap/api_tap_acquisition_run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation
+     * @description Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation
+     */
+    post: operations["api_tap_acquisition_run"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/tap/api_tap_universes_list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List stored-data universes (indices, sectors, listings-derived) from the one SupraTap universe definition list
+     * @description List stored-data universes (indices, sectors, listings-derived) from the one SupraTap universe definition list
+     */
+    get: operations["api_tap_universes_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/tap/api_tap_data_modes_list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List SupraTap manual data modes: Yahoo-only full-dataset (no broker) and Broker + Yahoo gap-fill, with the run-record mode labels
+     * @description List SupraTap manual data modes: Yahoo-only full-dataset (no broker) and Broker + Yahoo gap-fill, with the run-record mode labels
+     */
+    get: operations["api_tap_data_modes_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/tap/api_tap_providers_list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List SupraTap provider and broker definitions (one home per source; brokers never under providers) without credential references
+     * @description List SupraTap provider and broker definitions (one home per source; brokers never under providers) without credential references
+     */
+    get: operations["api_tap_providers_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/tap/api_tap_feed_jobs_list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List parameterized SupraTap feed jobs from the seed definitions; scheduling is SupraTik-owned and no cadence is served here
+     * @description List parameterized SupraTap feed jobs from the seed definitions; scheduling is SupraTik-owned and no cadence is served here
+     */
+    get: operations["api_tap_feed_jobs_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/tap/api_tap_runs_list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List feed run provenance (run record, universe snapshot, provider, rows persisted) from stored artifacts; dataset rows are never served
+     * @description List feed run provenance (run record, universe snapshot, provider, rows persisted) from stored artifacts; dataset rows are never served
+     */
+    get: operations["api_tap_runs_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/pay/api_pay_draft_payment": {
     parameters: {
       query?: never;
@@ -52872,6 +52992,436 @@ export interface operations {
             apiName: string;
             mcpName: string;
             data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tap_acquisition_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          universe: string;
+          dataset: string;
+          primarySource: string;
+          gapFillSource?: string | null;
+          freshnessBudgetMs: number;
+          shardSize: number;
+          /** @enum {string} */
+          concurrency: "sequential" | "parallel";
+          maxParallel: number;
+          /** @enum {string} */
+          universeDependency: "refuse" | "dispatch-and-wait";
+        };
+      };
+    };
+    responses: {
+      /** @description Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            accepted: boolean;
+            parameters: {
+              universe: string;
+              dataset: string;
+              primarySource: string;
+              gapFillSource?: string | null;
+              freshnessBudgetMs: number;
+              shardSize: number;
+              /** @enum {string} */
+              concurrency: "sequential" | "parallel";
+              maxParallel: number;
+              /** @enum {string} */
+              universeDependency: "refuse" | "dispatch-and-wait";
+            };
+            error: {
+              code: string;
+              message: string;
+            } | null;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tap_universes_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List stored-data universes (indices, sectors, listings-derived) from the one SupraTap universe definition list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            count: number;
+            universes: {
+              id: string;
+              label: string;
+              pickerLabel: string;
+              kind: string;
+              source: string;
+              minMembers: number;
+              alias: string | null;
+              screener: boolean;
+              description: string | null;
+              gicsName: string | null;
+              spdrEtf: string | null;
+            }[];
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tap_data_modes_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List SupraTap manual data modes: Yahoo-only full-dataset (no broker) and Broker + Yahoo gap-fill, with the run-record mode labels */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            count: number;
+            modes: {
+              id: string;
+              label: string;
+              providerId: string;
+              brokerIds: string[];
+              gapFillProviderId: string | null;
+              yahooMode: string;
+              yahooModeLabel: string;
+              description: string;
+            }[];
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tap_providers_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List SupraTap provider and broker definitions (one home per source; brokers never under providers) without credential references */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            count: number;
+            providers: {
+              id: string;
+              displayName: string;
+              kind: string;
+              adapterKind: string;
+              lifecycleState: string;
+              precedence: number;
+              capability: string;
+              description: string;
+              adapterBacked: boolean;
+              executionAdapter: boolean;
+            }[];
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tap_feed_jobs_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List parameterized SupraTap feed jobs from the seed definitions; scheduling is SupraTik-owned and no cadence is served here */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            count: number;
+            feedJobs: {
+              jobId: string;
+              sourceId: string;
+              dataset: string;
+              family: string | null;
+              label: string;
+              consumers: string[];
+              parameterizedUniverse: boolean;
+              indices: string[];
+              adapterKind: string | null;
+              freshnessDays: number | null;
+            }[];
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_tap_runs_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List feed run provenance (run record, universe snapshot, provider, rows persisted) from stored artifacts; dataset rows are never served */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            count: number;
+            configured: boolean;
+            error: {
+              code: string;
+              message: string;
+            } | null;
+            runs: {
+              artifactId: string;
+              jobId: string;
+              sourceId: string;
+              dataset: string;
+              elements: string[];
+              providerId: string;
+              asOf: string;
+              rowsPersisted: number;
+              universe: {
+                kind: string;
+                label: string;
+                index: string | null;
+                snapshotDate: string | null;
+                sourceLabel: string | null;
+                size: number;
+              };
+              run: {
+                runId: string;
+                trigger: string;
+                kind: string | null;
+                startedAt: string;
+                finishedAt: string;
+                status: string;
+                requested: number;
+                received: number;
+                failed: number;
+                missingSymbols: string[];
+                codedError: string | null;
+                errorMessage: string | null;
+              };
+            }[];
           };
         };
       };

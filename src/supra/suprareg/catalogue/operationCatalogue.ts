@@ -53,7 +53,7 @@ import { SUPRASOC_BIZCOPILOT_OPERATIONS, SUPRASOC_DOOR_OPERATIONS } from "@supra
 import { SUPRATIK_OPERATIONS } from "@supra/tik";
 import { SUPRAFLO_OPERATIONS } from "@supra/flo/operations";
 import { SUPRAPAY_CATALOGUE } from "@supra/pay";
-import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
+import { SUPRATAP_OPERATIONS } from "@supra/tap/operations";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";

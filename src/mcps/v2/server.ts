@@ -36,7 +36,7 @@ import { registerSupraSetMcpTools, SUPRASET_MCP_TOOL_METADATA } from "@supra/set
 import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
 import { registerSupraPayMcpTools, SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
 import { registerSupraFloMcpTools, SUPRAFLO_MCP_TOOL_METADATA } from "@supra/flo/operations";
-import { registerSupraTapMcpTools, SUPRATAP_MCP_TOOL_METADATA } from "@supra/tap/doors";
+import { registerSupraTapMcpTools, SUPRATAP_MCP_TOOL_METADATA } from "@supra/tap/operations";
 import { SUPRASEC_MCP_TOOL_METADATA, registerSupraSecMcpTools } from "@supra/sec";
 import { registerSupraLinMcpTools, SUPRALIN_MCP_TOOL_METADATA } from "@supra/lin";
 import {

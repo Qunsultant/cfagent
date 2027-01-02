@@ -59,7 +59,7 @@ import {
 import {
   executeIndexListRefreshJob,
   indicesForRefreshOperation,
-} from "../src/services/indexListJob";
+} from "../src/supra/supratap/core/indexListJob";
 import type { DataProvider, DataResult } from "../src/trading";
 import type { NasdaqStockListing } from "@supra/tap";
 import type { QuoteResult } from "../src/trading";

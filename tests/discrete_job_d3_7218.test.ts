@@ -50,7 +50,7 @@ import {
 import {
   INDEX_REFRESH_INDICES,
   indicesForRefreshOperation,
-} from "../src/services/indexListJob";
+} from "../src/supra/supratap/core/indexListJob";
 
 const NOW_MS = Date.parse("2026-11-29T12:00:00.000Z");
 const PREVIOUS_DAY = "2026-11-28";

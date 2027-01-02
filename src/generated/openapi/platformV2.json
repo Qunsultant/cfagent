@@ -87627,7 +87627,7 @@
     "/api/v2/tap/api_tap_index_list_refresh": {
       "post": {
         "tags": [
-          "SupraTap"
+          "supratap"
         ],
         "summary": "Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo",
         "requestBody": {
@@ -87730,6 +87730,1012 @@
         },
         "operationId": "api_tap_index_list_refresh",
         "description": "Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo"
+      }
+    },
+    "/api/v2/tap/api_tap_acquisition_run": {
+      "post": {
+        "tags": [
+          "supratap"
+        ],
+        "summary": "Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "universe": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dataset": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "primarySource": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "gapFillSource": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1
+                  },
+                  "freshnessBudgetMs": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "shardSize": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "concurrency": {
+                    "type": "string",
+                    "enum": [
+                      "sequential",
+                      "parallel"
+                    ]
+                  },
+                  "maxParallel": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 64
+                  },
+                  "universeDependency": {
+                    "type": "string",
+                    "enum": [
+                      "refuse",
+                      "dispatch-and-wait"
+                    ]
+                  }
+                },
+                "required": [
+                  "universe",
+                  "dataset",
+                  "primarySource",
+                  "freshnessBudgetMs",
+                  "shardSize",
+                  "concurrency",
+                  "maxParallel",
+                  "universeDependency"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string"
+                    },
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "mcpName": {
+                      "type": "string"
+                    },
+                    "accepted": {
+                      "type": "boolean"
+                    },
+                    "parameters": {
+                      "type": "object",
+                      "properties": {
+                        "universe": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "dataset": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "primarySource": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "gapFillSource": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "minLength": 1
+                        },
+                        "freshnessBudgetMs": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "shardSize": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "concurrency": {
+                          "type": "string",
+                          "enum": [
+                            "sequential",
+                            "parallel"
+                          ]
+                        },
+                        "maxParallel": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 64
+                        },
+                        "universeDependency": {
+                          "type": "string",
+                          "enum": [
+                            "refuse",
+                            "dispatch-and-wait"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "universe",
+                        "dataset",
+                        "primarySource",
+                        "freshnessBudgetMs",
+                        "shardSize",
+                        "concurrency",
+                        "maxParallel",
+                        "universeDependency"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "error": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    },
+                    "data": {}
+                  },
+                  "required": [
+                    "operation",
+                    "apiName",
+                    "mcpName",
+                    "accepted",
+                    "parameters",
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "api_tap_acquisition_run",
+        "description": "Run one parameterized SupraTap acquisition (universe, dataset, primary and gap-fill source, freshness budget, shard size, sequential/parallel) on SupraFlo; the manual tabs invoke it and SupraTik schedules the identical operation"
+      }
+    },
+    "/api/v2/tap/api_tap_universes_list": {
+      "get": {
+        "tags": [
+          "supratap"
+        ],
+        "summary": "List stored-data universes (indices, sectors, listings-derived) from the one SupraTap universe definition list",
+        "responses": {
+          "200": {
+            "description": "List stored-data universes (indices, sectors, listings-derived) from the one SupraTap universe definition list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string"
+                    },
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "mcpName": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "universes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "pickerLabel": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "minMembers": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "alias": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "screener": {
+                            "type": "boolean"
+                          },
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "gicsName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "spdrEtf": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "pickerLabel",
+                          "kind",
+                          "source",
+                          "minMembers",
+                          "alias",
+                          "screener",
+                          "description",
+                          "gicsName",
+                          "spdrEtf"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "apiName",
+                    "mcpName",
+                    "count",
+                    "universes"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "api_tap_universes_list",
+        "description": "List stored-data universes (indices, sectors, listings-derived) from the one SupraTap universe definition list"
+      }
+    },
+    "/api/v2/tap/api_tap_data_modes_list": {
+      "get": {
+        "tags": [
+          "supratap"
+        ],
+        "summary": "List SupraTap manual data modes: Yahoo-only full-dataset (no broker) and Broker + Yahoo gap-fill, with the run-record mode labels",
+        "responses": {
+          "200": {
+            "description": "List SupraTap manual data modes: Yahoo-only full-dataset (no broker) and Broker + Yahoo gap-fill, with the run-record mode labels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string"
+                    },
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "mcpName": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "modes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "providerId": {
+                            "type": "string"
+                          },
+                          "brokerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "gapFillProviderId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "yahooMode": {
+                            "type": "string"
+                          },
+                          "yahooModeLabel": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "providerId",
+                          "brokerIds",
+                          "gapFillProviderId",
+                          "yahooMode",
+                          "yahooModeLabel",
+                          "description"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "apiName",
+                    "mcpName",
+                    "count",
+                    "modes"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "api_tap_data_modes_list",
+        "description": "List SupraTap manual data modes: Yahoo-only full-dataset (no broker) and Broker + Yahoo gap-fill, with the run-record mode labels"
+      }
+    },
+    "/api/v2/tap/api_tap_providers_list": {
+      "get": {
+        "tags": [
+          "supratap"
+        ],
+        "summary": "List SupraTap provider and broker definitions (one home per source; brokers never under providers) without credential references",
+        "responses": {
+          "200": {
+            "description": "List SupraTap provider and broker definitions (one home per source; brokers never under providers) without credential references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string"
+                    },
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "mcpName": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "adapterKind": {
+                            "type": "string"
+                          },
+                          "lifecycleState": {
+                            "type": "string"
+                          },
+                          "precedence": {
+                            "type": "integer"
+                          },
+                          "capability": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "adapterBacked": {
+                            "type": "boolean"
+                          },
+                          "executionAdapter": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "displayName",
+                          "kind",
+                          "adapterKind",
+                          "lifecycleState",
+                          "precedence",
+                          "capability",
+                          "description",
+                          "adapterBacked",
+                          "executionAdapter"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "apiName",
+                    "mcpName",
+                    "count",
+                    "providers"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "api_tap_providers_list",
+        "description": "List SupraTap provider and broker definitions (one home per source; brokers never under providers) without credential references"
+      }
+    },
+    "/api/v2/tap/api_tap_feed_jobs_list": {
+      "get": {
+        "tags": [
+          "supratap"
+        ],
+        "summary": "List parameterized SupraTap feed jobs from the seed definitions; scheduling is SupraTik-owned and no cadence is served here",
+        "responses": {
+          "200": {
+            "description": "List parameterized SupraTap feed jobs from the seed definitions; scheduling is SupraTik-owned and no cadence is served here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string"
+                    },
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "mcpName": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "feedJobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "jobId": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "dataset": {
+                            "type": "string"
+                          },
+                          "family": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "consumers": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "parameterizedUniverse": {
+                            "type": "boolean"
+                          },
+                          "indices": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "adapterKind": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "freshnessDays": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "jobId",
+                          "sourceId",
+                          "dataset",
+                          "family",
+                          "label",
+                          "consumers",
+                          "parameterizedUniverse",
+                          "indices",
+                          "adapterKind",
+                          "freshnessDays"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "apiName",
+                    "mcpName",
+                    "count",
+                    "feedJobs"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "api_tap_feed_jobs_list",
+        "description": "List parameterized SupraTap feed jobs from the seed definitions; scheduling is SupraTik-owned and no cadence is served here"
+      }
+    },
+    "/api/v2/tap/api_tap_runs_list": {
+      "get": {
+        "tags": [
+          "supratap"
+        ],
+        "summary": "List feed run provenance (run record, universe snapshot, provider, rows persisted) from stored artifacts; dataset rows are never served",
+        "responses": {
+          "200": {
+            "description": "List feed run provenance (run record, universe snapshot, provider, rows persisted) from stored artifacts; dataset rows are never served",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string"
+                    },
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "mcpName": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "configured": {
+                      "type": "boolean"
+                    },
+                    "error": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    },
+                    "runs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "artifactId": {
+                            "type": "string"
+                          },
+                          "jobId": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "dataset": {
+                            "type": "string"
+                          },
+                          "elements": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "providerId": {
+                            "type": "string"
+                          },
+                          "asOf": {
+                            "type": "string"
+                          },
+                          "rowsPersisted": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "universe": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "index": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "snapshotDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sourceLabel": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "size": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "label",
+                              "index",
+                              "snapshotDate",
+                              "sourceLabel",
+                              "size"
+                            ]
+                          },
+                          "run": {
+                            "type": "object",
+                            "properties": {
+                              "runId": {
+                                "type": "string"
+                              },
+                              "trigger": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "startedAt": {
+                                "type": "string"
+                              },
+                              "finishedAt": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "requested": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "received": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "failed": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "missingSymbols": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "codedError": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "errorMessage": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "runId",
+                              "trigger",
+                              "kind",
+                              "startedAt",
+                              "finishedAt",
+                              "status",
+                              "requested",
+                              "received",
+                              "failed",
+                              "missingSymbols",
+                              "codedError",
+                              "errorMessage"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "artifactId",
+                          "jobId",
+                          "sourceId",
+                          "dataset",
+                          "elements",
+                          "providerId",
+                          "asOf",
+                          "rowsPersisted",
+                          "universe",
+                          "run"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "apiName",
+                    "mcpName",
+                    "count",
+                    "configured",
+                    "error",
+                    "runs"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "api_tap_runs_list",
+        "description": "List feed run provenance (run record, universe snapshot, provider, rows persisted) from stored artifacts; dataset rows are never served"
       }
     },
     "/api/v2/pay/api_pay_draft_payment": {

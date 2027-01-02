@@ -37,7 +37,7 @@ import { produceIndexListSnapshot } from "../src/services/indexListProducer";
 import {
   executeIndexListRefreshJob,
   INDEX_REFRESH_INDICES,
-} from "../src/services/indexListJob";
+} from "../src/supra/supratap/core/indexListJob";
 import {
   requireFreshStored,
   resolveStoredIndexList,

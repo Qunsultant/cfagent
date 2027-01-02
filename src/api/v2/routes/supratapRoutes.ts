@@ -1,6 +1,6 @@
 /**
  * #8045 / #8599 — SupraTap REST surface on the v2 Hono API,
- * generated from the one operations registry (@supra/tap/doors)
+ * generated from the one operations registry (@supra/tap/operations)
  * through the one SupraVia gateway registrar (@supra/via/gateway):
  * the operation's strict Zod schemas generate its route + OpenAPI
  * here and its MCP tool in registerSupraTapMcpTools, so the
@@ -16,14 +16,14 @@
  * No hand-written tap route in this file.
  */
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
+import { SUPRATAP_OPERATIONS } from "@supra/tap/operations";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { readGatewayInput, registerApiOperations } from "@supra/via/gateway";
 import { V2ErrorSchema } from "../schemas";
 
 export function registerV2SupraTapRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   registerApiOperations(app, SUPRATAP_OPERATIONS, {
-    tags: ["SupraTap"],
+    tags: ["supratap"],
     errorSchema: V2ErrorSchema,
     readInput: readGatewayInput,
   });

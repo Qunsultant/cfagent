@@ -92,7 +92,7 @@ import { createWorkflowResearchStepDeps } from "./researchWorkflowStageDeps";
 import type { OptionsWorkflowStepDeps } from "../adapters/optionsPipelineJobs";
 
 import { createHoldingsCsvFetcher } from "@supra/tap";
-import { fetchWikipediaIndexHtml } from "../../../services/indexListJob";
+import { fetchWikipediaIndexHtml } from "@supra/tap";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { feedFirstPipelineStores, createFileFeedDefinitionsStore } from "@supra/tap";

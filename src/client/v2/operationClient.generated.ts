@@ -1031,6 +1031,42 @@ export function apiSocManageTenants(
   } as never) as Promise<OperationResult<"api_soc_manage_tenants">>;
 }
 
+/** POST /api/v2/tap/api_tap_acquisition_run — api_tap_acquisition_run / mcp_tap_acquisition_run. */
+export function apiTapAcquisitionRun(
+  init: OperationCallInit<"api_tap_acquisition_run"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tap/api_tap_acquisition_run", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tap_acquisition_run">>;
+}
+
+/** GET /api/v2/tap/api_tap_data_modes_list — api_tap_data_modes_list / mcp_tap_data_modes_list. */
+export function apiTapDataModesList(
+  init: OperationCallInit<"api_tap_data_modes_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tap/api_tap_data_modes_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tap_data_modes_list">>;
+}
+
+/** GET /api/v2/tap/api_tap_feed_jobs_list — api_tap_feed_jobs_list / mcp_tap_feed_jobs_list. */
+export function apiTapFeedJobsList(
+  init: OperationCallInit<"api_tap_feed_jobs_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tap/api_tap_feed_jobs_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tap_feed_jobs_list">>;
+}
+
 /** POST /api/v2/tap/api_tap_index_list_refresh — api_tap_index_list_refresh / mcp_tap_index_list_refresh. */
 export function apiTapIndexListRefresh(
   init: OperationCallInit<"api_tap_index_list_refresh"> = {},
@@ -1041,6 +1077,42 @@ export function apiTapIndexListRefresh(
     body: init.body,
     headers: init.headers,
   } as never) as Promise<OperationResult<"api_tap_index_list_refresh">>;
+}
+
+/** GET /api/v2/tap/api_tap_providers_list — api_tap_providers_list / mcp_tap_providers_list. */
+export function apiTapProvidersList(
+  init: OperationCallInit<"api_tap_providers_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tap/api_tap_providers_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tap_providers_list">>;
+}
+
+/** GET /api/v2/tap/api_tap_runs_list — api_tap_runs_list / mcp_tap_runs_list. */
+export function apiTapRunsList(
+  init: OperationCallInit<"api_tap_runs_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tap/api_tap_runs_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tap_runs_list">>;
+}
+
+/** GET /api/v2/tap/api_tap_universes_list — api_tap_universes_list / mcp_tap_universes_list. */
+export function apiTapUniversesList(
+  init: OperationCallInit<"api_tap_universes_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tap/api_tap_universes_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tap_universes_list">>;
 }
 
 /** POST /api/v2/tik/api_tik_approval_approve — api_tik_approval_approve / mcp_tik_approval_approve. */

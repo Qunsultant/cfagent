@@ -37,7 +37,7 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
 import { SUPRADOC_OPERATIONS } from "../../../../src/supra/supradoc/doors/schema";
-import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
+import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/operations";
 import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/optionsRoutes";
 import { SUPRAPUB_DOOR_OPERATIONS } from "../../../../src/supra/suprapub/doors/operations";
 import { SUPRASOC_DOOR_OPERATIONS } from "../../../../src/supra/suprasoc/doors/operations";

@@ -95,3 +95,13 @@ selection ∩ availability merge `mergeVisibleTabs` moves from
 the `@supra/exp` barrel; outside-home residency shrinks by one file.
 The navigation registry itself stays in SupraExp config as the one
 schema-validated definition.
+
+Residency example (#7683 slice C): SupraTap operation definitions
+move from the legacy `doors/` home into the gateway-era registry
+`src/supra/supratap/operations.ts` (per-responsibility definition
+modules under `operations/`); the `doors/` barrel only re-exports
+the registry for existing `@supra/tap/doors` consumers and no new
+door is added. No ExpHub or client hand surface ships in this
+slice (CPO boundary); all data, schemas and service logic stay in
+the SupraTap home and reach any future ExpHub surface only through
+generated operations, so non-resident census does not rise.
