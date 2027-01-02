@@ -272,7 +272,7 @@ describe("InvHub generated Fluent rendering (#7838)", () => {
 });
 
 describe("presets/opportunity loading and tab URLs (#9096)", () => {
-  it("operation-null section never renders the run-form fallback", () => {
+  it("patterns section is a published operation with populated rows, never the run-form fallback", () => {
     const html = renderToString(
       React.createElement(
         SupraExpThemeProvider,
@@ -280,12 +280,23 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
         React.createElement(EquityGeneratedSurface, {
           openApiDocument: null,
           activeSection: "patterns",
+          rowsBySection: {
+            patterns: [
+              {
+                pattern: "Base Breakout",
+                id: "baseBreakout",
+                description: "equity pattern definition (SupraRes assets).",
+                status: "registered",
+              },
+            ],
+          },
           unpublishedFallback: React.createElement("div", null, "Loading generated run form"),
         }),
       ),
     );
     expect(html).not.toContain("Loading generated run form");
-    expect(html).toContain("no published operation");
+    expect(html).not.toContain("no published operation");
+    expect(html).toContain("Base Breakout");
   });
   it("every rendered equity section has a unique section URL in nav registry", () => {
     const nav = JSON.parse(
