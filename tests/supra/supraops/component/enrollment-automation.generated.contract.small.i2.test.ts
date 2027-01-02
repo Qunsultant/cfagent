@@ -199,6 +199,10 @@ describe("enrollment automation (#8618)", () => {
     ).toBe("disable");
     expect(nativeAutoMergeAction(noPass, idle, policy)).toBe("none");
     expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("enablePullRequestAutoMerge");
+    // Planted regression run 53208660884: MergePullRequestMethod is not a
+    // defined GraphQL input type; correct type is PullRequestMergeMethod.
+    expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("$method: PullRequestMergeMethod!");
+    expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).not.toContain("MergePullRequestMethod");
     expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).not.toContain("enqueuePullRequest");
     expect(DISABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("disablePullRequestAutoMerge");
     expect(decisionSummaryLine(9196, { action: "enable-native-auto-merge" })).toContain(

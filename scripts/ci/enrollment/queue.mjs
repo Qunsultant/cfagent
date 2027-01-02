@@ -235,7 +235,7 @@ export function stateQuery(pageSize, reviewsPageSize) {
 // or auto-merge request, never merely claim it. Policy declared in
 // config/ci/enrollment.json enrollment.nativeAutoMerge.
 export const ENABLE_NATIVE_AUTO_MERGE_MUTATION =
-  "mutation($id: ID!, $method: MergePullRequestMethod!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $method }) { pullRequest { autoMergeRequest { mergeMethod } isInMergeQueue } } }";
+  "mutation($id: ID!, $method: PullRequestMergeMethod!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: $method }) { pullRequest { autoMergeRequest { mergeMethod } isInMergeQueue } } }";
 export const DISABLE_NATIVE_AUTO_MERGE_MUTATION =
   "mutation($id: ID!) { disablePullRequestAutoMerge(input: { pullRequestId: $id }) { pullRequest { autoMergeRequest { mergeMethod } isInMergeQueue } } }";
 
