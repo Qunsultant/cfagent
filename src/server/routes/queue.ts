@@ -33,11 +33,7 @@ import {
   isLoginShaped,
   isSharedOrchestratorAddress,
 } from "@supra/sec/identity/serviceIdentity";
-import {
-  createDeadLetterRecord,
-  logDeadLetter,
-  type DeadLetterRecord,
-} from "../../messaging/deadLetter";
+import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "@supra/que";
 import {
   isAnalysisDoneStageMessage,
   isStageBoundaryMessage,
@@ -48,9 +44,9 @@ import { ScheduledTasksService } from "../../services/scheduledTasks";
 import { buildSchedulePayload } from "../../trading";
 import { wiredMembershipStore } from "@supra/sec";
 import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
-import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";
-import { createMessagingPorts } from "../../messaging/createMessagingPorts";
-import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
+import { consumeCfBatch, dispatchSubscriberBatch } from "@supra/que";
+import { createMessagingPorts } from "@supra/que";
+import { createJobPipelineEventsHandler } from "@supra/que/consumers";
 import { auditEventPort } from "@supra/aud";
 import { WebhookNoHandlerError, type SlackDeliveryEnv } from "@supra/pub";
 import { getPipelineDispatcher } from "../../supra/supraflo/core/pipelineDispatcher";
@@ -63,39 +59,35 @@ import {
 } from "../../supra/supratik/core/dispatchScheduleCallback";
 import { createWorkerTickFetch } from "../../supra/supratik/core/workerTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
-import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
+import { createScreenerEventsWorkHandler } from "@supra/que/consumers";
 import {
   createDeadLetterStoreAdapter,
   ensureDeadLetterStoreSchema,
 } from "../../data/createDeadLetterStorePorts";
 import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
 import { resolveHeartbeatWatchdogConfig } from "@supra/tik/config";
-import { persistDeadLetterLanding } from "../../messaging/deadLetterPersist";
+import { persistDeadLetterLanding } from "@supra/que";
 import { resourceSlackPost } from "../../agents/resourceGoals";
 import { postSlackText } from "@supra/pub";
-import {
-  isMessageEnvelope,
-  type MessageEnvelope,
-  type SubscriberHandlers,
-} from "../../messaging/messagingPorts";
+import { isMessageEnvelope, type MessageEnvelope, type SubscriberHandlers } from "@supra/que";
 import { handleSchedulesRoutes } from "@supra/tik";
 import { createWorkerSchedulesRouteContext } from "./workerSchedulesContext";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { postScheduleAuditEventDirect } from "../../supra/supratik/core/audit";
 import { recordCronDispatchRun } from "../../supra/supratik/core/scheduleCallbackRunRecords";
 import { resolveLedgerAttribution } from "../../data/createJobRunRecordPorts";
-import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
-import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
+import { createStructuredLogger } from "../../observability/structuredLogger";
 import { BusinessError } from "../../outcomes/outcomeAspects";
-import { writeEnvelopeToSink } from "../../supra/supraobs/ports/observabilityPorts";
+import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
 import {
   resolveCronEntryPoint,
   runCronEntryPoint,
   type CronDispatchRecordInput,
   type CronEntryPointDeps,
 } from "../../services/consolidatedCronEntries";
-import { createScreenerQueueHandler } from "../../messaging/screenerQueueConsumer";
+import { createScreenerQueueHandler } from "@supra/que/consumers";
 import { renewAllStoredETradeTokens } from "../../services/etradeOAuth";
 import { ensureBreakerDurability } from "./core";
 import { ensureStartupGate } from "../../supra/supraflo/core/startupGate";
@@ -1047,7 +1039,7 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
         } else if (isMessageEnvelope(msg.body)) {
           envelopeMessages.push(msg);
         } else if (msg.body?.taskType === "options_analysis") {
-          // @deprecated Legacy taskType queue shape — superseded by CloudEvents envelope work items routed through the QueuePort screener-events consumer (src/messaging/screenerEventsConsumer.ts). Kept as a thin wrapper; do not add new producers.
+          // @deprecated Legacy taskType queue shape — superseded by CloudEvents envelope work items routed through the QueuePort screener-events consumer (src/supra/supraque/core/screenerEventsConsumer.ts). Kept as a thin wrapper; do not add new producers.
           try {
             const legacyOutcome = await dispatchWork(msg.body?.payload, false);
             if (legacyOutcome === "denied") {
@@ -1133,7 +1125,7 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
       try {
         const body = msg.body;
         if (body?.taskType === "options_analysis") {
-          // @deprecated Legacy taskType queue shape — superseded by CloudEvents envelope work items routed through the QueuePort screener-events consumer (src/messaging/screenerEventsConsumer.ts). Kept as a thin wrapper; do not add new producers.
+          // @deprecated Legacy taskType queue shape — superseded by CloudEvents envelope work items routed through the QueuePort screener-events consumer (src/supra/supraque/core/screenerEventsConsumer.ts). Kept as a thin wrapper; do not add new producers.
           const fallthroughOutcome = await dispatchOptionsAnalysisQueueWork({
             env,
             ctx,

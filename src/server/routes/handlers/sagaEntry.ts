@@ -23,7 +23,7 @@
  * operator-only, and no saga refund execution is built here.
  */
 import type { Env } from "../../../types";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
@@ -47,8 +47,8 @@ import {
   type SagaStatusStore,
 } from "./sagaStatus";
 
-import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

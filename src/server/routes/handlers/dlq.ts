@@ -21,15 +21,15 @@
  */
 import { resolveDlqDepthAlertThreshold } from "../../../config/dlqDepthAlert";
 import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLetterStoreDb } from "../../../data/createDeadLetterStorePorts";
-import { maybeAlertDlqDepth } from "../../../messaging/dlqDepthAlert";
-import { replayDeadLetter, type ReplaySender } from "../../../messaging/deadLetterReplay";
-import type { DeadLetterStore } from "../../../messaging/deadLetterStorePorts";
+import { maybeAlertDlqDepth } from "@supra/que";
+import { replayDeadLetter, type ReplaySender } from "@supra/que";
+import type { DeadLetterStore } from "@supra/que";
 import { resourceSlackPost } from "../../../agents/resourceGoals";
 import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 
-import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";

@@ -1431,14 +1431,6 @@ one definition, beside REST/MCP/OpenAPI/catalogue/client: declare
 operations, envelope dispatch, error-token mapping and outcome text.
 Generate/optimize, never delete a served surface (owner 2026-12-30).
 
-**Addition 2026-12-31 (#7665):** SupraPri, SupraObs and
-SupraBrk homes complete the residency move for privacy,
-observability/telemetry and circuit breakers: one home per
-capability, consumers on the home paths, browser code on the
-SupraObs client entry only, and breaker decisions controlling
-traffic through the SupraVia gateway (residency + gateway
-doc-sync for this slice).
-
 **Addition 2026-12-31 (#8116):** enrollment is generated from the
 declaration in `config/ci/enrollment.json`, including
 `enrollment.reviewGate`: the generated auto-merge workflow and the
@@ -1455,3 +1447,15 @@ mechanism home [verify.md](supraops/verify.md), pointer only here.
 through its config-declared predecessor only when absent at the old
 head, with source/generator presence required; mechanism home
 [verify.md](supraops/verify.md), pointer only here.
+
+
+## Residency slice 1 (#7665, #9187)
+
+Queue transport is resident in SupraQue and feature-flag resolution in
+SupraSet behind their barrels; schedule-channel flag values live in
+SupraTik, the capability they gate. Consumers import capability barrels
+only, originals are archived superseded-by, and the archive census
+nonResident count falls by 22 against current main. Touched
+capabilities (SupraQue owning; SupraSet/SupraTik/SupraPub/SupraVia/
+SupraFlo consumers) each carry a distinct capability doc or generated
+mirrored test delta in this PR; no behaviour change.

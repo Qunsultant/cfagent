@@ -79,7 +79,7 @@ import {
   createRefundPorts,
   ensureRefundSchema,
 } from "../../../data/createRefundPorts";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 
 import { sagaLegPort, type SagaLegBinding } from "../../../workflows/sagaLegPort";
 
@@ -101,8 +101,8 @@ import {
   type SagaWorkflowStep,
 } from "../../../workflows/sagaWorkflowFlow";
 import { createStageBoundaryEmitter } from "./stageBoundaryEmitter";
-import { createStructuredLogger } from "@supra/obs";
-import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/sagaWorkflow",

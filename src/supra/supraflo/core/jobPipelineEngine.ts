@@ -122,8 +122,8 @@ import {
   type AsyncCapability,
 } from "../../../services/asyncCapabilityVocabulary";
 import type { JobStageEventRecord, JobStageEventStore } from "../../../data/jobStageEventPorts";
-import { createStructuredLogger } from "@supra/obs";
-import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { publishJobStatus, publishStageAction } from "./jobPipelineEvents";
 import {
@@ -132,7 +132,7 @@ import {
   stageIdBody,
   stepExecutionId,
 } from "../../../services/executionTreeIds";
-import type { MessagePublisher, StageName } from "../../../messaging/messagingPorts";
+import type { MessagePublisher, StageName } from "@supra/que";
 import {
   RETRY_BUCKET_NAMES,
   isRetryBucketName,

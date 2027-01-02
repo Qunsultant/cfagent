@@ -63,7 +63,7 @@
 
 import { ETradeAgenticPaymentService } from "../../../services/agenticPayments";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { deterministicSpanId } from "../../../supra/supraobs/core/meshTrace";
+import { deterministicSpanId } from "../../../observability/meshTrace";
 import {
   aggregateCfpayRevenue,
   buildCfpayChargeTransaction,
@@ -110,7 +110,7 @@ import {
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
 } from "../../../supra/supraflo/ports/paymentWorkflowSubmission";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 import { auditEventPort } from "@supra/aud";
 import { cfpayA2AOperation, getCfpayConfig } from "../../../services/cfpayA2A";
 import { NATIVE_PAYMENT_DISCLOSURE } from "../../../services/nativeMonetization";
@@ -368,8 +368,8 @@ import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/a
 import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
 import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
 
-import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

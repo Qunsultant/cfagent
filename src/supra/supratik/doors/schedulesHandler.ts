@@ -137,11 +137,11 @@ import { loadIdpProfileConfigAsync } from "@supra/sec/config/idpProfileConfig";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
 import { pruneJobOutcomes } from "../../../supra/supraflo/core/jobOutcomes";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 import {
   applyScheduleChannelToggle,
   resolveScheduleChannelFlagsView,
-} from "../../../features/scheduleChannelFlags";
+} from "../core/scheduleChannelFlags";
 import { DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS } from "@supra/tik/config";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
@@ -292,8 +292,8 @@ import {
   type ReplayStore,
 } from "@supra/sec/throttle/webhookReplay";
 
-import { createStructuredLogger } from "@supra/obs";
-import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { handleCronDispatchRecordRoute } from "../../../server/routes/handlers/cronDispatchRecord";
 import { RECORDED_SCHEDULE_CALLBACKS } from "../core/scheduleCallbacks";
 import type { UniversalEnvContext } from "../../../config/environment";
@@ -409,7 +409,7 @@ export interface SchedulesRouteDeps {
    * (tests and local in-memory runtimes). Absent, the routes resolve
    * createFeatureFlagPort(deps.env) per request.
    */
-  featureFlagPort?: import("../../../features/featureFlagPorts").FeatureFlagPort;
+  featureFlagPort?: import("@supra/set").FeatureFlagPort;
   /**
    * Issue #4260 — injectable membership store for the platform-admin
    * probe behind the schedules/flags toggle (tests). Absent, the
@@ -3631,7 +3631,7 @@ export async function handleSchedulesRoutes(
       let stampedScheduleKind: "one_off" | "recurring" | undefined;
       if (callback === "autonomousMarketScreen") {
         const monetizationOn = await (
-          await import("../../../features/createFeatureFlagPort")
+          await import("@supra/set")
         )
           .createFeatureFlagPort(deps.env)
           .isEnabled("monetization");

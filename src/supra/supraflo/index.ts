@@ -56,6 +56,7 @@ export * from "./core/startupGate";
 export * from "./core/stageBatching";
 export * from "./core/stageConfig";
 export * from "./core/stageAdvice";
+export { stageEventFromEnvelope } from "./core/jobStageEvents";
 
 export { createD1CancelPreviewStore } from "./adapters/d1CancelPreviewAdapter";
 export * from "./core/stageRuntimeIds";
@@ -99,10 +100,3 @@ export {
   paymentWorkflowInstanceId,
   type PaymentWorkflowBinding,
 } from "./ports/paymentWorkflowSubmission";
-export {
-  chainRunSettledObservers,
-  identityJobStepJournal,
-  type JobRunSettledInfo,
-  type JobStepJournal,
-  type JobStepJournalMeta,
-} from "./core/jobPipelineEngine";

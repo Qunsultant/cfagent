@@ -24,12 +24,8 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  TracerProvider,
-  SimpleSpanProcessor,
-  InMemorySpanExporter,
-} from "@opentelemetry/sdk-trace";
-import { ensureOtelContextManager } from "../src/supra/supraobs/core/otelTraces";
+import { TracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from "@opentelemetry/sdk-trace";
+import { ensureOtelContextManager } from "../src/observability/otelTraces";
 
 ensureOtelContextManager();
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -40,35 +36,29 @@ import {
   type JobRunSettledInfo,
   type JobStepJournal,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import {
-  createJobPipelineControl,
-  setJobPipelineControlOtelResolver,
-} from "../src/supra/supraflo/core/jobPipelineControlFactory";
+import { createJobPipelineControl, setJobPipelineControlOtelResolver } from "../src/supra/supraflo/core/jobPipelineControlFactory";
 import {
   createOtelJobPipelineObservers,
   resolveJobPipelineControlObservers,
   type OtelJobPipelineObservers,
-} from "../src/supra/supraobs/core/otelJobPipelineObservers";
+} from "../src/observability/otelJobPipelineObservers";
 
 // Issue #6250 — the factory's `env` path resolves through the
 // injected resolver (the Worker entry registers it in production);
 // this suite registers it so the `env` test exercises the real
 // resolution instead of the bare fallback.
 setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers);
-import {
-  createStructuredLogger,
-  type StructuredLogger,
-} from "../src/supra/supraobs/core/structuredLogger";
+import { createStructuredLogger, type StructuredLogger } from "../src/observability/structuredLogger";
 import type {
   ObservabilityEvent,
   ObservabilitySink,
-} from "../src/supra/supraobs/ports/observabilityPorts";
+} from "../src/observability/observabilityPorts";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 
 /** A sink that records every event it receives (tests/otel_job_pipeline_observers_6179 idiom). */
 function recordingSink() {
@@ -173,10 +163,7 @@ function makeDeps(overrides?: Partial<JobPipelineDeps>): JobPipelineDeps {
   };
 }
 
-async function runDummy(
-  deps: JobPipelineDeps,
-  opts?: Parameters<typeof createJobPipelineControl>[1],
-) {
+async function runDummy(deps: JobPipelineDeps, opts?: Parameters<typeof createJobPipelineControl>[1]) {
   const control = createJobPipelineControl(deps, opts);
   await control.defineJob(DUMMY);
   const dispatch = await control.runJob("dummy", { trigger: "manual" });
@@ -223,19 +210,9 @@ describe("the wired factory — one control, observers attached once (#6250)", (
     const { otel, events, provider } = fakeOtel();
     const innerCalls: string[] = [];
     const inner: JobStepJournal = {
-      do: async <T>(
-        name: string,
-        configOrFn: unknown,
-        maybeFn?: (ctx: never) => Promise<T>,
-      ): Promise<T> => {
+      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
         innerCalls.push(name);
-        return typeof configOrFn === "function"
-          ? (configOrFn as () => Promise<T>)()
-          : (maybeFn as (ctx: never) => Promise<T>)({
-              step: { name, count: 1 },
-              attempt: 1,
-              config: configOrFn,
-            } as never);
+        return (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
       },
     };
     const { dispatch } = await runDummy(makeDeps({ journal: inner }), { otel });
@@ -264,19 +241,9 @@ describe("the wired factory — one control, observers attached once (#6250)", (
     const { tracer, mem, provider } = testTracer();
     const innerCalls: string[] = [];
     const inner: JobStepJournal = {
-      do: async <T>(
-        name: string,
-        configOrFn: unknown,
-        maybeFn?: (ctx: never) => Promise<T>,
-      ): Promise<T> => {
+      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
         innerCalls.push(name);
-        return typeof configOrFn === "function"
-          ? (configOrFn as () => Promise<T>)()
-          : (maybeFn as (ctx: never) => Promise<T>)({
-              step: { name, count: 1 },
-              attempt: 1,
-              config: configOrFn,
-            } as never);
+        return (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
       },
     };
     const observers = createOtelJobPipelineObservers(
@@ -318,10 +285,7 @@ describe("no second control construction survives (#6250)", () => {
   });
 
   it("the engine keeps exactly one `new JobPipelineControl(` — inside its bare factory", () => {
-    const text = fs.readFileSync(
-      path.join(srcRoot, "supra/supraflo/core/jobPipelineEngine.ts"),
-      "utf8",
-    );
+    const text = fs.readFileSync(path.join(srcRoot, "supra/supraflo/core/jobPipelineEngine.ts"), "utf8");
     const count = text.split("new JobPipelineControl(").length - 1;
     expect(count).toBe(1);
   });
@@ -340,7 +304,9 @@ describe("no second control construction survives (#6250)", () => {
 
   it("the Worker entry registers the env → observer resolver (the factory's `env` path is wired in production)", () => {
     const text = fs.readFileSync(path.join(srcRoot, "server.ts"), "utf8");
-    expect(text).toContain("setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers)");
+    expect(text).toContain(
+      "setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers)",
+    );
   });
 
   it("the factory never imports the OTel provider chain as a value (the vite browser bundle cannot include it)", () => {

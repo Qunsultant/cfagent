@@ -23,8 +23,8 @@
  * names or provider-neutral names.
  */
 
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
+import { createFeatureFlagPort } from "@supra/set";
+import type { FeatureFlagPort } from "@supra/set";
 import { ENRICHMENT_ALPACA_FLAG } from "../../../enrichment/enrichmentPorts";
 import {
   buildEnrichmentCalibrationProposal,
@@ -48,11 +48,11 @@ import {
   resolveAgentDbBinding,
 } from "../../../data/d1RetentionAdapters";
 import type { EnrichmentRunRecord } from "../../../enrichment/enrichmentPorts";
-import { defaultBreakerRegistry } from "../../../supra/suprabrk/ports/createBreakerPorts";
-import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
-import { writeEnvelopeToSink } from "../../../supra/supraobs/ports/observabilityPorts";
+import { defaultBreakerRegistry } from "../../../breakers/createBreakerPorts";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { writeEnvelopeToSink } from "../../../observability/observabilityPorts";
 import { isAdaptationHalted } from "../../../services/adaptationAudit";
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 // Boundary import: the pre-existing Yahoo/Alpaca provider service.
 // This slice consumes it; it does not rename it (the full rename
 // sweep is a recorded follow-up, not a blind find-replace here).

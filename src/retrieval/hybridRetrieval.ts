@@ -28,7 +28,7 @@
  * it never fails the retrieval. Event data carries counts only —
  * never query text, never user material.
  */
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type {
   GraphContextRow,
   HybridRetrieveInput,
@@ -37,8 +37,8 @@ import type {
   MarketRelation,
   VectorSearchPort,
 } from "./retrievalPorts";
-import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
-import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

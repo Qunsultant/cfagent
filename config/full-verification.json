@@ -120,12 +120,14 @@
       "@supra/flo/client",
       "@supra/flo/vocabulary-seed",
       "@supra/pub/client",
+      "@supra/que/client",
       "@supra/reg/catalogue",
       "@supra/reg/client",
       "@supra/res/client",
       "@supra/sec/audit/iaaaAudit",
       "@supra/sec/throttle/webhookSecurity",
       "@supra/set/client",
+      "@supra/set/flags",
       "@supra/sub/tier-plans",
       "@supra/tap/client",
       "@supra/tap/seed-definitions",
@@ -179,7 +181,7 @@
       {
         "id": "structured-logger-sink-console",
         "rules": ["unstructured-log"],
-        "paths": ["src/supra/supraobs/**"],
+        "paths": ["src/observability/**"],
         "reason": "The one structured-logger/observability sink may call console.* as its output; callers log structured through it, never raw console.",
         "expires": "2027-12-31"
       },

@@ -66,7 +66,7 @@ import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSour
 import { stageQueueSendFromEnv } from "../adapters/stageQueueTransport";
 
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
-import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
+import { createJobPipelineMessaging } from "@supra/que";
 import { createDeadLetterStoreAdapter } from "../../../data/createDeadLetterStorePorts";
 
 import { envStrings } from "../core/envStrings";
@@ -216,8 +216,8 @@ import type {
   JobInstanceRecord,
   JobRunProvenance,
 } from "../../../data/jobPipelinePorts";
-import { createStructuredLogger } from "@supra/obs";
-import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

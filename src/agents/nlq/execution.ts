@@ -68,8 +68,8 @@ import {
   type AgentSdkTiming,
 } from "../../services/agentScheduleCapability";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
-import { authorizeScheduleChannel } from "../../features/scheduleChannelFlags";
+import { createFeatureFlagPort } from "@supra/set";
+import { authorizeScheduleChannel } from "@supra/tik";
 import {
   NLQExecutionDeps,
   NLQQueryResult,
@@ -80,8 +80,8 @@ import {
 } from "./types";
 import { SOCIAL_BRIEF_MAX_CHARS, resolveBriefDate } from "@supra/pub/brief";
 import { getUserDid } from "../did";
-import { createStructuredLogger } from "@supra/obs";
-import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
