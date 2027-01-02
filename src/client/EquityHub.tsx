@@ -62,7 +62,7 @@ import {
   parseAppliedPatternParams,
   patternQualificationLines,
   type AppliedPattern,
-} from "./patternApplyHandoff";
+} from "@supra/exp";
 import { ScreenerPresetManager, type ScreenerPreset } from "./ScreenerPresetManager";
 import { buildMarketScreenCaptureSubmission } from "./scheduledOptionsManager/payloadBuilders";
 import { etToUtcCron } from "./options/cronTime";
@@ -75,7 +75,7 @@ import { MarketDataResearchHub, type User as ResearchUser } from "./MarketDataRe
 import { PatternsPanel } from "./PatternsPanel";
 import { OpportunityHuntPanel } from "./OpportunityHuntPanel";
 import { PresetsPanel } from "./PresetsPanel";
-import { buildAppliedPatternParams } from "./patternApplyHandoff";
+import { buildAppliedPatternParams } from "@supra/exp";
 import { stockPatternById } from "../workflows/stockPatternCatalog";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";

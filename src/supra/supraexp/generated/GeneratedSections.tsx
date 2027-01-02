@@ -64,6 +64,7 @@ export function GeneratedTableSection({
   rowSchema,
   rows,
   presentation,
+  presentationOnly,
   emptyText,
 }: {
   sectionId: string;
@@ -71,11 +72,12 @@ export function GeneratedTableSection({
   rowSchema: JsonSchema | null;
   rows: ReadonlyArray<Record<string, unknown>>;
   presentation?: ReadonlyArray<PresentationColumn>;
+  presentationOnly?: boolean;
   emptyText: string;
 }) {
   const columns = useMemo(
-    () => deriveColumns(rowSchema, rows, presentation ?? []),
-    [rowSchema, rows, presentation],
+    () => deriveColumns(rowSchema, rows, presentation ?? [], presentationOnly),
+    [rowSchema, rows, presentation, presentationOnly],
   );
   const items = useMemo<FlatRow[]>(
     () => rows.map((row, index) => ({ ...flattenRow(row), __rowId: String(index) })),
