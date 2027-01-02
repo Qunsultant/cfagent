@@ -157,7 +157,7 @@ src/supra/suprawho/ports/index.ts: src/supra/suprawho/ports/index.ts
 src/trading/dataSources.ts: src/trading/dataSources.ts
 src/trading/sectorIds.ts: src/trading/sectorIds.ts
 Unused dependencies (1)
-package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator
+package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator, echarts
 Unused devDependencies (1)
 package.json: @axe-core/playwright, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, dependency-cruiser, eslint-plugin-boundaries, eslint-plugin-drizzle, eslint-plugin-import-x
 Unlisted dependencies (3)
@@ -237,7 +237,7 @@ tests/supratik_phase1_item7_nlq_arming.test.ts: ../src/agents/scheduled-agent
 tests/think_fleet_scheduled_agent_1956.test.ts: ../src/agents/scheduled-agent
 tests/think_scheduled_tasks_observe_2693.test.ts: ../src/agents/scheduled-agent
 tests/token_identity_s3_2442_schedules.test.ts: ../src/agents/scheduled-agent
-Unused exports (762)
+Unused exports (764)
 src/actors/actorPorts.ts: ActorError
 src/actors/actorTurnRunner.ts: isTurnStepTimeoutError
 src/actors/agentEmailRouting.ts: resolveEmailSecret
@@ -582,7 +582,6 @@ src/services/scheduleSystems.ts: findScheduleSystem
 src/services/scheduleWatchdog.ts: INVALID_CRON_CODE, expectedDurableScheduleTickMs
 src/services/scheduledBrokerGuard.ts: brokerDisplayName
 src/services/scheduledEffectiveMode.ts: isEffectiveModeSource
-src/services/screenerReportUrl.ts: FALLBACK_APP_BASE_URL
 src/services/screenerTaskLedger.ts: DEFAULT_RETENTION_MS, DEFAULT_ESCALATED_RETENTION_MS
 src/services/screeningActivity.ts: SCREENING_ACTIVITY_TABLE
 src/services/screeningFlags.ts: SCREENING_ROLLOUT_STAGES
@@ -619,7 +618,7 @@ src/supra/supradoc/config/index.ts: SUPRADOC_CONFIG
 src/supra/supradoc/config/reportBodyStore.ts: REPORT_BODY_STORE_ENV_KEYS
 src/supra/supradoc/core/contentRenderers.ts: stableJsonStringify
 src/supra/supradoc/core/generateApply.ts: supraDocGenerateStepHandler
-src/supra/supradoc/core/generateJobs.ts: GENERATE_JOB_RUN_FAILED, GENERATED_REPORT_MAX_BODY_CHARS, GENERATE_CANONICAL_SOURCE, GENERATE_ALL_REPORT_KINDS, LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE, mapLegacyGenerateReportKindToSupraDocType, GENERATE_ALL_FORMATS, mapLegacyGenerateFormatToSupraDocFormat, GENERATE_JOB_DEFAULTS, GENERATE_DEFAULT_REPORTS, GENERATE_DEFAULT_FORMATS
+src/supra/supradoc/core/generateJobs.ts: GENERATE_JOB_RUN_FAILED, GENERATE_CANONICAL_SOURCE, GENERATE_ALL_REPORT_KINDS, LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE, mapLegacyGenerateReportKindToSupraDocType, GENERATE_ALL_FORMATS, mapLegacyGenerateFormatToSupraDocFormat, GENERATE_JOB_DEFAULTS, GENERATE_DEFAULT_REPORTS, GENERATE_DEFAULT_FORMATS
 src/supra/supradoc/core/pdfConformance.ts: PDF_UA_NOT_CONFORMANT_REASON, PDF_A_NOT_CONFORMANT_REASON, FONTS_NOT_EMBEDDED_REASON, isPdfUaConformant
 src/supra/supradoc/core/renderers/discoveryReportPdf.ts: registerDiscoveryContentRenderer, toDiscoveryContentModel
 src/supra/supradoc/core/renderers/goalScreenReports.ts: GOAL_SCREEN_CSV_HEADERS, GOAL_SCREEN_ARTIFACT_PREFIX, buildGoalScreenTable, registerGoalScreenContentRenderer, toGoalScreenContentModel
@@ -645,6 +644,7 @@ src/supra/supraexp/core/replyCompleteness.ts: isToolPart, ANNOUNCEMENT_TAIL, cle
 src/supra/supraexp/doors/index.ts: SUPRAEXP_DOORS
 src/supra/supraexp/generated/schemaSections.ts: dereferenceRefs (expBarrel)
 src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts: equityHubRunInput, equityHubRunOutput, equityHubDefinitionAdapterDeprecated
+src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx: listStockScreenerPatternsGenerated, saveStockScreenerPresetGenerated, runOpportunityHuntGenerated, incompleteResultMessage
 src/supra/supraexp/hubs/equityhub/index.ts: SUPRAEXP_HUBS_EQUITYHUB, EQUITYHUB_SURFACES (expBarrel)
 src/supra/supraexp/hubs/equityhub/new-screen/custom/KpiCards.tsx: KpiCards (expBarrel)
 src/supra/supraexp/hubs/equityhub/paidScreenSubmit.ts: BROKER_UNAVAILABLE_MESSAGE (expBarrel)
@@ -652,6 +652,7 @@ src/supra/supraexp/hubs/equityhub/run-report/custom/RunDigestHeader.tsx: RunDige
 src/supra/supraexp/hubs/exphub/security/panelContracts.contractDefinition.ts: SERVICE_TOKENS_PANEL_CONTRACT, ROLE_GRANTS_PANEL_CONTRACT
 src/supra/supraexp/index.ts: NO_PROOF_SIGNATURE_MESSAGE (expBarrel)
 src/supra/supraexp/invhub/registry.ts: invHubAreaSurface (expBarrel)
+src/supra/supraexp/invhub/surface.ts: formatCardCriterion (expBarrel)
 src/supra/supraexp/seam/fluent.tsx: mergeClasses, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, CalendarAddRegular, CalendarRegular, PlayRegular, ensureResizeObserver (expBarrel)
 src/supra/supraexp/seeds/index.ts: navConfigData, SEED_SET
 src/supra/supraflo/adapters/analyzePipelineJobs.ts: buildAnalyzePipelineJobDefinition, ANALYZE_NOT_CONFIGURED, analyzeNotConfigured
@@ -794,7 +795,8 @@ src/supra/suprares/core/scheduledSurface.ts: resolveScheduledLogin
 src/supra/suprares/core/screenerBaselineBinding.ts: screenerBaselineBindingStrategy
 src/supra/suprares/core/screenerPersona.ts: personaDoorRefusal
 src/supra/suprares/core/screenerPresetService.ts: SCREENER_PRESETS_DB_NOT_CONFIGURED
-src/supra/suprares/core/screenerSchemas.ts: ScreenerJsonValueSchema, ScreenerEmptyInputSchema, ScreenedIndicatorsSchema, StockTechnicalsSchema, FactorGradesSchema, PresetCreateRequestSchema, ScreenerRunOpportunitySchema, ScreenerRunStockSchema, ScreenerRunResultSchema, ScreenerTaskSchema, ScreenerRunStageSchema
+src/supra/suprares/core/screenerReportUrl.ts: FALLBACK_APP_BASE_URL
+src/supra/suprares/core/screenerSchemas.ts: ScreenerJsonValueSchema, ScreenerEmptyInputSchema, ScreenedIndicatorsSchema, StockTechnicalsSchema, FactorGradesSchema, ScreenerPatternSchema, PresetCreateRequestSchema, ScreenerRunOpportunitySchema, ScreenerRunStockSchema, ScreenerRunResultSchema, ScreenerTaskSchema, ScreenerRunStageSchema
 src/supra/suprares/core/stockCopilotCadence.ts: PLATFORM_MINIMUM_CADENCE_MINUTES
 src/supra/suprares/core/stockCopilotCycle.ts: CopilotCycleFiringProbe, CopilotCycleDispatchProbe, CopilotProbeStorage, CopilotExecutionStub
 src/supra/suprares/core/stockCopilotCycleProbes.ts: readFiringProbeState
@@ -1000,7 +1002,7 @@ src/workflows/stockPresetCatalog.ts: STARTER_PRESETS
 src/workflows/stockScreenCapability.ts: stockScreenCapabilities
 src/workflows/stockScreenPlanner.ts: isYahooDataMode
 src/workflows/stockScreenRunSpec.ts: StockScreenDelivery, StockScreenRunProvenance
-Unused exported types (742)
+Unused exported types (743)
 src/actors/actorPorts.ts: ActorErrorCode
 src/actors/agentEmailRouting.ts: AgentEmailRoutingEnv
 src/actors/capabilityManifest.ts: CapabilityRuntimeId, CapabilityToolId, PlatformCapabilityTerm, PlatformCapabilityMechanism, PlatformCapabilitySurface
@@ -1423,6 +1425,7 @@ src/supra/supradoc/publish.ts: PublishEnv, ReportPublishDocument, PublishTargetI
 src/supra/supraexe/doors/approvalTicketDoor.ts: SlackApprovalTicketGatewayStub
 src/supra/supraexe/doors/tradingDoor.ts: TradingServiceDoorCall, TradeAction, TradeOrderType, OptionsTradeLegInput
 src/supra/supraexe/seeds/brokers.ts: BrokerSeedId
+src/supra/supraexp/config/equityScreenerDelivery.ts: EquityScreenerPresetContent
 src/supra/supraexp/core/replyCompleteness.ts: Part
 src/supra/supraexp/data-lifecycle/dataLifecycleApi.ts: CleanTargetPerLogin, LifecycleAudit, BootstrapElementState, TenantStepStatus, TenantBootstrapStep, TenantBootstrapSettings, RecreateUncreatableLayer, RecreateInstancePlan, RecreateLegReport, RecreateVerification, RecreateInstanceResult (expBarrel)
 src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts: EquityHubRunInput
