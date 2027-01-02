@@ -192,3 +192,15 @@ cost within declared budgets.
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Professional structure, implementation schedule, and tracking references confined to the plan. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## Generated v2 manual tabs (#7683 slice C)
+
+Sequence: index-list pattern extended to Universes, Yahoo-only,
+Broker + gap-fill and Runs provenance as generated v2 operations
+only (CPO boundary: no SupraExp/client hand surface in this slice);
+no scheduling UI (SupraTik identical operation, SupraFlo
+execution). Remaining after this slice: CPO-owned ExpHub manual
+tabs in DataHub consuming these operations,
+slice: provider lifecycle actions as generated operations,
+index-list executor host binding proof, and Docker/live proof
+after merge (merged is not delivered).

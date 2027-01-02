@@ -141,3 +141,31 @@ one job, not three implementations:
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Professional structure, metadata, contents, document index, and explicit what/realization/plan separation. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## Generated v2 manual tabs (#7683 slice C)
+
+The operations registry lives in `src/supra/supratap/operations.ts`
+(gateway-era home; the legacy `doors/` barrel only re-exports it).
+One `defineOperation` per manual tab generates API, MCP, SupraReg
+catalogue, typed client and contract tests from the same
+field-level Zod schema, identical
+`api_tap_<operation>` / `mcp_tap_<operation>` remainder:
+`universes_list`, `data_modes_list` (Yahoo-only full-dataset with
+no broker, and Broker + Yahoo gap-fill), `providers_list`,
+`feed_jobs_list`, `runs_list` (run provenance from stored
+artifacts; dataset rows never served, unbound store refused by
+name), and `acquisition_run` — the one parameterized run
+(universe, dataset, primary and gap-fill source, freshness
+budget, shard size, sequential/parallel shards, parallel cap,
+universe dependency) the manual tabs invoke and SupraTik
+schedules under the identical operation name; Yahoo-only is the
+same operation with no gap-fill source. Unbound execution is
+refused by name, never a silent inline substitute. Rendering the manual tabs Universes / Yahoo-only /
+Broker + gap-fill / Runs provenance in DataHub is ExpHub/CPO-owned
+follow-up work consuming these generated operations; this slice
+ships no SupraExp or client hand surface. No scheduling operation or UI is
+served here: SupraTik owns when under the identical operation
+name, SupraFlo executes, ExpHub renders. Provider lifecycle
+actions keep their existing Data Providers panel home until their
+own generated-operation slice; merged is not live — Docker proof
+is owed after merge.

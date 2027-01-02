@@ -334,3 +334,27 @@ consumed with the boundary stated:
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Added protocol-only cross-hub communication, independent hub deployment, and platform context as validated claims. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## Generated v2 manual-surface design (#7683 slice C)
+
+Shape: Facade registry (`operations.ts`) over per-responsibility
+definition modules (`operations/indexListOperation.ts`,
+`operations/manualSurfaceOperations.ts`, shared identity in
+`operations/operationIdentity.ts`); deterministic reads in
+`core/manualSurfaceService.ts` derive every row from the one seed
+definitions or stored feed-dataset artifacts — no second list, no
+source fetch on a read, no credential reference served. Each
+definition is read-only (`mcp:read`, tenant persona minimum,
+DataHub surface) except index-list refresh (`mcp:write`).
+Generation: `npm run gen:operations` regenerates OpenAPI, SupraReg
+catalogue and the typed client; contract cases regenerate from the
+definitions. ExpHub manual-tab rendering (Universes, Yahoo-only,
+Broker + gap-fill, Runs provenance) is CPO-owned follow-up work
+consuming these operations through the generated typed client;
+this slice ships no SupraExp or client hand surface. Scheduling
+fields are absent by design:
+SupraTik owns when (identical operation name), SupraFlo executes.
+Regression fixed in this slice: the tap-operations contract test
+imported a renamed export (`SUPRATAP_DOOR_OPERATIONS`) and failed
+on main; it now derives the index-list operation from the one
+registry.
