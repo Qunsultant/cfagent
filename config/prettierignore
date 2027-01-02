@@ -373,3 +373,6 @@ src/client/MarketDataResearchHub.tsx
 # Policy Gate (i) rename pairing (#9170); whole-file reformat breaks it.
 archive/src/client/restCatalogGenerator.deprecated.ts
 archive/tests/rest_catalog_generated_7056.test.deprecated.ts
+
+# Vendored ECharts bundle copied by scorecard collector; minified upstream artifact, formatter excluded.
+docs/operations/artifacts/workflow-output-archive/echarts.min.js
