@@ -26,6 +26,7 @@ import {
   ENABLE_NATIVE_AUTO_MERGE_MUTATION,
   nativeAutoMergeAction,
   nativeQueueNotice,
+  formatGhError,
   nextPendingAction,
   // @ts-expect-error script module has no types
 } from "../../../../scripts/ci/enrollment/queue.mjs";
@@ -225,8 +226,20 @@ describe("enrollment automation (#8618)", () => {
     expect(isRetryableEnqueueError("FORBIDDEN")).toBe(false);
   });
 
+  it("gh failure names coded GraphQL error from stderr, never exit-1 only (#9150)", () => {
+    const e = Object.assign(new Error("Command failed: gh api graphql"), {
+      stderr: "GraphQL: Resource not accessible by integration (enablePullRequestAutoMerge)",
+      stdout: "",
+    });
+    expect(formatGhError(e)).toContain("Resource not accessible by integration");
+  });
+
   it("workflow is generated from declaration, thin caller, no duplicated shell logic", () => {
     expect(workflow).toBe(generateAutoMergeWorkflow(config));
+    expect(workflow).not.toContain("continue-on-error");
+    expect(workflow).not.toContain("|| github.token");
+    expect(workflow).toContain("steps.app-token.outputs.app-slug");
+    expect(workflow).toContain("steps.app-token.outputs.installation-id");
     expect(workflow).toContain("scripts/ci/enrollment/queue.mjs");
     expect(workflow).not.toContain("head_age");
     expect(workflow).not.toContain("900");
