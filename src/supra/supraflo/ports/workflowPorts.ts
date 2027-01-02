@@ -98,7 +98,7 @@
  */
 
 import type { TradingMode } from "../../../config/modeSwitch";
-import type { StageName } from "../../../messaging/stageName";
+import type { StageName } from "@supra/que";
 import type { ScenarioDefinition } from "../../../services/scenarioTypes";
 import type { OptionScreenerFilter, StageChainConfig, StockScreenerFilter } from "../../../types";
 import type { BrokerId } from "../../../trading/brokerCatalog";

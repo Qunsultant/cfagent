@@ -1,6 +1,6 @@
 /** A2A MAS tool execution and argument/timing parsing. */
 import { createMAS } from "../../../agents/mas";
-import { type ScheduleChannelRefusalCode } from "../../../features/scheduleChannelFlags";
+import { type ScheduleChannelRefusalCode } from "@supra/tik";
 import { type AgentSdkTiming } from "../../../services/agentScheduleCapability";
 import { A2AInputError } from "./a2aDispatchContract";
 /**

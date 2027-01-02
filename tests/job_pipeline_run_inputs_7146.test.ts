@@ -31,7 +31,7 @@ import {
   createBuiltinStepRegistry,
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
+import { InMemoryMessagingAdapter } from "@supra/que";
 
 function makeHarness() {
   const stores = createInMemoryJobPipelineStores();

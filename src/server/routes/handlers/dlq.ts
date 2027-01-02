@@ -21,9 +21,9 @@
  */
 import { resolveDlqDepthAlertThreshold } from "../../../config/dlqDepthAlert";
 import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLetterStoreDb } from "../../../data/createDeadLetterStorePorts";
-import { maybeAlertDlqDepth } from "../../../messaging/dlqDepthAlert";
-import { replayDeadLetter, type ReplaySender } from "../../../messaging/deadLetterReplay";
-import type { DeadLetterStore } from "../../../messaging/deadLetterStorePorts";
+import { maybeAlertDlqDepth } from "@supra/que";
+import { replayDeadLetter, type ReplaySender } from "@supra/que";
+import type { DeadLetterStore } from "@supra/que";
 import { resourceSlackPost } from "../../../agents/resourceGoals";
 import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";

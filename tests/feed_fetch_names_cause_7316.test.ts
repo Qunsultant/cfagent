@@ -29,7 +29,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
+import { InMemoryMessagingAdapter } from "@supra/que";
 import {
   ALPACA_QUOTES_JOB_ID,
   buildFeedJobRegistry,

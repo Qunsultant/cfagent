@@ -2616,7 +2616,7 @@ export const GoalApprovalDecisionResponseSchema = z.object({
   scheduleId: z.string().optional(),
 }).catchall(z.unknown());
 
-/** One schedules-home flag row (src/features/scheduleChannelFlags.ts). */
+/** One schedules-home flag row (src/supra/supratik/core/scheduleChannelFlags.ts). */
 export const ScheduleHomeFlagSchema = z.object({
   flag: z.string(),
   channel: z.string().nullable().optional(),
