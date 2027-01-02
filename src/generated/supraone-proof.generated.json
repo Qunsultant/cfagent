@@ -8,7 +8,8 @@
     "missingSuccessor": 15,
     "deprecatedSuccessor": 0,
     "duplicateExtra": 1,
-    "archiveEqualsLive": 0
+    "archiveEqualsLive": 0,
+    "evidenceRecordGaps": 585
   },
   "deltaVsPrior": {
     "successorLess": 0,
@@ -16,10 +17,12 @@
     "missingSuccessor": 0,
     "deprecatedSuccessor": 0,
     "duplicateExtra": 0,
-    "archiveEqualsLive": 0
+    "archiveEqualsLive": 0,
+    "evidenceRecordGaps": 0
   },
   "failures": [
     "successor-less archive entries: 515 (unnamed survivor fails the proof)",
-    "duplicate archive copies: 1 extra"
+    "duplicate archive copies: 1 extra",
+    "evidence-record gaps: 585"
   ]
 }

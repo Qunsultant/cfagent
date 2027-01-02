@@ -34,7 +34,13 @@
  *        [--baseline <file>] [--write-baseline] [--json]
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -54,6 +60,7 @@ const RATCHET = [
   "duplicateHome",
   "nonResident",
   "manualTest",
+  "evidenceRecordGaps",
 ];
 
 function walk(dir) {
@@ -68,7 +75,17 @@ function hash(buf) {
   return createHash("sha256").update(buf).digest("hex");
 }
 
-const CODE_EXT = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".css", ".html"]);
+const CODE_EXT = new Set([
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".py",
+  ".css",
+  ".html",
+]);
 const DOC_EXT = new Set([".md", ".txt"]);
 
 function liveIndex(root) {
@@ -76,7 +93,12 @@ function liveIndex(root) {
   const walkLive = (dir) => {
     if (!existsSync(dir)) return;
     for (const e of readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === ".git" || e.name === "node_modules" || e.name === "archive") continue;
+      if (
+        e.name === ".git" ||
+        e.name === "node_modules" ||
+        e.name === "archive"
+      )
+        continue;
       const p = join(dir, e.name);
       if (e.isDirectory()) walkLive(p);
       else if (e.isFile()) {
@@ -106,7 +128,8 @@ function isLiveSuccessor(root, rel) {
   return result;
 }
 function computeLiveSuccessor(root, rel) {
-  if (!rel || rel.startsWith("archive/") || rel.includes(".deprecated.")) return false;
+  if (!rel || rel.startsWith("archive/") || rel.includes(".deprecated."))
+    return false;
   const p = join(root, rel);
   if (!existsSync(p) || !statSync(p).isFile()) return false;
   const head = readFileSync(p).subarray(0, 4096).toString("utf8");
@@ -122,11 +145,16 @@ export function classifyResolution(root, entries, byBasename) {
       e.successorDeprecated ||
       e.rel.startsWith("archive/archive/");
     if (!needs) continue;
-    const mirrored = e.rel.replace(/^archive\//, "").replace(/\.deprecated(\.[^.]+)$/, "$1");
+    const mirrored = e.rel
+      .replace(/^archive\//, "")
+      .replace(/\.deprecated(\.[^.]+)$/, "$1");
     const mirroredCandidate = isLiveSuccessor(root, mirrored) ? mirrored : null;
     const name = basename(e.rel).replace(/\.deprecated(\.[^.]+)$/, "$1");
-    const sameName = (byBasename.get(name) ?? []).filter((c) => isLiveSuccessor(root, c));
-    const candidate = mirroredCandidate ?? (sameName.length === 1 ? sameName[0] : null);
+    const sameName = (byBasename.get(name) ?? []).filter((c) =>
+      isLiveSuccessor(root, c),
+    );
+    const candidate =
+      mirroredCandidate ?? (sameName.length === 1 ? sameName[0] : null);
     let cls;
     let reason;
     if (e.rel.startsWith("archive/archive/")) {
@@ -143,7 +171,8 @@ export function classifyResolution(root, entries, byBasename) {
       reason = "live file at path-mirrored home; verify equivalence, then mark";
     } else if (sameName.length === 1) {
       cls = "verify-candidate";
-      reason = "one live same-name file; verify equivalence, then mark or restore";
+      reason =
+        "one live same-name file; verify equivalence, then mark or restore";
     } else if (sameName.length > 1) {
       cls = "ambiguous-candidate";
       reason = `${sameName.length} live same-name files; owning lane names the successor or restores`;
@@ -154,7 +183,8 @@ export function classifyResolution(root, entries, byBasename) {
         reason = "code with no candidate successor; functionality may be lost";
       } else if (DOC_EXT.has(ext)) {
         cls = "document-disposition";
-        reason = "document with no candidate successor; point at owning doc or record retirement";
+        reason =
+          "document with no candidate successor; point at owning doc or record retirement";
       } else {
         cls = "config-disposition";
         reason =
@@ -166,7 +196,8 @@ export function classifyResolution(root, entries, byBasename) {
       class: cls,
       owner: ownerBucket(e.rel),
       candidate,
-      candidates: cls === "ambiguous-candidate" ? sameName.slice(0, 10) : undefined,
+      candidates:
+        cls === "ambiguous-candidate" ? sameName.slice(0, 10) : undefined,
       reason,
     });
   }
@@ -188,19 +219,27 @@ export function census(root) {
     const rel = relative(root, file).split("\\").join("/");
     const buf = readFileSync(file);
     const digest = hash(buf);
-    if (buf.length > 0) byHash.set(digest, [...(byHash.get(digest) ?? []), rel]);
+    if (buf.length > 0)
+      byHash.set(digest, [...(byHash.get(digest) ?? []), rel]);
     const text = buf.subarray(0, 262144).toString("utf8");
     const m = text.match(MARKER);
     const successor = m ? m[1].replace(/[.:]+$/, "") : null;
     const successorPath = successor ? join(root, successor) : null;
     const successorExists =
-      !!successorPath && existsSync(successorPath) && statSync(successorPath).isFile();
+      !!successorPath &&
+      existsSync(successorPath) &&
+      statSync(successorPath).isFile();
     let successorDeprecated = false;
     if (successor && successorExists) {
-      if (successor.startsWith("archive/") || successor.includes(".deprecated.")) {
+      if (
+        successor.startsWith("archive/") ||
+        successor.includes(".deprecated.")
+      ) {
         successorDeprecated = true;
       } else {
-        const head = readFileSync(join(root, successor)).subarray(0, 4096).toString("utf8");
+        const head = readFileSync(join(root, successor))
+          .subarray(0, 4096)
+          .toString("utf8");
         successorDeprecated = DEPRECATED_DECLARATION.test(head);
       }
     }
@@ -210,7 +249,8 @@ export function census(root) {
       existsSync(livePath) &&
       statSync(livePath).isFile() &&
       hash(readFileSync(livePath)) === digest;
-    const hasEvidenceRecord = /approver/i.test(text) && /observation/i.test(text);
+    const hasEvidenceRecord =
+      /approver/i.test(text) && /observation/i.test(text);
     entries.push({
       rel,
       successor,
@@ -236,6 +276,7 @@ export function census(root) {
     duplicateExtra: duplicateGroups.reduce((n, g) => n + g.length - 1, 0),
     archiveEqualsLive: count((e) => e.archiveEqualsLive),
     doubleArchive: count((e) => e.rel.startsWith("archive/archive/")),
+    evidenceRecordGaps: count((e) => e.successor && !e.hasEvidenceRecord),
     resolution: {
       total: resolution.total,
       byClass: resolution.byClass,
@@ -251,8 +292,12 @@ export function census(root) {
         .filter((e) => e.successorDeprecated)
         .map((e) => `${e.rel} -> ${e.successor}`),
       duplicateGroups,
-      archiveEqualsLive: entries.filter((e) => e.archiveEqualsLive).map((e) => e.rel),
-      markedEntries: entries.filter((e) => e.successor).map((e) => `${e.rel} -> ${e.successor}`),
+      archiveEqualsLive: entries
+        .filter((e) => e.archiveEqualsLive)
+        .map((e) => e.rel),
+      markedEntries: entries
+        .filter((e) => e.successor)
+        .map((e) => `${e.rel} -> ${e.successor}`),
       evidenceRecordGaps: entries
         .filter((e) => e.successor && !e.hasEvidenceRecord)
         .map((e) => e.rel),
@@ -264,13 +309,20 @@ export function census(root) {
  * non-resident code, manual tests — same generated baseline, same
  * ratchet, parameters externalized in config/ci/conformance-census.json. */
 export function conformanceCensus(root) {
-  const cfg = JSON.parse(readFileSync(join(root, "config/ci/conformance-census.json"), "utf8"));
+  const cfg = JSON.parse(
+    readFileSync(join(root, "config/ci/conformance-census.json"), "utf8"),
+  );
   const code = walk(join(root, cfg.srcRoot)).filter(
-    (f) => cfg.codeExtensions.some((e) => f.endsWith(e)) && !f.includes(cfg.deprecatedMarker),
+    (f) =>
+      cfg.codeExtensions.some((e) => f.endsWith(e)) &&
+      !f.includes(cfg.deprecatedMarker),
   );
   const rel = (f) => relative(root, f).split("\\").join("/");
   const generated = (f) =>
-    readFileSync(f).subarray(0, 4096).toString("utf8").includes(cfg.generatedHeader) ||
+    readFileSync(f)
+      .subarray(0, 4096)
+      .toString("utf8")
+      .includes(cfg.generatedHeader) ||
     f.split("/").pop().includes(cfg.generatedTestMarker);
   const byHash = new Map();
   for (const f of code) {
@@ -284,7 +336,9 @@ export function conformanceCensus(root) {
   );
   return {
     duplicateHome: duplicateGroups.reduce((n, g) => n + g.length - 1, 0),
-    nonResident: code.filter((f) => !cfg.residentPrefixes.some((p) => rel(f).startsWith(p))).length,
+    nonResident: code.filter(
+      (f) => !cfg.residentPrefixes.some((p) => rel(f).startsWith(p)),
+    ).length,
     manualTest: tests.filter(
       (f) =>
         !f.split("/").pop().includes(cfg.generatedTestMarker) &&
@@ -318,7 +372,10 @@ function main(argv) {
     return i >= 0 ? argv[i + 1] : fallback;
   };
   const root = resolve(arg("--root", process.cwd()));
-  const baselinePath = resolve(root, arg("--baseline", "config/archive-census-baseline.json"));
+  const baselinePath = resolve(
+    root,
+    arg("--baseline", "config/archive-census-baseline.json"),
+  );
   const current = { ...census(root), ...conformanceCensus(root) };
   const { detail, ...counts } = current;
   console.log(
@@ -349,7 +406,9 @@ function main(argv) {
         2,
       ) + "\n",
     );
-    console.log(`ARCHIVE_CENSUS_BASELINE_WRITTEN ${relative(root, baselinePath)}`);
+    console.log(
+      `ARCHIVE_CENSUS_BASELINE_WRITTEN ${relative(root, baselinePath)}`,
+    );
     return 0;
   }
   if (!existsSync(baselinePath)) {
@@ -375,6 +434,9 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   process.exit(main(process.argv.slice(2)));
 }

@@ -1,3 +1,4 @@
+// @deprecated superseded-by: tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -63,9 +64,17 @@ const BASELINE: string[] = [
   "TransactionContext",
   "TurnContext",
   "UniversalEnvContext",
-  "ValidatedExecutionAccountContext"
+  "ValidatedExecutionAccountContext",
 ];
-const CARRIERS = new Set(["ChainExecutionContext", "ExecutionContext", "JobStepContext", "PipelineStageContext", "RunContext", "ScreenerExecutionContext", "UniversalEnvContext"]);
+const CARRIERS = new Set([
+  "ChainExecutionContext",
+  "ExecutionContext",
+  "JobStepContext",
+  "PipelineStageContext",
+  "RunContext",
+  "ScreenerExecutionContext",
+  "UniversalEnvContext",
+]);
 
 function census(): string[] {
   const found = new Set<string>();
@@ -75,7 +84,10 @@ function census(): string[] {
       if (e.isDirectory()) scan(p);
       else if (e.name.endsWith(".ts")) {
         const text = readFileSync(p, "utf8");
-        for (const m of text.matchAll(/\b(?:export\s+)?(?:interface|type|class)\s+([A-Z]\w*Context)\b/g)) found.add(m[1]);
+        for (const m of text.matchAll(
+          /\b(?:export\s+)?(?:interface|type|class)\s+([A-Z]\w*Context)\b/g,
+        ))
+          found.add(m[1]);
       }
     }
   };

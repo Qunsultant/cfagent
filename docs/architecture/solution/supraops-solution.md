@@ -309,3 +309,5 @@ suprahub-solution.md section 8.2 and executed per
 | 2026-12-31 | Professional structure, GitOps modularization/native-configuration design; issue references moved to plan.                                                                  |
 | 2026-12-31 | Documentation-first design authority; individually deployable hubs integrating over API/MCP, no direct references.                                                          |
 | 2026-12-31 | Duty-review design: shared checklist standard, daily rotation, machine-checkable registry plus documented judgment, proposer never approver, fifteen-minute roster routing. |
+
+SupraOne census solution note (#8719): the archive census baseline is regenerated shrink-only vs current main, evidenceRecordGaps names unnamed gaps as its own ratchet category, and handDoor stays absent without duplicating the COO mechanism landing.

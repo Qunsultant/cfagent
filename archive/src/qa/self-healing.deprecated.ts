@@ -1,8 +1,8 @@
 // superseded-by: scripts/qa/smoke/qa-smoke.mjs
-// Archival record: approver CBO-mlops (#8719 residency shrink); observation: no production caller, disposition pinned by tests/mesh_golden_tasks_s18_2439.test.ts; successor scripts/qa/smoke/qa-smoke.mjs + src/qa/investigate.ts live.
+// Archival record: approver CBO-mlops (#8719 residency shrink); observation: no production caller, disposition pinned by tests/mesh_golden_tasks_s18_2439.test.ts; successor scripts/qa/smoke/qa-smoke.mjs + src/supra/supraops/qa/investigate.ts live.
 /**
  * DEPRECATED — superseded by scripts/qa/smoke/qa-smoke.mjs (issue filing,
- * `fileSelfHealIssues`) and src/qa/investigate.ts (the supervised
+ * `fileSelfHealIssues`) and src/supra/supraops/qa/investigate.ts (the supervised
  * diagnosis served by POST /api/qa/investigate). Disposition
  * recorded by issue #2439 (Agent Mesh S18), on this evidence:
  * this module landed alone in PR #7 and was never wired — it has

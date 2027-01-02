@@ -1917,3 +1917,5 @@ Check (r) classification: `tests/supra/supraivv/playwright/**/*.spec.ts` classif
 | 2026-12-31 | Professional structure: document control, table of contents, numbered headings, business outcome; issue references moved to plan.                          |
 | 2026-12-31 | Documentation-first: overarching document updated first, every change updates relevant documentation, enablement/features/API-MCP hub integration defined. |
 | 2026-12-31 | Shared checklist standard and daily duty rotation; no single-reviewer bottleneck, proposer never approver, fifteen-minute roster routing.                  |
+
+SupraOne proof contract (#8719): `verdict: PASS` only at zero failures/gaps (fail-on-unnamed-gap); any failure, gap, or archive-count rise vs baseline is `verdict: FAIL`, and gen:check passes on that honest FAIL artifact when there is no ratchet rise and no drift.
