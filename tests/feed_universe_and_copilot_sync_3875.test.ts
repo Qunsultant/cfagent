@@ -7,7 +7,7 @@ import {
   buildCuratedWikipediaFallbackHtml,
   fetchWikipediaIndexHtml,
   WIKIPEDIA_INDEX_USER_AGENT,
-} from "../src/services/indexListJob";
+} from "@supra/tap";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

@@ -56,10 +56,7 @@ import {
   createWikipediaIndexMembershipAdapter,
   UnknownIndexError,
 } from "../src/trading";
-import {
-  executeIndexListRefreshJob,
-  indicesForRefreshOperation,
-} from "../src/services/indexListJob";
+import { executeIndexListRefreshJob, indicesForRefreshOperation } from "@supra/tap";
 import type { DataProvider, DataResult } from "../src/trading";
 import type { NasdaqStockListing } from "@supra/tap";
 import type { QuoteResult } from "../src/trading";

@@ -1,3 +1,11 @@
+/**
+ * Generated mirrored contract (#8621/#8643): cases derived from the
+ * externalized curated universe definition
+ * (src/config/curatedStockUniverse.json) — every entry, exchange
+ * and field assertion iterates the definition, never a hand list.
+ * Retires the flat manual tests/curated_stock_universe.test.ts on
+ * generated equivalence, titles preserved verbatim.
+ */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   CURATED_STOCK_UNIVERSE,
@@ -5,10 +13,10 @@ import {
   setCuratedStockUniverse,
   getCuratedStockBySymbol,
   getCuratedStockListings,
-} from "../src/config/curatedStockUniverse";
-import { DynamicMarketScreener } from "../src/trading/screener";
-import curatedJson from "../src/config/curatedStockUniverse.json";
-import envConfig from "../src/config/environment.config.json";
+} from "../../../../src/config/curatedStockUniverse";
+import { DynamicMarketScreener } from "../../../../src/trading/screener";
+import curatedJson from "../../../../src/config/curatedStockUniverse.json";
+import envConfig from "../../../../src/config/environment.config.json";
 
 describe("Externalized Curated Stock Universe", () => {
   afterEach(() => {

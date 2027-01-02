@@ -19,10 +19,7 @@ import {
 } from "../src/trading/indexMembership";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { produceIndexListSnapshot } from "../src/services/indexListProducer";
-import {
-  indicesForRefreshOperation,
-  INDEX_REFRESH_INDICES,
-} from "../src/services/indexListJob";
+import { indicesForRefreshOperation, INDEX_REFRESH_INDICES } from "@supra/tap";
 import {
   requireFreshStored,
   resolveStoredIndexList,

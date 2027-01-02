@@ -334,3 +334,27 @@ consumed with the boundary stated:
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Added protocol-only cross-hub communication, independent hub deployment, and platform context as validated claims. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## One acquisition job realization (plan Slice 3)
+
+`src/supra/supratap/core/acquisition/acquisitionJob.ts` is the
+Template Method skeleton: validate parameters and the provider x
+dataset matrix, resolve the declared universe dependency (refuse
+by name, or dispatch hydration and re-resolve once), plan shards
+by the declared shard size, invoke the primary source per shard,
+request only missing symbols and fields from the gap-fill source,
+merge field by field with per-field provenance (source, role,
+as-of, live/delayed, stale against the freshness budget), account
+completeness, and persist one merged artifact. Dataset variation
+is a strategy row in `datasetStrategies.ts` declaring required
+fields; source variation is an adapter behind
+`ports/acquisitionPorts.ts`. Sequential execution runs one shard
+at a time; parallel execution is capped by `maxParallel`.
+Checkpointed shards are skipped on retry and named on the
+artifact. The job definition builder declares parameters and the
+universe dependency in the step, the parallel cap on the node,
+and no schedule: cadence belongs to scheduling, freshness is the
+declared data-quality budget. There is no Yahoo or broker branch
+in the skeleton.
+
+Consumer realization: `feed/pipeline/acquisitionStep.ts` registers `feed.acquire` on the feed step registry (`createFeedStepRegistry`), which SupraFlo's composed registry consumes, so every pipeline residency executes the same skeleton. The adapter binds ports only — stored index-list universe with hydration dispatched to the index-refresh job, capture-wired batch provider for quotes with envelope identity verified, timeliness read from row provenance — and returns the merged artifact summary as step output. Non-quotes datasets refuse by name (`ACQUISITION_DATASET_NOT_WIRED`) until their adapter leg lands in plan Slice 5. The index-list delegate remainder outside the home is archived path-mirrored with importers repointed to the barrel.

@@ -1,3 +1,5 @@
+// DEPRECATED (#7665 slice B): superseded by src/supra/supratap/core/indexListJob.ts and src/supra/supratap/adapters/providers/wikipedia/indexHtmlFetcher.ts — delegate remainder archived path-mirrored; every importer repointed to the @supra/tap barrel, zero callers remain. Archive copy, do not import.
+// superseded-by: src/supra/supratap/core/indexListJob.ts
 /**
  * Delegate remainder (#8045): job skeleton in
  * src/supra/supratap/core/indexListJob.ts, Wikipedia fetcher in

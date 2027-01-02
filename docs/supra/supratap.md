@@ -141,3 +141,19 @@ one job, not three implementations:
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Professional structure, metadata, contents, document index, and explicit what/realization/plan separation. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## One acquisition job (plan Slice 3)
+
+Acquisition is one parameterized job, not one job per source or
+dataset: a run declares universe, dataset, primary source,
+gap-fill source (or none), freshness budget, shard size, and
+sequential or parallel shard execution under a parallel cap.
+Single-source, primary plus gap-fill, and Yahoo-only runs are
+parameterizations of the same implementation; a broker primary
+completed by Yahoo and Yahoo alone produce the same merged
+artifact shape, with delayed values labelled per field. The
+universe is a declared dependency — hydration is its own job,
+never embedded in a data run — and completeness, missing symbols,
+and freshness are accounted on the artifact consumers read.
+
+The job is executable through the pipeline step registry as `feed.acquire`: the composed SupraFlo registry reaches it through the feed step registry, binding the stored universe and the capture-wired provider for the declared source. Quotes is the bound dataset leg; other declared datasets refuse by name until their adapter leg lands.

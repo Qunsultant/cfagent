@@ -34,10 +34,7 @@ import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { createD1IndexListDb, createD1IndexListStore, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { MockD1Database } from "./mock-d1";
 import { produceIndexListSnapshot } from "../src/services/indexListProducer";
-import {
-  executeIndexListRefreshJob,
-  INDEX_REFRESH_INDICES,
-} from "../src/services/indexListJob";
+import { executeIndexListRefreshJob, INDEX_REFRESH_INDICES } from "@supra/tap";
 import {
   requireFreshStored,
   resolveStoredIndexList,

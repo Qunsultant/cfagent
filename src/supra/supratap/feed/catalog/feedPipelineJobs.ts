@@ -70,6 +70,7 @@ import {
   type FeedJobTimeouts,
 } from "../config/feedJobTimeouts";
 import type { IndexListFetchService } from "../../core/indexListProducer";
+import { registerAcquisitionStep } from "../pipeline/acquisitionStep";
 import type {
   JobDefinition,
   JobDefinitionStore,
@@ -1055,6 +1056,11 @@ export function sortFeedShardKeys(keys: readonly string[]): string[] {
  */
 export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
   const registry = createBuiltinStepRegistry();
+
+  // Plan Slice 3 (#7665): the one parameterized acquisition job is
+  // executable in every pipeline residency through this registry —
+  // the wired consumer of runAcquisitionJob (acquisitionStep.ts).
+  registerAcquisitionStep(registry, deps);
 
   registry.register(FEED_PULL_STEP, async (ctx: JobStepContext) => {
     // Issue #5886 (6d): the market chain refuses a goalScreen

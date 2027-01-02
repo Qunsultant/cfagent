@@ -49,10 +49,7 @@ import {
   produceIndexListSnapshot,
   type IndexListFetchService,
 } from "../src/services/indexListProducer";
-import {
-  executeIndexListRefreshJob,
-  INDEX_REFRESH_INDICES,
-} from "../src/services/indexListJob";
+import { executeIndexListRefreshJob, INDEX_REFRESH_INDICES } from "@supra/tap";
 import {
   buildFeedJobRegistry,
   runFeedJob,

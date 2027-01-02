@@ -72,8 +72,10 @@ describe("#8045 parameterized index-list job", () => {
       "src/supra/supratap/index.ts",
     ])
       expect(existsSync(`${root}${p}`), p).toBe(true);
-    // services remainder delegates only (iShares section stays for #8040)
-    const svc = read("src/services/indexListJob.ts");
+    // services delegate remainder archived (#7665 slice B): live
+    // path gone, archive copy delegates only.
+    expect(existsSync(`${root}src/services/indexListJob.ts`)).toBe(false);
+    const svc = read("archive/src/services/indexListJob.deprecated.ts");
     expect(svc).not.toContain("executeIndexListRefreshJob(args");
     expect(svc).not.toContain("fetchWikipediaIndexHtml(url");
     // #7827: the services shim is gone; the adapter home is the one definition.
