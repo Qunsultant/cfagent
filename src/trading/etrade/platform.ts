@@ -7,17 +7,37 @@
  * - Human-in-the-Loop (HITL) Execution Safety with W3C Agent DID Attestations.
  */
 
-import type { Env, ETradeQuote, ETradeAccount, ETradePosition, ETradePositionLot, ETradeOrderDraft, ETradeOrderExecutionResult, ETradeBrokerStatus, StockScreenerFilter, StockScreenResult, ETradeOptionChain, ETradeOptionExpireDate, BrokerCancelOrderResult, BrokerReplaceOrderResult, ReplaceOrderParams, BrokerActivity, BrokerAlert, BrokerAlertDetails, BrokerRemoteOrder, BrokerTransactionDetails, BrokerWatchlist, BrokerWatchlistItem } from "../../types";
+import type {
+  Env,
+  ETradeQuote,
+  ETradeAccount,
+  ETradePosition,
+  ETradePositionLot,
+  ETradeOrderDraft,
+  ETradeOrderExecutionResult,
+  ETradeBrokerStatus,
+  StockScreenerFilter,
+  StockScreenResult,
+  ETradeOptionChain,
+  ETradeOptionExpireDate,
+  BrokerCancelOrderResult,
+  BrokerReplaceOrderResult,
+  ReplaceOrderParams,
+  BrokerActivity,
+  BrokerAlert,
+  BrokerAlertDetails,
+  BrokerRemoteOrder,
+  BrokerTransactionDetails,
+  BrokerWatchlist,
+  BrokerWatchlistItem,
+} from "../../types";
 import type { DatabaseORM } from "../../orm";
 import type { ExpectedTradeTerms, ITradingPlatform, OrderPreviewParams } from "../interfaces";
 import { etradeOrderKind, validateTradingOrderLegs } from "./optionOrders";
 import { ETradeRestClient } from "./client";
 import { isStubQuote } from "../quotePolicies";
 import { DynamicMarketScreener } from "../screener";
-import {
-  nasdaqUniverseSeamFromPorts,
-  type NasdaqUniverseSeam,
-} from "../screenerPipeline";
+import { nasdaqUniverseSeamFromPorts, type NasdaqUniverseSeam } from "../screenerPipeline";
 import type { DataProviderPorts } from "@supra/tap";
 import { buildRegisteredDataProviderPorts } from "@supra/tap";
 import type { TradePort } from "../../data/tradePorts";
@@ -53,8 +73,10 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * quoteStatus/source instead of impersonating the live feed.
  */
 export const STATIC_FALLBACK_QUOTE_STATUS = "STATIC_FALLBACK";
-export const STATIC_CURATED_QUOTE_SOURCE = "Static curated stock universe table (not live market data)";
-export const CACHED_UNIVERSE_QUOTE_SOURCE = "E*TRADE Market Universe (cached screener universe — not a live quote)";
+export const STATIC_CURATED_QUOTE_SOURCE =
+  "Static curated stock universe table (not live market data)";
+export const CACHED_UNIVERSE_QUOTE_SOURCE =
+  "E*TRADE Market Universe (cached screener universe — not a live quote)";
 
 /** True only when the quote was fetched live from the broker in this call. */
 export function isLiveQuoteStatus(quoteStatus?: string): boolean {
@@ -79,7 +101,13 @@ export function isNonLivePricingQuoteStatus(quoteStatus?: string): boolean {
  * #3359 mapper: an unrecognised status is never mapped onto OPEN
  * or REJECTED, which would invent a fact.
  */
-const KNOWN_REMOTE_ORDER_STATUSES = new Set(["OPEN", "EXECUTED", "CANCELLED", "INDIVIDUAL_FILLS", "REJECTED"]);
+const KNOWN_REMOTE_ORDER_STATUSES = new Set([
+  "OPEN",
+  "EXECUTED",
+  "CANCELLED",
+  "INDIVIDUAL_FILLS",
+  "REJECTED",
+]);
 
 function normalizeRemoteOrder(order: BrokerRemoteOrder): BrokerRemoteOrder {
   const rawStatus = String(order.status ?? "");
@@ -127,11 +155,13 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     private userLogin: string,
     private overrideEnv?: string,
     existingClient?: ETradeRestClient,
-    private storage?: import("../screenerPipeline").NasdaqUniverseRouteBundleInput["storage"]
+    private storage?: import("../screenerPipeline").NasdaqUniverseRouteBundleInput["storage"],
   ) {
     // Issue #1185: per-user platform — an explicit login is required.
     if (!userLogin) {
-      throw new Error("ETradeTradingPlatform requires an explicit userLogin (issue #1185: no default identity).");
+      throw new Error(
+        "ETradeTradingPlatform requires an explicit userLogin (issue #1185: no default identity).",
+      );
     }
     this.client = existingClient || new ETradeRestClient(env, userLogin, overrideEnv);
     this.screener = new DynamicMarketScreener();
@@ -156,8 +186,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       // or dynamically. The worker entry registers the real
       // builder; unregistered contexts resolve to null ports
       // and the seam keeps its legacy path.
-      this.dataProviderPortsPromise =
-        buildRegisteredDataProviderPorts(this.env);
+      this.dataProviderPortsPromise = buildRegisteredDataProviderPorts(this.env);
     }
     return this.dataProviderPortsPromise;
   }
@@ -182,10 +211,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
 
   private tradePorts(): Promise<TradePort | undefined> {
     if (!this.tradePortsPromise) {
-      this.tradePortsPromise = buildRegisteredTradePorts(
-        this.env,
-        this.orm,
-      ).then(
+      this.tradePortsPromise = buildRegisteredTradePorts(this.env, this.orm).then(
         (ports) => ports ?? this.orm?.trades,
       );
     }
@@ -223,11 +249,18 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     const mode = isMcp
       ? "mcp_remote"
       : hasApiKey
-      ? (envConfig.isLive ? "live_oauth" : "sandbox_api")
-      : "simulated_engine";
+        ? envConfig.isLive
+          ? "live_oauth"
+          : "sandbox_api"
+        : "simulated_engine";
 
     const protocol = isMcp ? "mcp_json_rpc" : hasApiKey ? "etrade_oauth_rest" : "sandbox_simulated";
-    const authStatus = await getETradeAuthStatus(this.env, this.userLogin, this.overrideEnv, await this.resolveTokenIdentity()).catch(() => ({
+    const authStatus = await getETradeAuthStatus(
+      this.env,
+      this.userLogin,
+      this.overrideEnv,
+      await this.resolveTokenIdentity(),
+    ).catch(() => ({
       authenticated: false,
       storedAt: undefined,
       renewable: false,
@@ -329,7 +362,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       // labeled simulated path below.
       if (envConfig.isLive) {
         throw new Error(
-          `E*TRADE live quote unavailable for ${cleanSym}: no live quote was returned and the curated static price is not served in the live environment (issue #922)`
+          `E*TRADE live quote unavailable for ${cleanSym}: no live quote was returned and the curated static price is not served in the live environment (issue #922)`,
         );
       }
       const price = curated.defaultPrice ?? 100.0;
@@ -364,7 +397,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     // legacy shape) — same fields, same stamp, no priced value.
     const unknownMode = resolveQuoteEtradeUnknownMode(
       levelsForQuoteSwitch(opts?.scoped, opts?.unknownMode, this.env?.QUOTE_ETRADE_UNKNOWN_MODE),
-      "throw"
+      "throw",
     ).mode;
     if (unknownMode === "zero-object") {
       return {
@@ -389,7 +422,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     }
     throw new Error(
       `E*TRADE auth required for ${cleanSym}: no valid OAuth tokens available ` +
-      `(quoteStatus=AUTH_REQUIRED, env=${envConfig.name})`
+        `(quoteStatus=AUTH_REQUIRED, env=${envConfig.name})`,
     );
   }
 
@@ -401,11 +434,16 @@ export class ETradeTradingPlatform implements ITradingPlatform {
    */
   async screenMarkets(
     filter: StockScreenerFilter = {},
-    seam?: NasdaqUniverseSeam
+    seam?: NasdaqUniverseSeam,
   ): Promise<StockScreenResult> {
     const resolved =
       seam ??
-      (await nasdaqUniverseSeamFromPorts(this.env, this.userLogin, this.storage, await this.dataProviderPorts()));
+      (await nasdaqUniverseSeamFromPorts(
+        this.env,
+        this.userLogin,
+        this.storage,
+        await this.dataProviderPorts(),
+      ));
     return this.screener.screenLive(filter, resolved);
   }
 
@@ -420,32 +458,46 @@ export class ETradeTradingPlatform implements ITradingPlatform {
 
   // Options data reads (#291 T5b): verbatim client passthroughs, matching
   // ETradeService's getOptionChains/getOptionExpireDates semantics exactly.
-  async getOptionChains(params: {
-    symbol: string;
-    expiryYear?: number;
-    expiryMonth?: number;
-    expiryDay?: number;
-    strikePrice?: number;
-    noOfStrikes?: number;
-    includeWeekly?: boolean;
-    chainType?: "CALL" | "PUT" | "CALLPUT";
-    includeRawResponse?: boolean;
-  }, requestBudget?: import("../interfaces").OptionRequestBudget): Promise<ETradeOptionChain | null> {
-    return requestBudget ? this.client.getOptionChains(params, requestBudget) : this.client.getOptionChains(params);
+  async getOptionChains(
+    params: {
+      symbol: string;
+      expiryYear?: number;
+      expiryMonth?: number;
+      expiryDay?: number;
+      strikePrice?: number;
+      noOfStrikes?: number;
+      includeWeekly?: boolean;
+      chainType?: "CALL" | "PUT" | "CALLPUT";
+      includeRawResponse?: boolean;
+    },
+    requestBudget?: import("../interfaces").OptionRequestBudget,
+  ): Promise<ETradeOptionChain | null> {
+    return requestBudget
+      ? this.client.getOptionChains(params, requestBudget)
+      : this.client.getOptionChains(params);
   }
 
-  async getOptionExpireDates(symbol: string, expiryType?: string, requestBudget?: import("../interfaces").OptionRequestBudget): Promise<ETradeOptionExpireDate[]> {
+  async getOptionExpireDates(
+    symbol: string,
+    expiryType?: string,
+    requestBudget?: import("../interfaces").OptionRequestBudget,
+  ): Promise<ETradeOptionExpireDate[]> {
     return requestBudget
       ? this.client.getOptionExpireDates(symbol, expiryType, requestBudget)
       : this.client.getOptionExpireDates(symbol, expiryType);
   }
 
   /** Verbatim client passthrough — see ITradingPlatform.getQuoteDetailed. */
-  async getQuoteDetailed(symbol: string): Promise<{ quote: ETradeQuote | null; error: string | null }> {
+  async getQuoteDetailed(
+    symbol: string,
+  ): Promise<{ quote: ETradeQuote | null; error: string | null }> {
     return this.client.fetchQuoteDetailed(symbol);
   }
 
-  async getPositions(accountKey?: string, includeBalance: boolean = false): Promise<{ account: ETradeAccount; positions: ETradePosition[] }> {
+  async getPositions(
+    accountKey?: string,
+    includeBalance: boolean = false,
+  ): Promise<{ account: ETradeAccount; positions: ETradePosition[] }> {
     const realPortfolio = await this.client.fetchPortfolio(accountKey, includeBalance);
     if (realPortfolio) return realPortfolio;
 
@@ -453,7 +505,9 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     const envConfig = this.getEnvConfig();
     if (accounts.length > 0) {
       const acc = accounts[0];
-      const bal = includeBalance ? await this.client.fetchBalance(acc.accountKey || acc.accountId).catch(() => null) : null;
+      const bal = includeBalance
+        ? await this.client.fetchBalance(acc.accountKey || acc.accountId).catch(() => null)
+        : null;
       return {
         account: {
           ...acc,
@@ -504,7 +558,8 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     }
     const normalized = orders.map(normalizeRemoteOrder);
     if (status === "all") return normalized;
-    if (status === "closed") return normalized.filter((o) => o.status !== "OPEN" && o.status !== "INDIVIDUAL_FILLS");
+    if (status === "closed")
+      return normalized.filter((o) => o.status !== "OPEN" && o.status !== "INDIVIDUAL_FILLS");
     return normalized.filter((o) => o.status === "OPEN" || o.status === "INDIVIDUAL_FILLS");
   }
 
@@ -597,11 +652,16 @@ export class ETradeTradingPlatform implements ITradingPlatform {
    * list rather than a lost write.
    */
   async createWatchlist(params: { name: string; symbols: string[] }): Promise<BrokerWatchlist> {
-    const cleanSymbols = Array.from(new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
+    const cleanSymbols = Array.from(
+      new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)),
+    );
     const cleanName = params.name.trim();
     const remoteRes = await this.client.createWatchlist({ name: cleanName, symbols: cleanSymbols });
     const source = remoteRes.success ? ("etrade_api" as const) : ("local_durable_sqlite" as const);
-    const watchlistId = remoteRes.success && remoteRes.watchlistId ? remoteRes.watchlistId : `wl_${crypto.randomUUID().slice(0, 10)}`;
+    const watchlistId =
+      remoteRes.success && remoteRes.watchlistId
+        ? remoteRes.watchlistId
+        : `wl_${crypto.randomUUID().slice(0, 10)}`;
     if (this.orm) {
       await this.orm.saveWatchlist({
         id: String(watchlistId),
@@ -621,8 +681,14 @@ export class ETradeTradingPlatform implements ITradingPlatform {
    * adds the items upstream instead. The audit event stays with the
    * service, which delegates the merge itself here.
    */
-  async saveWatchlist(params: { name: string; symbols: string[]; items?: BrokerWatchlistItem[] }): Promise<BrokerWatchlist> {
-    const cleanSymbols = Array.from(new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
+  async saveWatchlist(params: {
+    name: string;
+    symbols: string[];
+    items?: BrokerWatchlistItem[];
+  }): Promise<BrokerWatchlist> {
+    const cleanSymbols = Array.from(
+      new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)),
+    );
     const cleanName = params.name.trim();
     if (cleanSymbols.length === 0) {
       throw new Error("Cannot save empty watchlist: no valid symbols provided.");
@@ -635,10 +701,14 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       watchlistId = String(remoteRes.watchlistId);
       source = "etrade_api";
     } else if (existing) {
-      await this.client.addWatchlistItems({ watchlistId: existing.id, symbols: cleanSymbols }).catch(() => {});
+      await this.client
+        .addWatchlistItems({ watchlistId: existing.id, symbols: cleanSymbols })
+        .catch(() => {});
     }
     const mergedSymbols = existing
-      ? Array.from(new Set([...(JSON.parse(existing.symbolsJson || "[]") as string[]), ...cleanSymbols]))
+      ? Array.from(
+          new Set([...(JSON.parse(existing.symbolsJson || "[]") as string[]), ...cleanSymbols]),
+        )
       : cleanSymbols;
     const savedId = watchlistId || `wl_${crypto.randomUUID().slice(0, 10)}`;
     const savedRecord = this.orm
@@ -667,9 +737,11 @@ export class ETradeTradingPlatform implements ITradingPlatform {
 
   async previewOrder(params: OrderPreviewParams): Promise<ETradeOrderDraft> {
     const symbol = params.symbol.trim().toUpperCase();
-    const action = (params.action || params.orderAction || "BUY") as "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
+    const action = (params.action || params.orderAction || "BUY") as
+      "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
     const optionLegs = params.optionLegs || [];
-    const isOptionsOrder = params.assetClass === "options" || optionLegs.some((leg) => leg.securityType === "OPTN");
+    const isOptionsOrder =
+      params.assetClass === "options" || optionLegs.some((leg) => leg.securityType === "OPTN");
     const assetClass = params.assetClass || (isOptionsOrder ? "options" : "equity");
     if (params.assetClass === "options" && !optionLegs.some((leg) => leg.securityType === "OPTN")) {
       throw new Error("Options orders require at least one option contract leg.");
@@ -682,8 +754,16 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     const quote = isOptionsOrder || optionLegs.length ? undefined : await this.getQuote(symbol);
     const legsError = validateTradingOrderLegs(optionLegs, symbol);
     if (legsError) throw new Error(legsError);
-    if (isOptionsOrder && (!Number.isFinite(params.strategyNetDebit) || params.orderType !== "LIMIT" || !Number.isFinite(params.limitPrice) || Number(params.limitPrice) <= 0)) {
-      throw new Error("Options strategies require a finite net debit/credit and a positive limit price for broker preview.");
+    if (
+      isOptionsOrder &&
+      (!Number.isFinite(params.strategyNetDebit) ||
+        params.orderType !== "LIMIT" ||
+        !Number.isFinite(params.limitPrice) ||
+        Number(params.limitPrice) <= 0)
+    ) {
+      throw new Error(
+        "Options strategies require a finite net debit/credit and a positive limit price for broker preview.",
+      );
     }
     const orderId = `ord_${crypto.randomUUID().slice(0, 8)}`;
     const sessionId = params.sessionId || this.userLogin;
@@ -697,13 +777,20 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     if (auctionRefusal) throw new Error(auctionRefusal);
     const auctionPriceType = etradeAuctionPriceType(orderType, params.timeInForce);
 
-    let executionPrice = orderType === "LIMIT" && params.limitPrice ? params.limitPrice : quote?.lastPrice ?? 0;
+    let executionPrice =
+      orderType === "LIMIT" && params.limitPrice ? params.limitPrice : (quote?.lastPrice ?? 0);
     let estimatedTotal = Number(multiplyMoneyUsd(executionPrice, params.quantity));
     if (optionLegs.length) {
       const hasOptions = optionLegs.some((leg) => leg.securityType === "OPTN");
-      const shareQuantity = optionLegs.filter((leg) => leg.securityType === "EQ").reduce((total, leg) => total + leg.quantity, 0);
-      executionPrice = params.limitPrice ?? Math.abs(params.strategyNetDebit || 0) / (hasOptions ? 100 : Math.max(shareQuantity, 1));
-      estimatedTotal = Number(multiplyMoneyUsd(executionPrice, hasOptions ? params.quantity * 100 : shareQuantity));
+      const shareQuantity = optionLegs
+        .filter((leg) => leg.securityType === "EQ")
+        .reduce((total, leg) => total + leg.quantity, 0);
+      executionPrice =
+        params.limitPrice ??
+        Math.abs(params.strategyNetDebit || 0) / (hasOptions ? 100 : Math.max(shareQuantity, 1));
+      estimatedTotal = Number(
+        multiplyMoneyUsd(executionPrice, hasOptions ? params.quantity * 100 : shareQuantity),
+      );
     }
     // Issue #3839: percent bracket exits. E*TRADE has no native bracket
     // placement in this client, so the preview carries the computed legs;
@@ -712,7 +799,9 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     const percentRequested =
       params.takeProfitPercent !== undefined || params.stopLossPercent !== undefined;
     if (percentRequested && optionLegs.length > 0) {
-      throw new Error("Percent bracket exits are supported for equity orders only; option strategies price their own legs.");
+      throw new Error(
+        "Percent bracket exits are supported for equity orders only; option strategies price their own legs.",
+      );
     }
     if (
       percentRequested &&
@@ -744,13 +833,20 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     // preview gate and the panel label cannot disagree for one session.
     const envConfig = this.getEnvConfig();
     const hasKeys = Boolean(envConfig.etrade.apiKey && envConfig.etrade.apiSecret);
-    const authStatus = await getETradeAuthStatus(this.env, this.userLogin, this.overrideEnv, await this.resolveTokenIdentity()).catch(() => ({ authenticated: false }));
+    const authStatus = await getETradeAuthStatus(
+      this.env,
+      this.userLogin,
+      this.overrideEnv,
+      await this.resolveTokenIdentity(),
+    ).catch(() => ({ authenticated: false }));
 
     // Never create a local/simulated options draft from modeled client prices.
     // A strategy order must be previewed by the connected broker using its
     // current market data before it can enter the human-approval flow.
     if (isOptionsOrder && (!hasKeys || !authStatus.authenticated)) {
-      throw new Error("Connect and authorize E*TRADE to preview option strategies with current broker market data. No simulated option preview is available.");
+      throw new Error(
+        "Connect and authorize E*TRADE to preview option strategies with current broker market data. No simulated option preview is available.",
+      );
     }
 
     if (hasKeys && authStatus.authenticated) {
@@ -772,7 +868,10 @@ export class ETradeTradingPlatform implements ITradingPlatform {
 
         if (upstreamPreview) {
           if (optionLegs.length && !upstreamPreview.previewId) {
-            throw new Error(upstreamPreview.message || "E*TRADE did not provide a valid complex-order preview identifier. Nothing was submitted.");
+            throw new Error(
+              upstreamPreview.message ||
+                "E*TRADE did not provide a valid complex-order preview identifier. Nothing was submitted.",
+            );
           }
           if (upstreamPreview.previewId) {
             upstreamPreviewId = String(upstreamPreview.previewId);
@@ -789,7 +888,10 @@ export class ETradeTradingPlatform implements ITradingPlatform {
           }
         } else {
           brokerNotice = this.client.getLastError() || undefined;
-          if (optionLegs.length) throw new Error(`E*TRADE did not return a valid preview for this strategy: ${brokerNotice || "preview unavailable"}`);
+          if (optionLegs.length)
+            throw new Error(
+              `E*TRADE did not return a valid preview for this strategy: ${brokerNotice || "preview unavailable"}`,
+            );
         }
       } catch (err: any) {
         if (optionLegs.length) throw err;
@@ -819,7 +921,14 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       ? `E*TRADE ${brokerOrderType} Preview: ${params.quantity} strategy unit(s) of ${symbol} @ ${params.limitPrice ? `$${params.limitPrice.toFixed(2)} net` : "market"}. Estimated total: $${estimatedTotal.toLocaleString()} USD. No order has been placed; human approval is required.`
       : `E*TRADE Order Preview: ${action} ${params.quantity} ${symbol} @ ${orderType === "MARKET" ? "MKT (~$" + quote!.lastPrice.toFixed(2) + ")" : "$" + executionPrice.toFixed(2)}. Estimated Total: $${estimatedTotal.toLocaleString()} USD.${orderClass === "bracket" ? ` Bracket draft: take-profit $${takeProfit?.limitPrice?.toFixed(2) ?? "-"} / stop-loss $${stopLoss?.stopPrice?.toFixed(2) ?? "-"} (E*TRADE preview only; place exits separately).` : ""} NO SHARES HAVE BEEN BOUGHT. Awaiting explicit Human-in-the-Loop authorization.${isNonLivePricingQuoteStatus(pricingQuoteStatus) ? ` ${nonLivePricingNotice(pricingQuoteStatus)}` : ""}`;
     const storedPreviewNotes = optionLegs.length
-      ? JSON.stringify({ kind: "strategy-order-v1", assetClass, brokerOrderType, optionLegs, strategyNetDebit: params.strategyNetDebit, note: brokerNotice })
+      ? JSON.stringify({
+          kind: "strategy-order-v1",
+          assetClass,
+          brokerOrderType,
+          optionLegs,
+          strategyNetDebit: params.strategyNetDebit,
+          note: brokerNotice,
+        })
       : orderClass === "bracket"
         ? JSON.stringify({
             kind: "bracket-draft-v1",
@@ -862,10 +971,13 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       status: "previewed",
       proposerDid: didProof.proposerDid,
       authorizerDid: userDid,
-      proofSignature: didProof.signature.startsWith("sig_0x") ? didProof.signature : `sig_0x${didProof.signature}`,
+      proofSignature: didProof.signature.startsWith("sig_0x")
+        ? didProof.signature
+        : `sig_0x${didProof.signature}`,
       previewMessage,
       previewNotes: brokerNotice,
-      safetyNotice: "SAFETY GUARANTEE: NO CAPITAL HAS BEEN MOVED. HUMAN APPROVAL REQUIRED BEFORE BROKER EXECUTION.",
+      safetyNotice:
+        "SAFETY GUARANTEE: NO CAPITAL HAS BEEN MOVED. HUMAN APPROVAL REQUIRED BEFORE BROKER EXECUTION.",
       placedAt: new Date().toISOString(),
     };
 
@@ -901,23 +1013,34 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     return draft;
   }
 
-  async executeOrder(orderId: string, authorizerDid: string, decision: "approved" | "rejected", expectedTerms?: ExpectedTradeTerms): Promise<ETradeOrderExecutionResult> {
+  async executeOrder(
+    orderId: string,
+    authorizerDid: string,
+    decision: "approved" | "rejected",
+    expectedTerms?: ExpectedTradeTerms,
+  ): Promise<ETradeOrderExecutionResult> {
     const now = new Date().toISOString();
 
     // 1. Strict HITL Gate: authorizer must be a verified human user DID
     if (!authorizerDid || authorizerDid.startsWith("did:agent:")) {
-      throw new Error(`HITL Enforcement: Autonomous execution blocked. Authorizer DID must be a verified human user (received '${authorizerDid || "none"}').`);
+      throw new Error(
+        `HITL Enforcement: Autonomous execution blocked. Authorizer DID must be a verified human user (received '${authorizerDid || "none"}').`,
+      );
     }
 
     // 2. Draft record must exist in the trades home (D1)
     const trades = await this.tradePorts();
     const record = await trades?.findById(orderId);
     if (!record) {
-      throw new Error(`Order draft '${orderId}' not found. All orders must be previewed and drafted before execution.`);
+      throw new Error(
+        `Order draft '${orderId}' not found. All orders must be previewed and drafted before execution.`,
+      );
     }
 
     if (record.status !== "previewed") {
-      throw new Error(`Order draft '${orderId}' cannot be executed. Current status is '${record.status}'. Only 'previewed' drafts may be executed.`);
+      throw new Error(
+        `Order draft '${orderId}' cannot be executed. Current status is '${record.status}'. Only 'previewed' drafts may be executed.`,
+      );
     }
 
     // 2b. Issue #1393 (invariant 5): when the caller carries the
@@ -984,7 +1107,9 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     }
 
     if (decision !== "approved") {
-      throw new Error(`Invalid decision '${decision}'. Order execution requires explicit 'approved' decision.`);
+      throw new Error(
+        `Invalid decision '${decision}'. Order execution requires explicit 'approved' decision.`,
+      );
     }
 
     // #2389: an approved draft is placed through the real broker
@@ -1006,14 +1131,19 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       quantity,
       orderType: record.orderType,
       limitPrice:
-        record.orderType === "LIMIT" || record.orderType === "STOP_LIMIT" ? record.price : undefined,
+        record.orderType === "LIMIT" || record.orderType === "STOP_LIMIT"
+          ? record.price
+          : undefined,
       // Issue #4659 (matrix gap 7): the trigger the draft carries (#4654) rides
       // the place body, so an approved stop order states its price instead of
       // depending on the preview session alone.
       stopPrice: (record as { stopPrice?: number }).stopPrice,
       previewId:
-        record.orderRef && String(record.orderRef).trim() !== "" ? String(record.orderRef).trim() : undefined,
-      optionLegs: strategyOrder.optionLegs.length > 0 ? (strategyOrder.optionLegs as any) : undefined,
+        record.orderRef && String(record.orderRef).trim() !== ""
+          ? String(record.orderRef).trim()
+          : undefined,
+      optionLegs:
+        strategyOrder.optionLegs.length > 0 ? (strategyOrder.optionLegs as any) : undefined,
       strategyNetDebit: strategyOrder.strategyNetDebit ?? undefined,
       userLogin: authorizerDid,
     });
@@ -1085,12 +1215,17 @@ export class ETradeTradingPlatform implements ITradingPlatform {
   async replaceOrderRemote(params: ReplaceOrderParams): Promise<BrokerReplaceOrderResult> {
     const orderId = String(params?.orderId ?? "").trim();
     if (!orderId) {
-      return { success: false, orderId: "", message: "A replace needs the order id. Nothing was replaced." };
+      return {
+        success: false,
+        orderId: "",
+        message: "A replace needs the order id. Nothing was replaced.",
+      };
     }
 
     const current: any = await this.client.fetchOrderDetails(undefined, orderId).catch(() => null);
     if (!current) {
-      const lastError = typeof this.client.getLastError === "function" ? this.client.getLastError() : undefined;
+      const lastError =
+        typeof this.client.getLastError === "function" ? this.client.getLastError() : undefined;
       return {
         success: false,
         orderId,
@@ -1110,7 +1245,12 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     // the gate runs on 'simple' — kept here anyway so the rule has one home.
     const verdict = validateReplaceOrder({ broker: "etrade", orderClass: "simple" });
     if (!verdict.ok) {
-      return { success: false, orderId, code: verdict.code, message: `${verdict.message} Nothing was replaced.` };
+      return {
+        success: false,
+        orderId,
+        code: verdict.code,
+        message: `${verdict.message} Nothing was replaced.`,
+      };
     }
 
     // A change order states the WHOLE order, so unstated fields keep the values
@@ -1118,9 +1258,10 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     const priceType = String(current.priceType ?? "MARKET").toUpperCase();
     const isLimit = priceType === "LIMIT" || priceType === "STOP_LIMIT";
     const isStop = priceType === "STOP" || priceType === "STOP_LIMIT";
-    const quantity = Number.isFinite(params.quantity) && Number(params.quantity) > 0
-      ? Number(params.quantity)
-      : Number(current.quantity);
+    const quantity =
+      Number.isFinite(params.quantity) && Number(params.quantity) > 0
+        ? Number(params.quantity)
+        : Number(current.quantity);
     const limitPrice = Number.isFinite(params.limitPrice)
       ? Number(params.limitPrice)
       : isLimit && Number(current.limitPrice) > 0
@@ -1158,7 +1299,9 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       preview?.PreviewOrderResponse?.PreviewIds?.previewId ??
       preview?.PreviewOrderResponse?.PreviewIds?.[0]?.previewId ??
       preview?.PreviewIds?.previewId;
-    const previewError = preview?.Error?.message ?? preview?.PreviewOrderResponse?.messageList?.Message?.[0]?.description;
+    const previewError =
+      preview?.Error?.message ??
+      preview?.PreviewOrderResponse?.messageList?.Message?.[0]?.description;
     if (!previewId) {
       return {
         success: false,
@@ -1167,12 +1310,15 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       };
     }
 
-    const placed = await this.client.changeOrderPlace(undefined, { ...change, previewId }).catch(() => null);
+    const placed = await this.client
+      .changeOrderPlace(undefined, { ...change, previewId })
+      .catch(() => null);
     const newOrderId =
       placed?.PlaceOrderResponse?.OrderIds?.[0]?.orderId ??
       placed?.PlaceOrderResponse?.OrderIds?.orderId ??
       placed?.PlaceOrderResponse?.orderId;
-    const placeError = placed?.Error?.message ?? placed?.PlaceOrderResponse?.messageList?.Message?.[0]?.description;
+    const placeError =
+      placed?.Error?.message ?? placed?.PlaceOrderResponse?.messageList?.Message?.[0]?.description;
     if (!newOrderId) {
       return {
         success: false,
@@ -1192,7 +1338,10 @@ export class ETradeTradingPlatform implements ITradingPlatform {
    * Issue #3390: cancel through the client the other order calls already use.
    * The broker's result is returned as-is — no invented success.
    */
-  async cancelOrderRemote(orderId: string | number, accountKey?: string): Promise<BrokerCancelOrderResult> {
+  async cancelOrderRemote(
+    orderId: string | number,
+    accountKey?: string,
+  ): Promise<BrokerCancelOrderResult> {
     return this.client.cancelOrder(accountKey, orderId);
   }
 
@@ -1246,13 +1395,13 @@ export class ETradeTradingPlatform implements ITradingPlatform {
  * `session_timed` entry remains the capability declaration this mapping backs.
  */
 export type ETradeAuctionPriceType =
-  | "MARKET_ON_OPEN"
-  | "MARKET_ON_CLOSE"
-  | "LIMIT_ON_OPEN"
-  | "LIMIT_ON_CLOSE";
+  "MARKET_ON_OPEN" | "MARKET_ON_CLOSE" | "LIMIT_ON_OPEN" | "LIMIT_ON_CLOSE";
 
 /** The four documented price types, indexed by the pair that selects them. */
-const AUCTION_PRICE_TYPES: Record<"market" | "limit", Record<"opg" | "cls", ETradeAuctionPriceType>> = {
+const AUCTION_PRICE_TYPES: Record<
+  "market" | "limit",
+  Record<"opg" | "cls", ETradeAuctionPriceType>
+> = {
   market: { opg: "MARKET_ON_OPEN", cls: "MARKET_ON_CLOSE" },
   limit: { opg: "LIMIT_ON_OPEN", cls: "LIMIT_ON_CLOSE" },
 };
@@ -1262,7 +1411,9 @@ export function etradeAuctionPriceType(
   timeInForce: NormalizedTimeInForce | undefined,
 ): ETradeAuctionPriceType | null {
   if (!isAuctionTimeInForce(timeInForce)) return null;
-  const base = String(orderType ?? "MARKET").trim().toLowerCase();
+  const base = String(orderType ?? "MARKET")
+    .trim()
+    .toLowerCase();
   if (base !== "market" && base !== "limit") {
     // A stop cannot participate in an auction: E*TRADE documents no such price type.
     return null;

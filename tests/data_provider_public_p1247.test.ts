@@ -51,8 +51,34 @@ import {
   mapPublicQuoteRow,
   PublicDataError,
 } from "@supra/tap";
-import { createPkcePair, pkceChallengeFor, discoverAuthorizationServerFromResource, fetchAuthorizationServerMetadata, buildAuthorizationUrl, exchangeAuthorizationCode, refreshAccessToken, OAuth2Error } from "@supra/sec/identity/oauth2Core";
-import { DEFAULT_PUBLIC_OAUTH_SCOPES, PublicClientRejectedError, publicClientId, publicClientMetadataDocument, publicTokenKey, suggestedPublicCredentialRef, storePublicTokens, getStoredPublicTokens, revokeStoredPublicTokens, storePublicPersonalToken, getPublicOAuthPending, startPublicOAuth, completePublicOAuth, getPublicAccessToken, resolvePublicCredentialRef, type PublicTokenSet } from "@supra/sec/identity/publicOAuth";
+import {
+  createPkcePair,
+  pkceChallengeFor,
+  discoverAuthorizationServerFromResource,
+  fetchAuthorizationServerMetadata,
+  buildAuthorizationUrl,
+  exchangeAuthorizationCode,
+  refreshAccessToken,
+  OAuth2Error,
+} from "@supra/sec/identity/oauth2Core";
+import {
+  DEFAULT_PUBLIC_OAUTH_SCOPES,
+  PublicClientRejectedError,
+  publicClientId,
+  publicClientMetadataDocument,
+  publicTokenKey,
+  suggestedPublicCredentialRef,
+  storePublicTokens,
+  getStoredPublicTokens,
+  revokeStoredPublicTokens,
+  storePublicPersonalToken,
+  getPublicOAuthPending,
+  startPublicOAuth,
+  completePublicOAuth,
+  getPublicAccessToken,
+  resolvePublicCredentialRef,
+  type PublicTokenSet,
+} from "@supra/sec/identity/publicOAuth";
 import { verifyState } from "@supra/sec";
 import {
   createPublicDataProvider,
@@ -251,13 +277,15 @@ interface RecordedCall {
  * + the authorize-endpoint probe, routed by URL. `tools` and the
  * per-tool text results are overridable per test.
  */
-function makeFakeNetwork(overrides: {
-  tools?: unknown[];
-  toolText?: Record<string, string | ((args: any) => string)>;
-  tokenResponse?: Record<string, unknown>;
-  authorizeProbe?: "redirect" | "client-rejected";
-  sseToolsCall?: boolean;
-} = {}) {
+function makeFakeNetwork(
+  overrides: {
+    tools?: unknown[];
+    toolText?: Record<string, string | ((args: any) => string)>;
+    tokenResponse?: Record<string, unknown>;
+    authorizeProbe?: "redirect" | "client-rejected";
+    sseToolsCall?: boolean;
+  } = {},
+) {
   const calls: RecordedCall[] = [];
   const tools = overrides.tools ?? FIXTURE_TOOLS;
   const toolText: Record<string, string | ((args: any) => string)> = {
@@ -270,9 +298,15 @@ function makeFakeNetwork(overrides: {
   };
   const fetchImpl = async (input: any, init: any = {}): Promise<Response> => {
     const url = typeof input === "string" ? input : input.url;
-    const method = (init.method ?? (typeof input !== "string" ? input.method : undefined) ?? "GET").toUpperCase();
+    const method = (
+      init.method ??
+      (typeof input !== "string" ? input.method : undefined) ??
+      "GET"
+    ).toUpperCase();
     const headers: Record<string, string> = {};
-    const rawHeaders = init.headers ?? (typeof input !== "string" ? Object.fromEntries(input.headers.entries()) : {});
+    const rawHeaders =
+      init.headers ??
+      (typeof input !== "string" ? Object.fromEntries(input.headers.entries()) : {});
     for (const [k, v] of Object.entries(rawHeaders)) headers[k.toLowerCase()] = String(v);
     const bodyText = typeof init.body === "string" ? init.body : undefined;
     let jsonBody: any;
@@ -302,10 +336,16 @@ function makeFakeNetwork(overrides: {
     // Public rejects this client_id before redirecting the browser).
     if (url.startsWith(AUTHORIZE_ENDPOINT)) {
       if (overrides.authorizeProbe === "client-rejected") {
-        return new Response(JSON.stringify({ error: "invalid_request", error_description: "client_id is not registered" }), {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({
+            error: "invalid_request",
+            error_description: "client_id is not registered",
+          }),
+          {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          },
+        );
       }
       return new Response(null, { status: 302, headers: { Location: "https://public.com/login" } });
     }
@@ -346,17 +386,24 @@ function makeFakeNetwork(overrides: {
       if (rpc.method === "tools/call") {
         const name = rpc.params?.name as string;
         const spec = toolText[name];
-        const text = typeof spec === "function" ? spec(rpc.params?.arguments ?? {}) : spec ?? "";
+        const text = typeof spec === "function" ? spec(rpc.params?.arguments ?? {}) : (spec ?? "");
         const result = { content: [{ type: "text", text }] };
         if (overrides.sseToolsCall) {
-          return new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: rpc.id, result })}\n\n`, {
-            status: 200,
-            headers: { "Content-Type": "text/event-stream" },
-          });
+          return new Response(
+            `event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: rpc.id, result })}\n\n`,
+            {
+              status: 200,
+              headers: { "Content-Type": "text/event-stream" },
+            },
+          );
         }
         return Response.json({ jsonrpc: "2.0", id: rpc.id, result });
       }
-      return Response.json({ jsonrpc: "2.0", id: rpc.id, error: { code: -32601, message: "method not found" } });
+      return Response.json({
+        jsonrpc: "2.0",
+        id: rpc.id,
+        error: { code: -32601, message: "method not found" },
+      });
     }
     throw new Error(`fake network: unexpected URL ${url}`);
   };
@@ -371,7 +418,13 @@ function makeFakeSessionQuota() {
     idFromName: (name: string) => name,
     get: (_id: unknown) => ({
       fetch: async (req: Request) => {
-        const body = (await req.json()) as { op: string; ns: string; key: string; value?: string; ttl?: number };
+        const body = (await req.json()) as {
+          op: string;
+          ns: string;
+          key: string;
+          value?: string;
+          ttl?: number;
+        };
         ops.push({ ns: body.ns, op: body.op, key: body.key });
         const full = `${body.ns}::${body.key}`;
         if (body.op === "get") return Response.json({ value: data.get(full) ?? null });
@@ -390,7 +443,10 @@ function makeFakeSessionQuota() {
   return { namespace, data, ops };
 }
 
-function makeEnv(store: ReturnType<typeof makeFakeSessionQuota>, extra: Record<string, unknown> = {}): Env {
+function makeEnv(
+  store: ReturnType<typeof makeFakeSessionQuota>,
+  extra: Record<string, unknown> = {},
+): Env {
   return {
     // #7126 (#6803 Credentials family): the Public token store
     // lives on D1 — fresh MockD1Database plus the
@@ -415,7 +471,10 @@ function fakeBlobStorage() {
   };
 }
 
-function staticClient(token: string | null, net: ReturnType<typeof makeFakeNetwork>): PublicMcpClient {
+function staticClient(
+  token: string | null,
+  net: ReturnType<typeof makeFakeNetwork>,
+): PublicMcpClient {
   return new PublicMcpClient({
     accessTokenProvider: async () => token,
     fetchImpl: net.fetchImpl,
@@ -528,7 +587,9 @@ describe("public schema mapping", () => {
 
   it("extractExpirations reads string arrays, date-field objects, and wrappers", () => {
     expect(extractExpirations(["2026-01-16", "2026-02-20"])).toEqual(["2026-01-16", "2026-02-20"]);
-    expect(extractExpirations({ expirations: [{ expirationDate: "2026-01-16" }] })).toEqual(["2026-01-16"]);
+    expect(extractExpirations({ expirations: [{ expirationDate: "2026-01-16" }] })).toEqual([
+      "2026-01-16",
+    ]);
     expect(extractExpirations({ data: { dates: ["Fri, Jan 16 2026 (2026-01-16)"] } })).toEqual([]);
     expect(extractExpirations(null)).toEqual([]);
   });
@@ -575,8 +636,15 @@ describe("public data reads and mapping", () => {
   it("quotes: a schema declaring 'tickers' instead of 'symbols' is honoured", async () => {
     const tools = FIXTURE_TOOLS.map((t) =>
       t.name === "get_quotes"
-        ? { ...t, inputSchema: { type: "object", properties: { tickers: { type: "array" } }, required: ["tickers"] } }
-        : t
+        ? {
+            ...t,
+            inputSchema: {
+              type: "object",
+              properties: { tickers: { type: "array" } },
+              required: ["tickers"],
+            },
+          }
+        : t,
     );
     const net = makeFakeNetwork({ tools });
     const client = staticClient(PERSONAL_TOKEN, net);
@@ -587,20 +655,31 @@ describe("public data reads and mapping", () => {
   it("quotes: a per-symbol schema falls back to one call per symbol", async () => {
     const tools = FIXTURE_TOOLS.map((t) =>
       t.name === "get_quotes"
-        ? { ...t, inputSchema: { type: "object", properties: { symbol: { type: "string" } }, required: ["symbol"] } }
-        : t
+        ? {
+            ...t,
+            inputSchema: {
+              type: "object",
+              properties: { symbol: { type: "string" } },
+              required: ["symbol"],
+            },
+          }
+        : t,
     );
     const net = makeFakeNetwork({
       tools,
       toolText: {
         get_quotes: (args: any) =>
-          JSON.stringify({ quotes: QUOTES_PAYLOAD.quotes.filter((q) => q.instrument.symbol === args.symbol) }),
+          JSON.stringify({
+            quotes: QUOTES_PAYLOAD.quotes.filter((q) => q.instrument.symbol === args.symbol),
+          }),
       },
     });
     const client = staticClient(PERSONAL_TOKEN, net);
     const read = await readPublicQuotes(client, ["AAPL", "MSFT"]);
     expect(extractPublicQuoteRows(read.payload)).toHaveLength(2);
-    const quoteCalls = net.calls.filter((c) => c.jsonBody?.method === "tools/call" && c.jsonBody?.params?.name === "get_quotes");
+    const quoteCalls = net.calls.filter(
+      (c) => c.jsonBody?.method === "tools/call" && c.jsonBody?.params?.name === "get_quotes",
+    );
     expect(quoteCalls).toHaveLength(2);
   });
 
@@ -610,13 +689,17 @@ describe("public data reads and mapping", () => {
     const read = await readPublicOptionExpirations(client, "AAPL");
     expect(read.expirations).toEqual(["2026-01-16", "2026-02-20"]);
     const expCall = net.calls.find(
-      (c) => c.jsonBody?.method === "tools/call" && c.jsonBody?.params?.name === "get_option_expirations"
+      (c) =>
+        c.jsonBody?.method === "tools/call" &&
+        c.jsonBody?.params?.name === "get_option_expirations",
     )!;
     expect(expCall.jsonBody.params.arguments).toEqual({ symbol: "AAPL", account_id: "acct-1" });
   });
 
   it("expirations: a required account id that cannot be read is reported by name, and the tool is never called", async () => {
-    const net = makeFakeNetwork({ toolText: { get_accounts: JSON.stringify([{ type: "BROKERAGE" }]) } });
+    const net = makeFakeNetwork({
+      toolText: { get_accounts: JSON.stringify([{ type: "BROKERAGE" }]) },
+    });
     const client = staticClient(PERSONAL_TOKEN, net);
     await expect(readPublicOptionExpirations(client, "AAPL")).rejects.toThrow(/account_id/);
     const expCalls = net.calls.filter((c) => c.jsonBody?.params?.name === "get_option_expirations");
@@ -648,7 +731,7 @@ describe("public data reads and mapping", () => {
     expect(second.put).toBeUndefined();
     expect("delta" in (second.call as object)).toBe(false);
     const chainCall = net.calls.find(
-      (c) => c.jsonBody?.method === "tools/call" && c.jsonBody?.params?.name === "get_option_chain"
+      (c) => c.jsonBody?.method === "tools/call" && c.jsonBody?.params?.name === "get_option_chain",
     )!;
     expect(chainCall.jsonBody.params.arguments).toEqual({
       symbol: "AAPL",
@@ -678,7 +761,9 @@ describe("public data reads and mapping", () => {
   });
 
   it("chain: a payload with no parseable contracts is a null chain (conformant), not an invention", async () => {
-    const net = makeFakeNetwork({ toolText: { get_option_chain: JSON.stringify({ symbol: "AAPL", calls: [], puts: [] }) } });
+    const net = makeFakeNetwork({
+      toolText: { get_option_chain: JSON.stringify({ symbol: "AAPL", calls: [], puts: [] }) },
+    });
     const client = staticClient(PERSONAL_TOKEN, net);
     const read = await readPublicOptionChain(client, "AAPL", "2026-01-16");
     expect(read.chain).toBeNull();
@@ -748,7 +833,7 @@ describe("oauth2 core", () => {
         codeChallenge: pair.challenge,
         scopes: DEFAULT_PUBLIC_OAUTH_SCOPES,
         resource: PUBLIC_MCP_URL,
-      })
+      }),
     );
     expect(url.searchParams.get("response_type")).toBe("code");
     expect(url.searchParams.get("client_id")).toBe(publicClientId(ORIGIN));
@@ -770,7 +855,7 @@ describe("oauth2 core", () => {
         clientId: publicClientId(ORIGIN),
         codeVerifier: "verifier-1",
       },
-      net.fetchImpl
+      net.fetchImpl,
     );
     expect(tokens.accessToken).toBe(ACCESS_TOKEN);
     expect(tokens.refreshToken).toBe(REFRESH_TOKEN);
@@ -788,10 +873,16 @@ describe("oauth2 core", () => {
   });
 
   it("refresh grant keeps the stored refresh token when the response omits one", async () => {
-    const net = makeFakeNetwork({ tokenResponse: { access_token: NEW_ACCESS_TOKEN, expires_in: 3600 } });
+    const net = makeFakeNetwork({
+      tokenResponse: { access_token: NEW_ACCESS_TOKEN, expires_in: 3600 },
+    });
     const tokens = await refreshAccessToken(
-      { tokenEndpoint: TOKEN_ENDPOINT, refreshToken: REFRESH_TOKEN, clientId: publicClientId(ORIGIN) },
-      net.fetchImpl
+      {
+        tokenEndpoint: TOKEN_ENDPOINT,
+        refreshToken: REFRESH_TOKEN,
+        clientId: publicClientId(ORIGIN),
+      },
+      net.fetchImpl,
     );
     expect(tokens.accessToken).toBe(NEW_ACCESS_TOKEN);
     expect(tokens.refreshToken).toBe(REFRESH_TOKEN);
@@ -803,10 +894,19 @@ describe("oauth2 core", () => {
 
   it("a token-endpoint error surfaces as OAuth2Error with the provider's description", async () => {
     const fetchImpl = (async () =>
-      Response.json({ error: "invalid_grant", error_description: "code expired" }, { status: 400 })) as unknown as typeof fetch;
+      Response.json(
+        { error: "invalid_grant", error_description: "code expired" },
+        { status: 400 },
+      )) as unknown as typeof fetch;
     const err = await exchangeAuthorizationCode(
-      { tokenEndpoint: TOKEN_ENDPOINT, code: "x", redirectUri: "https://a/b", clientId: "c", codeVerifier: "v" },
-      fetchImpl
+      {
+        tokenEndpoint: TOKEN_ENDPOINT,
+        code: "x",
+        redirectUri: "https://a/b",
+        clientId: "c",
+        codeVerifier: "v",
+      },
+      fetchImpl,
     ).catch((e) => e);
     expect(err).toBeInstanceOf(OAuth2Error);
     expect((err as Error).message).toMatch(/code expired/);
@@ -902,7 +1002,9 @@ describe("public token source (adapter-facing)", () => {
       storedAt: new Date().toISOString(),
       userLogin: LOGIN,
     });
-    const net = makeFakeNetwork({ tokenResponse: { access_token: NEW_ACCESS_TOKEN, expires_in: 3600 } });
+    const net = makeFakeNetwork({
+      tokenResponse: { access_token: NEW_ACCESS_TOKEN, expires_in: 3600 },
+    });
     expect(await getPublicAccessToken(env, LOGIN, net.fetchImpl)).toBe(NEW_ACCESS_TOKEN);
     const persisted = await getStoredPublicTokens(env, LOGIN);
     expect(persisted?.accessToken).toBe(NEW_ACCESS_TOKEN);
@@ -943,7 +1045,9 @@ describe("public OAuth connect flow", () => {
     const pending = await getPublicOAuthPending(env, state);
     expect(pending?.userLogin).toBe(LOGIN);
     expect(pending?.tokenEndpoint).toBe(TOKEN_ENDPOINT);
-    expect(url.searchParams.get("code_challenge")).toBe(await pkceChallengeFor(pending!.codeVerifier));
+    expect(url.searchParams.get("code_challenge")).toBe(
+      await pkceChallengeFor(pending!.codeVerifier),
+    );
   });
 
   it("start: when Public rejects the client_id, the flow fails with the honest explanation (cfpay production finding)", async () => {
@@ -959,9 +1063,9 @@ describe("public OAuth connect flow", () => {
     const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const net = makeFakeNetwork();
-    await expect(completePublicOAuth(env, "forged.state.value", "auth-code-1", LOGIN, net.fetchImpl)).rejects.toThrow(
-      /state/
-    );
+    await expect(
+      completePublicOAuth(env, "forged.state.value", "auth-code-1", LOGIN, net.fetchImpl),
+    ).rejects.toThrow(/state/);
     expect(net.calls.filter((c) => c.url === TOKEN_ENDPOINT)).toHaveLength(0);
     expect(await getStoredPublicTokens(env, LOGIN)).toBeNull();
   });
@@ -981,7 +1085,9 @@ describe("public OAuth connect flow", () => {
     expect(stored?.refreshToken).toBe(REFRESH_TOKEN);
     // The pending record is single-use: consumed by the callback.
     expect(await getPublicOAuthPending(env, state)).toBeNull();
-    await expect(completePublicOAuth(env, state, "auth-code-1", LOGIN, net.fetchImpl)).rejects.toThrow();
+    await expect(
+      completePublicOAuth(env, state, "auth-code-1", LOGIN, net.fetchImpl),
+    ).rejects.toThrow();
     // RESOURCE provider, not a login provider: no write ever touched
     // the login-session namespace, and the identity is the PRE-EXISTING
     // session's login (the pending's), never one Public chose.
@@ -995,7 +1101,9 @@ describe("public OAuth connect flow", () => {
     const net = makeFakeNetwork();
     const { authorizeUrl } = await startPublicOAuth(env, LOGIN, ORIGIN, net.fetchImpl);
     const state = new URL(authorizeUrl).searchParams.get("state")!;
-    await expect(completePublicOAuth(env, state, "auth-code-1", "mallory", net.fetchImpl)).rejects.toThrow(/login/);
+    await expect(
+      completePublicOAuth(env, state, "auth-code-1", "mallory", net.fetchImpl),
+    ).rejects.toThrow(/login/);
     expect(await getStoredPublicTokens(env, LOGIN)).toBeNull();
     expect(await getStoredPublicTokens(env, "mallory")).toBeNull();
   });
@@ -1076,7 +1184,12 @@ describe("public adapter", () => {
       { year: 2026, month: 1, day: 16 },
       { year: 2026, month: 2, day: 20 },
     ]);
-    const chain = await provider.getOptionsChain!({ symbol: "AAPL", expiryYear: 2026, expiryMonth: 1, expiryDay: 16 });
+    const chain = await provider.getOptionsChain!({
+      symbol: "AAPL",
+      expiryYear: 2026,
+      expiryMonth: 1,
+      expiryDay: 16,
+    });
     expect(chain.capability).toBe("optionsChains");
     expect((chain.result as any).pairs).toHaveLength(2);
   });
@@ -1091,7 +1204,7 @@ describe("public adapter", () => {
     await provider.getQuote!("AAPL", { runId: "run-pub-1", tenantId: "default", userLogin: LOGIN });
     await provider.getOptionsChain!(
       { symbol: "AAPL", expiryYear: 2026, expiryMonth: 1, expiryDay: 16 },
-      { runId: "run-pub-1", tenantId: "default", userLogin: LOGIN }
+      { runId: "run-pub-1", tenantId: "default", userLogin: LOGIN },
     );
     const records = listCapturesByProvider(sql, "default", "public");
     expect(records).toHaveLength(2);
@@ -1115,7 +1228,11 @@ describe("public adapter", () => {
     const report = await runDataProviderConformance(provider);
     expect(report.providerId).toBe("public");
     expect(report.ok).toBe(true);
-    expect(report.checks.map((c) => c.capability)).toEqual(["quotes", "optionsChains", "historicalBars"]);
+    expect(report.checks.map((c) => c.capability)).toEqual([
+      "quotes",
+      "optionsChains",
+      "historicalBars",
+    ]);
   });
 
   it("without a token the fetch fails honestly (no fabricated data)", async () => {
@@ -1179,7 +1296,7 @@ describe("public registration and lifecycle", () => {
     ctx: DataProviderRoutesDeps,
     method: string,
     path: string,
-    body?: unknown
+    body?: unknown,
   ): Promise<Response> {
     const url = new URL(`https://agent.internal${path}`);
     const request = new Request(url, {
@@ -1187,7 +1304,15 @@ describe("public registration and lifecycle", () => {
       headers: body !== undefined ? { "Content-Type": "application/json" } : {},
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return (await handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1")) as Response;
+    return (await handleDataProviderRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      url,
+      path,
+      "session-1",
+    )) as Response;
   }
 
   it("GET /data-providers: the public adapter is registered-available with its capabilities; nothing resolves while seeded", async () => {
@@ -1214,7 +1339,9 @@ describe("public registration and lifecycle", () => {
     const registry = new DataProviderRegistry();
     registry.register(createPublicDataProvider(staticClient(PERSONAL_TOKEN, net)));
     // Seeded "registered" state: resolution refuses.
-    expect(() => registry.resolveRoute("quotes", listProviderConfigs(sql), listCapabilityRoutes(sql))).toThrow();
+    expect(() =>
+      registry.resolveRoute("quotes", listProviderConfigs(sql), listCapabilityRoutes(sql)),
+    ).toThrow();
 
     // Lifecycle path through the service-level transitions the routes use:
     // configure (sessionstore ref) → verify (verifier stubbed at the client
@@ -1247,8 +1374,16 @@ describe("public registration and lifecycle", () => {
       expect(enabled.status).toBe(200);
 
       // Operator routing act: compose public as the quotes primary.
-      upsertCapabilityRoute(sql, { capability: "quotes", primaryProviderId: "public", gapFillProviderId: null });
-      const assignment = registry.resolveRoute("quotes", listProviderConfigs(sql), listCapabilityRoutes(sql));
+      upsertCapabilityRoute(sql, {
+        capability: "quotes",
+        primaryProviderId: "public",
+        gapFillProviderId: null,
+      });
+      const assignment = registry.resolveRoute(
+        "quotes",
+        listProviderConfigs(sql),
+        listCapabilityRoutes(sql),
+      );
       expect(assignment.primary.id).toBe("public");
     } finally {
       vi.unstubAllGlobals();
