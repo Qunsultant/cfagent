@@ -7,7 +7,7 @@
  * resolution. The doors (doors/screenerDoors.ts) keep the I/O —
  * D1 reads, R2 stores, quota charging — and call these for every
  * decision, so the behavior the doors shipped with is pinned here
- * by tests/suprares_core_convergence_8007.test.ts.
+ * by tests/supra/suprares/component/core-convergence.generated.contract.medium.i2.test.ts.
  */
 import type { ScreenerRunResult } from "../ports/screenerPorts";
 
