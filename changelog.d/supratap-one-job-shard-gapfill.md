@@ -5,3 +5,4 @@
 - Census regenerated against latest main: nonResident 1779->1778, manualTest 2551->2549.
 - Architecture: SupraFlo step types consumed through the @supra/flo barrel only.
 - Census regenerated against latest main: nonResident 1778->1777, manualTest 2548->2546.
+- Retrigger on latest main merge.
