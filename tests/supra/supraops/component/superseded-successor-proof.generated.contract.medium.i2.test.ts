@@ -1268,9 +1268,9 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
     expect(ok.status).toBe(0);
     const sensitive = runProof({
       ...base,
-      old_files: ["src/workflows/paymentWorkflow.ts"],
+      old_files: ["src/supra/supraflo/workflows/paymentWorkflow.ts"],
       successor_files: ["src/a.ts"],
-      absorption: [{ ...entry, path: "src/workflows/paymentWorkflow.ts" }],
+      absorption: [{ ...entry, path: "src/supra/supraflo/workflows/paymentWorkflow.ts" }],
     });
     expect(sensitive.status).toBe(1);
     expect(sensitive.stdout).toContain("security/money");

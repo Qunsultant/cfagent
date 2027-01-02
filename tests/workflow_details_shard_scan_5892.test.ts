@@ -44,7 +44,7 @@ import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   isInnerShardScanJobId,
   shardScanJobId,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   listD1JobRunRecordSummaries,
 } from "../src/services/runSummaries";
