@@ -26,7 +26,7 @@ import {
   runPaymentWorkflowFlow,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 
 const RECIPIENT = "0x1111111111111111111111111111111111111111";
 const PAYER = "0x2222222222222222222222222222222222222222";

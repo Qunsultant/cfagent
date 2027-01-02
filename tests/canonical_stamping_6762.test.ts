@@ -40,7 +40,7 @@ import {
   finalizeScreenerCollation,
   linkageFromStageOutputs,
   shardOutcomeFromStageOutputs,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,
