@@ -88,8 +88,8 @@
  * seam for them and per-adapter wrapping is forbidden; the follow-up
  * sub-issue under #4930 owns that wiring.
  */
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import {
   createSchemaError,
   SchemaComponentError,

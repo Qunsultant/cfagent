@@ -97,8 +97,8 @@ import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import { generationId, newRunId } from "../../../services/executionTreeIds";
 import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../../services/premiumQuota";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 import { resolvePayerWalletIdentity, type WalletLoginResolver } from "@supra/sec/identity/payerWalletIdentity";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";

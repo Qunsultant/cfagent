@@ -53,3 +53,34 @@ describe("drizzle-kit migration registry", () => {
     expect(pkg.scripts["db:generate"]).toBe("drizzle-kit generate");
   });
 });
+
+// Capability residency (#7665): suprarec consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("suprarec capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts",
+      "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
+  });
+});

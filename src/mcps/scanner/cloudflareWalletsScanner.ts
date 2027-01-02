@@ -32,8 +32,8 @@ import type { Env } from "../../types";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { AGENT_DIDS } from "../../agents/did";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -42,11 +42,11 @@ import {
   type RetentionPurgeStore,
 } from "./retentionPorts";
 
-import { createStructuredLogger } from "../observability/structuredLogger";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 const DAY_MS = 86_400_000;
 

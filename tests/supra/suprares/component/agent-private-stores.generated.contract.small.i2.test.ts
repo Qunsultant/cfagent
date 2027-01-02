@@ -690,3 +690,37 @@ describe("characterization 4e: lock module public surface", () => {
     expect(text).not.toContain("ensureScreenRunLockTable");
   });
 });
+
+// Capability residency (#7665): suprares consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("suprares capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/suprares/adapters/researchPublish.ts",
+      "src/supra/suprares/adapters/researchScheduleRun.ts",
+      "src/supra/suprares/core/researchExecutor.ts",
+      "src/supra/suprares/doors/optionsCopilotMcpTools.ts",
+      "src/supra/suprares/doors/stockCopilotMcpTools.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
+  });
+});

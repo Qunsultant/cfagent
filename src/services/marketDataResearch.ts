@@ -34,12 +34,9 @@ import type {
   OrderPriceSource,
 } from "../types";
 import type { IMarketDataProvider } from "../patterns/marketDataProviderPort";
-import {
-  BreakerWrappedMarketDataProvider,
-  yahooQuoteCacheFallback,
-} from "../breakers/marketDataBreakerWrapper";
-import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
-import type { BreakerRegistry } from "../breakers/breakerPorts";
+import { BreakerWrappedMarketDataProvider, yahooQuoteCacheFallback } from "@supra/brk";
+import { defaultBreakerRegistry } from "@supra/brk";
+import type { BreakerRegistry } from "@supra/brk";
 import { AGENT_DIDS, createDidAttestationSync } from "../agents/did";
 import {
   createOutboundRateLimiter,
@@ -48,7 +45,10 @@ import {
 import { resolveFetchTimeoutMs } from "@supra/set";
 import { getCachedQuoteWithAge, setCachedQuote } from "./quoteCache";
 import { ALPACA_CONNECT_HINT } from "./providerUxLinks";
-import { normalizeAlpacaBaseUrl, type NormalizedTimeInForce } from "../trading";
+import {
+  normalizeAlpacaBaseUrl,
+  type NormalizedTimeInForce,
+} from "../supra/supratap/core/alpacaBaseUrl";
 import {
   isAlpacaConfigured,
   levelsForQuoteSwitch,
@@ -147,61 +147,8 @@ export function marketDataResearchBarsSourceLabel(
     : "Market-data generated series (not live market data)";
 }
 
-interface YahooCrumbSession {
-  cookie: string;
-  crumb: string;
-  expiresAt: number;
-}
-
-let activeYahooSession: YahooCrumbSession | null = null;
-let yahooSessionPromise: Promise<YahooCrumbSession | null> | null = null;
-
-export async function getYahooCrumbSession(): Promise<YahooCrumbSession | null> {
-  const now = Date.now();
-  if (activeYahooSession && activeYahooSession.expiresAt > now) {
-    return activeYahooSession;
-  }
-  if (yahooSessionPromise) {
-    return yahooSessionPromise;
-  }
-
-  yahooSessionPromise = (async () => {
-    try {
-      const cookieRes = await fetch("https://fc.yahoo.com", {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        },
-      });
-      const cookie = cookieRes.headers.get("set-cookie") || "";
-      const crumbRes = await fetch("https://query1.finance.yahoo.com/v1/test/getcrumb", {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          Cookie: cookie,
-        },
-      });
-      if (!crumbRes.ok) return null;
-      const crumb = (await crumbRes.text()).trim();
-      if (!crumb || crumb.includes("<html") || crumb.includes("Invalid")) {
-        return null;
-      }
-      activeYahooSession = {
-        cookie,
-        crumb,
-        expiresAt: now + 3600 * 1000,
-      };
-      return activeYahooSession;
-    } catch {
-      return null;
-    } finally {
-      yahooSessionPromise = null;
-    }
-  })();
-
-  return yahooSessionPromise;
-}
+export { getYahooCrumbSession } from "../supra/supratap/adapters/yahooCrumbSession";
+import { getYahooCrumbSession } from "../supra/supratap/adapters/yahooCrumbSession";
 
 export function computeRsi14(closes: number[]): number {
   if (!closes || closes.length < 5) return 50.0;

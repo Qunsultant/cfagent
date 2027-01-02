@@ -34,7 +34,7 @@ import {
 } from "../../../../src/services/consolidatedCronEntries";
 import { createDirectTickFetch } from "../../../../src/supra/supratik/core/tick";
 import { createWorkerTickFetch } from "../../../../src/supra/supratik/core/workerTick";
-import { InMemoryObservabilityAdapter } from "../../../../src/observability/inMemoryObservabilityAdapter";
+import { InMemoryObservabilityAdapter } from "../../../../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 import type { Env } from "../../../../src/types";
 
 const SERVICE_LOGIN = "svc-background";

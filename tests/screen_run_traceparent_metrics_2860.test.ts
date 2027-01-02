@@ -12,7 +12,7 @@
  *     toAgentRequest → ScreenerRunRequest → runScreen, where one
  *     traceId serves the whole run (lock refusal included).
  *  2. Metrics aggregation: the funnel's events fold into the
- *     screen-run accumulator (src/telemetry/screenRunStats.ts) at
+ *     screen-run accumulator (src/supra/supraobs/core/screenRunStats.ts) at
  *     the logScreenRunEvent join point — counts + durations by
  *     (trigger, universe), failures by classification — with the
  *     retrieval-stats loss semantics (per-isolate; durable home is
@@ -29,7 +29,7 @@ import {
   ingestScreenRunEvent,
   screenRunStatsSnapshot,
   __resetScreenRunStats,
-} from "../src/telemetry/screenRunStats";
+} from "../src/supra/supraobs/core/screenRunStats";
 
 const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
 const TRACEPARENT = `00-${TRACE_ID}-00f067aa0ba902b7-01`;

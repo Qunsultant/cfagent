@@ -54,7 +54,7 @@ import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
 import { wiredAliasKv } from "@supra/sec";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
+import { childContextOfTraceparent } from "@supra/obs";
 import { executeNaturalLanguageQuery } from "../../../agents/nlq";
 import { newAsyncJobId } from "../../../services/executionTreeIds";
 import {
@@ -73,7 +73,7 @@ import {
   STALE_SWEEP_BATCH_LIMIT_SETTING_KEY,
   resolveStaleAsyncJobReapPolicy,
 } from "@supra/tik/config";
-import { maybeAlertServeFailure } from "../../../observability/alertingList";
+import { maybeAlertServeFailure } from "@supra/obs";
 import { postSlackText } from "@supra/pub";
 import {
   fetchSlackPost,
@@ -132,11 +132,11 @@ import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscovery
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
-import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
+import { getOtelJobPipelineObservers } from "@supra/obs";
 import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supra/set";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../adapters/gateway";
 

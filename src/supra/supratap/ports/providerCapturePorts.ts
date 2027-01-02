@@ -56,8 +56,8 @@ import {
   type FetchOutcomeRecorder,
 } from "../../../trading/dataProviders/fetchOutcome";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

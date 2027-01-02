@@ -31,7 +31,13 @@ import { registerMeshDoorCommands } from "../../../mcps/openaimp/meshDoorCommand
 registerMeshDoorCommands(registerPlatformMcpTools);
 import { McpSystemFacade } from "../../../patterns/facade";
 import { createETradeService } from "../../../services/etrade";
-import { createLazySupraPubSuppressor, createSocialBriefStoreFromEnv } from "@supra/pub";
+import {
+  createEmailSender,
+  createLazySupraPubSuppressor,
+  createSocialBriefStoreFromEnv,
+  fetchSlackPost,
+  postSlackText,
+} from "@supra/pub";
 import type { TradingMode } from "../../../config/modeSwitch";
 import type { Schedule } from "agents";
 import type {
@@ -187,9 +193,9 @@ import {
   copilotStockScreenPort,
   type CopilotPortsDeps,
 } from "../../supravia/core/copilotPorts";
-import { observeDoRouteDispatch } from "../../../observability/scheduledJobOutcomes";
-import { createAlertingPort } from "../../../observability/otelAlerting";
-import { OBS_ALERTING_STUCK_RUN } from "../../../observability/otelMessages";
+import { observeDoRouteDispatch } from "@supra/obs";
+import { createAlertingPort } from "@supra/obs";
+import { OBS_ALERTING_STUCK_RUN } from "@supra/obs";
 import { renderChannelText } from "../../../outcomes/outcomeAspects";
 import {
   readResearchConfigD1,
@@ -329,8 +335,8 @@ import type {
   AsyncJobSubmission,
   RouteDecision,
 } from "../../../types";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -1109,7 +1115,12 @@ export class OrchestratorWorkerHost {
           },
           "legacy_stuck_run_alert",
         );
-        const result = await createAlertingPort({ env: this.env }).reportAlert({
+        const result = await createAlertingPort({
+          env: this.env,
+          slackPost: fetchSlackPost,
+          slackTextPoster: postSlackText,
+          emailSenderFactory: (env) => createEmailSender(env),
+        }).reportAlert({
           source: "sweep",
           code: OBS_ALERTING_STUCK_RUN,
           // S7 (#5086): real catalog rule; severity resolves from the catalog.

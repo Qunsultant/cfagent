@@ -30,7 +30,7 @@ import {
   type AuditPolicyPort,
 } from "@supra/aud";
 import { appendAuditChainBestEffort } from "@supra/aud";
-import { OBS_AUDIT_CHAIN_APPEND_FAILED } from "../../../../src/observability/otelMessages";
+import { OBS_AUDIT_CHAIN_APPEND_FAILED } from "../../../../src/supra/supraobs/core/otelMessages";
 
 async function makeD1Store(): Promise<{ port: AuditPolicyPort }> {
   const mock = new MockD1Database();

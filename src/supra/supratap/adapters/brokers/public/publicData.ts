@@ -39,9 +39,9 @@ import type {
   MarketDataResearchHistoricalBar,
 } from "../../../../../types";
 import type { PublicMcpClient, PublicMcpTool } from "../../../../../mcps/public/publicMcp";
-import { withBreaker } from "../../../../../breakers/breakerDecorator";
-import { defaultBreakerRegistry } from "../../../../../breakers/createBreakerPorts";
-import type { CircuitBreaker } from "../../../../../breakers/breakerPorts";
+import { withBreaker } from "@supra/brk";
+import { defaultBreakerRegistry } from "@supra/brk";
+import type { CircuitBreaker } from "@supra/brk";
 
 export class PublicDataError extends Error {
   constructor(message: string) {

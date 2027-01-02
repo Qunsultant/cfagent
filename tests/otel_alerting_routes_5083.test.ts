@@ -20,11 +20,12 @@
  * the workflow must not fail because an alert did not deliver.
  */
 import { describe, it, expect } from "vitest";
-import {
-  handleOtelRoutes,
-  OTEL_ALERTS_INGESTION_ROUTE,
-} from "../src/server/routes/otel";
-import type { AlertingPort, AlertReport, AlertResult } from "../src/observability/otelAlerting";
+import { handleOtelRoutes, OTEL_ALERTS_INGESTION_ROUTE } from "../src/server/routes/otel";
+import type {
+  AlertingPort,
+  AlertReport,
+  AlertResult,
+} from "../src/supra/supraobs/core/otelAlerting";
 import type { Env } from "../src/types";
 
 /** A fake alerting port that records reports and succeeds. */
@@ -164,11 +165,7 @@ describe("S4 CI failure alert route (POST /api/otel/v1/alerts)", () => {
   });
 
   it("a non-ci-failure source is rejected (400) — this route is for CI failures only", async () => {
-    const res = await postAlert(
-      makeEnv(),
-      { ...CI_ALERT, source: "sweep" },
-      "test-ingest-token",
-    );
+    const res = await postAlert(makeEnv(), { ...CI_ALERT, source: "sweep" }, "test-ingest-token");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(400);
   });

@@ -6,7 +6,7 @@
  * EXISTING observer seams — no engine internals are touched.
  *
  * TDD Red first: the module
- * (src/observability/otelJobPipelineMetrics.ts) does not exist
+ * (src/supra/supraobs/core/otelJobPipelineMetrics.ts) does not exist
  * yet, so this file fails at import.
  *
  * Design (recorded in the PR body):
@@ -30,9 +30,9 @@ import { describe, it, expect, vi } from "vitest";
 import {
   createOtelJobPipelineMetricsRunSettledObserver,
   createOtelJobPipelineMetricsStepJournal,
-} from "../src/observability/otelJobPipelineMetrics";
+} from "../src/supra/supraobs/core/otelJobPipelineMetrics";
 import { identityJobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
-import type { OtelMetricsRecorder } from "../src/observability/otelMetricsRecorder";
+import type { OtelMetricsRecorder } from "../src/supra/supraobs/core/otelMetricsRecorder";
 
 /** A recorder that records every call it receives. */
 function recordingRecorder() {

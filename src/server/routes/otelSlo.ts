@@ -38,8 +38,8 @@ import { IAAA_AUDIT_POLICY_VERSION, type CreateIaaaAuditEventInput } from "@supr
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { createCommercialAdapter } from "../../data/createCommercialPorts";
 import type { CommercialStore } from "../../data/commercialPorts";
-import { serverOtelMetricsRecorder } from "../../observability/serverMetrics";
-import type { OtelMetricsRecorder } from "../../observability/otelMetricsRecorder";
+import { serverOtelMetricsRecorder } from "../../supra/supraobs/core/serverMetrics";
+import type { OtelMetricsRecorder } from "../../supra/supraobs/core/otelMetricsRecorder";
 import {
   parseSloP95LatencyMaxMs,
   parseSloUptimeTargetRatio,
@@ -48,7 +48,7 @@ import {
   OBS_SLO_FORBIDDEN,
   OBS_SLO_UNAVAILABLE,
   formatCatalogMessage,
-} from "../../observability/otelMessages";
+} from "../../supra/supraobs/core/otelMessages";
 
 /** The SLO read route path. */
 export const OTEL_SLO_ROUTE = "/api/otel/v1/slo" as const;

@@ -60,7 +60,7 @@ import {
   type WorkflowPort,
 } from "../supra/supraflo/ports/workflowPorts";
 import { resolveChatAwaitPollMs } from "../supra/supravia/config/chatAwaitBudget";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 /** A goal job composes two legs sequentially — twice one stage deadline (#4775 S1). */
 export const GOAL_SCREEN_AWAIT_DEADLINE_MS = 2 * resolveStageTimeoutMs({});

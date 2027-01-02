@@ -10,8 +10,8 @@ import type { Env } from "../../types";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { unauthorizedJson } from "./apiRefusals";
 import { auditEventPort } from "@supra/aud";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "server/routes/workerApiDispatch",

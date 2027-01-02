@@ -29,8 +29,8 @@ import {
   type ProjectTransitionResult,
 } from "../core/chainScheduleProjection";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Build the chain/schedule adapter from Worker env, or null if unbound. */
 export function createChainScheduleAdapter(env: {

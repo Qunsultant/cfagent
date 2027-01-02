@@ -234,3 +234,56 @@ describe("supraflo catalogue scope (#8141)", () => {
     expect(MCP_TOOL_SCOPES["mcp_flo_async_jobs_catalogue"]).toBe("mcp:read");
   });
 });
+
+// Capability residency (#7665): suprasec consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("suprasec capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/suprasec/adapters/d1SessionAdapter.ts",
+      "src/supra/suprasec/adapters/tokenFamilyKvImpl.ts",
+      "src/supra/suprasec/core/audit/storageRetention.ts",
+      "src/supra/suprasec/core/authz/mcpPermissionPorts.ts",
+      "src/supra/suprasec/core/authz/runRevocationGate.ts",
+      "src/supra/suprasec/core/identity/brokerTokenRejection.ts",
+      "src/supra/suprasec/core/identity/emailPrincipals.ts",
+      "src/supra/suprasec/core/identity/etradeOAuth.ts",
+      "src/supra/suprasec/core/identity/githubOAuth.ts",
+      "src/supra/suprasec/core/identity/iaaaLogin.ts",
+      "src/supra/suprasec/core/identity/oidcProvider.ts",
+      "src/supra/suprasec/core/sessions/iaaaEnforcement.ts",
+      "src/supra/suprasec/core/sessions/session.ts",
+      "src/supra/suprasec/core/sessions/sessionCache.ts",
+      "src/supra/suprasec/core/throttle/webhookReplay.ts",
+      "src/supra/suprasec/doors/apiRequestContext.ts",
+      "src/supra/suprasec/doors/auth.ts",
+      "src/supra/suprasec/doors/authHandlers.ts",
+      "src/supra/suprasec/doors/doRoutePlatformContext.ts",
+      "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts",
+      "src/supra/suprasec/doors/mcpToolContext.ts",
+      "src/supra/suprasec/doors/resolveApiCaller.ts",
+      "src/supra/suprasec/doors/workerErrorBoundary.ts",
+      "src/supra/suprasec/ports/kvResilience.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
+  });
+});

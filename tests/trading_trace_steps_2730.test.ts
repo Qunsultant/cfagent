@@ -58,7 +58,7 @@ import { getTradingAgentConfig } from "../src/config/tradingAgentConfig";
 import { TradingPlatformRegistry } from "../src/trading";
 import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
 import { meshTraceStoreForEnv, readTraceHops } from "../src/data/createMeshTracePorts";
-import { deterministicSpanId } from "../src/observability/meshTrace";
+import { deterministicSpanId } from "../src/supra/supraobs/core/meshTrace";
 import { MESH_TRACE_SPINE } from "../src/agents/registry";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import type { Env } from "../src/types";

@@ -72,8 +72,8 @@ import { ETradeService } from "./etrade";
 import { createD1McpStore } from "../data/d1McpStore";
 import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import type { GoalDrivenScreenResult } from "./goalDrivenScreen";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

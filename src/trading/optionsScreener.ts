@@ -25,8 +25,8 @@ import type { OptionChainSource } from "./optionChainSource";
 import { type NasdaqStockListing } from "@supra/tap";
 import type { NasdaqUniverseDeps } from "./nasdaqUniverseDeps";
 import { getScreenerConfig, type EtapiScreenerConfig } from "../config/etapiConfig";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 /** Issue #6171 — module logger on the structured-logging seam (same pattern as the broker client's module logger). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -39,8 +39,8 @@ import {
   type DiscoveryRunOutcome,
   type DiscoveryRunRequest,
 } from "../services/discoveryService";
-import type { DiscoveryModeRequest } from "../services/researchDiscovery";
-import type { FitDiscoveryRunner } from "../services/fitDiscoveryRunner";
+import type { DiscoveryModeRequest } from "../services/researchDiscoveryTypes";
+import type { FitDiscoveryRunner } from "@supra/rec";
 import type { ComparisonNlqRunner } from "../services/comparisonNlqRunner";
 import type { ProductionComparisonResult } from "../services/comparisonRunner";
 import type { Outlook } from "../services/researchGates";

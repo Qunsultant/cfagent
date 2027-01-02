@@ -16,6 +16,9 @@
     "baseUrl": ".",
     "paths": {
       "@supra/via": ["./src/supra/supravia/index.ts"],
+      "@supra/pri": ["./src/supra/suprapri/index.ts"],
+      "@supra/obs": ["./src/supra/supraobs/index.ts"],
+      "@supra/brk": ["./src/supra/suprabrk/index.ts"],
       "@supra/ops": ["./src/supra/supraops/index.ts"],
       "@supra/kit": ["./src/supra/suprakit/index.ts"],
       "@supra/via/gateway": ["./src/supra/supravia/gateway/index.ts"],

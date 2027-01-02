@@ -10,7 +10,7 @@
  * with its own message are `.partial()` at the route site.
  *
  * Verified correction in this slice: POST /api/privacy/export was
- * a dead declaration — the handler (src/privacy/privacyRoutes.ts
+ * a dead declaration — the handler (src/supra/suprapri/adapters/privacyRoutes.ts
  * handlePrivacyExportRoute) gates to GET only and 405s any other
  * method, and no POST export branch exists anywhere in src/server.
  * The route is declared GET, the method the handler serves.

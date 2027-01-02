@@ -16,8 +16,11 @@ import {
   createFanOutSink,
   createOtelLogging,
   resolveOtelLoggingConfig,
-} from "../src/observability/otelProvider";
-import type { ObservabilityEvent, ObservabilitySink } from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/core/otelProvider";
+import type {
+  ObservabilityEvent,
+  ObservabilitySink,
+} from "../src/supra/supraobs/ports/observabilityPorts";
 
 describe("resolveOtelLoggingConfig — env + file", () => {
   it("resolves the file defaults when env is empty (master ON, logs=otlp, j1j7 ON)", () => {
@@ -27,7 +30,15 @@ describe("resolveOtelLoggingConfig — env + file", () => {
     expect(config.domains.j1j7.enabled).toBe(true);
     expect(config.domains.j1j7.level).toBe("INFO");
     expect(config.domains.j1j7.samplingRatio).toBe(1);
-    for (const domain of ["stock-copilot", "iaaa", "mcp-a2a", "scheduler", "payments", "market-data", "platform"] as const) {
+    for (const domain of [
+      "stock-copilot",
+      "iaaa",
+      "mcp-a2a",
+      "scheduler",
+      "payments",
+      "market-data",
+      "platform",
+    ] as const) {
       expect(config.domains[domain].enabled).toBe(false);
     }
   });

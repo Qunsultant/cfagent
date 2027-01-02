@@ -37,7 +37,7 @@ import type {
   JobRunRecord,
   JobRunTrigger,
 } from "../data/jobRunRecordPorts";
-import type { StructuredLogger } from "../observability/structuredLogger";
+import type { StructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import {
   OPPORTUNITY_HUNT_MIN_BARS,
   huntSummary,

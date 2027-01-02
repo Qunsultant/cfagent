@@ -495,19 +495,19 @@ const EXCLUDED: Array<[string, string, Kind, string]> = [
     "domain-internal parameter object (messaging ports), not a counted context (recount §1.3)",
   ],
   [
-    "src/observability/aspects.ts",
+    "src/supra/supraobs/core/aspects.ts",
     "ObservabilityAspectContext",
     "security",
     "domain-internal parameter object (observability aspects), not a counted context (recount §1.3)",
   ],
   [
-    "src/observability/observabilityPorts.ts",
+    "src/supra/supraobs/ports/observabilityPorts.ts",
     "TraceContext",
     "security",
     "domain-internal parameter object (observability ports), not a counted context (recount §1.3)",
   ],
   [
-    "src/observability/structuredLogger.ts",
+    "src/supra/supraobs/core/structuredLogger.ts",
     "StructuredLogContext",
     "security",
     "domain-internal parameter object (structured logger), not a counted context (recount §1.3)",

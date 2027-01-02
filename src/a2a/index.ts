@@ -20,8 +20,8 @@ import { handleOrchestratorA2A } from "./orchestratorWorkerExecutor";
 import { createWorkerScheduledRuntime } from "../supra/supratik/adapters/workerHost";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
-import { formatTraceparent, newTraceContext } from "../observability/observabilityPorts";
-import { childContextOfTraceparent } from "../observability/meshTrace";
+import { formatTraceparent, newTraceContext } from "../supra/supraobs/ports/observabilityPorts";
+import { childContextOfTraceparent } from "../supra/supraobs/core/meshTrace";
 
 /**
  * Route an incoming A2A request to the right DO stub — or, for a

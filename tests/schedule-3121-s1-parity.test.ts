@@ -148,7 +148,7 @@ import {
 import {
   buildScheduledJobOutcomePayload,
   parseScheduledJobOutcomeRow,
-} from "../src/observability/scheduledJobOutcomes";
+} from "../src/supra/supraobs/core/scheduledJobOutcomes";
 import { followupLedgerLinkage, planInitialFollowups, planDeliveryFollowups, type ScreenerRunOutcome, type ScreenerFollowupConfig } from "@supra/pub/delivery";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2337). */

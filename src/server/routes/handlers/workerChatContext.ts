@@ -66,7 +66,13 @@ import { registerMeshDoorCommands } from "../../../mcps/openaimp/meshDoorCommand
 
 registerMeshDoorCommands(registerPlatformMcpTools);
 import { McpSystemFacade } from "../../../patterns/facade";
-import { createSocialBriefStoreFromEnv, createLazySupraPubSuppressor } from "@supra/pub";
+import {
+  createEmailSender,
+  createLazySupraPubSuppressor,
+  createSocialBriefStoreFromEnv,
+  fetchSlackPost,
+  postSlackText,
+} from "@supra/pub";
 import { createFollowupDeliveryPort } from "@supra/pub/delivery";
 import { readActingLoginSetting } from "@supra/set";
 import { wiredMembershipStore } from "@supra/sec";
@@ -120,14 +126,14 @@ import {
   readTurnStepTimeoutMs,
   TurnStepTimeoutUnconfiguredError,
 } from "../../../config/turnStepTimeout";
-import { createAlertingPort } from "../../../observability/otelAlerting";
-import { OBS_ALERTING_STUCK_RUN } from "../../../observability/otelMessages";
+import { createAlertingPort } from "../../../supra/supraobs/core/otelAlerting";
+import { OBS_ALERTING_STUCK_RUN } from "../../../supra/supraobs/core/otelMessages";
 import { BusinessError, renderChannelText } from "../../../outcomes/outcomeAspects";
 import { agentDb } from "../../../config/agentDb";
 import { createCloudflareWsUpgradePort } from "../../../supra/supravia/wsUpgradeCloudflareAdapter";
 import type { WsUpgradePort } from "../../../supra/supravia/wsUpgradePort";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 
 export interface WorkerChatContextOptions {
   /** Test seam: stub the model turn (production: generateTextModelTurn). */
@@ -401,7 +407,12 @@ export function createWorkerChatContext(
           },
           "legacy_stuck_run_alert",
         );
-        const result = await createAlertingPort({ env }).reportAlert({
+        const result = await createAlertingPort({
+          env,
+          slackPost: fetchSlackPost,
+          slackTextPoster: postSlackText,
+          emailSenderFactory: (e) => createEmailSender(e),
+        }).reportAlert({
           source: "sweep",
           code: OBS_ALERTING_STUCK_RUN,
           ruleId: "rule:stuck-run",

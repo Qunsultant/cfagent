@@ -57,8 +57,8 @@ import {
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";

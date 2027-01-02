@@ -30,7 +30,7 @@ import {
   environmentForTradingType,
 } from "../brokerCatalog";
 import { resolveTenantBroker } from "../../services/tenantProviders";
-import { readTenantBrokerSelection } from "../../services/providerConnections";
+import { readTenantBrokerSelection } from "../../supra/supratap/core/tenantBrokerSelection";
 import { platformChainSource } from "../optionChainSource";
 import { ETradeService } from "../../services/etrade";
 import type { ETradeRestClient } from "../etrade/client";

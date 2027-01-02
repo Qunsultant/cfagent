@@ -225,11 +225,8 @@ import type { DatabaseORM } from "../../../../orm";
 import type { AuditEvent, Env } from "../../../../types";
 import type { AsyncEventLogPort } from "../../../../data/asyncEventLogPorts";
 import { generationId, newRunId } from "../../../../services/executionTreeIds";
-import { createStructuredLogger } from "../../../../observability/structuredLogger";
-import {
-  ConsoleObservabilitySink,
-  type ObservabilitySink,
-} from "../../../../observability/observabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { ConsoleObservabilitySink, type ObservabilitySink } from "@supra/obs";
 // Issue #278: durable scheduled-run reports for the NextGenTP agent.
 
 /** Default retention window, days — matches the 90d the UI advertises. */

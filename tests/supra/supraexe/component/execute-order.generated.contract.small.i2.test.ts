@@ -9,9 +9,12 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-const storedPair = vi.hoisted(() => ({ record: null as null | { keyId: string; secretKey: string } }));
+const storedPair = vi.hoisted(() => ({
+  record: null as null | { keyId: string; secretKey: string },
+}));
 vi.mock("../../../src/trading/alpaca/credentialStore", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../src/trading/alpaca/credentialStore")>();
+  const actual =
+    await importOriginal<typeof import("../../../src/trading/alpaca/credentialStore")>();
   return { ...actual, getAlpacaCredentials: async () => storedPair.record };
 });
 
@@ -134,7 +137,9 @@ describe("alpaca_execute_order (#3846)", () => {
     expect(missing.success).toBe(false);
     expect(missing.message).toContain("not found");
 
-    await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
+    await orm.trades.create({
+      proposerDid: "did:agent:openaimp:trading",
+      proofSignature: "test-proof",
       id: "alp_ord_done",
       sessionId: "trader_3846",
       symbol: "AAPL",
@@ -153,5 +158,36 @@ describe("alpaca_execute_order (#3846)", () => {
     );
     expect(stale.success).toBe(false);
     expect(stale.message).toContain("not 'previewed'");
+  });
+});
+
+// Capability residency (#7665): supraexe consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("supraexe capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/supraexe/core/scheduledTokenRenewal.ts",
+      "src/supra/supraexe/doors/tradingMcpTools.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
   });
 });

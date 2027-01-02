@@ -5,7 +5,7 @@
  * storage handle. Moved into the data layer from
  * src/trading/options/scanRunStore.ts (now a re-export shim).
  */
-import type { OpportunityScanResult } from "../trading";
+import type { OpportunityScanResult } from "./scanRunPorts";
 import {
   SCAN_RUN_MAX_ROWS,
   SCAN_RUN_RETENTION_DAYS,

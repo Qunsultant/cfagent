@@ -20,7 +20,7 @@ import {
   type AnyOperationDeclaration,
 } from "@supra/via/gateway";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
+import { childContextOfTraceparent } from "@supra/obs";
 import { supraDocMcpDoor } from "./index";
 import { SupraDocGenerateMcpInput, SupraDocGetInput, SupraDocListInput } from "./schema";
 

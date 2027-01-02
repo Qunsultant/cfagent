@@ -41,7 +41,7 @@ vi.mock("agents", () => ({
   },
 }));
 
-vi.mock("../src/observability/structuredLogger", () => {
+vi.mock("../src/supra/supraobs/core/structuredLogger", () => {
   const logger: any = {
     info: (event: string, fields?: unknown) => {
       logCalls.push({ level: "info", event, fields });

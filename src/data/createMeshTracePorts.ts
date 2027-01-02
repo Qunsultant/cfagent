@@ -19,8 +19,8 @@
  *    to the producer: a tracing failure degrades the trace,
  *    never the traced work.
  */
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { SinkForwardingTraceStore } from "../observability/meshTrace";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
+import { SinkForwardingTraceStore } from "../supra/supraobs/core/meshTrace";
 import { InMemoryMeshTraceStore } from "./inMemoryMeshTraceAdapter";
 import {
   createD1MeshTraceDb,

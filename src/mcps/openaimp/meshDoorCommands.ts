@@ -108,7 +108,7 @@ import {
   type ScheduledGoalTriggerGatewayResult,
 } from "@supra/tik";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../observability/meshTrace";
+import { childContextOfTraceparent } from "../../supra/supraobs/core/meshTrace";
 import { readActingLoginSetting } from "@supra/set"; // #7893 D1 settings
 import { resolveTenantBrokerSelection } from "../../services/tenantProviders";
 import {

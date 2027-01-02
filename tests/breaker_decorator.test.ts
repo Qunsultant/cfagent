@@ -9,14 +9,14 @@
  * batch call, not per symbol).
  */
 import { describe, expect, it, vi } from "vitest";
-import { createBreakerRegistry } from "../src/breakers/breakerPorts";
+import { createBreakerRegistry } from "../src/supra/suprabrk/ports/createBreakerPorts";
 import {
   BreakerBudgetExhaustedError,
   BreakerOpenError,
   fetchBatched,
   withBreaker,
-} from "../src/breakers/breakerDecorator";
-import type { BudgetGate } from "../src/breakers/breakerPorts";
+} from "../src/supra/suprabrk/core/breakerDecorator";
+import type { BudgetGate } from "../src/supra/suprabrk/ports/breakerPorts";
 
 const noSleep = async () => {};
 

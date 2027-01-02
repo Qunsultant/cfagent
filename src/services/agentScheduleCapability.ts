@@ -72,8 +72,8 @@ import type {
   UnifiedStoreLike,
 } from "./unifiedScheduleManagement";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
-import { isExternalSendStage } from "../supra/supraflo/core/workflowStageSchedule";
-import type { ResolvedWorkflowStage } from "../supra/supraflo/core/workflowStageSchedule";
+import { isExternalSendStage } from "../supra/supraflo/ports/workflowStagePorts";
+import type { ResolvedWorkflowStage } from "../supra/supraflo/ports/workflowStagePorts";
 import {
   activateCreatedSchedule,
   pauseUnifiedSchedule,

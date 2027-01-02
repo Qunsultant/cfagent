@@ -87,8 +87,8 @@ import {
   ensureUsageEventMirrorTables,
 } from "../../../data/createUsageEventMirrorPorts";
 import { reconcileUsageEventsFromD1Source, type ReconcileUsageEventsResult } from "@supra/lin";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
@@ -1229,23 +1229,19 @@ export class ResearchExecutor {
       try {
         const agentDb = (this.env as unknown as { AGENT_DB?: unknown }).AGENT_DB;
         if (agentDb) {
-          const { createTelemetryAdapter, ensureTelemetryTables } =
-            await import("../../../telemetry/createTelemetryPorts");
+          const { createTelemetryAdapter, ensureTelemetryTables } = await import("@supra/obs");
           const { resolveIaaaTenant } = await import("@supra/sec");
           const adapter = createTelemetryAdapter({ AGENT_DB: agentDb });
           if (adapter) {
             await ensureTelemetryTables(adapter);
             const { reportRegime } = await import("../../../services/researchTrackRecord");
-            const { projectEvaluationRealizations } =
-              await import("../../../telemetry/telemetryProjection");
+            const { projectEvaluationRealizations } = await import("@supra/obs");
             // Issue #1743: realization_recorded envelopes flow
             // to the observability stream (best-effort, inside
             // this block's try/catch — the stream never blocks
             // evaluateRun, and unbound degrades to local logs).
-            const { createObservabilitySink } =
-              await import("../../../observability/createObservabilityPorts");
-            const { writeEnvelopeToSink } =
-              await import("../../../observability/observabilityPorts");
+            const { createObservabilitySink } = await import("@supra/obs");
+            const { writeEnvelopeToSink } = await import("@supra/obs");
             const observabilitySink = createObservabilitySink(this.env);
             await projectEvaluationRealizations(
               adapter,

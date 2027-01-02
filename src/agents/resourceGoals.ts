@@ -29,7 +29,7 @@
  * payload is plain text, not a Block Kit approval card: an alert asks
  * for nothing, so it must not carry Approve/Reject buttons.
  */
-import { D1ResourceUsageAdapter, type ResourceD1Db } from "../telemetry/d1ResourceUsageAdapter";
+import { D1ResourceUsageAdapter, type ResourceD1Db } from "@supra/obs";
 import {
   buildComparisonReport,
   buildTierAlertText,
@@ -43,7 +43,7 @@ import {
   type CapBreach,
   type ComparisonReport,
   type DailyRollupRow,
-} from "../telemetry/resourceRollup";
+} from "@supra/obs";
 import {
   ensureResourceRollupTables,
   getAlertState,
@@ -52,8 +52,9 @@ import {
   readDailyRollup,
   writeComparisonReport,
   writeDailyRollup,
-} from "../telemetry/resourceRollupStore";
+} from "@supra/obs";
 import {
+  createEmailSender,
   fetchSlackPost,
   postSlackText,
   resolveSocialSlackChannel,
@@ -63,14 +64,8 @@ import {
 } from "@supra/pub";
 // #8446: postSlackText shim deleted; callers import @supra/pub directly.
 import { renderChannelText } from "../outcomes/outcomeAspects";
-import {
-  createAlertingPort,
-  type AlertingPort,
-} from "../observability/otelAlerting";
-import {
-  OBS_ALERTING_CAP_BREACH,
-  OBS_ALERTING_DESTINATION_MISSING,
-} from "../observability/otelMessages";
+import { createAlertingPort, type AlertingPort } from "@supra/obs";
+import { OBS_ALERTING_CAP_BREACH, OBS_ALERTING_DESTINATION_MISSING } from "@supra/obs";
 import type { Env } from "../types";
 
 export type ResourceGoalDb = ResourceD1Db;
@@ -208,6 +203,8 @@ async function sendCapAlert(
     createAlertingPort({
       env: deps.env as unknown as Env,
       slackPost: deps.post,
+      slackTextPoster: postSlackText,
+      emailSenderFactory: (env) => createEmailSender(env),
     });
   const result = await port.reportAlert({
     source: "cap-alert",

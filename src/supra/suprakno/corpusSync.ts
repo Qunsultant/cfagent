@@ -78,8 +78,8 @@ import {
 import { r2KeyForStorageKey } from "@supra/doc/storage";
 import type { BlobStore } from "../../services/blobStorePorts";
 import type { CorpusIndexBackfillOutcome } from "../../services/corpusAiSearchIndex";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

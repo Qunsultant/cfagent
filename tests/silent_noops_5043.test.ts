@@ -9,8 +9,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStructuredLogger } from "../src/observability/structuredLogger";
-import type { ObservabilityEvent, ObservabilitySink } from "../src/observability/observabilityPorts";
+import { createStructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
+import type {
+  ObservabilityEvent,
+  ObservabilitySink,
+} from "../src/supra/supraobs/ports/observabilityPorts";
 import * as queueRoutes from "../src/server/routes/queue";
 
 describe("#5043 silent no-ops", () => {
@@ -84,10 +87,7 @@ describe("#5043 silent no-ops", () => {
     // code path to scope, so the tests become a pin of the retirement:
     // re-introducing the transport fails here instead of silently
     // reviving a DO-copy path.
-    const queueSrc = readFileSync(
-      resolve(process.cwd(), "src/server/routes/queue.ts"),
-      "utf8",
-    );
+    const queueSrc = readFileSync(resolve(process.cwd(), "src/server/routes/queue.ts"), "utf8");
     expect(queueSrc).not.toContain("dispatchRunLedgerProjectQueueWork");
     expect(queueSrc).not.toContain("projectQueuedRunLedger");
     // Namespace import (static, so the module loads at collection time):

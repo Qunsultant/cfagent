@@ -25,7 +25,7 @@
  * as removed.
  */
 import type { Env } from "../../../types";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createObservabilitySink } from "@supra/obs";
 import {
   runRetentionEntryPoint,
   retentionPassSummary,

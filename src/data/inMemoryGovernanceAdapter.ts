@@ -17,11 +17,11 @@ import type {
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../observability/structuredLogger";
+} from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 export class InMemoryGovernanceAdapter implements GovernanceStore {
   private rows: GovernanceHaltRow[] = [];

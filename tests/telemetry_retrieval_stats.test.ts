@@ -11,7 +11,7 @@ import {
   __resetRetrievalStats,
   ingestRetrievalCompleted,
   retrievalStatsSnapshot,
-} from "../src/telemetry/retrievalStats";
+} from "../src/supra/supraobs/core/retrievalStats";
 import { toRetrievalCompletedEnvelope } from "../src/retrieval/hybridRetrieval";
 
 describe("retrieval stats accumulator (#1742)", () => {

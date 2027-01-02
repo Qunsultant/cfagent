@@ -47,7 +47,7 @@ import {
   type OptionsStageControlDoorInput,
 } from "./optionsStageControlDoor";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
+import { childContextOfTraceparent } from "@supra/obs";
 import { resolveIaaaTenant } from "@supra/sec";
 import {
   defineOperation,

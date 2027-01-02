@@ -16,8 +16,8 @@ import {
   projectEvaluationRealizations,
   realizationsFromEvaluation,
   realizationsFromTrackRecord,
-} from "../src/telemetry/telemetryProjection";
-import { InMemoryTelemetryAdapter } from "../src/telemetry/inMemoryTelemetryAdapter";
+} from "../src/supra/supraobs/core/telemetryProjection";
+import { InMemoryTelemetryAdapter } from "../src/supra/supraobs/adapters/inMemoryTelemetryAdapter";
 import { buildCalibrationFromTrackRecord } from "../src/services/calibrationReport";
 
 describe("telemetry projection (#1742)", () => {

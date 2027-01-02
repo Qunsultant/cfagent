@@ -147,7 +147,9 @@ describe("AiSearchAgent path priority (#2223)", () => {
     // path label and zero fabricated results. (The full retirement
     // contract is pinned in
     // tests/ai_search_rest_migration_p3342.test.ts.)
-    const env = { AI_SEARCH_ENDPOINT: "https://example.search.ai.cloudflare.com" } as unknown as EnvLike;
+    const env = {
+      AI_SEARCH_ENDPOINT: "https://example.search.ai.cloudflare.com",
+    } as unknown as EnvLike;
     const result = await runAiSearchPaths(env, "nvidia", {}, {});
     expect(result.ok).toBe(false);
     expect(result.code).toBe("not_configured");
@@ -202,7 +204,9 @@ describe("AiSearchAgent path priority (#2223)", () => {
 
   it("empty or missing query -> invalid_input, no path attempted", async () => {
     let mcpCalls = 0;
-    const env = { AI_SEARCH_MCP_ENDPOINT: "https://example.search.ai.cloudflare.com/mcp" } as unknown as EnvLike;
+    const env = {
+      AI_SEARCH_MCP_ENDPOINT: "https://example.search.ai.cloudflare.com/mcp",
+    } as unknown as EnvLike;
     const deps: AiSearchAgentDeps = {
       mcpSearch: async () => {
         mcpCalls++;
@@ -269,7 +273,12 @@ describe("AiSearchAgent chunk adaptation (#2223)", () => {
   });
 
   it("already-adapted (REST-layout) chunks pass through unchanged; unrecognizable payloads return null", () => {
-    const restChunk = { snippet: "s", key: "knowledge/sec_filing/x", score: 0.5, item: { id: "d1" } };
+    const restChunk = {
+      snippet: "s",
+      key: "knowledge/sec_filing/x",
+      score: 0.5,
+      item: { id: "d1" },
+    };
     const adapted = adaptAiSearchChunks({ result: { chunks: [restChunk] } });
     expect(adapted![0]).toBe(restChunk);
     expect(adaptAiSearchChunks({ raw: "plain text" })).toBeNull();
@@ -283,10 +292,7 @@ describe("AiSearchAgent A2A dispatch (#2223)", () => {
 
   function fakeSearch(result: Partial<AiSearchAgentSearchResult>) {
     const calls: Array<{ query: string }> = [];
-    const search = async (
-      _env: EnvLike,
-      query: string,
-    ): Promise<AiSearchAgentSearchResult> => {
+    const search = async (_env: EnvLike, query: string): Promise<AiSearchAgentSearchResult> => {
       calls.push({ query });
       return {
         ok: true,
@@ -301,7 +307,11 @@ describe("AiSearchAgent A2A dispatch (#2223)", () => {
 
   it("aisearch.search routes to the search executor and reports the serving path", async () => {
     const { search, calls } = fakeSearch({});
-    const data = await dispatchAiSearchA2A(ENV, { operation: "aisearch.search", query: "margin rules" }, { search });
+    const data = await dispatchAiSearchA2A(
+      ENV,
+      { operation: "aisearch.search", query: "margin rules" },
+      { search },
+    );
     expect(data.ok).toBe(true);
     expect(data.operation).toBe("aisearch.search");
     expect(data.correlationId).toBeTruthy();
@@ -342,7 +352,11 @@ describe("AiSearchAgent A2A dispatch (#2223)", () => {
       code: "all_paths_failed",
       error: "All configured AI Search paths failed: mcp: mcp down",
     });
-    const data = await dispatchAiSearchA2A(ENV, { operation: "aisearch.search", query: "x" }, { search });
+    const data = await dispatchAiSearchA2A(
+      ENV,
+      { operation: "aisearch.search", query: "x" },
+      { search },
+    );
     expect(data.ok).toBe(false);
     expect(data.code).toBe("all_paths_failed");
     expect(data.result).toBeUndefined();
@@ -383,7 +397,11 @@ describe("AiSearchAgent A2A dispatch (#2223)", () => {
     const search = async (): Promise<AiSearchAgentSearchResult> => {
       throw new Error("kaboom");
     };
-    const data = await dispatchAiSearchA2A(ENV, { operation: "aisearch.search", query: "x" }, { search });
+    const data = await dispatchAiSearchA2A(
+      ENV,
+      { operation: "aisearch.search", query: "x" },
+      { search },
+    );
     expect(data.ok).toBe(false);
     expect(data.code).toBe("internal_error");
     expect(data.errorToken).toBe("ERR_TOOL_EXECUTION_FAILED");
@@ -412,7 +430,6 @@ describe("AiSearchAgent A2A dispatch (#2223)", () => {
     expect(resolution!.binding).toBeUndefined();
     expect(resolution!.workerHandler).toBe("aisearch");
     expect(resolution!.instanceName).toBeUndefined();
-    
   });
 });
 
@@ -443,3 +460,40 @@ describe("AiSearchAgent served-empty contract (#1169 S3)", () => {
 // real Agent under Node); the runner + dispatch above are the
 // behavior pins.
 void (0 as unknown as AiSearchAgentResultItem);
+
+// Capability residency (#7665): supravia consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("supravia capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
+      "src/supra/supravia/core/chatScreenCommand.ts",
+      "src/supra/supravia/core/chatTurnContextState.ts",
+      "src/supra/supravia/core/chatTurnTools.ts",
+      "src/supra/supravia/core/copilotPortsDeps.ts",
+      "src/supra/supravia/gateway/registerApiOperations.ts",
+      "src/supra/supravia/gateway/registerMcpOperations.ts",
+      "src/supra/supravia/routeDispatch.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
+  });
+});

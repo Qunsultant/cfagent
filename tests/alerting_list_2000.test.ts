@@ -35,10 +35,8 @@ import {
   shouldAlertGatherMiss,
   shouldAlertServeFailure,
   type ServeFailureJob,
-} from "../src/observability/alertingList";
-import {
-  foldEnvelopeToEvent,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/core/alertingList";
+import { foldEnvelopeToEvent } from "../src/supra/supraobs/ports/observabilityPorts";
 import type { MessageEnvelope } from "@supra/que";
 import { createGoalGatherEnrichment } from "../src/services/goalGather";
 import type { ETradeQuote } from "../src/types";
@@ -72,7 +70,7 @@ function mapBlobStorage() {
   const store = new Map<string, unknown>();
   return {
     storage: {
-      get: async <T,>(key: string): Promise<T | undefined> => store.get(key) as T | undefined,
+      get: async <T>(key: string): Promise<T | undefined> => store.get(key) as T | undefined,
       put: async (key: string, value: unknown): Promise<void> => {
         store.set(key, value);
       },
@@ -156,9 +154,7 @@ describe("serve-stage failure definition (#2000 slice 7)", () => {
   });
 
   it("does not alert on a chained serve failure (stage + chain identity)", () => {
-    expect(
-      shouldAlertServeFailure(serveJob({ stage: "serve", chainId: "chain-1" })),
-    ).toBe(false);
+    expect(shouldAlertServeFailure(serveJob({ stage: "serve", chainId: "chain-1" }))).toBe(false);
   });
 
   it("does not alert on a retry's own failure (incident already alerted)", () => {
@@ -310,13 +306,19 @@ describe("gather-miss fold (#2000 slice 7, new type value only)", () => {
 
   it("folds to null without tenant or run id, and for non-numeric counts", () => {
     expect(
-      foldEnvelopeToEvent(gatherEnvelope({ data: { runId: "r", requested: 1, stored: 0, missing: 1 } })),
+      foldEnvelopeToEvent(
+        gatherEnvelope({ data: { runId: "r", requested: 1, stored: 0, missing: 1 } }),
+      ),
     ).toBeNull();
     expect(
-      foldEnvelopeToEvent(gatherEnvelope({ data: { tenantId: "t", requested: 1, stored: 0, missing: 1 } })),
+      foldEnvelopeToEvent(
+        gatherEnvelope({ data: { tenantId: "t", requested: 1, stored: 0, missing: 1 } }),
+      ),
     ).toBeNull();
     const event = foldEnvelopeToEvent(
-      gatherEnvelope({ data: { tenantId: "t", runId: "r", requested: "three", stored: 0, missing: 1 } }),
+      gatherEnvelope({
+        data: { tenantId: "t", runId: "r", requested: "three", stored: 0, missing: 1 },
+      }),
     );
     expect(event).not.toBeNull();
     expect(event!.fields).toEqual({ stored: 0, missing: 1 });
@@ -343,9 +345,17 @@ describe("goal gather miss emission + alert (#2000 slice 7)", () => {
         tenantId: "default",
         userLogin: "tester",
         runId: "goal-run-9",
-        liveQuoteDeps: { fetchQuotes: vi.fn(async (s: string[]) => over.live(s)), fetchQuote: vi.fn() } as any,
+        liveQuoteDeps: {
+          fetchQuotes: vi.fn(async (s: string[]) => over.live(s)),
+          fetchQuote: vi.fn(),
+        } as any,
         ...(over.yahoo
-          ? { yahooQuoteDeps: { fetchQuotes: vi.fn(async (s: string[]) => over.yahoo!(s)), fetchQuote: vi.fn() } as any }
+          ? {
+              yahooQuoteDeps: {
+                fetchQuotes: vi.fn(async (s: string[]) => over.yahoo!(s)),
+                fetchQuote: vi.fn(),
+              } as any,
+            }
           : {}),
         routes: ROUTES,
         sink: sink as never,
@@ -365,7 +375,9 @@ describe("goal gather miss emission + alert (#2000 slice 7)", () => {
     const out = await enrich.enrich([listing("AAPL"), listing("MSFT")]);
     expect(out.enrichedQuotes).toHaveLength(0);
     expect(out.missingSymbols.sort()).toEqual(["AAPL", "MSFT"]);
-    const miss = sink.write.mock.calls.map((c) => c[0]).find((e) => e.type === "goal.gather.missed");
+    const miss = sink.write.mock.calls
+      .map((c) => c[0])
+      .find((e) => e.type === "goal.gather.missed");
     expect(miss).toBeDefined();
     expect(miss.fields).toEqual({ requested: 2, stored: 0, missing: 2 });
     expect(miss.runId).toBe("goal-run-9");
@@ -378,14 +390,17 @@ describe("goal gather miss emission + alert (#2000 slice 7)", () => {
     const alertText = vi.fn();
     const { enrich } = makeEnrich({
       live: (symbols) => symbols.filter((s) => s === "AAPL").map((s) => served(s, "E*TRADE live")),
-      yahoo: (symbols) => symbols.filter((s) => s === "MSFT").map((s) => served(s, "Yahoo Finance")),
+      yahoo: (symbols) =>
+        symbols.filter((s) => s === "MSFT").map((s) => served(s, "Yahoo Finance")),
       sink,
       alertText,
     });
     const out = await enrich.enrich([listing("AAPL"), listing("MSFT")]);
     expect(out.enrichedQuotes.map((q) => q.symbol)).toEqual(["AAPL"]);
     expect(out.missingSymbols).toEqual(["MSFT"]);
-    const miss = sink.write.mock.calls.map((c) => c[0]).find((e) => e.type === "goal.gather.missed");
+    const miss = sink.write.mock.calls
+      .map((c) => c[0])
+      .find((e) => e.type === "goal.gather.missed");
     expect(miss).toBeDefined();
     expect(miss.fields).toEqual({ requested: 2, stored: 1, missing: 1 });
     expect(alertText).not.toHaveBeenCalled();
@@ -397,7 +412,9 @@ describe("goal gather miss emission + alert (#2000 slice 7)", () => {
     const { enrich } = makeEnrich({ live: () => [], sink, alertText });
     const out = await enrich.enrich([]);
     expect(out.enrichedQuotes).toHaveLength(0);
-    expect(sink.write.mock.calls.map((c) => c[0]).find((e) => e.type === "goal.gather.missed")).toBeUndefined();
+    expect(
+      sink.write.mock.calls.map((c) => c[0]).find((e) => e.type === "goal.gather.missed"),
+    ).toBeUndefined();
     expect(alertText).not.toHaveBeenCalled();
   });
 

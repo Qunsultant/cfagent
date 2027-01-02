@@ -4,7 +4,7 @@ import {
   hasUniformProvenanceTuple,
   readProvenanceTuple,
   withProvenanceTuple,
-} from "../src/observability/provenanceTuple";
+} from "../src/supra/supraobs/core/provenanceTuple";
 import { auditRowFromDraft } from "../src/data/auditReportProjection";
 
 describe("Uniform provenance tuple (#4615)", () => {

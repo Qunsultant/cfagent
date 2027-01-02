@@ -93,7 +93,7 @@ import {
   evaluateCapTiers,
   tierAlertKey,
   buildTierAlertText,
-} from "../src/telemetry/resourceRollup";
+} from "../src/supra/supraobs/core/resourceRollup";
 import { runResourceCapAlert } from "../src/agents/resourceGoals";
 import { createD1ResourceDb } from "../src/data/d1ResourceUsageAdapter";
 import { createInMemoryScreenRunLockPort } from "../src/data/createScreenRunLockPorts";

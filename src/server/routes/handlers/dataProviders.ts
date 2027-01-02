@@ -158,8 +158,8 @@ import {
   type PipelineChainSurfaceView,
 } from "../../../supra/supraflo/adapters/chainPipelineJobs";
 import type { JobDefinition, JobInstanceRecord } from "../../../data/jobPipelinePorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import {
   attachFeedJobDispatch,

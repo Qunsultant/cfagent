@@ -43,8 +43,8 @@ import {
 import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
 import { readAgentDbHalt } from "../../../data/createGovernancePorts";
 import { createD1ResourceDb } from "../../../data/d1ResourceUsageAdapter";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createOtelMetrics } from "../../../observability/otelMetricsProvider";
+import { createObservabilitySink } from "@supra/obs";
+import { createOtelMetrics } from "@supra/obs";
 import { AGENTIC_SPEND_AGENT_ID } from "../../../payments/ledger";
 import type {
   ScheduledGoal,

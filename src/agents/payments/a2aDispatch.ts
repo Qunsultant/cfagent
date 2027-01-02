@@ -43,7 +43,7 @@ import { AgentErrorCode } from "../../aspects/errorCodes";
 import type { PaymentRecord } from "../../payments/ledger";
 import type { Env } from "../../types";
 import type { A2AAttribution } from "@supra/sec";
-import { traceIdOfTraceparent } from "../../observability/meshTrace";
+import { traceIdOfTraceparent } from "@supra/obs";
 
 /**
  * The operations this dispatch serves. This constant is the

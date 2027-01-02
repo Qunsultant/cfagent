@@ -75,11 +75,7 @@ export function resolveStageNode(root: JobNodeConfig, nodePath: string): JobNode
  * definition — the caller (capability classifier) receives it, never
  * guesses it.
  */
-export function isExternalSendStage(node: JobNodeConfig): boolean {
-  if (node.kind === "deliver") return true;
-  const channels = node.outputs?.channels;
-  return Array.isArray(channels) && channels.length > 0;
-}
+export { isExternalSendStage } from "../ports/workflowStagePorts";
 
 /** The create input, as the route / capability / A2A layers supply it. */
 export interface WorkflowStageScheduleInput {
@@ -156,14 +152,8 @@ export interface WorkflowStageRegistry {
   getDefinition(jobId: string): Promise<JobDefinition | null>;
 }
 
-/** One resolved stage: the definition it belongs to and the node itself. */
-export interface ResolvedWorkflowStage {
-  jobId: string;
-  nodePath: string;
-  stageId: string;
-  definition: JobDefinition;
-  node: JobNodeConfig;
-}
+export type { ResolvedWorkflowStage } from "../ports/workflowStagePorts";
+import type { ResolvedWorkflowStage } from "../ports/workflowStagePorts";
 
 /**
  * Resolve a stage against the registry. Returns null when the job

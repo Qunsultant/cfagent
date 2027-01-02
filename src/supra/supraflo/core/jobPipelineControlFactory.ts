@@ -94,7 +94,7 @@ import {
 // must never import the OTel provider chain as a value — see the
 // header. The `env` path resolves through the injected resolver
 // below, registered by the Worker entry.
-import type { OtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
+import type { OtelJobPipelineObservers } from "@supra/obs";
 
 /**
  * Resolves a Worker env (+ an optional host journal to thread as

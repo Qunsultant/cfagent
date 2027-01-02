@@ -31,11 +31,11 @@ import {
   generateTextModelTurn,
   type ModelTurnOptions,
 } from "../src/actors/actorTurnRunner";
-import { createStructuredLogger } from "../src/observability/structuredLogger";
+import { createStructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
 import type {
   ObservabilityEvent,
   ObservabilitySink,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { tenantSettingsBodySchema } from "../src/api/requestValidation";
 import { externalTableSql } from "../src/data/externalDdl";

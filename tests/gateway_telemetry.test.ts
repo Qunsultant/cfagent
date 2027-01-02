@@ -8,11 +8,11 @@
  * retrievalStats), no new route, no IAAA catalog change.
  */
 import { describe, expect, it } from "vitest";
-import { InMemoryTelemetryAdapter } from "../src/telemetry/inMemoryTelemetryAdapter";
+import { InMemoryTelemetryAdapter } from "../src/supra/supraobs/adapters/inMemoryTelemetryAdapter";
 import {
   handleTelemetrySummaryRoute,
   type TelemetryRouteSession,
-} from "../src/telemetry/telemetryRoute";
+} from "../src/supra/supraobs/adapters/telemetryRoute";
 import type { GatewayStatsSnapshot } from "../src/gateway/gatewayPorts";
 
 const SIGNED_IN: TelemetryRouteSession = { githubLogin: "owner:bob", internalUserId: "user-2" };

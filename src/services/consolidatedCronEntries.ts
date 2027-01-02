@@ -57,12 +57,7 @@
  *   channel parameter (there is no `SLACK_CHANNEL_SCHEDULED_JOBS`
  *   constant); the channel routing lives in the Slack delivery env.
  */
-import {
-  buildLedgerLinkage,
-  postGoalScheduleAuditEvent,
-  WORKER_CRONS,
-  WORKER_TICK_CRON,
-} from "./consolidatedScheduling";
+import { buildLedgerLinkage, postGoalScheduleAuditEvent } from "./consolidatedScheduling";
 import {
   DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
   DEFAULT_HEARTBEAT_WATCHDOG_STALE_AFTER_MS,
@@ -89,47 +84,18 @@ import {
   type JobRunRecord,
 } from "../supra/supraflo/core/jobRunRecords";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
-import type { ObservabilitySink } from "../observability/observabilityPorts";
+import type { ObservabilitySink } from "../supra/supraobs/ports/observabilityPorts";
 
-/** The four named cron entry points: the three S5 duty crons plus the #4234 watchdog. */
-export type CronEntryPointName = "tick" | "renewTokens" | "retention" | "watchdog";
-
-export interface CronEntryPoint {
-  cron: string;
-  entryPoint: CronEntryPointName;
-}
-
-/**
- * Attach a name to a cron expression. The tick constant is the S1
- * export; the other two expressions are the S1 `WORKER_CRONS`
- * members — they are named exactly once, here, and the table below
- * is derived from `WORKER_CRONS`, so a drift between the table and
- * S1 fails the S5-P08 pin loudly instead of silently forking.
- *
- * Issue #4234 (ADR 0030): the hourly watchdog cron routes here by
- * name, before the duty-cron table — it is NOT a duty cron, so it is
- * NOT in `WORKER_CRONS` and NOT in the table below. This function is
- * the single router: `resolveCronEntryPoint` delegates to it.
- */
-function entryPointForCron(cron: string): CronEntryPointName | null {
-  if (cron === WORKER_TICK_CRON) return "tick";
-  if (cron === "0 3 * * *") return "renewTokens";
-  if (cron === "0 4 * * *") return "retention";
-  if (cron === HEARTBEAT_WATCHDOG_CRON) return "watchdog";
-  return null;
-}
-
-/** The routing table, single-sourced from S1 `WORKER_CRONS` (the three duty crons only; the watchdog routes by name above). */
-export const CRON_ENTRY_POINTS: readonly CronEntryPoint[] = WORKER_CRONS.flatMap((cron) => {
-  const entryPoint = entryPointForCron(cron);
-  return entryPoint === null ? [] : [{ cron, entryPoint }];
-});
-
-/** Map a cron expression to its entry point; non-strings and unknown crons → null. */
-export function resolveCronEntryPoint(cron: unknown): CronEntryPointName | null {
-  if (typeof cron !== "string") return null;
-  return entryPointForCron(cron);
-}
+export {
+  CRON_ENTRY_POINTS,
+  resolveCronEntryPoint,
+  type CronEntryPoint,
+  type CronEntryPointName,
+} from "../supra/supratik/core/cronEntryPoints";
+import {
+  resolveCronEntryPoint,
+  type CronEntryPointName,
+} from "../supra/supratik/core/cronEntryPoints";
 
 /* =================================================================
  * Ledger record input: build + validate (pure).

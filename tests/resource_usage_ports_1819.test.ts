@@ -2,7 +2,7 @@
  * Issue #1819 — ResourceUsagePort (measurement slice).
  *
  * RED tests: these import modules that do not exist yet
- * (`src/telemetry/resourceUsagePorts.ts` and its adapters). The port is pure:
+ * (`src/supra/supraobs/ports/resourceUsagePorts.ts` and its adapters). The port is pure:
  * no bindings, no I/O, no Cloudflare imports — so it can be unit-tested under
  * Node exactly as #1742's TelemetryPort is.
  *
@@ -21,10 +21,13 @@ import {
   toObservabilityEvent,
   bucketTotals,
   type ResourceUsageEvent,
-} from "../src/telemetry/resourceUsagePorts";
-import { InMemoryResourceUsageAdapter } from "../src/telemetry/inMemoryResourceUsageAdapter";
-import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/telemetry/d1ResourceUsageAdapter";
-import { ObservabilityResourceUsageAdapter } from "../src/telemetry/resourceUsageObservabilityAdapter";
+} from "../src/supra/supraobs/ports/resourceUsagePorts";
+import { InMemoryResourceUsageAdapter } from "../src/supra/supraobs/adapters/inMemoryResourceUsageAdapter";
+import {
+  createD1ResourceDb,
+  D1ResourceUsageAdapter,
+} from "../src/supra/supraobs/adapters/d1ResourceUsageAdapter";
+import { ObservabilityResourceUsageAdapter } from "../src/supra/supraobs/adapters/resourceUsageObservabilityAdapter";
 
 const SENSITIVE_KEY =
   /key|secret|token|password|authorization|cookie|session|credential|api[-_]?key/i;
@@ -47,7 +50,7 @@ describe("fingerprintSql", () => {
   it("collapses whitespace and trims, preserving the parameterized template", () => {
     expect(
       fingerprintSql(`SELECT  value,  expires_at
-        FROM kv_store WHERE ns = ? AND key = ?`)
+        FROM kv_store WHERE ns = ? AND key = ?`),
     ).toBe("SELECT value, expires_at FROM kv_store WHERE ns = ? AND key = ?");
   });
 
@@ -85,7 +88,7 @@ describe("toObservabilityEvent (#1743 schema, new event type)", () => {
   it("carries sessionRef only when the caller passes an already-hashed ref — never a raw id", () => {
     expect(toObservabilityEvent(sampleEvent()).sessionRef).toBeNull();
     expect(toObservabilityEvent(sampleEvent({ sessionRef: "a1b2c3d4e5f6" })).sessionRef).toBe(
-      "a1b2c3d4e5f6"
+      "a1b2c3d4e5f6",
     );
   });
 
@@ -102,9 +105,15 @@ describe("bucketTotals (dashboard-comparable aggregation)", () => {
       [
         sampleEvent({ timestampMs: 1_000 }),
         sampleEvent({ timestampMs: 2_000, rowsRead: 3 }),
-        sampleEvent({ timestampMs: 3_700_000, caller: "renewAllStoredETradeTokens", trigger: "scheduled", op: "list", rowsRead: 42 }),
+        sampleEvent({
+          timestampMs: 3_700_000,
+          caller: "renewAllStoredETradeTokens",
+          trigger: "scheduled",
+          op: "list",
+          rowsRead: 42,
+        }),
       ],
-      3_600_000
+      3_600_000,
     );
     expect(totals).toEqual([
       {
@@ -133,7 +142,7 @@ describe("bucketTotals (dashboard-comparable aggregation)", () => {
   it("labels absent caller/trigger as 'unknown' for aggregation only", () => {
     const totals = bucketTotals(
       [sampleEvent({ timestampMs: 500, caller: undefined, trigger: undefined })],
-      3_600_000
+      3_600_000,
     );
     expect(totals[0].caller).toBe("unknown");
     expect(totals[0].trigger).toBe("unknown");
@@ -205,7 +214,16 @@ describe("D1ResourceUsageAdapter (fake D1, no migration-runner coupling)", () =>
 
   it("maps totals rows back to bucketed totals", async () => {
     const { db } = makeFakeD1([
-      { bucket: 0, ns: "sessions", op: "get", caller: "requireAuth", trigger: "user", ops: 5, rows_read: 5, rows_written: 0 },
+      {
+        bucket: 0,
+        ns: "sessions",
+        op: "get",
+        caller: "requireAuth",
+        trigger: "user",
+        ops: 5,
+        rows_read: 5,
+        rows_written: 0,
+      },
     ]);
     const adapter = new D1ResourceUsageAdapter(createD1ResourceDb(db as never));
     const totals = await adapter.totals(0, 3_600_000, 3_600_000);

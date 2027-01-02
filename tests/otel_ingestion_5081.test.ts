@@ -2,7 +2,7 @@
  * Issue #5081 (S1, observability program #5080) — the OTLP
  * ingestion route: OTLP/JSON in, R2 archive out.
  *
- * TDD Red first: the modules (src/observability/otelIngestion.ts,
+ * TDD Red first: the modules (src/supra/supraobs/core/otelIngestion.ts,
  * src/server/routes/otel.ts) do not exist yet, so this file fails
  * at import.
  *
@@ -26,11 +26,11 @@ import {
   createOtelIngestionLog,
   handleOtelLogsIngestion,
   type OtelIngestionResult,
-} from "../src/observability/otelIngestion";
+} from "../src/supra/supraobs/core/otelIngestion";
 import { handleOtelRoutes } from "../src/server/routes/otel";
 import type { BlobStore, BlobObject, BlobListPage } from "../src/services/blobStorePorts";
-import { OBS_INGEST_FAILED, OBS_INGEST_REJECTED } from "../src/observability/otelMessages";
-import { createStructuredLogger } from "../src/observability/structuredLogger";
+import { OBS_INGEST_FAILED, OBS_INGEST_REJECTED } from "../src/supra/supraobs/core/otelMessages";
+import { createStructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
 
 /** An in-memory BlobStore double behind the same port. */
 class MemoryBlobStore implements BlobStore {

@@ -51,8 +51,8 @@ import {
   strategyScanBaselineToRecord,
 } from "../../../services/unifiedScheduleManagement";
 import { isLoginShaped, isSharedOrchestratorAddress } from "@supra/sec/identity/serviceIdentity";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

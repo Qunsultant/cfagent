@@ -158,26 +158,8 @@ export function stampLedgerLinkageIntoResult(
 /** The three Worker cron expressions, in wrangler.jsonc order. */
 export const WORKER_CRONS: readonly string[] = [...WORKER_CRON_TRIGGERS_INVENTORY];
 
-/** The 30-minute tick — the wake-up behind every tick-evaluated firing. */
-export const WORKER_TICK_CRON = "*/30 * * * *";
-
-/**
- * Linkage for a Worker cron dispatch (inventory §4 Q(b): a cron
- * run's `scheduleId` IS its cron expression). Every dispatch of the
- * same cron carries the same linkage; there is no async job and no
- * workflow behind a dispatch itself.
- */
-export function cronDispatchLinkage(cron: string): LedgerLinkage {
-  return {
-    trigger: "worker-cron",
-    scheduleId: cron,
-    asyncJobId: null,
-    workflowId: null,
-  };
-}
-
-/** Linkage for the 30-minute tick's piggyback dispatches (research / reflection / adaptation / corpus / digest). */
-export const WORKER_TICK_LINKAGE: LedgerLinkage = cronDispatchLinkage(WORKER_TICK_CRON);
+export { WORKER_TICK_CRON, WORKER_TICK_LINKAGE, cronDispatchLinkage } from "./ledgerLinkage";
+import { WORKER_TICK_CRON, WORKER_TICK_LINKAGE, cronDispatchLinkage } from "./ledgerLinkage";
 
 /* =================================================================
  * Shared timing resolution (inventory §1.1 B-T2-01, §3 Q(a)).

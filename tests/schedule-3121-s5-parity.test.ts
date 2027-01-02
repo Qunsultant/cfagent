@@ -75,7 +75,7 @@ function ledgerD1() {
   );
   return { d1, store };
 }
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 import type { Env } from "../src/types";
 
 const TICK_CRON = "*/30 * * * *";

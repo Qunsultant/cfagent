@@ -42,8 +42,8 @@ import {
   appendStockCopilotActivityD1,
   type StockCopilotActivityD1Db,
 } from "../../../../data/d1StockCopilotActivityAdapter";
-import { createStructuredLogger } from "../../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import {
   HELD_COPILOT_SELECTION_KEY,
   HeldCopilotSelectionSchema,

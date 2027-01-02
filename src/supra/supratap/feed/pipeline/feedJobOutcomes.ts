@@ -38,8 +38,8 @@ import { FEED_JOB_RUN_FAILED } from "./feedJobs";
 import type { FeedDatasetRunRecord } from "../ports/feedDatasetPorts";
 import type { JobOutcomeInput } from "../../../../data/jobOutcomePorts";
 import type { JobRunSettledInfo } from "../../../supraflo/core/jobPipelineEngine";
-import { createStructuredLogger } from "../../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

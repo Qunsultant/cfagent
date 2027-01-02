@@ -15,11 +15,11 @@
  */
 import type { RetentionPurgeReport } from "./retentionPorts";
 
-import { createStructuredLogger } from "../observability/structuredLogger";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 export interface RetentionPurgeRouteInput {
   /** Wired session, or null when unauthenticated. */

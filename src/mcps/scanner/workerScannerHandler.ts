@@ -24,8 +24,8 @@ import { optionScreenerFilterFields } from "../../trading";
 import { AGENT_DIDS } from "../../agents/did";
 import { mintScannerReceiptToken, verifyScannerReceiptToken } from "../../data/d1McpStore";
 import { auditEventPort } from "@supra/aud";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
 import { newAsyncJobId } from "../../services/executionTreeIds";
 import {
   getSupraFloMcpJob,

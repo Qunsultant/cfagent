@@ -15,12 +15,17 @@
  */
 
 import type { Env } from "../../types";
+import { ingestRetrievalCompleted } from "@supra/obs";
 import { unauthorizedJson } from "./apiRefusals";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { handleBrowserHttpRequest } from "../../agents/browserA2aDispatch";
 import { handleSlackHttpRequest, handleSlackTradingIngress } from "@supra/pub";
 import { handleSandboxHttpRequest } from "../../agents/sandboxA2aDispatch";
-import { isFeatureEnabled, createFeatureDisabledResponse, matchFeatureForRoute } from "../../config/featureFlags";
+import {
+  isFeatureEnabled,
+  createFeatureDisabledResponse,
+  matchFeatureForRoute,
+} from "../../config/featureFlags";
 import { timingSafeEqual, gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { createIngressThrottle, pickWebhookSignature } from "../../api/ingress";
 import { handleCoreHealthRoutes } from "../../server/routes/core";
@@ -34,13 +39,22 @@ import {
 import { createSocialStoresFromEnv } from "@supra/pub";
 import { createWorkerChatContext } from "./handlers/workerChatContext";
 import { handleMcpChatNlqRoutes } from "./handlers/mcpChatNlq";
-import { ETradeSlackTradingService, resolvePrincipal, slackPrincipalLinkStoreFromEnv, ETradeEmailTradingService } from "../../trading";
+import {
+  ETradeSlackTradingService,
+  resolvePrincipal,
+  slackPrincipalLinkStoreFromEnv,
+  ETradeEmailTradingService,
+} from "../../trading";
 import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize";
 import { nlqWebhookBodySchema } from "../../api/ingressSchemas";
-import { deriveNlqNonce, sharedMemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
+import {
+  deriveNlqNonce,
+  sharedMemoryReplayStore,
+  validateEmailRecipient,
+} from "@supra/sec/throttle/webhookReplay";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /**
  * Slice 6 of Qunsultant/cfagent#2902 (Messaging & social) — moves only.
@@ -462,24 +476,23 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
           graphDegraded = true;
         }
       }
-      // Issue #1742: consume #1740's retrieval.completed hook —
-      // fold this retrieval's counts into the telemetry summary.
-      // Best-effort, swallowed: telemetry never fails a search.
-      try {
-        const { toRetrievalCompletedEnvelope } = await import("../../retrieval/hybridRetrieval");
-        const { ingestRetrievalCompleted } = await import("../../telemetry/retrievalStats");
-        ingestRetrievalCompleted(
-          toRetrievalCompletedEnvelope({
-            denseCount: chunks.length,
-            graphCount: graph.length,
-            degraded: graphDegraded,
-          }),
-        );
-      } catch (err) {
-        structuredLog.warn("messaging.telemetry_retrieval_completed_ingestion_failed", {
-          message: "[telemetry] retrieval.completed ingestion failed (ignored):",
-          error: err instanceof Error ? err.message : String(err),
-        });
+    // Issue #1742: consume #1740's retrieval.completed hook —
+    // fold this retrieval's counts into the telemetry summary.
+    // Best-effort, swallowed: telemetry never fails a search.
+    try {
+      const { toRetrievalCompletedEnvelope } = await import("../../retrieval/hybridRetrieval");
+      ingestRetrievalCompleted(
+        toRetrievalCompletedEnvelope({
+          denseCount: chunks.length,
+          graphCount: graph.length,
+          degraded: graphDegraded,
+        }),
+      );
+    } catch (err) {
+      structuredLog.warn("messaging.telemetry_retrieval_completed_ingestion_failed", {
+        message: "[telemetry] retrieval.completed ingestion failed (ignored):",
+        error: err instanceof Error ? err.message : String(err),
+      });
       }
       return Response.json({ ok: true, chunks, graph, graphDegraded });
     }

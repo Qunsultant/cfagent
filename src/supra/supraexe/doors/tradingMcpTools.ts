@@ -21,7 +21,7 @@ import type { McpToolContext } from "../../../patterns/interfaces";
 import { defineOperation, operationMcpToolMetadata } from "@supra/via/define-operation";
 import { registerMcpOperations, type AnyOperationDeclaration } from "@supra/via/gateway";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
+import { childContextOfTraceparent } from "@supra/obs";
 import { resolveTenantBrokerSelection } from "../../../services/tenantProviders";
 import { resolveIaaaTenant } from "@supra/sec";
 import { newAsyncJobId } from "../../../services/executionTreeIds";

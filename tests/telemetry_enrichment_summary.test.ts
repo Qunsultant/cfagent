@@ -4,8 +4,8 @@
  * when provided, and nothing when absent or null.
  */
 import { describe, expect, it } from "vitest";
-import { InMemoryTelemetryAdapter } from "../src/telemetry/inMemoryTelemetryAdapter";
-import { handleTelemetrySummaryRoute } from "../src/telemetry/telemetryRoute";
+import { InMemoryTelemetryAdapter } from "../src/supra/supraobs/adapters/inMemoryTelemetryAdapter";
+import { handleTelemetrySummaryRoute } from "../src/supra/supraobs/adapters/telemetryRoute";
 import { summarizeEnrichmentQuality } from "../src/enrichment/enrichmentPorts";
 
 const SESSION = { githubLogin: "owner:alice", internalUserId: "user-1" };

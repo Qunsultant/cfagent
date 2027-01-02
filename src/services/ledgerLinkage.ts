@@ -143,3 +143,14 @@ export function normalizeLedgerLinkage(
         : null,
   };
 }
+
+/** The 30-minute tick — the wake-up behind every tick-evaluated firing. */
+export const WORKER_TICK_CRON = "*/30 * * * *";
+
+/** Linkage for a Worker cron dispatch: a cron run's scheduleId IS its cron expression. */
+export function cronDispatchLinkage(cron: string): LedgerLinkage {
+  return { trigger: "worker-cron", scheduleId: cron, asyncJobId: null, workflowId: null };
+}
+
+/** Linkage for the 30-minute tick's piggyback dispatches. */
+export const WORKER_TICK_LINKAGE: LedgerLinkage = cronDispatchLinkage(WORKER_TICK_CRON);

@@ -1910,6 +1910,8 @@ writes the automated proof artifact to
 every run, never committed as closure evidence).
 Check (r) classification: `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.
 
+Residency note 2026-12-31: SupraPri, SupraObs and SupraBrk capability homes land under the residency programme; SupraOps owns the census and gate evidence for the move.
+
 ## 52. Changelog
 
 | Date       | Change                                                                                                                                                     |

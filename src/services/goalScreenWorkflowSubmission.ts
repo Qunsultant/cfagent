@@ -28,14 +28,12 @@ import {
   type WorkflowHandle,
   type WorkflowJobCommand,
 } from "../supra/supraflo/ports/workflowPorts";
-import {
-  withObservability,
-} from "../observability/aspects";
-import type { ObservabilitySink } from "../observability/observabilityPorts";
+import { withObservability } from "@supra/obs";
+import type { ObservabilitySink } from "@supra/obs";
 import type { ScenarioDefinition } from "./goalScenarioEngine";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

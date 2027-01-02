@@ -9,7 +9,7 @@
  * pinned against the D1 adapter + characterization.)
  */
 import type { AlertState, ResourceRollupStorePort } from "./resourceRollupPorts";
-import type { DailyRollupRow } from "../telemetry/resourceRollup";
+import type { DailyRollupRow } from "../supra/supraobs/core/resourceRollup";
 
 export class InMemoryResourceRollupStore implements ResourceRollupStorePort {
   private readonly rollups = new Map<string, DailyRollupRow>();

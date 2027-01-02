@@ -91,3 +91,4 @@ export { D1GoalScenarioStore } from "./adapters/d1GoalScenarioAdapter";
 // value (createScreenerDoors) is a direct server import per #5828.
 export type { ScreenerRunRequest } from "./ports/screenerPorts";
 export type { ScreenerDoors } from "./core/screenerService";
+export { parseOptionScreenerFilter } from "../../trading/screeningSchemas";

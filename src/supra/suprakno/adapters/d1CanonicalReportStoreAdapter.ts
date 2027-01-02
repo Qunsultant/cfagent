@@ -24,14 +24,8 @@ import type {
   InsertCanonicalReportRow,
 } from "@supra/doc/storage";
 
-import {
-  createStructuredLogger,
-  type StructuredLogger,
-} from "../../../observability/structuredLogger";
-import {
-  ConsoleObservabilitySink,
-  type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+import { createStructuredLogger, type StructuredLogger } from "@supra/obs";
+import { ConsoleObservabilitySink, type ObservabilitySink } from "@supra/obs";
 
 const TABLE = "mas_reports";
 const HIT_COLUMNS =

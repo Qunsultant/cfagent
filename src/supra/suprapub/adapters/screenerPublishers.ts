@@ -32,8 +32,8 @@ import {
   type ScreenerCompletedEvent,
   type ScreenerFailedEvent,
 } from "../../../events/screenerEvents";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import { getReportPdf } from "@supra/doc/storage";
 import { ETradeSlackTradingService } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";

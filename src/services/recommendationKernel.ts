@@ -64,62 +64,49 @@ import {
 import type { ChainSnapshot } from "./researchTypes";
 import type { DiscoveryCandidate, NameFit } from "./researchDiscovery";
 import type { ScreenedOptionContractItem } from "../types";
-// Trading boundary (#290): outside src/trading/, engine types come
-// only through the trading barrel — never a trading-internal path,
-// even for `import type` (the boundary test scans specifiers).
-import type {
-  BestTradePick,
-  RankedStrategy,
-  RawOptionsIdeasResponse,
-  RiskProfile,
-  StrategyCandidate,
-  StrategyRequest,
-  StrategyScreenFilter,
-} from "../trading";
-import { buildPanelFetchDteBands } from "../trading";
+import {
+  RiskProfileComposite,
+  STATUS_TIERS,
+  isWrappedEngineCandidate,
+  tierOf,
+  type KernelCandidate,
+  type KernelProvenance,
+  type KernelBestTradePick as BestTradePick,
+  type KernelRankedStrategy as RankedStrategy,
+  type KernelRawOptionsIdeasResponse as RawOptionsIdeasResponse,
+  type KernelRiskProfile as RiskProfile,
+  type KernelStrategyCandidate as StrategyCandidate,
+  type KernelStrategyRequest as StrategyRequest,
+  type KernelStrategyScreenFilter as StrategyScreenFilter,
+  type LlmContractDetail,
+  type LlmGeneratorResponse,
+  type PanelFetchBand,
+  type RankingContext,
+  type RankingPolicy,
+} from "@supra/rec";
+export {
+  RiskProfileComposite,
+  STATUS_TIERS,
+  isWrappedEngineCandidate,
+  type KernelCandidate,
+  type KernelProvenance,
+  type KernelBestTradePick as BestTradePick,
+  type KernelRankedStrategy as RankedStrategy,
+  type KernelRawOptionsIdeasResponse as RawOptionsIdeasResponse,
+  type KernelRiskProfile as RiskProfile,
+  type KernelStrategyCandidate as StrategyCandidate,
+  type KernelStrategyRequest as StrategyRequest,
+  type KernelStrategyScreenFilter as StrategyScreenFilter,
+  type LlmContractDetail,
+  type LlmGeneratorResponse,
+  type PanelFetchBand,
+  type RankingContext,
+  type RankingPolicy,
+} from "@supra/rec";
 
 /* ------------------------------------------------------------------ */
 /* Candidate contract                                                  */
 /* ------------------------------------------------------------------ */
-
-export type KernelProvenance = "llm" | "quant" | "composed";
-
-export interface KernelCandidate {
-  id: string;
-  symbol: string;
-  structure: string;
-  label: string;
-  legs: ResearchLeg[];
-  economics: StructureEconomics | null;
-  status: IdeaStatus;
-  provenance: KernelProvenance;
-  chainProvenance: ChainProvenance;
-  definedRisk: boolean;
-  marginEstimate: number | null;
-  assignmentRisk: boolean;
-  gateReasons: string[];
-  limitations: string[];
-  rationale: string;
-  builderId: string;
-  model?: string;
-  temperature?: number;
-  scenario?: {
-    worstPnlTotal: number;
-    meanPnlTotal: number;
-    bestPnlTotal: number;
-    withinConstraints: boolean;
-  };
-  engineScore?: number;
-  /** The wrapped source candidate (engine / discovery / fit), for route-shape mapping. */
-  source?: unknown;
-  /** Builder-asserted falsification evidence; absent ⇒ falsify demotes. */
-  falsificationEvidence?: string;
-  /** Rank-stage outputs. */
-  score?: number;
-  rank?: number;
-  /** Strategy→Names fit score (PerNameBestFit orders on this). */
-  fitScore?: number;
-}
 
 export interface KernelSnapshot {
   symbol: string;
@@ -172,18 +159,6 @@ export interface KernelDiscoveryResult {
     excluded?: unknown;
     buildResult?: EngineBuildResult;
   };
-}
-
-/** Severity order: qualified 0 < watchlist 1 < unverified 2 < rejected 3. */
-export const STATUS_TIERS: Record<IdeaStatus, number> = {
-  qualified: 0,
-  watchlist: 1,
-  unverified: 2,
-  rejected: 3,
-};
-
-function tierOf(status: IdeaStatus): number {
-  return STATUS_TIERS[status] ?? 2;
 }
 
 function statusOfTier(tier: number): IdeaStatus {
@@ -316,12 +291,6 @@ export function mapStrategyCandidateToKernelCandidate(
 }
 
 /** A wrapped engine candidate is recognizable by its engine score + net debit. */
-export function isWrappedEngineCandidate(source: unknown): source is StrategyCandidate {
-  if (!source || typeof source !== "object") return false;
-  const s = source as Record<string, unknown>;
-  return typeof s.score === "number" && typeof s.netDebit === "number" && Array.isArray(s.legs);
-}
-
 export interface EngineBuildResult {
   candidates: MinimalEngineCandidate[];
   evaluations?: unknown;
@@ -578,28 +547,6 @@ export class ComposedStructureBuilder implements CandidateBuilder {
   }
 }
 
-export interface LlmContractDetail {
-  symbol: string;
-  expiration: string;
-  contract: {
-    optionType: "CALL" | "PUT";
-    strikePrice: number;
-    symbol: string;
-    bid: number;
-    ask: number;
-    impliedVolatility?: number;
-    volume?: number;
-    openInterest?: number;
-  };
-}
-
-export interface LlmGeneratorResponse {
-  model?: string;
-  answer: string;
-  contractSymbols?: string[];
-  contractDetails?: LlmContractDetail[];
-}
-
 /**
  * LlmIdeaBuilder — FIRST-CLASS, not deprecated. Takes an injected async
  * generator (never a real LLM call from this module, and never one in
@@ -716,9 +663,6 @@ export class LlmIdeaBuilder implements CandidateBuilder {
   }
 }
 
-// Re-exported for coordinator convenience: the real generator response shape
-// is assignable to LlmGeneratorResponse (extra fields are ignored).
-export type { RawOptionsIdeasResponse };
 
 /* ------------------------------------------------------------------ */
 /* Gates (Chain of Responsibility)                                     */
@@ -764,8 +708,8 @@ export class StrategyRiskFitHandler implements GateHandler {
   evaluate(candidate: KernelCandidate, _ctx: KernelGateContext): GateEvaluation {
     const source = candidate.source;
     if (!isWrappedEngineCandidate(source)) return { reasons: [] };
-    const { rejected } = this.opts.screenFn([source], this.opts.filter);
-    const hit = rejected.find((r) => r.id === source.id);
+    const { rejected } = this.opts.screenFn([source as StrategyCandidate], this.opts.filter);
+    const hit = rejected.find((r) => r.id === (source as StrategyCandidate).id);
     return hit ? { cap: "rejected", reasons: [hit.reason] } : { reasons: [] };
   }
 }
@@ -862,79 +806,11 @@ export function createResearchGateHandlers(
 /* Ranking policies (Strategy)                                         */
 /* ------------------------------------------------------------------ */
 
-export interface RankingContext {
-  request?: unknown;
-  riskProfile?: RiskProfile;
-}
-
-export interface RankingPolicy {
-  id: string;
-  rank(candidates: KernelCandidate[], ctx: RankingContext): KernelCandidate[];
-}
-
 function withRank(
   candidates: KernelCandidate[],
   scoreOf: (c: KernelCandidate) => number,
 ): KernelCandidate[] {
   return candidates.map((c, i) => ({ ...c, score: scoreOf(c), rank: i + 1 }));
-}
-
-/**
- * RiskProfileComposite: wraps RecommendationAgent.rank over wrapped
- * StrategyCandidates (injected rank function). Candidates without a
- * wrapped engine candidate fall back to engineScore / status ordering
- * and never crash the run; a failing rank function falls back too.
- */
-export class RiskProfileComposite implements RankingPolicy {
-  readonly id = "risk-profile-composite";
-  constructor(
-    private readonly opts: {
-      rankFn?: (
-        candidates: StrategyCandidate[],
-        request: { maxPlannedLoss: number; minRewardRisk: number },
-        profile: RiskProfile,
-      ) => RankedStrategy[];
-    } = {},
-  ) {}
-
-  rank(candidates: KernelCandidate[], ctx: RankingContext): KernelCandidate[] {
-    const request = ctx.request as
-      { maxPlannedLoss?: unknown; minRewardRisk?: unknown } | undefined;
-    const profile = ctx.riskProfile ?? "balanced";
-    const composites = new Map<string, number>();
-    const wrapped = candidates.filter((c) => isWrappedEngineCandidate(c.source));
-    if (
-      this.opts.rankFn &&
-      typeof request?.maxPlannedLoss === "number" &&
-      typeof request?.minRewardRisk === "number" &&
-      wrapped.every((c) => typeof (c.source as StrategyCandidate).targetRewardRisk === "number")
-    ) {
-      try {
-        for (const r of this.opts.rankFn(
-          wrapped.map((c) => c.source as StrategyCandidate),
-          {
-            maxPlannedLoss: request.maxPlannedLoss as number,
-            minRewardRisk: request.minRewardRisk as number,
-          },
-          profile,
-        )) {
-          composites.set(r.candidate.id, r.compositeScore);
-        }
-      } catch {
-        composites.clear();
-      }
-    }
-    const sorted = [...candidates].sort((a, b) => {
-      const sa = composites.get(a.id) ?? a.engineScore ?? 0;
-      const sb = composites.get(b.id) ?? b.engineScore ?? 0;
-      return sb - sa || tierOf(a.status) - tierOf(b.status) || a.id.localeCompare(b.id);
-    });
-    return sorted.map((c, i) => ({
-      ...c,
-      score: composites.get(c.id) ?? c.engineScore ?? 0,
-      rank: i + 1,
-    }));
-  }
 }
 
 /** ScenarioGridRank: status tier, then scenario mean P&L descending. */
@@ -1195,7 +1071,7 @@ export class RecommendationKernel {
       // Wrapped D1 candidates: map the engine's economics onto the kernel
       // contract (figures are the engine's, named as such — not recomputed).
       if (isWrappedEngineCandidate(candidate.source)) {
-        const engine = candidate.source;
+        const engine = candidate.source as StrategyCandidate;
         const legs: StructureEconomics["legs"] = engine.legs
           .filter((l) => l.optionType !== "STOCK")
           .map((l) => ({
@@ -1370,6 +1246,12 @@ export interface PanelRecommender {
 }
 
 export interface PanelDiscoveryInput {
+  buildPanelFetchDteBands?: (input: {
+    thesis: StrategyRequest["thesis"];
+    allowedStrategies?: readonly string[];
+    minDte?: number;
+    maxDte?: number;
+  }) => PanelFetchBand[];
   dataAgent: { loadSnapshot: (params: unknown) => Promise<PanelSnapshotData> };
   riskAgent: PanelRiskAgent;
   recommender: PanelRecommender;
@@ -1443,7 +1325,7 @@ export async function runPanelScreen(
       screenFn: (candidates, filter) => input.riskAgent.screenStrategies(candidates, filter),
       strategyFilter: input.strategyFilter,
     }),
-    rankingPolicy: new RiskProfileComposite({
+    rankingPolicy: new RiskProfileComposite<StrategyCandidate, RankedStrategy>({
       rankFn: (candidates, request, profile) =>
         input.recommender.rank(candidates, request, profile),
     }),
@@ -1519,7 +1401,7 @@ export class RecommendationService {
     // SnapshotParams already carries expirationDteBands.
     const data = await input.dataAgent.loadSnapshot({
       ...input.request,
-      expirationDteBands: buildPanelFetchDteBands({
+      expirationDteBands: input.buildPanelFetchDteBands?.({
         thesis: input.request.thesis,
         allowedStrategies: input.request.allowedStrategies,
         minDte: input.request.minDte,

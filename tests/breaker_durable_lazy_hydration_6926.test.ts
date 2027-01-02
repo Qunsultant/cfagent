@@ -11,14 +11,11 @@
  * and an operator reset before first execute still persists.
  */
 import { describe, it, expect } from "vitest";
-import {
-  BREAKER_PROVIDER_IDS,
-  type BreakerPolicy,
-} from "../src/breakers/breakerPorts";
-import { DurableCircuitBreaker } from "../src/breakers/durableBreakerAdapter";
-import { createDurableBreakerRegistry } from "../src/breakers/createBreakerPorts";
+import { BREAKER_PROVIDER_IDS, type BreakerPolicy } from "../src/supra/suprabrk/ports/breakerPorts";
+import { DurableCircuitBreaker } from "../src/supra/suprabrk/adapters/durableBreakerAdapter";
+import { createDurableBreakerRegistry } from "../src/supra/suprabrk/ports/createBreakerPorts";
 import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerStateStoreAdapter";
-import type { BreakerStateStore } from "../src/breakers/breakerStateStorePorts";
+import type { BreakerStateStore } from "../src/supra/suprabrk/ports/breakerStateStorePorts";
 
 const policy: BreakerPolicy = {
   failureThreshold: 3,
@@ -43,7 +40,9 @@ const boom = () => Promise.reject(new Error("provider down"));
 const ok = () => Promise.resolve("live");
 
 /** Counting wrapper over a backing store; reads through the inner adapter keep counts clean. */
-function countingStore(inner: BreakerStateStore): BreakerStateStore & { loads: number; saves: number } {
+function countingStore(
+  inner: BreakerStateStore,
+): BreakerStateStore & { loads: number; saves: number } {
   let loads = 0;
   let saves = 0;
   return {
@@ -107,7 +106,9 @@ describe("breaker lazy hydration (#6926)", () => {
     // Pre-seed a tripped row: breaker A trips, persists, and is discarded.
     const a = new DurableCircuitBreaker("etrade", policy, store, { nowMs: c.nowMs });
     for (let i = 0; i < 3; i++) {
-      await expect(a.execute(boom, { sleep: noSleep, retryPolicy: once })).rejects.toThrow("provider down");
+      await expect(a.execute(boom, { sleep: noSleep, retryPolicy: once })).rejects.toThrow(
+        "provider down",
+      );
     }
     await a.drain();
     const seeded = await inner.load("etrade");

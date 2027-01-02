@@ -114,11 +114,11 @@ export { reportBodyR2Key } from "@supra/doc/publish";
 // terminal absence, negative cache, per-caller metrics).
 import { createReportBodyStore } from "@supra/doc/storage";
 import { postUsageEventBestEffort } from "./usageEventProjectionPosting";
-import { createStructuredLogger } from "../observability/structuredLogger";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 export type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
 import type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { withProvenanceTuple } from "../observability/provenanceTuple";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
+import { withProvenanceTuple } from "../supra/supraobs/core/provenanceTuple";
 import { canonicalJson, sha256HexSync } from "../data/providerCapturePorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

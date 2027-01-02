@@ -20,8 +20,8 @@ import type {
   StageRunnerCheckpoint,
   StageRunnerPlan,
 } from "../ports/stageRunnerPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/adapters/stageRunnerCheckpointAdapter",

@@ -89,11 +89,8 @@ import type {
   RoleBinding,
 } from "../authz/authorization";
 import type { Delegation } from "./delegation";
-import { createStructuredLogger } from "../../../../observability/structuredLogger";
-import {
-  ConsoleObservabilitySink,
-  type ObservabilitySink,
-} from "../../../../observability/observabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { ConsoleObservabilitySink, type ObservabilitySink } from "@supra/obs";
 
 export type RunRevocationReason =
   | "SESSION_REVOKED"

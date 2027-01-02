@@ -21,7 +21,7 @@
  *   they name a caller bug, not a provider outcome.
  */
 import type { CheckoutRail } from "./checkoutPorts";
-import type { BreakerState } from "../breakers/breakerPorts";
+import type { BreakerState } from "../supra/suprabrk/ports/breakerPorts";
 
 export class CheckoutPortTimeoutError extends Error {
   readonly outcomeCode = "FAILURE_CHECKOUT_PORT_TIMEOUT";

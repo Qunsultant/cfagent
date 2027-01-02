@@ -10,9 +10,9 @@
 
 import type { Env } from "../types";
 import type { DatabaseORM } from "../data/ormFacade";
-import { withBreaker } from "../breakers/breakerDecorator";
-import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
-import type { BreakerRegistry } from "../breakers/breakerPorts";
+import { withBreaker } from "../supra/suprabrk/core/breakerDecorator";
+import { defaultBreakerRegistry } from "../supra/suprabrk/ports/createBreakerPorts";
+import type { BreakerRegistry } from "../supra/suprabrk/ports/breakerPorts";
 import type { ETradeTokenIdentity } from "@supra/sec/identity/etradeOAuth";
 import type {
   ETradeQuote,
@@ -66,8 +66,8 @@ import {
   resolveQuoteEtradeUnknownMode,
   type QuoteScopedModes,
 } from "../config/quoteModes";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { auditEventPort } from "@supra/aud";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

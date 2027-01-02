@@ -2,7 +2,7 @@
  * Issue #2428 (Agent Mesh S17, programme #2225 G13a) — the mesh
  * trace hop PORT. One trace spine across doors, workflows, and
  * agents: the trace id is the W3C trace id (#1743,
- * src/observability/observabilityPorts.ts `TraceContext.traceId`),
+ * src/supra/supraobs/ports/observabilityPorts.ts `TraceContext.traceId`),
  * and a hop is one recorded span on that spine.
  *
  * Per-hop identity (what the trace id IS at each hop type):

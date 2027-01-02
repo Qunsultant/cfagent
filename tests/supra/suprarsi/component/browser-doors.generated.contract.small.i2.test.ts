@@ -93,7 +93,10 @@ describe("snap extraction corrected homes (#8388)", () => {
     }
   });
   it("meshDoors carries no Batch C code", () => {
-    const text = readFileSync(join(process.cwd(), "src/supra/supraflo/core/pipelineGatewayOperations.ts"), "utf8");
+    const text = readFileSync(
+      join(process.cwd(), "src/supra/supraflo/core/pipelineGatewayOperations.ts"),
+      "utf8",
+    );
     expect(text).not.toMatch(
       /sendTransactionSnapViaGateway|capturePageSnapshotViaGateway|scrapePageTablesViaGateway|dispatchTransactionSnapViaGateway|sendPreTradeApprovalTicketViaGateway|SlackAgentGatewayStub|BrowserAgentGatewayStub/,
     );
@@ -110,6 +113,34 @@ describe("suprarsi gateway definitions (#8769)", () => {
       expect(op.mcpName.length).toBeGreaterThan(0);
       expect(op.permission).toBeDefined();
       expect(op.service.name.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+// Capability residency (#7665): suprarsi consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("suprarsi capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = ["src/supra/suprarsi/doors/browserToolMcpTools.ts"];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
     }
   });
 });

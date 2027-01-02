@@ -9,21 +9,21 @@
  * bounded, convergent reconcile import.
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryTelemetryAdapter } from "../src/telemetry/inMemoryTelemetryAdapter";
+import { InMemoryTelemetryAdapter } from "../src/supra/supraobs/adapters/inMemoryTelemetryAdapter";
 import {
   CALIBRATION_PROPOSER,
   TelemetryCalibrationEngine,
   type CalibrationDecisionRow,
   type TelemetryStore,
   type ThesisRealizationInput,
-} from "../src/telemetry/telemetryPorts";
+} from "../src/supra/supraobs/ports/telemetryPorts";
 import {
   handleTelemetryDecisionActionRoute,
   handleTelemetryDecisionsRoute,
   handleTelemetryReconcileRoute,
   handleTelemetrySummaryRoute,
   type TelemetryRouteSession,
-} from "../src/telemetry/telemetryRoute";
+} from "../src/supra/supraobs/adapters/telemetryRoute";
 
 const ADMIN: TelemetryRouteSession = { githubLogin: "owner:alice", internalUserId: "user-1" };
 const SIGNED_IN: TelemetryRouteSession = { githubLogin: "owner:bob", internalUserId: "user-2" };

@@ -8,12 +8,9 @@
  * never as the session id itself.
  */
 import { describe, it, expect } from "vitest";
-import {
-  redactForStream,
-  sessionRefFor,
-} from "../src/observability/observabilityPorts";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
-import type { ObservabilityEvent } from "../src/observability/observabilityPorts";
+import { redactForStream, sessionRefFor } from "../src/supra/supraobs/ports/observabilityPorts";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
+import type { ObservabilityEvent } from "../src/supra/supraobs/ports/observabilityPorts";
 
 function baseEvent(fields: Record<string, unknown>): ObservabilityEvent {
   return {
@@ -73,9 +70,7 @@ describe("sessionRefFor", () => {
     expect(ref).toMatch(/^[0-9a-f]{12}$/);
     expect(ref).not.toContain(id);
     expect(sessionRefFor(id)).toBe(ref);
-    expect(sessionRefFor("550e8400-e29b-41d4-a716-446655440001")).not.toBe(
-      ref,
-    );
+    expect(sessionRefFor("550e8400-e29b-41d4-a716-446655440001")).not.toBe(ref);
   });
 });
 
@@ -91,9 +86,7 @@ describe("adapter-level redaction (port behavior, both adapters)", () => {
     );
     const stored = adapter.events[0];
     expect((stored.fields as Record<string, unknown>).password).toBe("***");
-    expect(
-      (stored.fields.nested as Record<string, unknown>).token,
-    ).toBe("***");
+    expect((stored.fields.nested as Record<string, unknown>).token).toBe("***");
     expect(stored.fields.model).toBe("llama");
     expect(JSON.stringify(stored)).not.toContain("hunter2");
   });

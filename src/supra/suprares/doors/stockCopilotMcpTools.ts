@@ -39,9 +39,9 @@ import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import { MeshDoorError } from "@supra/via/door-identity";
 import { readActingLoginSetting, writeActingLoginSetting } from "@supra/set";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { childContextOfTraceparent } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,

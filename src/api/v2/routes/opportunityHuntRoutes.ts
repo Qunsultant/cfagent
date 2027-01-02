@@ -18,8 +18,8 @@ import {
 } from "../../../services/opportunityHunt";
 import { huntPlatformContextFor } from "@supra/res/doors";
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
 import { getReportPdf } from "@supra/doc/storage";
 import { runReportPipeline } from "@supra/doc";
 import { storeReportAtGeneration } from "../../../services/scheduledReports";

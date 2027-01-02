@@ -9,12 +9,12 @@
  * content drives something.
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryTelemetryAdapter } from "../src/telemetry/inMemoryTelemetryAdapter";
+import { InMemoryTelemetryAdapter } from "../src/supra/supraobs/adapters/inMemoryTelemetryAdapter";
 import {
   handleTelemetryReconcileRoute,
   type TelemetryReconcileReport,
-} from "../src/telemetry/telemetryRoute";
-import { TelemetryCalibrationEngine } from "../src/telemetry/telemetryPorts";
+} from "../src/supra/supraobs/adapters/telemetryRoute";
+import { TelemetryCalibrationEngine } from "../src/supra/supraobs/ports/telemetryPorts";
 
 const ADMIN = { githubLogin: "owner:alice", internalUserId: "user-1" };
 

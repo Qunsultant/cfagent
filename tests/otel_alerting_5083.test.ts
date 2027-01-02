@@ -2,7 +2,7 @@
  * Issue #5083 (S4, observability program #5080) — the one
  * error-reporting owner module + one alerting port.
  *
- * TDD Red first: the port module (src/observability/otelAlerting.ts)
+ * TDD Red first: the port module (src/supra/supraobs/core/otelAlerting.ts)
  * does not exist yet, so this file fails at import.
  *
  * S4 is the single path every error report takes to reach a human:
@@ -32,8 +32,9 @@ import {
   createAlertingPort,
   type AlertReport,
   type AlertingPortDeps,
-} from "../src/observability/otelAlerting";
+} from "../src/supra/supraobs/core/otelAlerting";
 import type { EmailSender, SlackPostFn } from "@supra/pub";
+import { postSlackText } from "../src/supra/suprapub/adapters/socialDelivery";
 
 /** A fake Slack poster that records calls and succeeds. */
 function makeSlackPost(): {
@@ -100,6 +101,7 @@ function makeDeps(overrides: Partial<AlertingPortDeps> = {}): {
   const deps: AlertingPortDeps = {
     env: makeEnv(),
     slackPost: slack.fn,
+    slackTextPoster: postSlackText,
     emailSender: email.sender,
     ...overrides,
   };

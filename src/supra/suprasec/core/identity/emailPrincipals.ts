@@ -15,8 +15,8 @@
  * "preview" (+ trade previews) < "trade" (+ approve / execute).
  */
 import type { Env } from "../../../../types";
-import { createStructuredLogger } from "../../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 export type ChannelTier = "read" | "preview" | "trade";
 

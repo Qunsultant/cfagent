@@ -505,10 +505,10 @@ export { PAYMENT_STEP_IDS } from "../supra/supraflo/core/stageRuntimeIds";
 export type { PaymentStepId } from "../supra/supraflo/core/stageRuntimeIds";
 import type { PaymentStepId as PaymentStepIdValue } from "../supra/supraflo/core/stageRuntimeIds";
 type PaymentStepId = PaymentStepIdValue;
-import { createStructuredLogger } from "../observability/structuredLogger";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import { isTerminalPaymentError, paymentStepDurability } from "../supra/supraflo/core/paymentStepPolicy";
 import type { PlatformStepContext } from "../supra/supraflo/core/stepExecutionPolicy";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/paymentWorkflowFlow",

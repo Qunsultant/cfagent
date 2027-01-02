@@ -34,6 +34,7 @@ import { StrategyRiskAgent, type StrategyScreenFilter, type StrategyRiskReport }
 import { RecommendationAgent, type BestTradePick, type RankedStrategy, type RiskProfile } from "./recommendationAgent";
 import type { StrategyRecommendationResult, StrategyRequest } from "./strategyEngine";
 import { RecommendationService } from "../../services/recommendationKernel";
+import { buildPanelFetchDteBands } from "./panelFetchDteBands";
 
 /**
  * Options for a panel pipeline run: strategy filtering, risk
@@ -89,6 +90,7 @@ export async function runPanelWithAgentsRetired4275(
   options: PipelineOptions = {},
 ): Promise<PipelineResult> {
   const panel = await new RecommendationService().discoverPanel({
+    buildPanelFetchDteBands,
     dataAgent: {
       loadSnapshot: async (params: unknown) => {
         const s = options.snapshotOverride ?? await agents.data.loadSnapshot(params as StrategyRequest);

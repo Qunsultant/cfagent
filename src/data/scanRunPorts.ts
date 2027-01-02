@@ -26,14 +26,66 @@
  * sequentially, which is exactly today's behaviour under the
  * DO's per-instance serialization.
  */
-import type {
-  FitGateBucket,
-  OpportunityScanResult,
-  OptionsPartialQualification,
-  ScanCoverage,
-  ScanMode,
-} from "../trading";
-import type { ProfileRef } from "../trading";
+export type ScanMode = "strategy_fit" | "per_name_best";
+export type FitGateBucket = "fit" | "borderline" | "no_fit";
+export interface ProfileRef {
+  id: string;
+  name: string;
+  version: number;
+}
+export interface ScanCoverage {
+  considered: number;
+  scanned: number;
+  truncated: number;
+  evaluated: number;
+  errors: number;
+  withTrades: number;
+  eventCalendar: { covered: number; total: number; coveragePct: number };
+}
+export interface OptionsPartialQualification {
+  evaluatedCount: number;
+  consideredCount: number;
+  coverageErrors: number;
+  truncatedCount: number;
+  topSkipReason?: string;
+  topSkipCount?: number;
+}
+export interface ScanMatrixRowShape {
+  symbol: string;
+  gateBucket: FitGateBucket | null;
+}
+export interface OpportunityScanResult {
+  scanned: number;
+  withTrades: number;
+  opportunities: unknown[];
+  skipped: Array<{ symbol: string; reason: string }>;
+  truncatedSymbols: number;
+  assumptions: string[];
+  matrix: ScanMatrixRowShape[];
+  typeRollup: unknown[];
+  mode: ScanMode;
+  fits: ScanMatrixRowShape[];
+  fitsTotal: number;
+  gate: { fit: number; borderline: number; noFit: number };
+  borderline: ScanMatrixRowShape[];
+  gateParams: unknown;
+  profileRef: ProfileRef | null;
+  pdfKey?: string;
+  xlsxKey?: string;
+  csvKey?: string;
+  generatedAt: string;
+  modelVersion: string;
+  requestSnapshot: unknown;
+  configSnapshot: unknown;
+  coverage: ScanCoverage;
+  fetchedMaxDte?: number;
+  strategyCoverage?: {
+    scope: "all" | "thesis";
+    evaluatedStrategyIds: string[];
+    notEvaluated: Array<{ id: string; label: string; reason: string }>;
+  };
+  partial?: OptionsPartialQualification;
+}
 import type { LedgerLinkage } from "./jobRunRecordPorts";
 import { isMissingIdLiteral } from "../services/ledgerLinkage";
 

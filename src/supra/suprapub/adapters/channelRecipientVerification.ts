@@ -25,8 +25,8 @@
  */
 
 import { codedMessage } from "../../../outcomes/outcomeAspects";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
 import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 import type { Env } from "../../../types";
 import { UNRESOLVED_DELIVERY_TENANT } from "../core/deliveryIdentity";

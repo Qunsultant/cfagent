@@ -16,8 +16,8 @@ import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import type { Env } from "../../../../types";
 import { createFeedRunSettledObserver } from "./feedJobOutcomes";
 import { buildFeedJobRegistry, buildFeedStatus } from "./feedJobs";
-import { createStructuredLogger } from "../../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/feedRunSettledObserverWiring",

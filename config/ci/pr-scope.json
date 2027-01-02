@@ -2,6 +2,7 @@
   "alwaysAllowedPaths": ["changelog.d/**"],
   "capabilities": [
     "supraaud",
+    "suprabrk",
     "suprabox",
     "supracap",
     "supradoc",
@@ -24,6 +25,8 @@
     "suprares",
     "suprarev",
     "suprarsi",
+    "supraobs",
+    "suprapri",
     "suprasec",
     "supraset",
     "suprasim",

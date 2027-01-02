@@ -15,12 +15,12 @@ import type {
   ActorTurnHooks,
   UiChatMessage,
 } from "../src/actors/actorPorts";
-import { InMemoryTelemetryAdapter } from "../src/telemetry/inMemoryTelemetryAdapter";
+import { InMemoryTelemetryAdapter } from "../src/supra/supraobs/adapters/inMemoryTelemetryAdapter";
 import {
   TelemetryCalibrationEngine,
   type ThesisRealizationInput,
-} from "../src/telemetry/telemetryPorts";
-import { applyCalibratedPromptToInstructions } from "../src/telemetry/calibratedPromptPlug";
+} from "../src/supra/supraobs/ports/telemetryPorts";
+import { applyCalibratedPromptToInstructions } from "../src/supra/supraobs/core/calibratedPromptPlug";
 
 function memorySession(): ActorSessionPort {
   const messages: UiChatMessage[] = [];

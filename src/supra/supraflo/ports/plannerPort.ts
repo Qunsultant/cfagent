@@ -19,7 +19,7 @@
  * the engines.
  */
 
-import { parseOptionScreenerFilter } from "../../../trading/screeningSchemas";
+import { parseOptionScreenerFilter } from "@supra/res";
 import type { StockScreenProvider } from "@supra/reg/client";
 import { planFromSpec, planGoalStockLeg } from "../../../workflows/stockScreenPlanner";
 import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";

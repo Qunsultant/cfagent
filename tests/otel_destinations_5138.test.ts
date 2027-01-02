@@ -36,12 +36,12 @@ import {
   resolveOtelDestinationEnabled,
   type OtelDestination,
 } from "../src/config/otelModes";
-import { createObservabilitySink } from "../src/observability/createObservabilityPorts";
-import { type ObservabilityEvent } from "../src/observability/observabilityPorts";
+import { createObservabilitySink } from "../src/supra/supraobs/ports/createObservabilityPorts";
+import { type ObservabilityEvent } from "../src/supra/supraobs/ports/observabilityPorts";
 import {
   createOtelLogging,
   resolveOtelLoggingConfig,
-} from "../src/observability/otelProvider";
+} from "../src/supra/supraobs/core/otelProvider";
 
 /** A complete ObservabilityEvent for the sink tests. */
 function makeEvent(overrides: Partial<ObservabilityEvent> = {}): ObservabilityEvent {

@@ -3,7 +3,7 @@
  * as NEW TYPE VALUES ONLY (no schema change).
  *
  * The staged path's stage vocabulary comes from the #1743 fold
- * whitelist (src/observability/observabilityPorts.ts):
+ * whitelist (src/supra/supraobs/ports/observabilityPorts.ts):
  * feed, gather, analysis, deliver — each with a completed and a
  * failed form. One fold case per type; each carries counts+ids
  * only (tenantId, runId, optional count). Prompt text, thesis
@@ -17,8 +17,8 @@ import { describe, it, expect } from "vitest";
 import {
   foldEnvelopeToEvent,
   writeEnvelopeToSink,
-} from "../src/observability/observabilityPorts";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
+} from "../src/supra/supraobs/ports/observabilityPorts";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 import type { MessageEnvelope } from "@supra/que";
 
 function envelope(

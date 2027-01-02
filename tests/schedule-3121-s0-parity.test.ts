@@ -47,7 +47,7 @@ import {
 } from "@supra/sec/audit/storageRetention";
 import { GOAL_FIRING_STALE_MS } from "../src/services/goalFiringClaims";
 import { TICKER_PUSH_CALLBACK } from "../src/agents/tickerAgentName";
-import { SCHEDULED_JOB_OUTCOME_TYPE } from "../src/observability/scheduledJobOutcomes";
+import { SCHEDULED_JOB_OUTCOME_TYPE } from "../src/supra/supraobs/core/scheduledJobOutcomes";
 import { TRIGGER_ROUTES } from "../src/client/scheduledOptionsManager/systemJobs";
 
 const root = join(__dirname, "..");

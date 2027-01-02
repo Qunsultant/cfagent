@@ -19,14 +19,14 @@
 import {
   observeInternalDispatch,
   type ScheduledJobId,
-} from "../observability/scheduledJobOutcomes";
+} from "../supra/supraobs/core/scheduledJobOutcomes";
 import { backgroundDispatchHeadersWithTrace } from "@supra/sec/identity/backgroundAttribution";
 import {
   childSpan,
   formatTraceparent,
   newTraceContext,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 import { commercialBarePath } from "../data/commercialUrlCatalog";
 
 /** The caller-injected surfaces the riders need (no env read here). */

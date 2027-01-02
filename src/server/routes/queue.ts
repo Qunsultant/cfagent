@@ -76,11 +76,11 @@ import { createWorkerAuditFn } from "./workerApiDispatch";
 import { postScheduleAuditEventDirect } from "../../supra/supratik/core/audit";
 import { recordCronDispatchRun } from "../../supra/supratik/core/scheduleCallbackRunRecords";
 import { resolveLedgerAttribution } from "../../data/createJobRunRecordPorts";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
-import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
 import { BusinessError } from "../../outcomes/outcomeAspects";
-import { writeEnvelopeToSink } from "../../observability/observabilityPorts";
+import { writeEnvelopeToSink } from "../../supra/supraobs/ports/observabilityPorts";
 import {
   resolveCronEntryPoint,
   runCronEntryPoint,

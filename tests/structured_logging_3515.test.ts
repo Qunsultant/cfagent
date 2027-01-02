@@ -6,7 +6,7 @@
  * mandatory attributes absent from the observability event schema
  * (actor_id, agent_id, component, timestamp_iso8601). This file pins
  * the new logger: `createStructuredLogger` in
- * src/observability/structuredLogger.ts.
+ * src/supra/supraobs/core/structuredLogger.ts.
  *
  * TDD red first: the module does not exist yet, so this file fails
  * at import. The logger is the seam the S3 console.* migration
@@ -17,13 +17,13 @@ import { describe, it, expect, vi } from "vitest";
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../src/observability/structuredLogger";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
+} from "../src/supra/supraobs/core/structuredLogger";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 import {
   ConsoleObservabilitySink,
   type ObservabilityEvent,
   type ObservabilitySink,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 
 function recordingSink() {
   const events: ObservabilityEvent[] = [];

@@ -744,7 +744,7 @@ describe("server route inventory pin (#2902)", () => {
     // rewritten as a 3-line call carrying the onRequestObserved
     // callback) (343 → 357). The routing logic itself lives in
     // src/server/routes/otelSlo.ts, not here; the recording lives
-    // in src/observability/serverMetrics.ts, not here.
+    // in src/supra/supraobs/core/serverMetrics.ts, not here.
     // #6172 records a ninth deliberate growth: +18 lines — +4 for
     // the boundary import, +9 for the boundary resolution call
     // (a 7-line comment + the 2-line establish + refusal return),
@@ -760,7 +760,7 @@ describe("server route inventory pin (#2902)", () => {
     // env → OTel-observer resolver registration (2 import lines +
     // a 9-line comment + the 1-line register call + 1 blank line)
     // (381 → 394). The resolution lives in
-    // src/observability/otelJobPipelineObservers.ts, not here; no
+    // src/supra/supraobs/core/otelJobPipelineObservers.ts, not here; no
     // new route or responsibility is added.
     // #7387 records a twelfth deliberate growth: +12 lines for the
     // ingress-app delegation (1 import line swapped to

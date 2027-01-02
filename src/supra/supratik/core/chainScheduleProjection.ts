@@ -39,11 +39,8 @@ import type {
   ScheduleRow,
 } from "../ports/chainSchedulePorts";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import {
-  ConsoleObservabilitySink,
-  type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { ConsoleObservabilitySink, type ObservabilitySink } from "@supra/obs";
 
 /** Structural subset of a persisted synthesized record. */
 export interface DoScheduleRecord {

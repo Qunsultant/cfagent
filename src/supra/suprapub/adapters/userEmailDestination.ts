@@ -30,8 +30,8 @@
 
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "@supra/obs";
+import { createObservabilitySink } from "@supra/obs";
 import {
   USER_EMAIL_DESTINATION_KEY_PREFIX,
   createD1UserEmailDestinationDb,

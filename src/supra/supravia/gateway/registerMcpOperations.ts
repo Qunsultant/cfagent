@@ -18,7 +18,7 @@
  *    SDK validates before the handler; no re-parse here or in
  *    the operation handler — supravia-SW-11).
  *  - OTEL span per call (trace.getTracer, the verificationAspect
- *    idiom over src/observability/otelTraces.ts providers):
+ *    idiom over src/supra/supraobs/core/otelTraces.ts providers):
  *    operation/capability/scope/hitl/execution attributes only — never
  *    arguments, payloads, or identities.
  *  - Audit exactly once: gate and handler audit events are
@@ -51,8 +51,8 @@ import {
   createProductionMcpPermissionPort,
   resolveToolScope,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "@supra/obs";
+import { createStructuredLogger } from "@supra/obs";
 import { OperationDefinitionError, type AnyOperationDeclaration } from "./defineOperation";
 
 export interface OperationCaller {

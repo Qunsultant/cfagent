@@ -5,7 +5,7 @@
  * Analytics Engine event conversion, and the free-tier write
  * guard.
  *
- * TDD Red first: the module (src/observability/otelMetrics.ts)
+ * TDD Red first: the module (src/supra/supraobs/core/otelMetrics.ts)
  * does not exist yet, so this file fails at import.
  *
  * Design (recorded in the PR body):
@@ -55,12 +55,12 @@ import {
   metricEventForSeries,
   type OtelMetricsConfig,
   type OtelTransport,
-} from "../src/observability/otelMetrics";
+} from "../src/supra/supraobs/core/otelMetrics";
 import {
   OBS_METRICS_EXPORT_FAILED,
   OBS_METRICS_FREE_TIER_GUARD,
-} from "../src/observability/otelMessages";
-import type { ObservabilitySink } from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/core/otelMessages";
+import type { ObservabilitySink } from "../src/supra/supraobs/ports/observabilityPorts";
 
 /** A config where the master is ON, metrics exporter is otlp, and j1j7 is ON. */
 function j1j7OnConfig(overrides: Partial<OtelMetricsConfig> = {}): OtelMetricsConfig {

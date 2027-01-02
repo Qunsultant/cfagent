@@ -27,10 +27,7 @@ import { readJobHistory } from "./createShardJobPorts";
 import { readTraceHops } from "./createMeshTracePorts";
 import type { MeshTraceHop } from "./meshTracePorts";
 import type { ShardJobRow } from "./shardJobPorts";
-import {
-  assembleMeshTrace,
-  type MeshTraceAssembly,
-} from "../observability/meshTrace";
+import { assembleMeshTrace, type MeshTraceAssembly } from "../supra/supraobs/core/meshTrace";
 
 /** A W3C trace id: exactly 32 lowercase hex characters. */
 export const TRACE_ID_SHAPE = /^[0-9a-f]{32}$/;

@@ -33,11 +33,11 @@ import {
   DataFoundationCode,
 } from "../aspects/errorCodes";
 
-import { createStructuredLogger } from "../observability/structuredLogger";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 /** One trace record: a single cross-agent call / workflow step. */
 export interface TraceRecord {

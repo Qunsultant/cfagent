@@ -38,7 +38,7 @@ import {
   declareToolScope,
   resolveToolScope,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";

@@ -41,7 +41,20 @@ import { createCommercialAdapter } from "../data/createCommercialPorts";
 import type { SettingsReader } from "../data/settingsReadPorts";
 import type { CommercialStore } from "../data/commercialPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { isBrokerId, tradingTypeFor, type TradingType } from "../trading";
+import { PROVIDER_DEFINITIONS } from "../supra/supratap/seeds/providers";
+import type { TradingMode as TradingType } from "../config/modeSwitch";
+
+function isBrokerId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    PROVIDER_DEFINITIONS.some((d) => d.id === value && d.executionAdapter && d.execution)
+  );
+}
+
+function tradingTypeFor(broker: string, environment: TradingType): TradingType {
+  const def = PROVIDER_DEFINITIONS.find((d) => d.id === broker);
+  return def?.execution?.tradingTypeForEnvironment[environment] ?? environment;
+}
 import type { Env } from "../types";
 import {
   BROKER_ENVIRONMENT_SETTING_KEY,

@@ -113,14 +113,12 @@ import { membershipIsLive } from "../core/authz/runRevocationGate";
 import { SESSION_TTL } from "../core/sessions/session";
 import type { KvLike } from "../ports/kvResilience";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
-import { createStructuredLogger, type StructuredLogger } from "../../../observability/structuredLogger";
-import {
-  ConsoleObservabilitySink,
-  type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+import { createStructuredLogger, type StructuredLogger } from "@supra/obs";
+import { ConsoleObservabilitySink, type ObservabilitySink } from "@supra/obs";
 
 /** The documented single-tenant default tenant id. */
-export const IAAA_DEFAULT_TENANT_ID = DEPLOYMENT_DEFAULT_TENANT_ID;
+export { IAAA_DEFAULT_TENANT_ID, resolveIaaaTenant } from "../core/identity/tenantResolution";
+import { IAAA_DEFAULT_TENANT_ID, resolveIaaaTenant } from "../core/identity/tenantResolution";
 
 /** Prefix for the platform-admin genesis marker keys. */
 export const IAAA_PLATFORM_GENESIS_KEY_PREFIX = "iaaa-bootstrap:platform-genesis:";
@@ -157,18 +155,6 @@ export function platformGenesisMarkerKeyForUser(
  */
 export const RETIRED_OCT22_GENESIS_ID =
   "00fbb0ba-9e4b-43ec-a7d6-df2a1dfc5d6c";
-
-/**
- * Tenant resolution for end-to-end call sites: IAAA_TENANT_ID when
- * set and non-blank, else the documented default "primary".
- */
-export function resolveIaaaTenant(
-  env: Partial<Env> | null | undefined,
-): string {
-  const raw = env?.IAAA_TENANT_ID;
-  if (typeof raw === "string" && raw.trim() !== "") return raw.trim();
-  return IAAA_DEFAULT_TENANT_ID;
-}
 
 /** True only when IAAA_PDP_ENABLED is "1" or "true" (case-insensitive, trimmed). Phase 3 (#6550): resolves from environment.config.json (defaults.iaaa.pdpEnabled); a still-set env var wins. */
 export function isPdpEnabled(

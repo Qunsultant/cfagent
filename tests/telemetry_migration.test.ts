@@ -13,7 +13,10 @@ import { describe, it, expect } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import { createD1TelemetryDb, ensureTelemetrySchema } from "../src/telemetry/d1TelemetryAdapter";
+import {
+  createD1TelemetryDb,
+  ensureTelemetrySchema,
+} from "../src/supra/supraobs/adapters/d1TelemetryAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
 import { applyMigrations } from "../src/data/migrationRunner";
 import { agentCalibrationDecisions, agentThesisRealizations } from "../src/data/drizzleSchema";

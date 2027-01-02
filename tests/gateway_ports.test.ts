@@ -24,11 +24,13 @@ import {
   type ModelExecutor,
   type ModelExecutorInput,
 } from "../src/gateway/gatewayPorts";
-import type { BreakerSnapshot, BreakerState, CircuitBreaker } from "../src/breakers/breakerPorts";
+import type {
+  BreakerSnapshot,
+  BreakerState,
+  CircuitBreaker,
+} from "../src/supra/suprabrk/ports/breakerPorts";
 
-type ScriptStep =
-  | { ok: true; text: string; object?: unknown }
-  | { ok: false; error: Error };
+type ScriptStep = { ok: true; text: string; object?: unknown } | { ok: false; error: Error };
 
 function retryableError(message = "quota exceeded"): Error {
   const e = new Error(message);
@@ -110,7 +112,10 @@ describe("CoreLlmGatewayPort.generate", () => {
     const result = await port.generate({ models: ["m1", "m2"], prompt: "hi", caller: "test" });
     expect(result.text).toBe("second");
     expect(result.model).toBe("m2");
-    expect(result.attempts.map((a) => `${a.model}:${a.status}`)).toEqual(["m1:failed", "m2:success"]);
+    expect(result.attempts.map((a) => `${a.model}:${a.status}`)).toEqual([
+      "m1:failed",
+      "m2:success",
+    ]);
     expect(port.snapshot().fallbacks).toBe(1);
   });
 
@@ -120,9 +125,9 @@ describe("CoreLlmGatewayPort.generate", () => {
       { ok: true, text: "never" },
     ]);
     const port = new CoreLlmGatewayPort({ executor });
-    await expect(port.generate({ models: ["m1", "m2"], prompt: "hi", caller: "test" })).rejects.toBeInstanceOf(
-      GatewayAllProvidersFailedError,
-    );
+    await expect(
+      port.generate({ models: ["m1", "m2"], prompt: "hi", caller: "test" }),
+    ).rejects.toBeInstanceOf(GatewayAllProvidersFailedError);
     expect(executor.calls).toHaveLength(1);
     expect(port.snapshot().failures).toBe(1);
   });
@@ -159,10 +164,18 @@ describe("CoreLlmGatewayPort.generate", () => {
   });
 
   it("cache isolation: tenant B never gets tenant A's cached entry", async () => {
-    const executor = fakeExecutor([{ ok: true, text: "a" }, { ok: true, text: "b" }]);
+    const executor = fakeExecutor([
+      { ok: true, text: "a" },
+      { ok: true, text: "b" },
+    ]);
     const port = new CoreLlmGatewayPort({ executor, cache: new InMemoryGatewayCacheStore() });
     await port.generate({ models: ["@cf/m"], prompt: "hi", tenantId: "tenant-a", caller: "test" });
-    const second = await port.generate({ models: ["@cf/m"], prompt: "hi", tenantId: "tenant-b", caller: "test" });
+    const second = await port.generate({
+      models: ["@cf/m"],
+      prompt: "hi",
+      tenantId: "tenant-b",
+      caller: "test",
+    });
     expect(second.cacheHit).toBe(false);
     expect(second.text).toBe("b");
     expect(executor.calls).toHaveLength(2);
@@ -186,7 +199,13 @@ describe("CoreLlmGatewayPort.generate", () => {
     const withTools = { models: ["@cf/m"], prompt: "hi", tenantId: "t", tools: {}, caller: "test" };
     await port.generate(withTools);
     await port.generate(withTools);
-    const skipped = { models: ["@cf/m"], prompt: "hi", tenantId: "t", skipCache: true, caller: "test" };
+    const skipped = {
+      models: ["@cf/m"],
+      prompt: "hi",
+      tenantId: "t",
+      skipCache: true,
+      caller: "test",
+    };
     await port.generate(skipped);
     await port.generate(skipped);
     const big = { models: ["@cf/m"], prompt: "x".repeat(9000), tenantId: "t", caller: "test" };
@@ -212,13 +231,16 @@ describe("CoreLlmGatewayPort.generate", () => {
   });
 
   it("rate limit: second call is a business error, no failover, no executor call", async () => {
-    const executor = fakeExecutor([{ ok: true, text: "ok" }, { ok: true, text: "never" }]);
+    const executor = fakeExecutor([
+      { ok: true, text: "ok" },
+      { ok: true, text: "never" },
+    ]);
     const limiter = new TokenBucketGatewayRateLimiter({ maxRequests: 1, windowMs: 60_000 });
     const port = new CoreLlmGatewayPort({ executor, limiter });
     await port.generate({ models: ["m1", "m2"], prompt: "hi", caller: "test" });
-    await expect(port.generate({ models: ["m1", "m2"], prompt: "hi", caller: "test" })).rejects.toBeInstanceOf(
-      GatewayRateLimitedError,
-    );
+    await expect(
+      port.generate({ models: ["m1", "m2"], prompt: "hi", caller: "test" }),
+    ).rejects.toBeInstanceOf(GatewayRateLimitedError);
     expect(executor.calls).toHaveLength(1);
     expect(port.snapshot().rateLimited).toBe(1);
   });
@@ -234,7 +256,10 @@ describe("CoreLlmGatewayPort.generate", () => {
     });
     expect(result.text).toBe("second");
     expect(result.model).toBe("m2");
-    expect(result.attempts.map((a) => `${a.model}:${a.status}`)).toEqual(["m1:skipped", "m2:success"]);
+    expect(result.attempts.map((a) => `${a.model}:${a.status}`)).toEqual([
+      "m1:skipped",
+      "m2:success",
+    ]);
     expect(port.snapshot().fallbacks).toBe(1);
   });
 
@@ -243,7 +268,9 @@ describe("CoreLlmGatewayPort.generate", () => {
       kind: "direct",
       async execute(input) {
         await new Promise<void>((_resolve, reject) => {
-          input.abortSignal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+          input.abortSignal?.addEventListener("abort", () => reject(new Error("aborted")), {
+            once: true,
+          });
         });
         return { text: "never" };
       },
@@ -262,9 +289,9 @@ describe("CoreLlmGatewayPort.generate", () => {
     ]);
     const port = new CoreLlmGatewayPort({ executor });
     await port.generate({ models: ["m1"], prompt: "hi", caller: "test" });
-    await expect(port.generate({ models: ["m1", "m2"], prompt: "hi", caller: "test" })).rejects.toBeInstanceOf(
-      GatewayAllProvidersFailedError,
-    );
+    await expect(
+      port.generate({ models: ["m1", "m2"], prompt: "hi", caller: "test" }),
+    ).rejects.toBeInstanceOf(GatewayAllProvidersFailedError);
     const snap = port.snapshot();
     expect(snap.requests).toBe(2);
     expect(snap.failures).toBe(1);
@@ -273,8 +300,12 @@ describe("CoreLlmGatewayPort.generate", () => {
 
   it("cache key is null without tenant, with tools, or oversize; stable otherwise", () => {
     expect(buildGatewayCacheKey({ models: ["m"], prompt: "hi" })).toBeNull();
-    expect(buildGatewayCacheKey({ models: ["m"], prompt: "hi", tenantId: "t", tools: {} })).toBeNull();
-    expect(buildGatewayCacheKey({ models: ["m"], prompt: "x".repeat(9001), tenantId: "t" })).toBeNull();
+    expect(
+      buildGatewayCacheKey({ models: ["m"], prompt: "hi", tenantId: "t", tools: {} }),
+    ).toBeNull();
+    expect(
+      buildGatewayCacheKey({ models: ["m"], prompt: "x".repeat(9001), tenantId: "t" }),
+    ).toBeNull();
     const a = buildGatewayCacheKey({ models: ["m"], prompt: "hi", tenantId: "t" });
     const b = buildGatewayCacheKey({ models: ["m"], prompt: "hi", tenantId: "t" });
     expect(a).not.toBeNull();
@@ -297,7 +328,12 @@ describe("CoreLlmGatewayPort.generate", () => {
     expect(envelope.subject).toBe("@cf/m");
     expect(envelope.id).toContain("7");
     const data = envelope.data as Record<string, unknown>;
-    expect(data).toMatchObject({ model: "@cf/m", provider: "direct", cacheHit: false, attempts: 1 });
+    expect(data).toMatchObject({
+      model: "@cf/m",
+      provider: "direct",
+      cacheHit: false,
+      attempts: 1,
+    });
     expect(JSON.stringify(envelope)).not.toMatch(/secret-prompt|secret-output/);
   });
 });
@@ -308,7 +344,12 @@ describe("CoreLlmGatewayPort validation", () => {
     const port = new CoreLlmGatewayPort({ executor });
     await expect(port.generate({ models: [], prompt: "hi", caller: "test" })).rejects.toThrow();
     await expect(
-      port.generate({ models: ["m"], prompt: "hi", messages: [{ role: "user", content: "hi" }], caller: "test" }),
+      port.generate({
+        models: ["m"],
+        prompt: "hi",
+        messages: [{ role: "user", content: "hi" }],
+        caller: "test",
+      }),
     ).rejects.toThrow();
     await expect(port.generate({ models: ["m"], caller: "test" })).rejects.toThrow();
   });

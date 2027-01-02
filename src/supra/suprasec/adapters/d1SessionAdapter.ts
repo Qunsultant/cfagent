@@ -67,10 +67,7 @@ import {
 } from "../../../data/d1ProposalsAdapter";
 import { createAccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
 import type { Env, SessionData } from "../../../types";
-import type {
-  ResourceAttribution,
-  ResourceUsagePort,
-} from "../../../telemetry/resourceUsagePorts";
+import type { ResourceAttribution, ResourceUsagePort } from "@supra/obs";
 import type { IdentityBinding, IdentityBindingStore } from "@supra/sec/identity/identityBinding";
 import type { SessionRegistryEntry } from "@supra/sec/sessions/iaaaSessionRegistry";
 import type {

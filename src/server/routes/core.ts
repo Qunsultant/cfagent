@@ -48,14 +48,14 @@ import { SERVER_PALETTE } from "../../theme/serverPalette";
 
 // Slice 8 (#2902): ensureBreakerDurability imports (moved from src/server.ts).
 import { createBreakerStateStoreAdapter, ensureBreakerStateSchema } from "../../data/createBreakerStateStorePorts";
-import { configureDefaultBreakerDurability } from "../../breakers/createBreakerPorts";
-import { createBreakerTripSubscriber } from "../../breakers/breakerTripAlert";
+import { configureDefaultBreakerDurability } from "../../supra/suprabrk/ports/createBreakerPorts";
+import { createBreakerTripSubscriber } from "../../supra/suprabrk/core/breakerTripAlert";
 import { resourceSlackPost } from "../../agents/resourceGoals";
 import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
 
 /**
  * Slice 2 of Qunsultant/cfagent#2902 (Core dispatcher) — moves only.

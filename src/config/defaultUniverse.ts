@@ -9,7 +9,7 @@
  */
 import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 import { UNIVERSE_DEFINITIONS } from "../supra/supratap/seeds/universes";
-import type { UniverseId } from "../trading";
+import type { UniverseId } from "../trading/universes";
 
 export function defaultUniverseId(): UniverseId {
   const configured = vocabularyDefaults().universe;

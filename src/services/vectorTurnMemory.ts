@@ -8,8 +8,8 @@
  */
 import type { Env } from "../types";
 import { VectorMemory, vectorMemoryForEnv } from "../memory/vector-memory";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/vectorTurnMemory",

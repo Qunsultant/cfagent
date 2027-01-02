@@ -49,7 +49,7 @@ import {
 } from "../supra/supraflo/core/shardJobs";
 import { resolvePipelinePolicy } from "@supra/set";
 import { buildDataProviderPorts, type DataProviderPorts } from "../data/buildDataProviderPorts";
-import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
+import { defaultBreakerRegistry } from "../supra/suprabrk/ports/createBreakerPorts";
 import { withRetry, type WithRetryOptions } from "./resilience";
 import {
   DynamicOptionsScreener,
@@ -70,8 +70,8 @@ import {
 import { shardScanRunId } from "./executionTreeIds";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
