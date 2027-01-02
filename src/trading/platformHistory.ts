@@ -80,24 +80,24 @@ const HISTORY_BATCH_GAP_MS = 60;
 export function yahooBarsProviderFromRoute(
   registry: DataProviderRegistry,
   configs: readonly ProviderConfigRecord[],
-  routes: readonly CapabilityRouteRecord[]
+  routes: readonly CapabilityRouteRecord[],
 ): DataProvider {
   const route = routes.find((r) => r.capability === "historicalBars");
   if (!route || route.primaryProviderId !== "yahoo") {
     throw new Error(
-      "Yahoo-mode bars resolution failed: the historicalBars route does not name yahoo as primary."
+      "Yahoo-mode bars resolution failed: the historicalBars route does not name yahoo as primary.",
     );
   }
   const config = configs.find((c) => c.id === "yahoo");
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     throw new Error(
-      "Yahoo-mode bars resolution failed: the yahoo provider is not enabled (lifecycle state and flag)."
+      "Yahoo-mode bars resolution failed: the yahoo provider is not enabled (lifecycle state and flag).",
     );
   }
   const provider = registry.get("yahoo");
   if (!provider || !provider.capabilities.includes("historicalBars")) {
     throw new Error(
-      "Yahoo-mode bars resolution failed: no historicalBars-capable yahoo adapter is registered."
+      "Yahoo-mode bars resolution failed: no historicalBars-capable yahoo adapter is registered.",
     );
   }
   return provider;
@@ -155,7 +155,7 @@ export async function resolveYahooHistoryProvider(args: {
   return yahooBarsProviderFromRoute(
     registry,
     await configPort.listProviderConfigs(),
-    await configPort.listCapabilityRoutes()
+    await configPort.listCapabilityRoutes(),
   );
 }
 
@@ -221,7 +221,7 @@ export function bindYahooHistoryDeps(
   opts: {
     retryPolicy?: RetryPolicy;
     retrySleep?: (ms: number) => Promise<void>;
-  } = {}
+  } = {},
 ): YahooHistoryDeps {
   const policy = opts.retryPolicy ?? DEFAULT_PIPELINE_POLICY.retry.acquisition;
   return {
@@ -230,7 +230,12 @@ export function bindYahooHistoryDeps(
       try {
         return await withRetry(
           async () => {
-            const res = await provider.getHistoricalBars!(symbol, "1D", HISTORY_BAR_LIMIT, runContext);
+            const res = await provider.getHistoricalBars!(
+              symbol,
+              "1D",
+              HISTORY_BAR_LIMIT,
+              runContext,
+            );
             const bars = marketDataResearchBarsToDailyBars(res.result);
             if (!bars) {
               throw new Error(`Yahoo history unavailable for ${clean} (non-live bars)`);
@@ -241,7 +246,7 @@ export function bindYahooHistoryDeps(
           {
             label: `platform-history:${clean}`,
             ...(opts.retrySleep ? { sleep: opts.retrySleep } : {}),
-          }
+          },
         );
       } catch {
         return null;
@@ -297,7 +302,7 @@ export async function fetchPlatformTechnicalsBatch(
   opts: {
     concurrency?: number;
     onBatch?: (completed: number, total: number) => void | Promise<void>;
-  } = {}
+  } = {},
 ): Promise<Map<string, YahooTechnicals>> {
   const out = new Map<string, YahooTechnicals>();
   const conc = opts.concurrency ?? HISTORY_BATCH_CONCURRENCY;
@@ -315,7 +320,7 @@ export async function fetchPlatformTechnicalsBatch(
         } catch {
           return computeTechnicals(sym, null);
         }
-      })
+      }),
     );
     for (const t of results) out.set(t.symbol, t);
     // Issue #624: optional progress hook (e.g. task heartbeats during

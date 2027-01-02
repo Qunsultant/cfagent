@@ -9,12 +9,7 @@ import { MockD1Database } from "./mock-d1";
 import { createProviderCaptureAdapter } from "@supra/tap";
 import { createProviderConfigAdapter } from "@supra/tap";
 import { createGoalGatherEnrichment } from "../src/services/goalGather";
-import {
-  canonicalJson,
-  computeTechnicals,
-  sha256Hex,
-  type YahooDailyBar,
-} from "../src/trading";
+import { canonicalJson, computeTechnicals, sha256Hex, type YahooDailyBar } from "../src/trading";
 import type { ETradeQuote } from "../src/types";
 
 function mapBlobStorage() {
@@ -22,7 +17,7 @@ function mapBlobStorage() {
   return {
     store,
     storage: {
-      get: async <T,>(key: string): Promise<T | undefined> => store.get(key) as T | undefined,
+      get: async <T>(key: string): Promise<T | undefined> => store.get(key) as T | undefined,
       put: async (key: string, value: unknown): Promise<void> => {
         store.set(key, value);
       },
@@ -61,11 +56,7 @@ function listing(symbol: string): ETradeQuote {
   };
 }
 
-function served(
-  symbol: string,
-  source: string,
-  fields: Partial<ETradeQuote> = {}
-): ETradeQuote {
+function served(symbol: string, source: string, fields: Partial<ETradeQuote> = {}): ETradeQuote {
   return {
     ...listing(symbol),
     lastPrice: 150,
@@ -108,10 +99,11 @@ function liveDeps() {
         .map((s) => {
           if (s === "AAPL")
             return served("AAPL", "E*TRADE live", { week52High: 200, week52Low: 100 });
-          if (s === "ODD") return served("ODD", "E*TRADE live", { week52High: 90, averageVolume: 9 });
+          if (s === "ODD")
+            return served("ODD", "E*TRADE live", { week52High: 90, averageVolume: 9 });
           return null;
         })
-        .filter(Boolean)
+        .filter(Boolean),
     ),
     fetchQuote: vi.fn(async () => {
       throw new Error("unused");
@@ -125,11 +117,16 @@ function yahooDeps() {
       symbols
         .map((s) => {
           if (s === "AAPL")
-            return served("AAPL", "Yahoo Finance", { week52High: 999, week52Low: 50, averageVolume: 50_000_000 });
-          if (s === "MSFT") return served("MSFT", "Yahoo Finance", { week52High: 300, averageVolume: 30_000_000 });
+            return served("AAPL", "Yahoo Finance", {
+              week52High: 999,
+              week52Low: 50,
+              averageVolume: 50_000_000,
+            });
+          if (s === "MSFT")
+            return served("MSFT", "Yahoo Finance", { week52High: 300, averageVolume: 30_000_000 });
           return null;
         })
-        .filter(Boolean)
+        .filter(Boolean),
     ),
     fetchQuote: vi.fn(async () => {
       throw new Error("unused");
@@ -163,7 +160,12 @@ describe("goal gather (#1998)", () => {
       sink: sink as never,
     });
 
-    const out = await enrich.enrich([listing("AAPL"), listing("MSFT"), listing("NVDA"), listing("ODD")]);
+    const out = await enrich.enrich([
+      listing("AAPL"),
+      listing("MSFT"),
+      listing("NVDA"),
+      listing("ODD"),
+    ]);
 
     // Read-back: AAPL + ODD — rows come from the live side alone.
     // MSFT is Yahoo-only: never a row. ODD is live-only: stored with
@@ -220,7 +222,7 @@ describe("goal gather (#1998)", () => {
     const enrich = (routes: any) =>
       createGoalGatherEnrichment({
         capturePort,
-      configPort,
+        configPort,
         blobStorage: storage as never,
         blobEnv: {},
         tenantId: "default",
@@ -246,12 +248,12 @@ describe("goal gather (#1998)", () => {
           minTier: "freemium",
           updatedAt: "2026-10-01T00:00:00.000Z",
         },
-      ])
+      ]),
     );
     const out = await enrich(ROUTES).enrich([listing("AAPL")]);
     expect(out.routeVersionHash).toBe(expected);
     const moved = ROUTES.map((r: any) =>
-      r.capability === "quotes" ? { ...r, updatedAt: "2026-10-02T00:00:00.000Z" } : r
+      r.capability === "quotes" ? { ...r, updatedAt: "2026-10-02T00:00:00.000Z" } : r,
     );
     const out2 = await enrich(moved).enrich([listing("AAPL")]);
     expect(out2.routeVersionHash).not.toBe(out.routeVersionHash);
@@ -263,12 +265,15 @@ describe("goal gather (#1998)", () => {
     const configPort = createProviderConfigAdapter({ AGENT_DB: db })!;
     const { store, storage } = mapBlobStorage();
     // This test needs MSFT stored, so both sides serve AAPL + MSFT here.
-    const dual = (fields: Record<string, Partial<ETradeQuote>>) => ({
-      fetchQuotes: vi.fn(async (symbols: string[]) =>
-        symbols.map((s) => (fields[s] ? served(s, "LIVE", fields[s]) : null)).filter(Boolean)
-      ),
-      fetchQuote: vi.fn(async () => { throw new Error("unused"); }),
-    }) as any;
+    const dual = (fields: Record<string, Partial<ETradeQuote>>) =>
+      ({
+        fetchQuotes: vi.fn(async (symbols: string[]) =>
+          symbols.map((s) => (fields[s] ? served(s, "LIVE", fields[s]) : null)).filter(Boolean),
+        ),
+        fetchQuote: vi.fn(async () => {
+          throw new Error("unused");
+        }),
+      }) as any;
     const enrich = createGoalGatherEnrichment({
       capturePort,
       configPort,
@@ -299,7 +304,11 @@ describe("goal gather (#1998)", () => {
       blobEnv: {},
       tenantId: "default",
       runId: "goal-run-3",
-      liveQuoteDeps: { fetchQuotes: async () => { throw new Error("seam down"); } } as any,
+      liveQuoteDeps: {
+        fetchQuotes: async () => {
+          throw new Error("seam down");
+        },
+      } as any,
       historyDeps: historyDeps(),
       routes: ROUTES,
     });

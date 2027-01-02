@@ -20,11 +20,7 @@ import { DynamicMarketScreener } from "../src/trading/screener";
 import type { YahooDailyBar } from "../src/trading/technicals";
 import type { ETradeQuote } from "../src/types";
 
-function bar(
-  date: string,
-  close: number,
-  volume = 100
-): YahooDailyBar {
+function bar(date: string, close: number, volume = 100): YahooDailyBar {
   return { date, open: close, high: close + 1, low: close - 1, close, volume };
 }
 
@@ -40,10 +36,9 @@ function flatBars(n: number): YahooDailyBar[] {
 }
 
 function risingBars(n: number): YahooDailyBar[] {
-  return Array.from({ length: n }, (_, i) => bar(
-    `2026-09-${String(i + 1).padStart(2, "0")}T00:00:00.000Z`,
-    100 + i
-  ));
+  return Array.from({ length: n }, (_, i) =>
+    bar(`2026-09-${String(i + 1).padStart(2, "0")}T00:00:00.000Z`, 100 + i),
+  );
 }
 
 function makeQuote(overrides: Partial<ETradeQuote> = {}): ETradeQuote {
@@ -125,10 +120,7 @@ describe("gatherEnrichedQuote", () => {
   });
 
   it("labels Alpaca bars within 15 minutes of fetch as iex-partial, Yahoo as complete", () => {
-    const bars = [
-      bar("2026-10-26T14:00:00.000Z", 100),
-      bar("2026-10-26T14:50:00.000Z", 101),
-    ];
+    const bars = [bar("2026-10-26T14:00:00.000Z", 100), bar("2026-10-26T14:50:00.000Z", 101)];
     const alpaca = gatherEnrichedQuote({
       quote: makeQuote(),
       dailyBars: bars,
@@ -156,17 +148,15 @@ describe("gather → analysis proof (slice 8)", () => {
     const screener = new DynamicMarketScreener([]);
 
     // Above the gathered AVWAP: passes.
-    const pass = screener.screenWithQuotes(
-      [{ ...gathered.quote, lastPrice: 115 }],
-      { requireAboveAnchoredVwap: true }
-    );
+    const pass = screener.screenWithQuotes([{ ...gathered.quote, lastPrice: 115 }], {
+      requireAboveAnchoredVwap: true,
+    });
     expect(pass.matchedCount).toBe(1);
 
     // Exactly AT the gathered AVWAP: rejects under the strict ruling.
-    const equal = screener.screenWithQuotes(
-      [{ ...gathered.quote, lastPrice: 114.5 }],
-      { requireAboveAnchoredVwap: true }
-    );
+    const equal = screener.screenWithQuotes([{ ...gathered.quote, lastPrice: 114.5 }], {
+      requireAboveAnchoredVwap: true,
+    });
     expect(equal.matchedCount).toBe(0);
     expect(equal.ledger.rejections[0].reason).toMatch(/anchored vwap/i);
 
@@ -184,7 +174,12 @@ describe("gather persistence (capture/blob, no separate store)", () => {
   it("round-trips a dataset through gather/<runId>.json and returns null when absent", async () => {
     const deps = memoryDeps();
     const dataset = gatherDataset("run-1654s8", [
-      { quote: makeQuote(), dailyBars: risingBars(30), barProviderId: "yahoo", barsFetchedAt: "2026-10-26T00:00:00.000Z" },
+      {
+        quote: makeQuote(),
+        dailyBars: risingBars(30),
+        barProviderId: "yahoo",
+        barsFetchedAt: "2026-10-26T00:00:00.000Z",
+      },
       { quote: makeQuote({ symbol: "FLAT" }), dailyBars: flatBars(30) },
     ]);
     const { key } = await persistGatheredDataset(deps, dataset);

@@ -35,8 +35,6 @@ interface FakeObject {
   customMetadata?: Record<string, string>;
 }
 
-
-
 function makeInMemoryBlobStore(): BlobStore {
   const objects = new Map<string, FakeObject>();
   return {
@@ -49,7 +47,9 @@ function makeInMemoryBlobStore(): BlobStore {
     },
     async get(key) {
       const obj = objects.get(key);
-      return obj ? { bytes: obj.bytes, contentType: obj.contentType, customMetadata: obj.customMetadata } : null;
+      return obj
+        ? { bytes: obj.bytes, contentType: obj.contentType, customMetadata: obj.customMetadata }
+        : null;
     },
     async delete(key) {
       objects.delete(key);
@@ -127,7 +127,12 @@ describe("#1777 corpus docs through the port", () => {
     });
     expect(idempotent).toBe(false);
     expect(meta.r2Key).toBeDefined();
-    const got = await getKnowledgeDoc(env, storage, "owner", `knowledge:market_education:${meta.contentHash}`);
+    const got = await getKnowledgeDoc(
+      env,
+      storage,
+      "owner",
+      `knowledge:market_education:${meta.contentHash}`,
+    );
     expect(got).not.toBeNull();
     expect(new TextDecoder().decode(got!.bytes)).toBe("corpus bytes");
   });
@@ -141,7 +146,7 @@ describe("#1777 corpus docs through the port", () => {
         category: "market_education",
         sourceUrl: "https://example.com/doc",
         bytes,
-      })
+      }),
     ).rejects.toThrow("REPORTS_BUCKET is not bound");
   });
 });
@@ -159,7 +164,7 @@ describe("#1777 canonical report bodies through the port", () => {
     expect(await resolveCanonicalReportBody(env, hit)).toBe('{"title":"t"}');
     expect(await resolveCanonicalReportBody({}, hit)).toBeNull();
     expect(
-      await resolveCanonicalReportBody(env, { ...hit, bodyR2Key: "reports/nope.json" })
+      await resolveCanonicalReportBody(env, { ...hit, bodyR2Key: "reports/nope.json" }),
     ).toBeNull();
   });
 });
@@ -211,7 +216,9 @@ describe("#1777 corpus integrity through the port", () => {
     const h = await sha256Hex(bytes);
     await store.put(`knowledge/options_disclosure/${h}`, bytes);
     const report = await runCorpusIntegrityCheck({
-      manifest: [{ title: "doc", category: "options_disclosure", sha256: h, fetchStatus: "verified" }],
+      manifest: [
+        { title: "doc", category: "options_disclosure", sha256: h, fetchStatus: "verified" },
+      ],
       recordStore: {
         async get<T>(key: string) {
           if (key === `knowledge:options_disclosure:${h}`) {

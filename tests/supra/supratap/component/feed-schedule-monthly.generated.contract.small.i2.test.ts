@@ -151,9 +151,7 @@ describe("monthly interval at the platform boundary (#4306 S1)", () => {
     // #7523 — the group universe jobs also run monthly: the
     // owner rule (2026-12-10) is a monthly default for ANY job.
     const universes = new Map(
-      raws
-        .filter(isUniverse)
-        .map((raw) => [(raw as { jobId: string }).jobId, raw]),
+      raws.filter(isUniverse).map((raw) => [(raw as { jobId: string }).jobId, raw]),
     );
     // #7523: the monthly default applies to every job — the
     // universe jobs' former weekly (10080) / daily (1440) seed
@@ -181,9 +179,7 @@ describe("monthly interval at the platform boundary (#4306 S1)", () => {
     const raws = buildAllFeedPipelineJobDefinitions({
       FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "44640",
     });
-    const yahoo = raws.find(
-      (raw) => (raw as { jobId?: unknown }).jobId === JOB,
-    );
+    const yahoo = raws.find((raw) => (raw as { jobId?: unknown }).jobId === JOB);
     expect(yahoo).toBeDefined();
     const seconds = intervalMinutesOf(yahoo) * 60;
     expect(seconds).toBe(2_678_400);

@@ -92,12 +92,10 @@ export class D1FeedDatasetStore implements FeedDatasetStore {
     // FeedDatasetStoreInput.deferPrune): the collation reads it
     // by id after all units settle.
     if (!deferPrune) {
-      const ids = (await executeDml(
-        DML_CATALOGUE,
-        this.db,
-        "dml.d1.mas_feed_datasets.list_ids",
-        { sourceId: artifact.sourceId, dataset: artifact.dataset },
-      )) as Array<{ id: string }>;
+      const ids = (await executeDml(DML_CATALOGUE, this.db, "dml.d1.mas_feed_datasets.list_ids", {
+        sourceId: artifact.sourceId,
+        dataset: artifact.dataset,
+      })) as Array<{ id: string }>;
       for (const row of ids.slice(this.keepPerDataset)) {
         await executeDml(DML_CATALOGUE, this.db, "dml.d1.mas_feed_datasets.prune_delete", {
           id: row.id,
@@ -169,12 +167,11 @@ export class D1FeedDatasetStore implements FeedDatasetStore {
     limit = 10,
   ): Promise<FeedDatasetArtifact[]> {
     try {
-      const rows = (await executeDml(
-        DML_CATALOGUE,
-        this.db,
-        "dml.d1.mas_feed_datasets.read_list",
-        { sourceId, dataset, limit },
-      )) as ArtifactJsonRow[];
+      const rows = (await executeDml(DML_CATALOGUE, this.db, "dml.d1.mas_feed_datasets.read_list", {
+        sourceId,
+        dataset,
+        limit,
+      })) as ArtifactJsonRow[];
       return rows.map(parseArtifact);
     } catch {
       return [];

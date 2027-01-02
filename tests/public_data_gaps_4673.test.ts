@@ -296,7 +296,7 @@ describe("#4673 — bars map into the neutral historical bar shape", () => {
       new PublicMcpClient({
         accessTokenProvider: tokenProvider,
         fetchImpl: fakePublicFetch(calls) as typeof fetch,
-      })
+      }),
     );
     expect(provider.capabilities).toContain("historicalBars");
     const result = await provider.getHistoricalBars!("AAPL", "1D", 60);

@@ -70,10 +70,10 @@ import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchCompanyFundamentals,
 } from "../../../../types";
-import { BROKERS } from "../../../suprareg/catalogue/brokers";
-import { DATASETS, type DatasetId } from "../../../suprareg/catalogue/capabilities";
-import { PROVIDERS } from "../../../suprareg/catalogue/providers";
-import { PROVIDER_DATASETS } from "../../../suprareg/catalogue/vocabulary";
+import { BROKERS } from "@supra/reg";
+import { DATASETS, type DatasetId } from "@supra/reg";
+import { PROVIDERS } from "@supra/reg";
+import { PROVIDER_DATASETS } from "@supra/reg";
 import type { NasdaqStockListing } from "../../adapters/providers/nasdaq/nasdaqListings";
 
 /**

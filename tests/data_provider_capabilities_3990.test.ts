@@ -302,8 +302,7 @@ describe("taxonomy: the kind map splits brokers from pure data providers", () =>
 
   it("the client data-provider options are derived from the same kind map, one entry per id", async () => {
     const { DATA_PROVIDER_OPTIONS } = await import("../src/client/tenantProviders");
-    const { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } =
-      await import("@supra/tap");
+    const { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } = await import("@supra/tap");
     expect(DATA_PROVIDER_OPTIONS.map((o) => o.id).sort()).toEqual([...DATA_PROVIDER_IDS].sort());
     for (const opt of DATA_PROVIDER_OPTIONS) {
       expect(opt.kind).toBe(DATA_PROVIDER_KINDS[opt.id as keyof typeof DATA_PROVIDER_KINDS]);

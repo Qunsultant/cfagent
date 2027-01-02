@@ -72,9 +72,7 @@ function quote(symbol: string, price = 100): MarketDataResearchQuote {
 
 const SYMBOLS = ["AAPL", "MSFT", "NVDA"];
 
-async function dowUniverseStore(
-  symbols: string[] = SYMBOLS,
-): Promise<IndexListStore> {
+async function dowUniverseStore(symbols: string[] = SYMBOLS): Promise<IndexListStore> {
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "dow",
@@ -170,9 +168,7 @@ describe("yahoo-dow-quotes feed job (#3905)", () => {
       universe: "sp100",
     });
     expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-quotes");
-    expect(resolveFeedJob("yahoo quotes")?.jobId).toBe(
-      "yahoo-quotes",
-    );
+    expect(resolveFeedJob("yahoo quotes")?.jobId).toBe("yahoo-quotes");
   });
 });
 
@@ -200,9 +196,7 @@ describe("runFeedJob yahoo-dow-quotes (#3905)", () => {
     expect(calls[0].symbols).toEqual(SYMBOLS);
     const artifact = await datasetStore.latest("yahoo", "quotes");
     expect(artifact?.jobId).toBe("yahoo-quotes");
-    expect(
-      artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol),
-    ).toEqual(SYMBOLS);
+    expect(artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol)).toEqual(SYMBOLS);
     expect(artifact?.universe).toMatchObject({
       index: "dow",
       label: "Dow Jones Industrial Average",

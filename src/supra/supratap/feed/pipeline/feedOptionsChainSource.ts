@@ -31,14 +31,8 @@
  * stored, rows being stored in ascending-expiry order — the
  * dataset equivalent of the live unscoped fetch.
  */
-import type {
-  BrokerOptionChain,
-  BrokerOptionExpireDate,
-} from "../../../../types";
-import type {
-  OptionChainParams,
-  OptionChainSource,
-} from "../../../../trading";
+import type { BrokerOptionChain, BrokerOptionExpireDate } from "../../../../types";
+import type { OptionChainParams, OptionChainSource } from "../../../../trading";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
@@ -46,11 +40,7 @@ import type {
 } from "../ports/feedDatasetPorts";
 import { DataProviderId } from "../../core/providers/providerContract";
 
-function expiryKey(expiry: {
-  year: number;
-  month: number;
-  day: number;
-}): string {
+function expiryKey(expiry: { year: number; month: number; day: number }): string {
   return `${expiry.year}-${expiry.month}-${expiry.day}`;
 }
 
@@ -58,24 +48,18 @@ function expiryKey(expiry: {
  * Build a source over one persisted chains artifact. Pure: the
  * artifact is the only input — a read NEVER fetches.
  */
-export function createDatasetOptionChainSource(
-  artifact: FeedDatasetArtifact,
-): OptionChainSource {
+export function createDatasetOptionChainSource(artifact: FeedDatasetArtifact): OptionChainSource {
   const bySymbol = new Map<string, FeedOptionsChainRow>();
   for (const row of artifact.chains ?? []) {
     const symbol = row.symbol.toUpperCase();
     if (symbol && !bySymbol.has(symbol)) bySymbol.set(symbol, row);
   }
   return {
-    async getOptionExpireDates(
-      symbol: string,
-    ): Promise<BrokerOptionExpireDate[]> {
+    async getOptionExpireDates(symbol: string): Promise<BrokerOptionExpireDate[]> {
       const row = bySymbol.get(symbol.toUpperCase());
       return row ? [...row.expiries] : [];
     },
-    async getOptionChains(
-      params: OptionChainParams,
-    ): Promise<BrokerOptionChain | null> {
+    async getOptionChains(params: OptionChainParams): Promise<BrokerOptionChain | null> {
       const row = bySymbol.get(params.symbol.toUpperCase());
       if (!row || row.chains.length === 0) return null;
       if (
@@ -87,15 +71,11 @@ export function createDatasetOptionChainSource(
       }
       const wanted = `${params.expiryYear}-${params.expiryMonth}-${params.expiryDay}`;
       const stamped = row.chains.find(
-        (chain) =>
-          chain.selectedExpiry &&
-          expiryKey(chain.selectedExpiry) === wanted,
+        (chain) => chain.selectedExpiry && expiryKey(chain.selectedExpiry) === wanted,
       );
       if (stamped) return stamped;
       if (row.chains.length === row.expiries.length) {
-        const index = row.expiries.findIndex(
-          (expiry) => expiryKey(expiry) === wanted,
-        );
+        const index = row.expiries.findIndex((expiry) => expiryKey(expiry) === wanted);
         return index >= 0 ? (row.chains[index] ?? null) : null;
       }
       return null;

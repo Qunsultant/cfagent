@@ -28,18 +28,14 @@ import {
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  buildFeedJobSurfaceView,
-  FEED_PIPELINE_CATALOG,
-} from "@supra/tap";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, buildFeedJobSurfaceView, FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
@@ -126,7 +122,10 @@ async function makeHarness() {
   });
   await ensureFeedPipelineJobs(control, stores, {});
   await ensureEnrichPipelineJobs(control, stores, {});
-  const settle = async (jobId: string, dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> }) => {
+  const settle = async (
+    jobId: string,
+    dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> },
+  ) => {
     const outcome = await dispatch.completion;
     return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
   };
@@ -218,7 +217,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("pipeline enrich-jobs routes (#3536)", () => {
@@ -228,9 +235,7 @@ describe("pipeline enrich-jobs routes (#3536)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { jobs: EnrichJobSurfaceView[] };
     // #7523 — 16 → 1: only the parameterized Yahoo enrich job remains.
-    expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "yahoo-quotes-enrich",
-    ]);
+    expect(body.jobs.map((j) => j.jobId)).toEqual(["yahoo-quotes-enrich"]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/enrich-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: EnrichJobSurfaceView[] };
     expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-quotes-enrich"]);

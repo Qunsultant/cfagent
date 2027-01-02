@@ -28,7 +28,10 @@ import {
 } from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { buildFeedJobRegistry } from "@supra/tap";
@@ -41,7 +44,10 @@ import {
 } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
-import { ENRICH_PIPELINE_CATALOG, buildEnrichJobSurfaceView } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
+import {
+  ENRICH_PIPELINE_CATALOG,
+  buildEnrichJobSurfaceView,
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
 
@@ -79,7 +85,8 @@ async function makeHarness() {
     });
   };
   const door: FeedPipelineDoorLike = {
-    listFeedJobSurfaceStatuses: async () => Promise.all(FEED_PIPELINE_CATALOG.map((e) => view(e.jobId))),
+    listFeedJobSurfaceStatuses: async () =>
+      Promise.all(FEED_PIPELINE_CATALOG.map((e) => view(e.jobId))),
     getFeedJobSurfaceStatus: view,
     listEnrichJobSurfaceStatuses: async () =>
       Promise.all(
@@ -120,7 +127,8 @@ async function makeHarness() {
       const outcome = await dispatch.completion;
       return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
     },
-    configurePipelineJob: async (jobId: string, patch: unknown) => control.configureJob(jobId, patch),
+    configurePipelineJob: async (jobId: string, patch: unknown) =>
+      control.configureJob(jobId, patch),
   };
   return { door, stores };
 }
@@ -156,7 +164,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    path,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 async function storedSchedule(

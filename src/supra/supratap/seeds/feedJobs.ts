@@ -33,13 +33,7 @@ import type { IndexListAdapterKind } from "../ports/indexListStrategy";
 export interface FeedJobSeed {
   jobId: string;
   sourceId: DataProviderId;
-  dataset:
-    | "quotes"
-    | "fundamentals"
-    | "technicals"
-    | "sentiment"
-    | "options-chains"
-    | "universe";
+  dataset: "quotes" | "fundamentals" | "technicals" | "sentiment" | "options-chains" | "universe";
   /** The family the job belongs to (catalog grouping). */
   family?: string;
   /** The consumers that read this job's persisted copy. */
@@ -253,21 +247,132 @@ export const RETIRED_FEED_JOB_SEEDS: readonly {
   /** The aliases the retired job answered to. */
   aliases: readonly string[];
 }[] = [
-  { jobId: "yahoo-sp100-quotes", universe: "sp100", label: "Yahoo quotes — S&P 100", aliases: ["sp100", "s&p 100", "yahoo sp100"] },
-  { jobId: "yahoo-sp500-quotes", universe: "sp500", label: "Yahoo quotes — S&P 500", aliases: ["sp500", "s&p 500", "yahoo sp500"] },
-  { jobId: "yahoo-dow-quotes", universe: "dow", label: "Yahoo quotes — Dow Jones Industrial Average", aliases: ["dow", "dow jones", "yahoo dow"] },
-  { jobId: "yahoo-sp400-quotes", universe: "sp400", label: "Yahoo quotes — S&P MidCap 400", aliases: ["sp400", "s&p 400", "yahoo sp400"] },
-  { jobId: "yahoo-sector-energy-quotes", universe: "sector-energy", label: "Yahoo quotes — Energy", aliases: ["sector-energy", "energy", "yahoo sector energy"] },
-  { jobId: "yahoo-sector-materials-quotes", universe: "sector-materials", label: "Yahoo quotes — Materials", aliases: ["sector-materials", "materials", "yahoo sector materials"] },
-  { jobId: "yahoo-sector-industrials-quotes", universe: "sector-industrials", label: "Yahoo quotes — Industrials", aliases: ["sector-industrials", "industrials", "yahoo sector industrials"] },
-  { jobId: "yahoo-sector-consumer-discretionary-quotes", universe: "sector-consumer-discretionary", label: "Yahoo quotes — Consumer Discretionary", aliases: ["sector-consumer-discretionary", "consumer-discretionary", "consumer discretionary", "yahoo sector consumer-discretionary", "yahoo sector consumer discretionary"] },
-  { jobId: "yahoo-sector-consumer-staples-quotes", universe: "sector-consumer-staples", label: "Yahoo quotes — Consumer Staples", aliases: ["sector-consumer-staples", "consumer-staples", "consumer staples", "yahoo sector consumer-staples", "yahoo sector consumer staples"] },
-  { jobId: "yahoo-sector-health-care-quotes", universe: "sector-health-care", label: "Yahoo quotes — Health Care", aliases: ["sector-health-care", "health-care", "health care", "yahoo sector health-care", "yahoo sector health care"] },
-  { jobId: "yahoo-sector-financials-quotes", universe: "sector-financials", label: "Yahoo quotes — Financials", aliases: ["sector-financials", "financials", "yahoo sector financials"] },
-  { jobId: "yahoo-sector-information-technology-quotes", universe: "sector-information-technology", label: "Yahoo quotes — Information Technology", aliases: ["sector-information-technology", "information-technology", "information technology", "yahoo sector information-technology", "yahoo sector information technology"] },
-  { jobId: "yahoo-sector-communication-services-quotes", universe: "sector-communication-services", label: "Yahoo quotes — Communication Services", aliases: ["sector-communication-services", "communication-services", "communication services", "yahoo sector communication-services", "yahoo sector communication services"] },
-  { jobId: "yahoo-sector-utilities-quotes", universe: "sector-utilities", label: "Yahoo quotes — Utilities", aliases: ["sector-utilities", "utilities", "yahoo sector utilities"] },
-  { jobId: "yahoo-sector-real-estate-quotes", universe: "sector-real-estate", label: "Yahoo quotes — Real Estate", aliases: ["sector-real-estate", "real-estate", "real estate", "yahoo sector real-estate", "yahoo sector real estate"] },
+  {
+    jobId: "yahoo-sp100-quotes",
+    universe: "sp100",
+    label: "Yahoo quotes — S&P 100",
+    aliases: ["sp100", "s&p 100", "yahoo sp100"],
+  },
+  {
+    jobId: "yahoo-sp500-quotes",
+    universe: "sp500",
+    label: "Yahoo quotes — S&P 500",
+    aliases: ["sp500", "s&p 500", "yahoo sp500"],
+  },
+  {
+    jobId: "yahoo-dow-quotes",
+    universe: "dow",
+    label: "Yahoo quotes — Dow Jones Industrial Average",
+    aliases: ["dow", "dow jones", "yahoo dow"],
+  },
+  {
+    jobId: "yahoo-sp400-quotes",
+    universe: "sp400",
+    label: "Yahoo quotes — S&P MidCap 400",
+    aliases: ["sp400", "s&p 400", "yahoo sp400"],
+  },
+  {
+    jobId: "yahoo-sector-energy-quotes",
+    universe: "sector-energy",
+    label: "Yahoo quotes — Energy",
+    aliases: ["sector-energy", "energy", "yahoo sector energy"],
+  },
+  {
+    jobId: "yahoo-sector-materials-quotes",
+    universe: "sector-materials",
+    label: "Yahoo quotes — Materials",
+    aliases: ["sector-materials", "materials", "yahoo sector materials"],
+  },
+  {
+    jobId: "yahoo-sector-industrials-quotes",
+    universe: "sector-industrials",
+    label: "Yahoo quotes — Industrials",
+    aliases: ["sector-industrials", "industrials", "yahoo sector industrials"],
+  },
+  {
+    jobId: "yahoo-sector-consumer-discretionary-quotes",
+    universe: "sector-consumer-discretionary",
+    label: "Yahoo quotes — Consumer Discretionary",
+    aliases: [
+      "sector-consumer-discretionary",
+      "consumer-discretionary",
+      "consumer discretionary",
+      "yahoo sector consumer-discretionary",
+      "yahoo sector consumer discretionary",
+    ],
+  },
+  {
+    jobId: "yahoo-sector-consumer-staples-quotes",
+    universe: "sector-consumer-staples",
+    label: "Yahoo quotes — Consumer Staples",
+    aliases: [
+      "sector-consumer-staples",
+      "consumer-staples",
+      "consumer staples",
+      "yahoo sector consumer-staples",
+      "yahoo sector consumer staples",
+    ],
+  },
+  {
+    jobId: "yahoo-sector-health-care-quotes",
+    universe: "sector-health-care",
+    label: "Yahoo quotes — Health Care",
+    aliases: [
+      "sector-health-care",
+      "health-care",
+      "health care",
+      "yahoo sector health-care",
+      "yahoo sector health care",
+    ],
+  },
+  {
+    jobId: "yahoo-sector-financials-quotes",
+    universe: "sector-financials",
+    label: "Yahoo quotes — Financials",
+    aliases: ["sector-financials", "financials", "yahoo sector financials"],
+  },
+  {
+    jobId: "yahoo-sector-information-technology-quotes",
+    universe: "sector-information-technology",
+    label: "Yahoo quotes — Information Technology",
+    aliases: [
+      "sector-information-technology",
+      "information-technology",
+      "information technology",
+      "yahoo sector information-technology",
+      "yahoo sector information technology",
+    ],
+  },
+  {
+    jobId: "yahoo-sector-communication-services-quotes",
+    universe: "sector-communication-services",
+    label: "Yahoo quotes — Communication Services",
+    aliases: [
+      "sector-communication-services",
+      "communication-services",
+      "communication services",
+      "yahoo sector communication-services",
+      "yahoo sector communication services",
+    ],
+  },
+  {
+    jobId: "yahoo-sector-utilities-quotes",
+    universe: "sector-utilities",
+    label: "Yahoo quotes — Utilities",
+    aliases: ["sector-utilities", "utilities", "yahoo sector utilities"],
+  },
+  {
+    jobId: "yahoo-sector-real-estate-quotes",
+    universe: "sector-real-estate",
+    label: "Yahoo quotes — Real Estate",
+    aliases: [
+      "sector-real-estate",
+      "real-estate",
+      "real estate",
+      "yahoo sector real-estate",
+      "yahoo sector real estate",
+    ],
+  },
 ];
 
 /**
@@ -284,23 +389,49 @@ export const RETIRED_FEED_JOB_SEEDS: readonly {
  * ids retired; universe is a run input, never part of the id.
  * Old ids resolve to the renamed job with universe nasdaq100.
  */
-export const RENAMED_FEED_JOB_ALIASES: Readonly<Record<
-  string,
-  { jobId: string; universe: string; label: string }
->> = {
-  "yahoo-nasdaq100-quotes": { jobId: "yahoo-quotes", universe: "nasdaq100", label: "Yahoo quotes — Nasdaq-100" },
-  "yahoo-nasdaq100-fundamentals": { jobId: "yahoo-fundamentals", universe: "nasdaq100", label: "Yahoo fundamentals — Nasdaq-100" },
-  "yahoo-nasdaq100-technicals": { jobId: "yahoo-technicals", universe: "nasdaq100", label: "Yahoo technicals — Nasdaq-100" },
-  "yahoo-nasdaq100-sentiment": { jobId: "yahoo-sentiment", universe: "nasdaq100", label: "Yahoo sentiment — Nasdaq-100" },
-  "alpaca-nasdaq100-quotes": { jobId: "alpaca-quotes", universe: "nasdaq100", label: "Alpaca quotes — Nasdaq-100" },
-  "etrade-nasdaq100-quotes": { jobId: "etrade-quotes", universe: "nasdaq100", label: "E*TRADE quotes — Nasdaq-100" },
-  "public-nasdaq100-quotes": { jobId: "public-quotes", universe: "nasdaq100", label: "Public.com quotes — Nasdaq-100" },
+export const RENAMED_FEED_JOB_ALIASES: Readonly<
+  Record<string, { jobId: string; universe: string; label: string }>
+> = {
+  "yahoo-nasdaq100-quotes": {
+    jobId: "yahoo-quotes",
+    universe: "nasdaq100",
+    label: "Yahoo quotes — Nasdaq-100",
+  },
+  "yahoo-nasdaq100-fundamentals": {
+    jobId: "yahoo-fundamentals",
+    universe: "nasdaq100",
+    label: "Yahoo fundamentals — Nasdaq-100",
+  },
+  "yahoo-nasdaq100-technicals": {
+    jobId: "yahoo-technicals",
+    universe: "nasdaq100",
+    label: "Yahoo technicals — Nasdaq-100",
+  },
+  "yahoo-nasdaq100-sentiment": {
+    jobId: "yahoo-sentiment",
+    universe: "nasdaq100",
+    label: "Yahoo sentiment — Nasdaq-100",
+  },
+  "alpaca-nasdaq100-quotes": {
+    jobId: "alpaca-quotes",
+    universe: "nasdaq100",
+    label: "Alpaca quotes — Nasdaq-100",
+  },
+  "etrade-nasdaq100-quotes": {
+    jobId: "etrade-quotes",
+    universe: "nasdaq100",
+    label: "E*TRADE quotes — Nasdaq-100",
+  },
+  "public-nasdaq100-quotes": {
+    jobId: "public-quotes",
+    universe: "nasdaq100",
+    label: "Public.com quotes — Nasdaq-100",
+  },
 };
 
-export const RETIRED_FEED_JOB_ALIASES: Readonly<Record<
-  string,
-  { jobId: string; universe: string; label: string }
->> = {
+export const RETIRED_FEED_JOB_ALIASES: Readonly<
+  Record<string, { jobId: string; universe: string; label: string }>
+> = {
   ...Object.fromEntries(
     RETIRED_FEED_JOB_SEEDS.flatMap((retired) =>
       [retired.jobId, ...retired.aliases].map((name) => [

@@ -33,10 +33,7 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildFeedJobRegistry } from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  ensureFeedPipelineJobs,
-} from "@supra/tap";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
@@ -163,7 +160,9 @@ describe("feed Run-now hang (#3992)", () => {
     expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({
       code: "job_already_running",
     });
-    const outcome = await (fulfilled[0] as PromiseFulfilledResult<{ completion?: Promise<{ state: string }> }>).value.completion!;
+    const outcome = await (
+      fulfilled[0] as PromiseFulfilledResult<{ completion?: Promise<{ state: string }> }>
+    ).value.completion!;
     expect(outcome.state).toBe("completed");
     const runs = h.runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(1);
