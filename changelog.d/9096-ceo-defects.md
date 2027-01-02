@@ -1,0 +1,7 @@
+### Fixed
+- Screener v2 successor fix: presets coded error, patterns/opportunity rows from definitions/current result, shared URL hook, generated preserved-contract suites with archive originals, formatted hubs (#9096).
+- Screener v2 live defect: parent-run collation merges child allStocks losslessly (every evaluated symbol, matched flagged); paid async run auto-opens its full result; duplicate heading/form-description/results table removed; counts without rows surface FAILURE_SCREEN_RESULT_INCOMPLETE, never "no matches" (#9096).
+- Reconformed onto fresh main; archive census baseline manualTest 2557->2555, nonResident 1779->1778 (#9096).
+- Presets live defect: raw generated table dump replaced with professional cards (name, description, key criteria, Run/Edit/Clone) generated from the section definition with externalized content; internal ids/scope/timestamps no longer render (#9096).
+- Presets cards verification: generated contract suite 12/12, tsc clean, lint:changed clean, gen:check clean (#9096).
+- Automated tests slice (SupraExp): manual tests/use_url_synced_tabs.test.tsx and tests/stockscr_e2e_contract_7131.test.ts converted to generated/mirrored capability-folder suites tests/supra/supraexp/component/url-synced-tabs.generated.contract.small.i2.test.tsx and tests/supra/suprares/component/screener-collation-e2e.generated.contract.small.i2.test.ts, manuals archived same PR, manualTest census 2553->2551 (#9096).

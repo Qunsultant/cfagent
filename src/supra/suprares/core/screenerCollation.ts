@@ -19,10 +19,7 @@ import { resolveCanonicalReportBody } from "../../../services/scheduledReports";
 import { projectedReportHit } from "../../../services/runLedgerReads";
 import { createBlobStore, type BlobStoreEnv } from "../../../services/blobStoreR2Adapter";
 import { r2KeyForStorageKey } from "@supra/doc/storage";
-import {
-  resolveStockReportFormatStatus,
-  type StockReportFormatStatus,
-} from "@supra/doc/client";
+import { resolveStockReportFormatStatus, type StockReportFormatStatus } from "@supra/doc/client";
 import { readOptionsRuns } from "./optionsRunHistory";
 import { getScreenerConfig } from "../../../trading";
 
@@ -66,6 +63,7 @@ export interface D1ScreenRun {
     failureReasons: Record<string, number>;
   };
   opportunities: Array<{
+    [key: string]: unknown;
     symbol: string;
     companyName: string;
     signal: string;
@@ -74,6 +72,7 @@ export interface D1ScreenRun {
     changePercent: number;
   }>;
   allStocks?: Array<{
+    [key: string]: unknown;
     symbol: string;
     companyName: string;
     signal: string;
@@ -250,12 +249,17 @@ function screenRunFromParentReportRow(
  * A child that cannot be read or parsed contributes nothing — the
  * parent still appears with its counts.
  */
+export interface ChildRunRows {
+  opportunities: D1ScreenRun["opportunities"];
+  allStocks: NonNullable<D1ScreenRun["allStocks"]>;
+}
+
 async function childOpportunitiesForParent(
   env: Record<string, any>,
   adapter: NonNullable<ReturnType<typeof createAuditReportAdapter>>,
   tenantId: string,
   parentBody: string,
-): Promise<D1ScreenRun["opportunities"]> {
+): Promise<ChildRunRows> {
   let childReportIds: string[] = [];
   try {
     const parsed = JSON.parse(parentBody) as { childReportIds?: unknown };
@@ -265,18 +269,25 @@ async function childOpportunitiesForParent(
       );
     }
   } catch {
-    return [];
+    return { opportunities: [], allStocks: [] };
   }
   const opportunities: D1ScreenRun["opportunities"] = [];
+  const allStocks: NonNullable<D1ScreenRun["allStocks"]> = [];
   for (const reportId of childReportIds) {
     try {
       const child = await adapter.latestReport(tenantId, reportId);
       if (!child) continue;
       const body = await screenerRowBody(env, child);
       const result = screenerRunResultFromReportBody(body);
-      if (!result || !Array.isArray(result.opportunities)) continue;
-      for (const o of result.opportunities) {
+      if (!result) continue;
+      // Lossless (#9096 live defect): every evaluated symbol with
+      // ranking/scoring/criteria/patterns/signals/indicators/
+      // strategies rides through verbatim; only the typed core
+      // fields are normalized. Stripping to six fields is what
+      // made scanned 101 / matched 5 render with no results.
+      for (const o of Array.isArray(result.opportunities) ? result.opportunities : []) {
         opportunities.push({
+          ...(o as unknown as Record<string, unknown>),
           symbol: typeof o.symbol === "string" ? o.symbol : "",
           companyName: typeof o.companyName === "string" ? o.companyName : "",
           signal: typeof o.signal === "string" ? o.signal : "",
@@ -285,12 +296,25 @@ async function childOpportunitiesForParent(
           changePercent: typeof o.changePercent === "number" ? o.changePercent : 0,
         });
       }
+      for (const st of Array.isArray(result.allStocks) ? result.allStocks : []) {
+        allStocks.push({
+          ...(st as unknown as Record<string, unknown>),
+          symbol: typeof st.symbol === "string" ? st.symbol : "",
+          companyName: typeof st.companyName === "string" ? st.companyName : "",
+          signal: typeof st.signal === "string" ? st.signal : "",
+          momentumScore: typeof st.momentumScore === "number" ? st.momentumScore : 0,
+          lastPrice: typeof st.lastPrice === "number" ? st.lastPrice : 0,
+          changePercent: typeof st.changePercent === "number" ? st.changePercent : 0,
+          rsi14: typeof st.rsi14 === "number" ? st.rsi14 : null,
+          source: typeof st.source === "string" ? st.source : "",
+        });
+      }
     } catch {
       // One unreadable child never hides the parent run.
       continue;
     }
   }
-  return opportunities;
+  return { opportunities, allStocks };
 }
 
 /**
@@ -315,6 +339,7 @@ function screenRunFromReportRow(
     parsed.trigger === "manual" || parsed.trigger === "scheduled" ? parsed.trigger : undefined;
   const opportunities = Array.isArray(parsed.opportunities)
     ? parsed.opportunities.map((o) => ({
+        ...(o as unknown as Record<string, unknown>),
         symbol: typeof o.symbol === "string" ? o.symbol : "",
         companyName: typeof o.companyName === "string" ? o.companyName : "",
         signal: typeof o.signal === "string" ? o.signal : "",
@@ -325,6 +350,7 @@ function screenRunFromReportRow(
     : [];
   const allStocks = Array.isArray(parsed.allStocks)
     ? parsed.allStocks.map((s) => ({
+        ...(s as unknown as Record<string, unknown>),
         symbol: typeof s.symbol === "string" ? s.symbol : "",
         companyName: typeof s.companyName === "string" ? s.companyName : "",
         signal: typeof s.signal === "string" ? s.signal : "",
@@ -337,15 +363,20 @@ function screenRunFromReportRow(
     : undefined;
   const pdfError = artifactKeyMissingError("pdf", pdfKey, parsed.pdfStatus, parsed.pdfError);
   const xlsxError = artifactKeyMissingError("xlsx", xlsxKey, parsed.xlsxStatus, parsed.xlsxError);
-  const csvRecorded = (parsed as unknown as Record<string, unknown>).csvStatus;
+  const csvRecorded = (parsed as unknown as unknown as Record<string, unknown>).csvStatus;
   const csvError = artifactKeyMissingError(
-    "csv", csvKey, csvRecorded, (parsed as unknown as Record<string, unknown>).csvError,
+    "csv",
+    csvKey,
+    csvRecorded,
+    (parsed as unknown as unknown as Record<string, unknown>).csvError,
   );
   return {
     timestamp: parsed.timestamp,
     ...(pdfKey ? { pdfKey } : {}),
     ...(pdfKey
-      ? { reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}` }
+      ? {
+          reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`,
+        }
       : {}),
     pdfStatus: honestRunStatus(pdfKey, parsed.pdfStatus, success),
     ...(pdfError ? { pdfError } : {}),
@@ -443,7 +474,9 @@ export interface ResolvedScreenerRow {
  */
 export async function collateScreenerRuns(
   resolved: ResolvedScreenerRow[],
-  fetchChildOpportunities: (parentBody: string) => Promise<D1ScreenRun["opportunities"]>,
+  fetchChildOpportunities: (
+    parentBody: string,
+  ) => Promise<D1ScreenRun["opportunities"] | ChildRunRows>,
   limit: number,
 ): Promise<D1ScreenRun[]> {
   return collateRunHistory("stock", resolved, fetchChildOpportunities, limit);
@@ -455,7 +488,7 @@ export async function collateRunHistory(
   resolved: ResolvedScreenerRow[],
   fetchChildOpportunities: (
     parentBody: string,
-  ) => Promise<D1ScreenRun["opportunities"]>,
+  ) => Promise<D1ScreenRun["opportunities"] | ChildRunRows>,
   limit: number,
 ): Promise<D1ScreenRun[]> {
   // Partition: parent collation rows are runs; per-shard result rows
@@ -473,7 +506,9 @@ export async function collateRunHistory(
     if (parentRun) {
       parents.push({ row: item.row, body: item.body, run: parentRun });
       try {
-        const parsedBody = JSON.parse(item.body) as { childReportIds?: unknown };
+        const parsedBody = JSON.parse(item.body) as {
+          childReportIds?: unknown;
+        };
         if (Array.isArray(parsedBody.childReportIds)) {
           for (const id of parsedBody.childReportIds) {
             if (typeof id === "string" && id) childIds.add(id);
@@ -488,9 +523,23 @@ export async function collateRunHistory(
   }
   const runs: Array<{ run: D1ScreenRun; atMs: number }> = [];
   for (const parent of parents) {
-    const opportunities = await fetchChildOpportunities(parent.body);
+    const childRows = await fetchChildOpportunities(parent.body);
+    const opportunities = Array.isArray(childRows) ? childRows : childRows.opportunities;
+    const childAll = Array.isArray(childRows) ? [] : childRows.allStocks;
     parent.run.kind = kind;
     parent.run.opportunities = opportunities;
+    if (childAll.length > 0) {
+      const matched = new Set(opportunities.map((o) => o.symbol));
+      const bySymbol = new Map<string, (typeof childAll)[number]>();
+      for (const row of childAll) if (!bySymbol.has(row.symbol)) bySymbol.set(row.symbol, row);
+      parent.run.allStocks = [...bySymbol.values()].map((row) => ({
+        ...row,
+        candidate: matched.has(row.symbol),
+        matched: matched.has(row.symbol),
+      }));
+      if (parent.run.allStocks.length > parent.run.totalScanned)
+        parent.run.totalScanned = parent.run.allStocks.length;
+    }
     if (opportunities.length > parent.run.matchedCount) {
       parent.run.matchedCount = opportunities.length;
     }
@@ -590,12 +639,11 @@ function standaloneRunFromRow(
   const opps = Array.isArray(parsed.opportunities)
     ? (parsed.opportunities as Array<Record<string, unknown>>)
     : ranked;
-  const best = parsed.bestTrade && typeof parsed.bestTrade === "object"
-    ? [parsed.bestTrade as Record<string, unknown>]
-    : [];
-  const opportunities = (opps.length > 0 ? opps : best).map((o) =>
-    toOpp(o, str(parsed.symbol)),
-  );
+  const best =
+    parsed.bestTrade && typeof parsed.bestTrade === "object"
+      ? [parsed.bestTrade as Record<string, unknown>]
+      : [];
+  const opportunities = (opps.length > 0 ? opps : best).map((o) => toOpp(o, str(parsed.symbol)));
   if (!str(parsed.timestamp) && opportunities.length === 0 && parsed.success === undefined) {
     return null;
   }
@@ -609,7 +657,9 @@ function standaloneRunFromRow(
     sector: str(parsed.sector) ?? "ALL",
     success,
     ...(Array.isArray(parsed.symbols)
-      ? { symbols: parsed.symbols.filter((x): x is string => typeof x === "string") }
+      ? {
+          symbols: parsed.symbols.filter((x): x is string => typeof x === "string"),
+        }
       : str(parsed.symbol)
         ? { symbols: [str(parsed.symbol)!] }
         : {}),

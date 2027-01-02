@@ -123,6 +123,22 @@ describe("SupraKit generator extraction (#9170)", () => {
     expect(residue.length).toBeGreaterThan(0);
     expect(residue.every((entry) => entry.aspectId !== catalogue?.aspectId)).toBe(true);
   });
+
+  it("preserved-contract generator is wired in gen lines and artifacts exist (#9096)", () => {
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    for (const line of ["gen", "gen:all", "gen:check"]) {
+      expect(pkg.scripts[line]).toContain(
+        "src/supra/suprakit/generators/generate-preserved-contract-tests.mjs",
+      );
+    }
+    const cfg = JSON.parse(readFileSync("config/preserved-contract-tests.json", "utf8"));
+    expect(cfg.artifacts.length).toBeGreaterThan(0);
+    for (const artifact of cfg.artifacts) {
+      expect(readFileSync(artifact.path, "utf8")).toContain(
+        "generate-preserved-contract-tests.mjs",
+      );
+    }
+  });
 });
 
 describe("generated valid cases respect exclusive numeric bounds", () => {

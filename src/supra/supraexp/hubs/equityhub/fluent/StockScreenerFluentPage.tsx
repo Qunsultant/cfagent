@@ -25,12 +25,21 @@ import { ScreenerResultsView, type ScreenerResultData } from "../run-report/cust
 import {
   UNIVERSES,
   PROVIDERS,
+  PATTERNS,
   SCREENER_DATA_MODES,
   STOCK_SCREEN_PROVIDER_IDS,
 } from "@supra/reg/client";
-import { EQUITY_SCREENER_DELIVERY_DEFAULTS } from "../../../config/equityScreenerDelivery";
+import {
+  EQUITY_SCREENER_DELIVERY_DEFAULTS,
+  EQUITY_SCREENER_SURFACE_CONTENT,
+  screenerSurfaceMessage,
+} from "../../../config/equityScreenerDelivery";
+import { useUrlSyncedTabs } from "../../../../../client/useUrlSyncedTabs";
+import { platformApiClient } from "../../../../../client/v2/apiClient";
 import {
   apiScreenerHistoryList,
+  apiScreenerPresetsCreate,
+  apiScreenerPresetsDelete,
   apiScreenerPresetsList,
   apiScreenerScreenRun,
 } from "../../../../../client/v2/operationClient.generated";
@@ -139,6 +148,7 @@ export async function runStockScreenGenerated(
     pushToSlack: boolean;
     generatePdf: boolean;
     checkoutEmail?: string;
+    presetId?: string;
   },
   call: typeof apiScreenerScreenRun = apiScreenerScreenRun,
 ): Promise<ClientResult<Record<string, unknown>>> {
@@ -148,6 +158,7 @@ export async function runStockScreenGenerated(
     providerId: selection.dataMode === "yahoo-only" ? "yahoo" : selection.providerId,
     pushToSlack: selection.pushToSlack,
     generatePdf: selection.generatePdf,
+    ...(selection.presetId ? { presetId: selection.presetId } : {}),
   };
   try {
     let out: any = await call({ body: payload as never });
@@ -218,6 +229,170 @@ export async function listStockScreenerRunsGenerated(
   }
 }
 
+/** Presets via the generated client; failure is a coded outcome,
+ * never swallowed into an empty table (#9096 successor). */
+export async function listStockScreenerPresetsGenerated(
+  call: typeof apiScreenerPresetsList = apiScreenerPresetsList,
+): Promise<ClientResult<Array<Record<string, unknown>>>> {
+  const content = EQUITY_SCREENER_SURFACE_CONTENT.messages;
+  try {
+    const out: any = await call();
+    const body: any = out.data ?? out.error ?? {};
+    if (!out.response.ok) {
+      const failure = screenerOutcomeMessage(
+        body,
+        screenerSurfaceMessage(content.presetsHttp, {
+          status: out.response.status,
+        }),
+      );
+      return {
+        ok: false,
+        code: failure.code ?? `FAILURE_PRESETS_HTTP_${out.response.status}`,
+        message: failure.message,
+      };
+    }
+    const list = Array.isArray(body?.result)
+      ? body.result
+      : Array.isArray(body?.presets)
+        ? body.presets
+        : Array.isArray(body)
+          ? body
+          : [];
+    return { ok: true, value: list };
+  } catch (cause) {
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    return {
+      ok: false,
+      code: "FAILURE_PRESETS_NETWORK",
+      message: screenerSurfaceMessage(content.presetsNetwork, { detail }),
+    };
+  }
+}
+
+/** Clone/edit a preset through the generated client: create the copy
+ * (system defaults are never mutated); editing a user preset then
+ * deletes the original. Failure is a coded outcome, never swallowed. */
+export async function saveStockScreenerPresetGenerated(
+  input: {
+    name: string;
+    assetClass: string;
+    criteria: Record<string, unknown>;
+    replaceId?: string;
+  },
+  create: typeof apiScreenerPresetsCreate = apiScreenerPresetsCreate,
+  remove: typeof apiScreenerPresetsDelete = apiScreenerPresetsDelete,
+): Promise<ClientResult<{ name: string }>> {
+  const content = EQUITY_SCREENER_SURFACE_CONTENT.presets.messages;
+  const action = input.replaceId ? "edit" : "clone";
+  try {
+    const out: any = await create({
+      body: {
+        name: input.name,
+        assetClass: input.assetClass,
+        criteria: input.criteria,
+      } as never,
+    });
+    const body: any = out.data ?? out.error ?? {};
+    if (!out.response.ok) {
+      const failure = screenerOutcomeMessage(
+        body,
+        screenerSurfaceMessage(action === "edit" ? content.editHttp : content.cloneHttp, {
+          status: out.response.status,
+        }),
+      );
+      return {
+        ok: false,
+        code: failure.code ?? `FAILURE_PRESET_${action.toUpperCase()}_HTTP_${out.response.status}`,
+        message: failure.message,
+      };
+    }
+    if (input.replaceId) {
+      const deleted: any = await remove({
+        params: { path: { id: input.replaceId } } as never,
+      });
+      if (!deleted.response.ok) {
+        return {
+          ok: false,
+          code: `FAILURE_PRESET_EDIT_HTTP_${deleted.response.status}`,
+          message: screenerSurfaceMessage(content.editHttp, {
+            status: deleted.response.status,
+          }),
+        };
+      }
+    }
+    return { ok: true, value: { name: input.name } };
+  } catch (cause) {
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    return {
+      ok: false,
+      code: `FAILURE_PRESET_${action.toUpperCase()}_NETWORK`,
+      message: screenerSurfaceMessage(
+        action === "edit" ? content.editNetwork : content.cloneNetwork,
+        { detail },
+      ),
+    };
+  }
+}
+
+/** Opportunity Hunt rows from the current full result: the matched
+ * opportunities plus every candidate-flagged evaluated symbol, so a
+ * run whose payload carries candidates only in allStocks still
+ * populates the section from that same run — never a prior run. */
+export async function runOpportunityHuntGenerated(
+  call: () => Promise<any> = () => platformApiClient.POST("/api/opportunity-hunt/run", {}),
+): Promise<ClientResult<Record<string, unknown>>> {
+  try {
+    const out: any = await call();
+    const body: any = out.data ?? out.error ?? {};
+    if (!out.response.ok) {
+      const failure = screenerOutcomeMessage(
+        body,
+        `[FAILURE_OPPORTUNITY_HUNT_HTTP_${out.response.status}] Opportunity Hunt failed with HTTP ${out.response.status}.`,
+      );
+      return {
+        ok: false,
+        code: failure.code ?? `FAILURE_OPPORTUNITY_HUNT_HTTP_${out.response.status}`,
+        message: failure.message,
+      };
+    }
+    return { ok: true, value: body };
+  } catch (cause) {
+    const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+    return {
+      ok: false,
+      code: "FAILURE_OPPORTUNITY_HUNT_NETWORK",
+      message: `[FAILURE_OPPORTUNITY_HUNT_NETWORK] Opportunity Hunt did not complete — ${detail}`,
+    };
+  }
+}
+
+export function opportunityRows(full: ScreenerResultData | null): Array<Record<string, unknown>> {
+  if (!full) return [];
+  const bySymbol = new Map<string, Record<string, unknown>>();
+  for (const row of (full.allStocks ?? []) as Array<Record<string, unknown>>) {
+    if (row.candidate === true || row.matched === true) bySymbol.set(String(row.symbol ?? ""), row);
+  }
+  for (const row of (full.opportunities ?? []) as Array<Record<string, unknown>>) {
+    bySymbol.set(String(row.symbol ?? ""), {
+      ...bySymbol.get(String(row.symbol ?? "")),
+      ...row,
+    });
+  }
+  return [...bySymbol.values()];
+}
+
+/** Patterns rows from the canonical SupraReg pattern picker
+ * (derived from SupraRes seed definitions) — the section's real
+ * definition, never a hardcoded empty list. */
+export function patternRows(): Array<Record<string, unknown>> {
+  return PATTERNS.map((entry) => ({
+    pattern: entry.shortName,
+    id: entry.id,
+    description: entry.description,
+    status: entry.lifecycle,
+  }));
+}
+
 /** Full evaluated result, lossless: every symbol with ranking/scoring, signal, indicators, factor grades, technicals preserved for the one ScreenerResultsView. Matched flagged candidate. Counts from same object. */
 export function normalizeFullScreenerResult(d: any): ScreenerResultData {
   const src = d?.result && typeof d.result === "object" ? { ...d.result, ...d } : (d ?? {});
@@ -240,6 +415,15 @@ export function normalizeFullScreenerResult(d: any): ScreenerResultData {
     opportunities,
     allStocks,
   } as ScreenerResultData;
+}
+/** Counts without rows is a coded incomplete result, never
+ * "no matches": scanned/matched > 0 with empty opportunities and
+ * allStocks means the read surface dropped the evaluated rows. */
+export function incompleteResultMessage(full: ScreenerResultData | null): string | null {
+  if (!full || !full.success) return null;
+  const rows = (full.allStocks?.length ?? 0) + (full.opportunities?.length ?? 0);
+  if (rows > 0 || (full.totalScanned === 0 && full.matchedCount === 0)) return null;
+  return `[FAILURE_SCREEN_RESULT_INCOMPLETE] Run scanned ${full.totalScanned} and matched ${full.matchedCount}, but no evaluated symbol rows were returned. The result is incomplete — not an empty screen.`;
 }
 export function recentRunRows(list: Array<any>): Array<Record<string, unknown>> {
   return list.slice(0, 100).map((x: any) => {
@@ -276,12 +460,15 @@ export function StockScreenerV2FluentSurface() {
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
   const [openApiError, setOpenApiError] = useState<string | null>(null);
   const [presetRows, setPresetRows] = useState<Array<Record<string, unknown>>>([]);
-  const [view, setView] = useState(() =>
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("view") === "runs"
-      ? "runs"
-      : "screener",
-  );
+  const [presetError, setPresetError] = useState<string | null>(null);
+  const [huntRows, setHuntRows] = useState<Array<Record<string, unknown>> | null>(null);
+  // Shared URL-synced-tabs hook (#2027): view param read/write and
+  // back/forward sync are the one platform behavior, not hand-rolled.
+  const { activeTab: view, handleTabChange: setView } = useUrlSyncedTabs<"screener" | "runs">({
+    param: "view",
+    isValid: (value): value is "screener" | "runs" => value === "screener" || value === "runs",
+    defaultTab: "screener",
+  });
   const run = async (fd: Record<string, unknown>) => {
     if (running) return;
     const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
@@ -308,6 +495,7 @@ export function StockScreenerV2FluentSurface() {
             ? fd.generatePdf
             : EQUITY_SCREENER_DELIVERY_DEFAULTS.generatePdf,
         checkoutEmail,
+        presetId: typeof fd.presetId === "string" ? fd.presetId : undefined,
       });
       if (!out.ok) {
         if (out.code === "checkout_email_required" || /checkout/i.test(out.message))
@@ -321,15 +509,35 @@ export function StockScreenerV2FluentSurface() {
         setStatus(
           `Payment workflow started — run request ${String(out.value.runRequestId)}. It consumes your credits/subscription coverage; results appear in Recent runs.`,
         );
-        const poll = setInterval(load, 5000);
-        setTimeout(() => clearInterval(poll), 120000);
+        // Paid async run: poll history and open THIS run's full
+        // evaluated result when it lands — never leave counts
+        // with empty tables (live defect 2026-12-31).
+        const startedAt = Date.now() - 120000;
+        const poll = setInterval(async () => {
+          const runs = await load();
+          const mine = runs.find((h: any) => {
+            const at = Date.parse(String(h.timestamp ?? h.createdAt ?? ""));
+            return Number.isFinite(at) && at >= startedAt && Number(h.totalScanned ?? 0) > 0;
+          });
+          if (mine) {
+            clearInterval(poll);
+            const full = normalizeFullScreenerResult(mine);
+            setFullResult(full);
+            setStatus(
+              incompleteResultMessage(full) ??
+                `Completed: ${full.totalScanned} scanned · ${full.matchedCount} matched — every evaluated symbol below, matched flagged.`,
+            );
+          }
+        }, 5000);
+        setTimeout(() => clearInterval(poll), 300000);
         load();
         return;
       }
       const full = normalizeFullScreenerResult(out.value);
       setFullResult(full);
       setStatus(
-        `Completed ${String(fd.universe)}: ${full.totalScanned} scanned · ${full.matchedCount} matched`,
+        incompleteResultMessage(full) ??
+          `Completed ${String(fd.universe)}: ${full.totalScanned} scanned · ${full.matchedCount} matched — every evaluated symbol below, matched flagged.`,
       );
       load();
     } finally {
@@ -337,34 +545,107 @@ export function StockScreenerV2FluentSurface() {
       setRunning(false);
     }
   };
-  const load = () => {
+  const runSection = async (runInfo: { path: string }, fd: Record<string, unknown>) => {
+    if (runInfo.path !== "/api/opportunity-hunt/run") return run(fd);
+    if (running) return;
+    setRunning(true);
+    setRunError(null);
+    setStatus("Running Opportunity Hunt…");
+    try {
+      const out = await runOpportunityHuntGenerated();
+      if (!out.ok) {
+        setRunError(out.message);
+        setStatus("Opportunity Hunt failed");
+        return;
+      }
+      const setups = Array.isArray(out.value.setups) ? out.value.setups : [];
+      setHuntRows(setups as Array<Record<string, unknown>>);
+      setStatus(
+        `Opportunity Hunt completed: ${Number(out.value.scanned ?? 0)} scanned · ${Number(out.value.skipped ?? 0)} skipped · ${setups.length} setups — ${String(out.value.summary ?? "")}`,
+      );
+    } finally {
+      setRunning(false);
+    }
+  };
+  const load = async (): Promise<Array<any>> => {
     setLoading(true);
     setError(null);
-    listStockScreenerRunsGenerated()
-      .then((out) => {
-        if (!out.ok) {
-          setError(out.message);
-          return;
-        }
-        setHistory(out.value);
-        setRows(recentRunRows(out.value));
-        if (out.value.length)
-          setFullResult((prev) => prev ?? normalizeFullScreenerResult(out.value[0]));
-      })
-      .finally(() => setLoading(false));
+    try {
+      const out = await listStockScreenerRunsGenerated();
+      if (!out.ok) {
+        setError(out.message);
+        return [];
+      }
+      setHistory(out.value);
+      setRows(recentRunRows(out.value));
+      return out.value;
+    } finally {
+      setLoading(false);
+    }
   };
-  useEffect(load, []);
+  const refreshPresets = async () => {
+    const out = await listStockScreenerPresetsGenerated();
+    if (!out.ok) {
+      setPresetError(out.message);
+      return;
+    }
+    setPresetError(null);
+    setPresetRows(out.value);
+  };
+  const presetAction = async (
+    action: "run" | "edit" | "clone",
+    row: Record<string, unknown>,
+    edit?: { name: string; criteria: Record<string, unknown> },
+  ) => {
+    const content = EQUITY_SCREENER_SURFACE_CONTENT.presets;
+    if (action === "run") {
+      void run({ ...RUN_FORM_DATA, presetId: String(row.id ?? "") });
+      return;
+    }
+    const name =
+      action === "clone"
+        ? `${String(row.name ?? "")}${content.cloneNameSuffix}`
+        : (edit?.name ?? String(row.name ?? ""));
+    const out = await saveStockScreenerPresetGenerated({
+      name,
+      assetClass: String(row.assetClass ?? "stocks"),
+      criteria: edit?.criteria ?? (row.criteria as Record<string, unknown>) ?? {},
+      replaceId: action === "edit" && row.scope === "user" ? String(row.id ?? "") : undefined,
+    });
+    if (!out.ok) {
+      setPresetError(out.message);
+      return;
+    }
+    setPresetError(null);
+    setStatus(
+      screenerSurfaceMessage(
+        action === "clone"
+          ? content.messages.cloned
+          : row.scope === "system"
+            ? content.messages.editedSystem
+            : content.messages.edited,
+        { name },
+      ),
+    );
+    await refreshPresets();
+  };
+  useEffect(() => {
+    void load();
+  }, []);
   // Generated equity surface derives from the published operation
   // schemas; until the document loads (or if it is unavailable) the
   // run sections render the fallback form below, never invented fields.
   useEffect(() => {
     let live = true;
+    const content = EQUITY_SCREENER_SURFACE_CONTENT;
     const timer = setTimeout(() => {
       if (live)
         setOpenApiError(
-          "[FAILURE_OPENAPI_TIMEOUT] Generated form schema request timed out after 10s.",
+          screenerSurfaceMessage(content.messages.openApiTimeout, {
+            seconds: Math.round(content.openApiTimeoutMs / 1000),
+          }),
         );
-    }, 10000);
+    }, content.openApiTimeoutMs);
     fetch("/api/v2/openapi.json")
       .then(async (r) => {
         clearTimeout(timer);
@@ -372,31 +653,32 @@ export function StockScreenerV2FluentSurface() {
         if (r.ok) setOpenApiDocument(await r.json().catch(() => null));
         else
           setOpenApiError(
-            `[FAILURE_OPENAPI_HTTP_${r.status}] Generated form schema request failed with HTTP ${r.status}.`,
+            screenerSurfaceMessage(content.messages.openApiHttp, {
+              status: r.status,
+            }),
           );
       })
       .catch((cause) => {
         clearTimeout(timer);
         if (live)
           setOpenApiError(
-            `[FAILURE_OPENAPI_NETWORK] Generated form schema request did not complete — ${cause instanceof Error ? cause.message : String(cause)}`,
+            screenerSurfaceMessage(content.messages.openApiNetwork, {
+              detail: cause instanceof Error ? cause.message : String(cause),
+            }),
           );
       });
-    apiScreenerPresetsList()
-      .then((out: any) => {
-        const body = out.data ?? {};
-        const list = Array.isArray(body?.result)
-          ? body.result
-          : Array.isArray(body?.presets)
-            ? body.presets
-            : Array.isArray(body)
-              ? body
-              : [];
-        if (live) setPresetRows(list);
-      })
-      .catch(() => {});
+    listStockScreenerPresetsGenerated().then((out) => {
+      if (!live) return;
+      if (!out.ok) {
+        setPresetError(out.message);
+        return;
+      }
+      setPresetError(null);
+      setPresetRows(out.value);
+    });
     return () => {
       live = false;
+      clearTimeout(timer);
     };
   }, []);
   return (
@@ -412,20 +694,12 @@ export function StockScreenerV2FluentSurface() {
           minHeight: "100%",
         }}
       >
-        <Text as="h1" size={600} weight="semibold" block>
-          Stock Screener v2
-        </Text>
-        <Text block>Generated Fluent screener — canonical SupraReg pickers.</Text>
+        {/* Title/subtitle render once in the shell header; repeating
+            them here duplicated the heading (live defect). */}
         <TabList
           aria-label="Stock Screener v2"
           selectedValue={view}
-          onTabSelect={(_, d) => {
-            const v = String(d.value);
-            setView(v);
-            const url = new URL(window.location.href);
-            url.searchParams.set("view", v);
-            window.history.pushState(null, "", url);
-          }}
+          onTabSelect={(_, d) => setView(String(d.value))}
           style={{ marginTop: tokens.spacingVerticalM }}
         >
           <Tab value="screener">Screener</Tab>
@@ -443,27 +717,28 @@ export function StockScreenerV2FluentSurface() {
           <Badge appearance="tint" color={running ? "warning" : runError ? "danger" : "success"}>
             {running ? "Running" : runError ? "Failed" : "Ready"}
           </Badge>
-          <Button appearance="secondary" onClick={load} disabled={loading}>
+          <Button appearance="secondary" onClick={() => void load()} disabled={loading}>
             Refresh runs
           </Button>
         </div>
+        {presetError && (
+          <MessageBar intent="error" style={{ marginTop: tokens.spacingVerticalM }}>
+            <MessageBarBody>{presetError}</MessageBarBody>
+          </MessageBar>
+        )}
         {view === "screener" && (
           <EquityGeneratedSurface
             openApiDocument={openApiDocument}
             running={running}
-            onRun={run}
+            onRun={runSection}
+            onCardAction={presetAction}
             formData={RUN_FORM_DATA}
             rowsBySection={{
               stocks: (fullResult?.allStocks ?? []) as unknown as Array<Record<string, unknown>>,
-              "new-screen": (fullResult?.allStocks ?? []) as unknown as Array<
-                Record<string, unknown>
-              >,
               research: rows,
               presets: presetRows,
-              "opportunity-hunt": (fullResult?.opportunities ?? []) as unknown as Array<
-                Record<string, unknown>
-              >,
-              patterns: [],
+              "opportunity-hunt": huntRows ?? opportunityRows(fullResult),
+              patterns: patternRows(),
             }}
             unpublishedFallback={
               deriveRunSchema(openApiDocument) ? (
@@ -484,6 +759,11 @@ export function StockScreenerV2FluentSurface() {
               )
             }
           />
+        )}
+        {incompleteResultMessage(fullResult) && (
+          <MessageBar intent="error" style={{ marginTop: tokens.spacingVerticalM }}>
+            <MessageBarBody>{incompleteResultMessage(fullResult)}</MessageBarBody>
+          </MessageBar>
         )}
         {fullResult && <ScreenerResultsView result={fullResult} />}
         {running && (
@@ -553,7 +833,7 @@ export function StockScreenerV2FluentSurface() {
                 <MessageBar intent="error">
                   <MessageBarBody>{error}</MessageBarBody>
                 </MessageBar>
-                <Button onClick={load}>Retry</Button>
+                <Button onClick={() => void load()}>Retry</Button>
               </>
             ) : (
               <>
