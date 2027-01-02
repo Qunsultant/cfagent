@@ -51,15 +51,8 @@ import {
   resolveFeedJob,
   resolveFeedJobWithUniverse,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
-import type {
-  MarketDataResearchCompanyFundamentals,
-  MarketDataResearchQuote,
-} from "../src/types";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
+import type { MarketDataResearchCompanyFundamentals, MarketDataResearchQuote } from "../src/types";
 
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -322,9 +315,7 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
 describe("feed jobs through the control plane (#3535)", () => {
   it("a Yahoo quotes run persists its dataset under the pipeline run id and records through the run machinery", async () => {
     const batchCalls: Array<{ symbols: string[]; runId?: string }> = [];
-    const h = await makeHarness((def) =>
-      fakeProvider(def.sourceId, { batchCalls }),
-    );
+    const h = await makeHarness((def) => fakeProvider(def.sourceId, { batchCalls }));
     const dispatch = await h.control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
@@ -379,9 +370,7 @@ describe("feed jobs through the control plane (#3535)", () => {
   });
 
   it("the fundamentals job persists per-symbol rows and the copy is usable", async () => {
-    const h = await makeHarness((def) =>
-      fakeProvider(def.sourceId, { withFundamentals: true }),
-    );
+    const h = await makeHarness((def) => fakeProvider(def.sourceId, { withFundamentals: true }));
     const dispatch = await h.control.runJob("yahoo-fundamentals");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
@@ -443,9 +432,7 @@ describe("feed job execution modes (#3535)", () => {
 
   it("sharded mode partitions the universe across shard units", async () => {
     const batchCalls: Array<{ symbols: string[]; runId?: string }> = [];
-    const h = await makeHarness((def) =>
-      fakeProvider(def.sourceId, { batchCalls }),
-    );
+    const h = await makeHarness((def) => fakeProvider(def.sourceId, { batchCalls }));
     await h.control.configureJob("yahoo-quotes", {
       root: {
         executionMode: { shape: "sharded", concurrency: "parallel" },
@@ -487,9 +474,7 @@ describe("feed job management through the control plane (#3535)", () => {
     expect(h.runStore.listByJob("public-quotes")).toHaveLength(2);
 
     // Pause and cancel refuse honestly on a non-running job.
-    await expect(h.control.pauseJob("public-quotes")).rejects.toThrow(
-      /pausable|can pause/i,
-    );
+    await expect(h.control.pauseJob("public-quotes")).rejects.toThrow(/pausable|can pause/i);
     const view = await h.control.getJob("public-quotes");
     expect(view.definition.jobId).toBe("public-quotes");
     expect(view.history).toHaveLength(2);

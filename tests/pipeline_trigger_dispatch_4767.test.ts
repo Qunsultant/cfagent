@@ -22,10 +22,7 @@
  *  - old stored "manual" rows keep their meaning.
  */
 import { describe, it, expect } from "vitest";
-import {
-  JOB_RUN_TRIGGERS,
-  normalizeJobRunTrigger,
-} from "../src/data/jobRunRecordPorts";
+import { JOB_RUN_TRIGGERS, normalizeJobRunTrigger } from "../src/data/jobRunRecordPorts";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
@@ -51,7 +48,7 @@ import {
 } from "@supra/tap";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 function makeHarness() {
@@ -108,10 +105,7 @@ const SCHEDULED_TRACK_JOB = {
   },
 };
 
-async function latestRun(
-  runStore: InMemoryJobRunRecordStore,
-  jobId: string,
-) {
+async function latestRun(runStore: InMemoryJobRunRecordStore, jobId: string) {
   return runStore.listByJob(jobId, 1)[0];
 }
 
@@ -133,9 +127,7 @@ describe("pipeline run trigger dispatch (#4767)", () => {
     expect(dispatch.state).toBe("completed");
     const job = await h.control.getJob("track-job");
     expect(job.instance?.runTrigger).toBe("manual");
-    expect((await latestRun(h.runStore, "track-job"))?.triggeredBy).toBe(
-      "manual",
-    );
+    expect((await latestRun(h.runStore, "track-job"))?.triggeredBy).toBe("manual");
   });
 
   it("runJob with an unknown trigger records manual, never the unknown value", async () => {
@@ -147,9 +139,7 @@ describe("pipeline run trigger dispatch (#4767)", () => {
     expect(dispatch.state).toBe("completed");
     const job = await h.control.getJob("track-job");
     expect(job.instance?.runTrigger).toBe("manual");
-    expect((await latestRun(h.runStore, "track-job"))?.triggeredBy).toBe(
-      "manual",
-    );
+    expect((await latestRun(h.runStore, "track-job"))?.triggeredBy).toBe("manual");
   });
 
   it("runJob passes triggered, copilot and autopilot through to the run record", async () => {
@@ -159,9 +149,7 @@ describe("pipeline run trigger dispatch (#4767)", () => {
       await h.control.runJob("track-job", { trigger });
       const job = await h.control.getJob("track-job");
       expect(job.instance?.runTrigger).toBe(trigger);
-      expect((await latestRun(h.runStore, "track-job"))?.triggeredBy).toBe(
-        trigger,
-      );
+      expect((await latestRun(h.runStore, "track-job"))?.triggeredBy).toBe(trigger);
     }
   });
 
@@ -173,9 +161,7 @@ describe("pipeline run trigger dispatch (#4767)", () => {
     expect(retried.state).toBe("completed");
     const job = await h.control.getJob("scheduled-track-job");
     expect(job.instance?.runTrigger).toBe("triggered");
-    expect(
-      (await latestRun(h.runStore, "scheduled-track-job"))?.triggeredBy,
-    ).toBe("triggered");
+    expect((await latestRun(h.runStore, "scheduled-track-job"))?.triggeredBy).toBe("triggered");
   });
 
   // ADAPTED 2026-11-18 (Q4 ruling): the build asserted a re-run
@@ -189,9 +175,7 @@ describe("pipeline run trigger dispatch (#4767)", () => {
     await h.control.retryJob("track-job");
     const job = await h.control.getJob("track-job");
     expect(job.instance?.runTrigger).toBe("triggered");
-    expect((await latestRun(h.runStore, "track-job"))?.triggeredBy).toBe(
-      "triggered",
-    );
+    expect((await latestRun(h.runStore, "track-job"))?.triggeredBy).toBe("triggered");
   });
 
   it("resumeJob inherits the original run's trigger", async () => {
@@ -335,14 +319,15 @@ describe("feed pull step trigger (#4767)", () => {
       name: "Yahoo Finance",
       capabilities: ["quotes", "historicalBars", "fundamentals"],
       isConfigured: () => true,
-      getQuotesBatch: async (symbols: string[]) => ({
-        providerId: "yahoo",
-        capability: "quotes",
-        result: symbols.map((symbol) => ({
-          symbol,
-          ...quote(symbol),
-        })) as QuoteResult[],
-      }) as DataResult<QuoteResult[]>,
+      getQuotesBatch: async (symbols: string[]) =>
+        ({
+          providerId: "yahoo",
+          capability: "quotes",
+          result: symbols.map((symbol) => ({
+            symbol,
+            ...quote(symbol),
+          })) as QuoteResult[],
+        }) as DataResult<QuoteResult[]>,
     };
     const steps = createFeedStepRegistry({
       registry,
@@ -368,11 +353,7 @@ describe("feed pull step trigger (#4767)", () => {
       trigger: "triggered",
     } as JobStepContext;
     await handler(ctx);
-    const runs = await datasetStore.listRuns(
-      "yahoo",
-      "quotes",
-      5,
-    );
+    const runs = await datasetStore.listRuns("yahoo", "quotes", 5);
     expect(runs.length).toBeGreaterThan(0);
     expect(runs[0].run.trigger).toBe("triggered");
   });
@@ -395,14 +376,15 @@ describe("feed pull step trigger (#4767)", () => {
       name: "Yahoo Finance",
       capabilities: ["quotes", "historicalBars", "fundamentals"],
       isConfigured: () => true,
-      getQuotesBatch: async (symbols: string[]) => ({
-        providerId: "yahoo",
-        capability: "quotes",
-        result: symbols.map((symbol) => ({
-          symbol,
-          ...quote(symbol),
-        })) as QuoteResult[],
-      }) as DataResult<QuoteResult[]>,
+      getQuotesBatch: async (symbols: string[]) =>
+        ({
+          providerId: "yahoo",
+          capability: "quotes",
+          result: symbols.map((symbol) => ({
+            symbol,
+            ...quote(symbol),
+          })) as QuoteResult[],
+        }) as DataResult<QuoteResult[]>,
     };
     const result = await runFeedJob(
       registry,
