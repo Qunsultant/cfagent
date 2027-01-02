@@ -70,7 +70,7 @@ import type {
   StageRunnerCheckpoint,
   StageRunnerPlan,
 } from "../ports/stageRunnerPorts";
-import type { StageName } from "../../../messaging/messagingPorts";
+import type { StageName } from "@supra/que";
 import type {
   AsyncJobChannel,
   AsyncJobSubmission,

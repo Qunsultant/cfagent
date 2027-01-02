@@ -30,7 +30,7 @@ import {
   deepLinkHref,
 } from "../src/client/deepLinks";
 import { TAB_TO_FEATURE_MAP } from "../src/client/featureFlags";
-import { ALL_FEATURE_FLAGS } from "../src/features/featureFlagPorts";
+import { ALL_FEATURE_FLAGS } from "@supra/set";
 
 const ROOT = join(__dirname, "..");
 const hubSource = readFileSync(

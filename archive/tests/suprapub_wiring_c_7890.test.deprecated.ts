@@ -1,4 +1,4 @@
-// superseded-by: tests/suprapub_wiring_c_7890.test.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: tests/supra/suprapub/component/suprapub-wiring.generated.contract.small.i2.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #7890 slice C (parent #7579, refs #7861/#7859/#7860) —
  * real Rec/Who/Que/Set wiring for SupraPub delivery:

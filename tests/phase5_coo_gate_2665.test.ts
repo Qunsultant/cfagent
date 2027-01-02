@@ -21,12 +21,12 @@
  * verdict text.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { maybeAlertDlqDepth } from "../src/messaging/dlqDepthAlert";
+import { maybeAlertDlqDepth } from "@supra/que";
 import {
   DEFAULT_DLQ_DEPTH_ALERT_THRESHOLD,
   resolveDlqDepthAlertThreshold,
 } from "../src/config/dlqDepthAlert";
-import { replayDeadLetter } from "../src/messaging/deadLetterReplay";
+import { replayDeadLetter } from "@supra/que";
 import { createDeadLetterStoreAdapter } from "../src/data/createDeadLetterStorePorts";
 import { DurableCircuitBreaker } from "../src/breakers/durableBreakerAdapter";
 import { D1BreakerStateStoreAdapter } from "../src/data/d1BreakerStateStoreAdapter";
@@ -34,27 +34,19 @@ import { createBreakerTripSubscriber } from "../src/breakers/breakerTripAlert";
 import {
   SCREENER_EVENTS_CONSUMER_CONFIG,
   createScreenerEventsWorkHandler,
-} from "../src/messaging/screenerEventsConsumer";
+} from "@supra/que/consumers";
 import {
   DEFAULT_STUCK_RUN_ALERT_THRESHOLD_MS,
   resolveStuckRunAlertThresholdMs,
 } from "../src/config/stuckRunAlert";
-import {
-  ALERTING_ITEMS,
-  maybeAlertServeFailure,
-} from "../src/observability/alertingList";
+import { ALERTING_ITEMS, maybeAlertServeFailure } from "../src/observability/alertingList";
 import { foldEnvelopeToEvent } from "../src/observability/observabilityPorts";
-import {
-  TRACE_ID_SHAPE,
-  handleMeshTraceRoute,
-} from "../src/data/meshTraceRoute";
+import { TRACE_ID_SHAPE, handleMeshTraceRoute } from "../src/data/meshTraceRoute";
 import { POLLING_CONFIG_DEFAULTS } from "../src/client/pollingConfig";
 import { apiFetch } from "../src/client/apiFetch";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
-function envelope(
-  over: Partial<MessageEnvelope> & { type: string },
-): MessageEnvelope {
+function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {
   return {
     specversion: "1.0",
     id: "evt-gate-1",
@@ -83,9 +75,7 @@ describe("COO readiness gate — #2000 Phase 5 deployment surface (#2665)", () =
   });
 
   it("Q1: screener-events consumer kept, DLQ-named (slice 8 KEEP)", () => {
-    expect(SCREENER_EVENTS_CONSUMER_CONFIG.deadLetterQueue).toBe(
-      "screener-events-dlq",
-    );
+    expect(SCREENER_EVENTS_CONSUMER_CONFIG.deadLetterQueue).toBe("screener-events-dlq");
     expect(SCREENER_EVENTS_CONSUMER_CONFIG.maxRetries).toBe(2);
     expect(typeof createScreenerEventsWorkHandler).toBe("function");
   });
@@ -161,9 +151,7 @@ describe("COO readiness gate — #2000 Phase 5 deployment surface (#2665)", () =
     expect(e!.type).toBe("goal.gather.missed");
     expect(JSON.stringify(e)).not.toContain("AAA");
     expect(
-      foldEnvelopeToEvent(
-        envelope({ type: "goal.gather.missed", data: { runId: "run-1" } }),
-      ),
+      foldEnvelopeToEvent(envelope({ type: "goal.gather.missed", data: { runId: "run-1" } })),
     ).toBeNull();
   });
 
@@ -221,14 +209,18 @@ describe("Poll-202 lens — apiFetch backoff bound (#2665)", () => {
     const fetchMock = vi.fn(async (input: unknown) => {
       const url = String(input);
       if (url === "/start") {
-        return new Response(
-          JSON.stringify({ jobId: "job-1", statusUrl: "/api/jobs/job-1" }),
-          { status: 202, headers: { "Content-Type": "application/json" } },
-        );
+        return new Response(JSON.stringify({ jobId: "job-1", statusUrl: "/api/jobs/job-1" }), {
+          status: 202,
+          headers: { "Content-Type": "application/json" },
+        });
       }
       statusFetches += 1;
       return new Response(
-        JSON.stringify({ jobId: "job-1", status: "running", statusUrl: "/api/jobs/job-1" }),
+        JSON.stringify({
+          jobId: "job-1",
+          status: "running",
+          statusUrl: "/api/jobs/job-1",
+        }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     });

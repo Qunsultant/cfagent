@@ -20,7 +20,7 @@ import {
   type WebhookEndpointConfig,
 } from "../core/config";
 import { auditEventPort } from "@supra/aud";
-import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
+import { createJobPipelineMessaging } from "@supra/que";
 import type { ReplayStore } from "@supra/sec/throttle/webhookReplay";
 import { createD1ReplayStore } from "../adapters/d1ReplayStore";
 import {

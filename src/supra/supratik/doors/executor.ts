@@ -3,11 +3,11 @@ import {
   scheduleControlsViewFromSettings,
   applyScheduleControlsPatchAsync,
 } from "../../../services/scheduleControls";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 import {
   resolveScheduleChannelFlagsView,
   applyScheduleChannelToggle,
-} from "../../../features/scheduleChannelFlags";
+} from "../core/scheduleChannelFlags";
 import { OPERATION_CATALOG } from "../../../orchestrate";
 import { getBuiltinScheduledGoals } from "../config/builtinScheduledGoals";
 import {

@@ -224,3 +224,15 @@ export {
   type SupraSetDoorOperation,
 } from "./doorCatalogue";
 export { SUPRASET_OPERATION_DECLARATIONS, SUPRASET_REGISTRY_ENTRY } from "./doorCatalogue";
+
+// Feature-flag resolution resident in SupraSet (#7665 slice 1):
+// flag port/vocabulary, Flagship/env/in-memory adapters (Adapter
+// pattern; Flagship via OpenFeature-shaped port), recorded defaults
+// and the one factory. Schedule-channel flag values live in
+// SupraTik (the capability they gate), not here.
+export * from "./ports/featureFlagPorts";
+export * from "./adapters/cfFlagshipAdapter";
+export * from "./adapters/envFeatureFlagAdapter";
+export * from "./adapters/inMemoryFeatureFlagAdapter";
+export * from "./core/featureDefaults";
+export * from "./core/createFeatureFlagPort";

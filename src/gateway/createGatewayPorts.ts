@@ -3,7 +3,7 @@
  *
  * Composition root: the ONLY module mapping the Worker AI
  * binding to gateway port implementations (same convention as
- * src/messaging/createMessagingPorts.ts and
+ * src/supra/supraque/adapters/createMessagingPorts.ts and
  * src/retrieval/createRetrievalPorts.ts).
  *
  * - Returns null when the AI binding is missing or has no run
@@ -41,7 +41,7 @@ export interface CreateGatewayPortsOptions {
   cache?: GatewayCacheStore;
   limiter?: TokenBucketGatewayRateLimiter;
   stats?: GatewayStatsAccumulator;
-  emit?: (envelope: import("../messaging/messagingPorts").MessageEnvelope) => Promise<void>;
+  emit?: (envelope: import("@supra/que").MessageEnvelope) => Promise<void>;
   log?: (message: string) => void;
   nowMs?: () => number;
 }
