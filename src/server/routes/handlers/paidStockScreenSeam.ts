@@ -124,7 +124,7 @@ export async function submitPaidStockScreenOrNull(
   args: PaidStockScreenSeamArgs,
 ): Promise<Response | null> {
   const monetizationOn = await (
-    await import("../../../features/createFeatureFlagPort")
+    await import("@supra/set")
   )
     .createFeatureFlagPort(args.env)
     .isEnabled("monetization");
