@@ -9,6 +9,64 @@ Source: G3 issue #1875 (perspectives + domain sketch) + governance-v2.md measure
 definitions. Every number traces to a repo source, every perspective names its
 consumer and the decision it feeds (no-field-without-a-consumer).
 
+## Implementation status and regression record
+
+The prior scorecard specification overstated implementation status: target
+percentages and completion claims were presented without matching registry
+records or complete source evidence; several named collector and renderer
+modules were absent from the baseline tree; and the OrgHub chart surface was
+hand-built rather than ECharts. The root cause was a static dashboard baseline
+and specification that asserted outcomes instead of deriving them from a
+registered measure and complete collector evidence.
+
+The implementation is in `scripts/metrics/scorecard/measures.mjs`,
+`collect.mjs`, `executive-render.mjs`, and the existing dashboard entry in
+`render.mjs` / `governance-scorecard.mjs`. Values without complete evidence,
+unrecorded maturity, unregistered targets, and missing sources render as
+`not recorded`; they are not converted to zero or estimated. The only targets
+registered by the current measures registry are the recorded 100% residency
+target and zero targets for the two convergence measures. Production
+deployment, complete capability maturity assessments, full
+generation/gateway denominators, and full framework conformance remain not
+recorded. The rendering regression came from JavaScript coercing structured
+provenance into `[object Object]`; the renderer now serializes that evidence as
+JSON, with a generated contract regression test.
+
+The ECharts renderer and collectors are repository code; production
+publication and live behavior are not claimed here. Dashboard evidence and
+verification status are read from the generated snapshot, not this narrative.
+
+Exact-head review found a reporting regression in the dashboard change: the
+PR body claimed door retirement while the collector still counted files under
+`src/supra/*/doors/`, cited renderer source instead of rendered output, and
+reported a manual-test census that did not shrink below current `main`. The
+root cause was stale, manually maintained verification text not being
+recomputed against the merged base and rendered evidence. On 2027-01-01, the
+collector counted 153 existing door files across 32 directories; this change
+does not retire them. The correction moves the calibration-dashboard and
+calibration-route manual tests into generated contracts with all titles
+preserved, lowering `manualTest` from main's 2554 to 2552; the baseline is
+regenerated from that census. The exact-head local render was checked for
+provenance and unknown values, but its screenshot could not be attached because
+the current GitHub credential lacks repository attachment write access. A
+post-merge workflow dispatch remains pending while this PR is kept draft; no
+production-live claim is made.
+
+## ECharts build-versus-adopt record
+
+- Consumer: `scripts/metrics/scorecard/executive-render.mjs` owns the executive
+  model and options for the existing OrgHub Operational Excellence Dashboard
+  entry consumed by `governance-scorecard.mjs`.
+- Adoption rationale: ECharts provides the chart runtime and canvas
+  initialization already required by the dashboard family. The previous
+  hand-built OrgHub chart surface cannot own chart interactions or provenance
+  consistently across the executive model.
+- Bundle impact: the workflow packages `echarts/dist/echarts.min.js` beside
+  each generated HTML snapshot and does not require an external CDN.
+- Live proof: dispatch `.github/workflows/cobit-scorecard.yml` on `main`;
+  verify the workflow run, generated HTML/JSON provenance, and the dated
+  snapshot landing pull request before an exact-head PASS can be recorded.
+
 ## Perspectives × COBIT domains
 
 ### 1. Financial — value for governance effort
@@ -19,10 +77,11 @@ consumer and the decision it feeds (no-field-without-a-consumer).
   Feeds phase keep/kill/adjust decisions (the program's kill criteria).
 - Metrics (repo-sourced only):
 
-  - Merged count by type label in window — MEASURED TODAY (script: label counts).
-  - First-pass gate rate — MEASURED TODAY (script: first-pass classification).
-  - CI minutes in window — TO ADD (script does not collect run timings today;
-    source: workflow-run timings via API, summed per month).
+  - Merged count by type label in window — collected from GitHub pull requests.
+  - First-pass gate rate — collected from required-check results; unavailable
+    or incomplete check evidence is reported as not recorded.
+  - CI minutes in window — collected from completed workflow-run durations
+    when the run list and timestamps are complete; otherwise not recorded.
   - Paid-service costs where known — GAP, not invented: costs live outside the
     repo (e.g. Cloudflare bills). Reported only when recorded; otherwise the
     scorecard states "not recorded" rather than estimating.
@@ -42,10 +101,11 @@ consumer and the decision it feeds (no-field-without-a-consumer).
   stated journey? Feeds prioritization of user-facing work.
 - Metrics:
 
-  - Merged value: merged count by type label — MEASURED TODAY.
-  - User-journey coverage: share of merged PRs/issues in window carrying a
-    User journey field — TO ADD (script does not scan bodies today; source:
-    PR/issue body text in window, presence of the journey section).
+  - Merged value: merged count by type label, collected from GitHub pull
+    requests.
+  - User-journey coverage: currently counted for closed issues with a
+    non-empty User journey field; merged-PR journey coverage is not recorded
+    by this measure.
 
 ### 3. Internal process — how well the machine runs
 
@@ -56,14 +116,14 @@ consumer and the decision it feeds (no-field-without-a-consumer).
   Feeds gate/labeler/pipeline adjustments.
 - Metrics:
 
-  - First-pass gate rate — MEASURED TODAY.
+  - First-pass gate rate — collected from required-check results, with
+    cancelled-only or incomplete evidence classified as unknown.
   - Follow-up ledger compliance (share of closed issues with a complete §15
     ledger) — MEASURED TODAY (script: parseLedger).
-  - Post-merge red rate: share of merges followed by a red post-merge run —
-    TO ADD (script does not track post-merge runs today; source: check-runs
-    on main per merge commit).
-  - Time-to-merge (issue open → merge, median) — TO ADD (source: issue/PR
-    timestamps in window).
+  - Post-merge red rate: collected from decisive check results on main
+    commits in the window; no decisive or incomplete evidence is not recorded.
+  - Time-to-merge: median elapsed time from pull-request creation to merge;
+    issue-open-to-merge duration is not recorded.
 
 ### 4. Learning & growth — is the system itself improving
 
@@ -72,7 +132,7 @@ consumer and the decision it feeds (no-field-without-a-consumer).
 
 Committed path: `docs/operations/artifacts/workflow-output-archive/` — the single non-root folder for all workflow outputs. Bound: one dated HTML+JSON snapshot per day in that folder, permanent archive by owner direction. Size growth is monitored as a dashboard KRI; archive review is triggered when the folder exceeds the stated threshold `archiveReviewThresholdMB=500` (500 MB), at which point owners review retention before further growth.
 
-Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013), so each run opens a branch draft pull request with the lane label only and no auto-merge label or enrollment; the snapshot is persistent only after exact-head duty review, green required checks, merge, and verification of the dated HTML/JSON in the folder on `main`.
+Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013), so each run lands its dated snapshot through a branch pull request with auto-merge (the workflow-output-archive landing pattern); the snapshot is persistent only once that pull request merges through the merge queue and the dated HTML/JSON are verified in the folder on `main`.
 
 - COBIT: MEA (monitor/evaluate/assess), BAI08 (knowledge), EDM01 (governance
   framework).
@@ -81,11 +141,11 @@ Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013
   accumulating? Feeds retrospective actions recorded on the epic.
 - Metrics:
 
-  - ADR count in window (new ADRs under docs/architecture/adr/) — TO ADD
-    (script does not count ADRs today; source: files added under that path).
-  - Template adoption: share of PRs in window using the v2 template shape
-    (Agent/Summary/Type/Linked issue/Checklist) — TO ADD (source: PR body
-    structure in window).
+  - ADR activity: collected as commits touching `docs/architecture/adr/`;
+    this is not a count of unique ADR documents.
+  - Template adoption: collected by checking merged pull-request bodies for
+    the recorded template fields; incomplete pull-request collection is not
+    recorded.
   - Audit closure rate: G2 backfill count + ledger compliance — PARTIALLY
     MEASURED (ledger compliance today; backfill count is the manual audit,
     reported when done, never estimated).
@@ -100,18 +160,28 @@ Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013
 - Evidence artifact for every metric: the scorecard comment on #1872 + the
   linked PR/issue/gate run it traces to. A number without a link does not ship.
 
-## What changes to produce this (done in the collector script)
+## Collection, rendering, and remaining evidence
 
-- The workflow YAML does NOT change for the format — it just runs the script. The balanced format comes from the collector script
-  (`scripts/metrics/scorecard/governance-scorecard.mjs`), which outputs the four perspectives above and, with `--html-dir`, versioned HTML history (`scorecard-<date>.html`,
-  `scorecard.html`, `index.html`) for GitHub Pages, alongside the #1872 comment. The workflow change that passes `--html-dir` and publishes to the `gh-pages`
-  branch follows as an owner web-UI step after #1911 merges.
+The existing workflow runs `scripts/metrics/scorecard/governance-scorecard.mjs`.
+The measures registry is `scripts/metrics/scorecard/measures.mjs`; collectors
+are in `collect.mjs`; the executive model, ECharts options, and HTML/table
+fallback are in `executive-render.mjs`. The workflow archives generated HTML
+and snapshot JSON under `docs/operations/artifacts/workflow-output-archive/`;
+publication succeeds only after the archive landing pull request is merged.
+ECharts is packaged beside the archived dashboard, so chart rendering does
+not depend on an unrecorded external CDN.
 
-- Gaps stay visible: Financial costs "not recorded" until recorded; backfill
-  count until the manual audit runs; incident metrics (G6) join only once the
-  incident/problem/known-error labels exist and carry data.
-- Limits (unchanged): metrics don't prove causation — report PR mix alongside;
-  numbers are small, so counts always accompany percentages.
+Paid-service actuals, audit backfill counts, incident/problem/known-error
+metrics, complete capability maturity, complete residency ownership
+denominators, generation coverage, gateway operation coverage, and full
+framework/process conformance are not recorded until their evidence sources
+exist. Framework coverage reports registered exact references against the
+catalogued COBIT objectives and Balanced Scorecard perspectives; it is not a
+compliance or maturity assessment.
+
+Limits: metrics do not establish causation; delivery counts are reported with
+their provenance, and percentages are shown only with their recorded
+denominator and source.
 
 ## Acceptance (mirrors #1875)
 
@@ -126,15 +196,16 @@ Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013
 The scorecard is rendered inside the OrgHub Operational Excellence
 Dashboard by the one modular mechanism:
 `scripts/metrics/scorecard/governance-scorecard.mjs` (entry),
-`collect.mjs` (GitHub scorecard/open-PR collection plus local census,
-estate, door/NLQ artifacts, capability ownership, canonical terms),
-`render.mjs` (markdown scorecard and exact dashboard template), and
+`measures.mjs` (validated measure registry),
+`collect.mjs` (GitHub and available local evidence collection),
+`executive-render.mjs` (executive model, ECharts options, and accessible
+tables), `render.mjs` (markdown scorecard and dashboard entry), and
 `core.mjs` (shared helpers; required checks read from
 `config/ci/enrollment.json`). The workflow
 `.github/workflows/cobit-scorecard.yml` archives daily and posts the
-monthly scorecard, uploading `docs/operations/artifacts/workflow-output-archive` containing immutable
-`org-dashboard-YYYY-MM-DDTHH-MM-SSZ.html`, `org-dashboard-YYYY-MM-DDTHH-MM-SSZ.json`, latest
-`org-dashboard.html`, and `index.html`. OrgHub/CEO owns the dashboard
+monthly scorecard, uploading `docs/operations/artifacts/workflow-output-archive`
+containing dated HTML/JSON snapshots, latest `org-dashboard.html`,
+`index.html`, and the ECharts runtime. OrgHub/CEO owns the dashboard
 definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 `docs/architecture/foundations/terminology/README.md`.
 
@@ -145,11 +216,9 @@ definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 Daily trend sources, exactly:
 
 1. Live collection from the GitHub API via `GH_TOKEN` (epic #1872) over the `--window-days` window.
-2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DDTHH-MM-SSZ.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
+2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DD.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
 
-After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, opens a draft pull request containing the dated snapshot and changelog fragment. The snapshot enters `main` only after exact-head duty review and required checks; no auto-merge label or enrollment is requested at creation. The GitHub workflow YAML is the hand-authored canonical source for its triggers, permissions, credentials, and PR-landing orchestration; no generator emits this workflow file. This is the explicit generation boundary. `scripts/metrics/scorecard/generate-dashboard-test.mjs` generates the contract test that pins the draft, lane-only label, no-auto-merge, and workflow-command behavior; it does not generate the workflow. No second dashboard or workflow is created.
-
-This repair does not dispatch the live workflow. A prior GitHub integration attempt returned HTTP 403, so the local generated contract fixture and CI checks prove the source-level PR-construction behavior only; they are not live dispatch or post-merge archive evidence.
+After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, creates a pull request to land the dated snapshot in the archive. The snapshot contributes to later trend history only after that pull request merges. No second dashboard, script, or workflow is created.
 ## SupraHub Daily Platform Dashboard — purpose, value, inputs, outputs
 
 ### Why it exists, value it provides
@@ -239,11 +308,11 @@ only in `docs/supra/suprahub.md` section 1.
 
 ### Cadence
 
-Daily census shrink-or-zero with immutable dated archive; monthly
-scorecard; quarterly OKR review per hub and C-suite; annual
-self-assessment and framework review. Trend every KPI to 100%
-conformance and zero census; a day with an increase or an unnamed failure
-is a failed day, root-caused the same day.
+Daily census with immutable dated archive; monthly scorecard; quarterly
+OKR review per hub and C-suite; annual self-assessment and framework review.
+Trend only against a target explicitly recorded for that measure. Where a
+target is absent, goals-distance is not recorded; no universal 100% target is
+assumed.
 
 ### Inputs consumed, outputs produced, value of each output
 
@@ -364,7 +433,8 @@ recorded; live proof state; next vehicle and accountable owner.
 Each executive publication follows the same order:
 
 1. **Verdict** - the decision-ready conclusion first.
-2. **Goals-distance** - distance to each goal, with denominator and target.
+2. **Goals-distance** - distance only to an explicitly recorded target, with
+   denominator and target provenance; otherwise `not recorded`.
 3. **Gap inventory** - the named gaps behind the distance (see below).
 4. **Per-capability** - the per-capability measures template above, no
    capability exempt.
@@ -376,12 +446,11 @@ Each executive publication follows the same order:
 
 ### Measures registry (typed fields)
 
-Every measure is registered once with typed fields before it is displayed:
-`id`, `name`, `definition`, `unit`, `numerator`, `denominator`, `target`,
-`threshold`, `owner`, `source`, `cadence`, `leading_or_lagging`,
-`framework_mapping`, `provenance`, and `live_proof_state`. Unregistered
-measures do not appear on the dashboard. Percentages always carry their
-denominator; costs are recorded or shown as not recorded.
+Every measure is registered once with validated typed fields before it is
+displayed: `id`, `label`, capability/framework references, `unit`, `direction`,
+nullable `target`, `source/provenance`, `collector`, and `freshness`.
+Unregistered measures do not appear on the dashboard. Percentages always
+carry their denominator; absent targets and costs are shown as `not recorded`.
 
 ### Visualisation and the lightweight trading exception
 
