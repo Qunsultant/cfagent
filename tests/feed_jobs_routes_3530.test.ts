@@ -71,11 +71,7 @@ import {
   buildEnrichJobSurfaceView,
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import type { MessageEnvelope } from "@supra/que";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "@supra/tap";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 

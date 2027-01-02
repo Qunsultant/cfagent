@@ -38,14 +38,8 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "@supra/que";
 import type { MessagingPorts } from "@supra/que";
-import {
-  buildFeedJobRegistry,
-  runFeedJob,
-} from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  FEED_PULL_STEP,
-} from "@supra/tap";
+import { buildFeedJobRegistry, runFeedJob } from "@supra/tap";
+import { createFeedStepRegistry, FEED_PULL_STEP } from "@supra/tap";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";

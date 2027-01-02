@@ -31,11 +31,7 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "@supra/que";
 import type { MessagingPorts } from "@supra/que";
-import {
-  buildFeedJobRegistry,
-  buildFeedStatus,
-  type FeedJobDefinition,
-} from "@supra/tap";
+import { buildFeedJobRegistry, buildFeedStatus, type FeedJobDefinition } from "@supra/tap";
 import {
   buildFeedJobSurfaceView,
   createFeedStepRegistry,
