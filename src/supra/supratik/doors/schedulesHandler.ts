@@ -176,7 +176,7 @@ import {
 import { buildSchedulePayload, validateStrategyRequest } from "../../../trading";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { pickFeedLoadParams } from "../../../services/feedSnapshotStore";
 import {
   activateCreatedSchedule,

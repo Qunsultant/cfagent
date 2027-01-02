@@ -56,7 +56,7 @@ import {
 } from "../adapters/workflowInstanceSeam";
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
-import { createProviderCaptureAdapter } from "../../../data/createProviderCapturePorts";
+import { createProviderCaptureAdapter } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../../../data/createEnrichedDatasetPorts";
