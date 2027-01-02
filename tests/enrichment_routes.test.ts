@@ -10,7 +10,7 @@ import {
 } from "../src/server/routes/handlers/enrichment";
 import { InMemoryEnrichmentStore } from "../src/enrichment/enrichmentStore";
 import type { EnrichmentMarketData } from "../src/enrichment/enrichmentService";
-import { InMemoryFeatureFlagAdapter } from "../src/features/inMemoryFeatureFlagAdapter";
+import { InMemoryFeatureFlagAdapter } from "@supra/set";
 
 function marketData(): EnrichmentMarketData {
   return {
