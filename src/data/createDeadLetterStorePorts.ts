@@ -16,7 +16,7 @@ import {
   ensureDeadLetterStoreSchema,
   type DeadLetterStoreDb,
 } from "./d1DeadLetterStoreAdapter";
-import type { DeadLetterStore } from "../messaging/deadLetterStorePorts";
+import type { DeadLetterStore } from "@supra/que";
 
 /** Build the dead-letter store adapter from Worker env, or null if unbound. */
 export function createDeadLetterStoreAdapter(env: { AGENT_DB?: unknown }): D1DeadLetterStoreAdapter | null {

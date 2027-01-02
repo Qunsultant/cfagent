@@ -25,10 +25,10 @@ import {
   getOptionsProductParentFlag,
   isKnownFeatureFlag,
   OPTIONS_PRODUCT_FLAG_PARENTS,
-} from "../src/features/featureFlagPorts";
-import { EnvFeatureFlagAdapter } from "../src/features/envFeatureFlagAdapter";
-import { InMemoryFeatureFlagAdapter } from "../src/features/inMemoryFeatureFlagAdapter";
-import { CfFlagshipAdapter } from "../src/features/cfFlagshipAdapter";
+} from "@supra/set";
+import { EnvFeatureFlagAdapter } from "@supra/set";
+import { InMemoryFeatureFlagAdapter } from "@supra/set";
+import { CfFlagshipAdapter } from "@supra/set";
 import { matchFeatureForRoute } from "../src/config/featureFlags";
 import {
   DEFAULT_LEFT_NAV_CONFIG,

@@ -15,7 +15,7 @@
  * alert's trade-off): the trip stays visible in the store and
  * in snapshots, but no re-alert fires for it.
  */
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 export interface TripSubscriberDeps {
   /** Post one alert text; resolves {ok} like postSlackText. */

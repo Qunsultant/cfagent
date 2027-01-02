@@ -1643,7 +1643,7 @@ export async function handleScreenerResearchRoutes(
     // fallback to direct. Monetization ON still routes through
     // PaymentWorkflow inside the workflow path below.
     const monetizationOn = await (
-      await import("../../../features/createFeatureFlagPort")
+      await import("@supra/set")
     )
       .createFeatureFlagPort(deps.env)
       .isEnabled("monetization");

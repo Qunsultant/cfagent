@@ -16,8 +16,8 @@
  * The engine never learns the store's schema: it hands over a
  * `JobPoisonLanding`, and this adapter owns the translation.
  */
-import type { DeadLetterStoreInsert } from "../../../messaging/deadLetterStorePorts";
-import type { DeadLetterStore } from "../../../messaging/deadLetterStorePorts";
+import type { DeadLetterStoreInsert } from "@supra/que";
+import type { DeadLetterStore } from "@supra/que";
 import type { JobPoisonLanding, JobPoisonLandingSink } from "./jobPipelineEngine";
 
 /** The DLQ source a poison run's row names (the store's `queue` column). */

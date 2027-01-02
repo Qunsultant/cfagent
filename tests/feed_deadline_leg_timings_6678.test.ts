@@ -28,7 +28,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
+import { InMemoryMessagingAdapter } from "@supra/que";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";

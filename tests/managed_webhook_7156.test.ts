@@ -21,8 +21,8 @@ import {
 import { handleManagedWebhookRequest } from "@supra/pub/edge";
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
-import { createJobPipelineEventsHandler } from "../src/messaging/jobPipelineEventsConsumer";
-import type { MessageEnvelope, MessageProducer } from "../src/messaging/messagingPorts";
+import { createJobPipelineEventsHandler } from "@supra/que/consumers";
+import type { MessageEnvelope, MessageProducer } from "@supra/que";
 import { MemoryReplayStore } from "@supra/sec/throttle/webhookReplay";
 import { handleDlqRoutes } from "../src/server/routes/handlers/dlq";
 import {
@@ -116,14 +116,19 @@ function deps(over: Partial<WebhookIngressDeps> = {}): WebhookIngressDeps {
 describe("webhook endpoint registry (#7156)", () => {
   it("the file registry registers the platform endpoint", () => {
     expect(readWebhookEndpoints().map((e) => e.id)).toContain("platform-events");
-    expect(resolveWebhookEndpoint("platform-events")?.secretEnv).toBe("INBOUND_MANAGED_WEBHOOK_SECRET");
+    expect(resolveWebhookEndpoint("platform-events")?.secretEnv).toBe(
+      "INBOUND_MANAGED_WEBHOOK_SECRET",
+    );
     expect(resolveWebhookEndpoint("nope")).toBeNull();
   });
 
   it("validation refuses duplicates, unknown targets, and short replay TTLs by name", () => {
     const base = { version: 1, endpoints: [ENDPOINT] };
     expect(() =>
-      validateWebhookEndpointRegistry({ version: 1, endpoints: [ENDPOINT, ENDPOINT] }),
+      validateWebhookEndpointRegistry({
+        version: 1,
+        endpoints: [ENDPOINT, ENDPOINT],
+      }),
     ).toThrow(/duplicates endpoint id/);
     expect(() =>
       validateWebhookEndpointRegistry({
@@ -150,7 +155,12 @@ describe("managed webhook ingress (#7156)", () => {
       { endpointId: ENDPOINT.id, headers: await headersFor(rawBody), rawBody },
       deps({ producer: producer(sent), recorder: rec }),
     );
-    expect(result).toMatchObject({ ok: true, status: 202, eventType: "platform.test", outcome: "queued" });
+    expect(result).toMatchObject({
+      ok: true,
+      status: 202,
+      eventType: "platform.test",
+      outcome: "queued",
+    });
     expect(rec.receipts).toHaveLength(1);
     expect(rec.receipts[0].payload).toMatchObject({ detail: "hello" });
     expect(rec.outcomes.map((o) => o.outcome)).toEqual(["queued"]);
@@ -169,33 +179,65 @@ describe("managed webhook ingress (#7156)", () => {
     const headers = await headersFor(rawBody);
     await expect(
       handleManagedWebhookIngress({ endpointId: "nope", headers, rawBody }, deps()),
-    ).resolves.toMatchObject({ ok: false, status: 404, code: "webhook_endpoint_unknown" });
+    ).resolves.toMatchObject({
+      ok: false,
+      status: 404,
+      code: "webhook_endpoint_unknown",
+    });
     await expect(
       handleManagedWebhookIngress(
         { endpointId: ENDPOINT.id, headers, rawBody },
         deps({ resolveSecret: () => undefined }),
       ),
-    ).resolves.toMatchObject({ ok: false, status: 503, code: "webhook_secret_not_configured" });
+    ).resolves.toMatchObject({
+      ok: false,
+      status: 503,
+      code: "webhook_secret_not_configured",
+    });
     await expect(
       handleManagedWebhookIngress(
-        { endpointId: ENDPOINT.id, headers: await headersFor(rawBody, "wrong"), rawBody },
+        {
+          endpointId: ENDPOINT.id,
+          headers: await headersFor(rawBody, "wrong"),
+          rawBody,
+        },
         deps(),
       ),
-    ).resolves.toMatchObject({ ok: false, status: 401, code: "webhook_signature_invalid" });
+    ).resolves.toMatchObject({
+      ok: false,
+      status: 401,
+      code: "webhook_signature_invalid",
+    });
     const other = body({ type: "other.event" });
     await expect(
       handleManagedWebhookIngress(
-        { endpointId: ENDPOINT.id, headers: await headersFor(other), rawBody: other },
+        {
+          endpointId: ENDPOINT.id,
+          headers: await headersFor(other),
+          rawBody: other,
+        },
         deps(),
       ),
-    ).resolves.toMatchObject({ ok: false, status: 422, code: "webhook_event_type_unregistered" });
+    ).resolves.toMatchObject({
+      ok: false,
+      status: 422,
+      code: "webhook_event_type_unregistered",
+    });
     const stale = body({ timestamp: new Date(NOW - 3_600_000).toISOString() });
     await expect(
       handleManagedWebhookIngress(
-        { endpointId: ENDPOINT.id, headers: await headersFor(stale), rawBody: stale },
+        {
+          endpointId: ENDPOINT.id,
+          headers: await headersFor(stale),
+          rawBody: stale,
+        },
         deps(),
       ),
-    ).resolves.toMatchObject({ ok: false, status: 401, code: "webhook_timestamp_invalid" });
+    ).resolves.toMatchObject({
+      ok: false,
+      status: 401,
+      code: "webhook_timestamp_invalid",
+    });
   });
 
   it("a replayed delivery refuses and queues nothing twice", async () => {
@@ -203,10 +245,20 @@ describe("managed webhook ingress (#7156)", () => {
     const shared = deps({ producer: producer(sent) });
     const rawBody = body();
     const headers = await headersFor(rawBody);
-    const first = await handleManagedWebhookIngress({ endpointId: ENDPOINT.id, headers, rawBody }, shared);
-    const second = await handleManagedWebhookIngress({ endpointId: ENDPOINT.id, headers, rawBody }, shared);
+    const first = await handleManagedWebhookIngress(
+      { endpointId: ENDPOINT.id, headers, rawBody },
+      shared,
+    );
+    const second = await handleManagedWebhookIngress(
+      { endpointId: ENDPOINT.id, headers, rawBody },
+      shared,
+    );
     expect(first.ok).toBe(true);
-    expect(second).toMatchObject({ ok: false, status: 409, code: "webhook_replay_detected" });
+    expect(second).toMatchObject({
+      ok: false,
+      status: 409,
+      code: "webhook_replay_detected",
+    });
     expect(sent).toHaveLength(1);
   });
 
@@ -214,11 +266,20 @@ describe("managed webhook ingress (#7156)", () => {
     const rawBody = body();
     const headers = await headersFor(rawBody);
     await expect(
-      handleManagedWebhookIngress({ endpointId: ENDPOINT.id, headers, rawBody }, deps({ recorder: null })),
+      handleManagedWebhookIngress(
+        { endpointId: ENDPOINT.id, headers, rawBody },
+        deps({ recorder: null }),
+      ),
     ).resolves.toMatchObject({ ok: false, code: "webhook_record_unavailable" });
     await expect(
-      handleManagedWebhookIngress({ endpointId: ENDPOINT.id, headers, rawBody }, deps({ producer: null })),
-    ).resolves.toMatchObject({ ok: false, code: "webhook_queue_not_configured" });
+      handleManagedWebhookIngress(
+        { endpointId: ENDPOINT.id, headers, rawBody },
+        deps({ producer: null }),
+      ),
+    ).resolves.toMatchObject({
+      ok: false,
+      code: "webhook_queue_not_configured",
+    });
     const rec = recorder();
     const failing: MessageProducer = {
       send: async () => {
@@ -253,7 +314,10 @@ describe("managed webhook ingress (#7156)", () => {
       nowMs: () => NOW,
     });
     expect(res.status).toBe(202);
-    expect(await res.json()).toMatchObject({ eventType: "platform.test", outcome: "queued" });
+    expect(await res.json()).toMatchObject({
+      eventType: "platform.test",
+      outcome: "queued",
+    });
   });
 });
 
@@ -281,7 +345,10 @@ describe("webhook queue delivery (#7156)", () => {
   });
 
   it("dead-letters an unrouted delivery with its envelope for replay", async () => {
-    const persisted: Array<{ reason: string; envelope: MessageEnvelope | null }> = [];
+    const persisted: Array<{
+      reason: string;
+      envelope: MessageEnvelope | null;
+    }> = [];
     const handler = createJobPipelineEventsHandler({
       routeCompletion: async () => {},
       persistDeadLetter: async (record, envelope) => {
@@ -302,7 +369,9 @@ describe("webhook queue delivery (#7156)", () => {
       },
     });
     await expect(retrying(buildWebhookEnvelope(DELIVERY))).resolves.toBe("retry");
-    const shapeless = createJobPipelineEventsHandler({ routeCompletion: async () => {} });
+    const shapeless = createJobPipelineEventsHandler({
+      routeCompletion: async () => {},
+    });
     await expect(
       shapeless({ ...buildWebhookEnvelope(DELIVERY), data: { nope: true } }),
     ).resolves.toBe("drop");

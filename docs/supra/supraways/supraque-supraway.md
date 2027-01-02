@@ -15,4 +15,4 @@ SupraQue owns no capability-specific way yet; the governing ways above are its c
 Claim-check envelopes only; idempotent consumers re-enter the owning
 capability's contract (`deliverOnce`); terminal drops dead-letter by
 name into the existing DLQ. Enforcement:
-`tests/suprapub_wiring_c_7890.test.ts`.
+`tests/supra/suprapub/component/suprapub-wiring.generated.contract.small.i2.test.ts`.

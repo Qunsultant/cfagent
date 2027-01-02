@@ -28,7 +28,7 @@
  * it never fails the retrieval. Event data carries counts only —
  * never query text, never user material.
  */
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type {
   GraphContextRow,
   HybridRetrieveInput,

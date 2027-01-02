@@ -200,3 +200,8 @@ export { SEED_AREAS as SUPRATIK_SEED_AREAS } from "./seeds/index";
 // scheduled handlers resolve dispatch through this barrel, never a deep
 // core import.
 export { auditCallbackDenial, resolveCallbackDispatch } from "./core/callbackDispatch";
+
+// Schedule-channel flag values (#7665 slice 1): the flags gate
+// SupraTik channels, so their values/authorization live here;
+// resolution mechanism is SupraSet (@supra/set).
+export * from "./core/scheduleChannelFlags";
