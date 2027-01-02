@@ -723,6 +723,29 @@ describe("scorecard collectors", () => {
   });
 });
 
+describe("scorecard snapshot workflow contract", () => {
+  it("creates born-draft lane-only snapshot PRs without auto-merge enrollment", () => {
+    const workflow = readFileSync(join(process.cwd(), ".github/workflows/cobit-scorecard.yml"), "utf8");
+    const createPr = workflow.match(/gh pr create[^\\n]*/)?.[0] ?? "";
+    expect(createPr).toContain("--draft");
+    expect(createPr).toContain("--label lane:clo-arsi");
+    expect(createPr.match(/--label /g)).toHaveLength(1);
+    expect(createPr).not.toContain("--label auto-merge");
+    expect(workflow).toContain("no auto-merge label or enrollment");
+    expect(workflow).toContain("Current duty-roster reviewer exact-head PASS before ready/enroll");
+    expect(workflow).not.toContain("CEO exact-head PASS");
+    expect(workflow).not.toContain("COO exact-head PASS");
+    expect(workflow).not.toContain("gh pr merge --auto");
+    expect(workflow).not.toContain("gh pr ready");
+    expect(workflow).toContain("- [ ] PR CI green on head");
+    expect(workflow).toContain("- [ ] Current duty-roster reviewer exact-head PASS");
+    expect(workflow).not.toContain("- [x] PR CI green on head");
+    expect(workflow).not.toContain("- [x] Current duty-roster reviewer exact-head PASS");
+    expect(workflow).toContain("actions/setup-node@");
+    expect(workflow).toContain("npm ci --ignore-scripts --no-audit --no-fund");
+    expect(workflow.indexOf("npm ci")).toBeLessThan(workflow.indexOf("node scripts/metrics/scorecard/governance-scorecard.mjs"));
+  });
+});
 describe("buildScorecardIndex", () => {
   it("lists dated scorecards newest-first and links the latest", () => {
     const indexHtml = buildScorecardIndex({

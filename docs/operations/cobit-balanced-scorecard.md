@@ -218,7 +218,7 @@ Daily trend sources, exactly:
 1. Live collection from the GitHub API via `GH_TOKEN` (epic #1872) over the `--window-days` window.
 2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DD.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
 
-After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, creates a pull request to land the dated snapshot in the archive. The snapshot contributes to later trend history only after that pull request merges. No second dashboard, script, or workflow is created.
+After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, opens a born-draft pull request containing the dated snapshot and changelog fragment. The snapshot PR carries only the lane label, unchecked CI/review gates, and no auto-merge label or enrollment; it enters `main` only after exact-head duty-reviewer PASS and required checks are green. The GitHub workflow YAML is the hand-authored canonical source for its triggers, permissions, credentials, and PR-landing orchestration; no generator emits this workflow file. This is the explicit generation boundary: `scripts/metrics/scorecard/generate-dashboard-test.mjs` generates the contract test that pins the born-draft, lane-only, no-auto-merge, duty-roster textual fields, and workflow-command behavior; it does not generate the workflow. No second dashboard or workflow is created. Live proof is a manual dispatch on `main` (Actions -> Governance scorecard -> Run workflow -> main) because the Codespaces GitHub App token lacks `actions=write` (dispatch returns HTTP 403); verify the run, the born-draft snapshot PR, the snapshot/index files, and the ECharts dashboard before treating the snapshot as live. Merged is not live.
 ## SupraHub Daily Platform Dashboard — purpose, value, inputs, outputs
 
 ### Why it exists, value it provides
@@ -509,3 +509,5 @@ template or shows not recorded; the gap inventory (including optimization
 burn toward zero) is current; framework mapping is computed; trend uses
 unchanged definitions or restates history; and every number carries
 provenance and a live-proof state distinct from merged state.
+
+The workflow installs locked dependencies (`actions/setup-node` with `.nvmrc`, then `npm ci --ignore-scripts --no-audit --no-fund`) before running the scorecard, because the collector copies the ECharts bundle via `require.resolve("echarts/dist/echarts.min.js")`; without the install step the live run fails with `Cannot find module echarts/dist/echarts.min.js`.
