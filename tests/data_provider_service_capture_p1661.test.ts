@@ -33,8 +33,8 @@ import {
   nasdaqUniverseProviderFromRoute,
   bindNasdaqUniverseDeps,
 } from "../src/trading/screenerPipeline";
-import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
-import { ensureCaptureTable, listCapturesByRun } from "../src/trading/dataProviders/captureStore";
+import { createYahooDataProvider } from "@supra/tap";
+import { ensureCaptureTable, listCapturesByRun } from "@supra/tap";
 import { MockSqlStorage } from "./mock-sql";
 import type { NasdaqStockListing } from "@supra/tap";
 

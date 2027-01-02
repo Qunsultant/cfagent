@@ -80,3 +80,10 @@ describe("suprares gateway definitions (#8769)", () => {
     }
   });
 });
+
+describe("SupraRes consumes provider ports from the SupraTap barrel (#7665 slice A)", () => {
+  it("exposes buildDataProviderPorts through @supra/tap", async () => {
+    const tap = await import("@supra/tap");
+    expect(typeof tap.buildDataProviderPorts).toBe("function");
+  });
+});

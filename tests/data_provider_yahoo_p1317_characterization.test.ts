@@ -23,7 +23,7 @@ import {
   type YahooScreenerDeps,
 } from "../src/trading/screenerPipeline";
 import { acquireUniverse } from "../src/trading/screenerPipeline";
-import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
+import { createYahooDataProvider } from "@supra/tap";
 import { CURATED_STOCK_UNIVERSE } from "../src/config/curatedStockUniverse";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { IMarketDataProvider } from "../src/patterns/interfaces";

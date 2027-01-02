@@ -33,6 +33,8 @@
  * path), so a fetch failure is a recorded failed result. Only
  * contract violations throw (unknown job id — a caller bug).
  */
+import { SUPRATAP_CONFIGURATION } from "../../config/feedJobConfiguration";
+import { SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES } from "@supra/tik";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../../config/tenantDefaults";
 import { UNIVERSE_DEFINITIONS } from "../../seeds/universes";
 import { resolveProviderDataset } from "@supra/flo/vocabulary";
@@ -40,18 +42,20 @@ import {
   HISTORY_BAR_LIMIT,
   classifyNewsSentiment,
   marketDataResearchBarsToDailyBars,
-  scrubFailureMessage,
   StaleIndexMembershipError,
-  type DataProvider,
-  type DataProviderCapability,
-  type DataProviderId,
   type FlowSentiment,
   type IndexId,
   type NewsFlowItem,
-  type QuoteResult,
   type YahooDailyBar,
 } from "../../../../trading";
-import { SECTOR_IDS } from "../../../suprareg/catalogue/sectors";
+import { scrubFailureMessage } from "../../core/providers/fetchOutcome";
+import {
+  type DataProvider,
+  type DataProviderCapability,
+  type DataProviderId,
+  type QuoteResult,
+} from "../../core/providers/providerContract";
+import { SECTOR_IDS } from "@supra/reg";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
@@ -231,9 +235,11 @@ export interface FeedJobDefinition {
    * definitions for their existing callers.
    */
   parameterizedUniverse?: boolean;
-  /** Declared pull cadence — the scheduling slice's input. */
-  cadenceMinutes: number;
-  /** Age past which the stored copy is labelled stale. */
+  /**
+   * Freshness budget: age past which the stored copy is
+   * labelled stale. No cadence in the definition — SupraTik
+   * owns the schedule interval (slice A, #7665).
+   */
   staleAfterMinutes: number;
 }
 
@@ -267,8 +273,8 @@ export class FeedJobRegistry {
 }
 
 /* ------------------------------------------------------------------ */
-/* Cadence / freshness knobs — config, not literals.                   */
-/* FEED_JOB_<JOB_ID>_CADENCE_MINUTES / FEED_JOB_<JOB_ID>_STALE_MINUTES */
+/* Freshness-budget knob — config, not literals.                      */
+/* FEED_JOB_<JOB_ID>_STALE_MINUTES (schedule interval: SupraTik).     */
 /* ------------------------------------------------------------------ */
 
 export function feedJobKnobKey(jobId: string, suffix: string): string {
@@ -289,14 +295,6 @@ function resolveMinutesKnob(
   if (typeof raw !== "string") return fallback;
   const parsed = Number.parseInt(raw, 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
-export function resolveFeedJobCadenceMinutes(
-  env: Record<string, string | undefined>,
-  jobId: string,
-  fallback: number,
-): number {
-  return resolveMinutesKnob(env, jobId, "CADENCE_MINUTES", fallback);
 }
 
 export function resolveFeedJobStaleMinutes(
@@ -385,8 +383,11 @@ export const ETRADE_OPTIONS_CHAINS_JOB_ID = "etrade-options-chains";
 export const ALPACA_OPTIONS_CHAINS_JOB_ID = "alpaca-options-chains";
 export const PUBLIC_OPTIONS_CHAINS_JOB_ID = "public-options-chains";
 export const FEED_JOB_DEFAULTS = {
-  cadenceMinutes: 43200,
-  staleAfterMinutes: 44640,
+  // Freshness budget only — no cadence in the definition;
+  // SupraTik declares the schedule interval. Defaults derive
+  // from the one SupraTap configuration declaration
+  // (config/feedJobConfiguration.ts, SupraSet resolution).
+  staleAfterMinutes: SUPRATAP_CONFIGURATION.staleAfterMinutes.defaultValue,
   /**
    * #7245 — the options-chains shard count: 100 units, one
    * symbol per unit at the default universe size —
@@ -394,7 +395,7 @@ export const FEED_JOB_DEFAULTS = {
    * (env > D1 row > this default); the definition generates
    * `s0`..`sN-1` from it.
    */
-  optionsChainsShards: 100,
+  optionsChainsShards: SUPRATAP_CONFIGURATION.optionsChainsShards.defaultValue,
   /**
    * #7416 — the Alpaca options-chains fetch caps (were code
    * literals in src/trading/alpaca/optionsData.ts):
@@ -404,16 +405,17 @@ export const FEED_JOB_DEFAULTS = {
    * #6208 Alpaca multi-contract snapshots endpoint limit).
    * Configurable (env > D1 row > this default).
    */
-  optionsChainsContractPageCap: 5,
-  optionsChainsContractLimit: 10000,
-  optionsChainsSnapshotSymbolLimit: 100,
+  optionsChainsContractPageCap: SUPRATAP_CONFIGURATION.optionsChainsContractPageCap.defaultValue,
+  optionsChainsContractLimit: SUPRATAP_CONFIGURATION.optionsChainsContractLimit.defaultValue,
+  optionsChainsSnapshotSymbolLimit:
+    SUPRATAP_CONFIGURATION.optionsChainsSnapshotSymbolLimit.defaultValue,
   /**
    * #7654 — stored definitions are mandatory (retires #7422 OFF):
    * files are the seed source, seeding writes pristine D1 rows,
    * and the instance composite FK requires the definition-version
    * parent row. File-only definitions broke seeding Run Now.
    */
-  useStoredDefinitions: true,
+  useStoredDefinitions: SUPRATAP_CONFIGURATION.useStoredDefinitions.defaultValue,
 } as const;
 
 /**
@@ -445,7 +447,6 @@ function nasdaq100QuotesJob(
     elements: ["quotes"],
     universe: { kind: "index", index: "nasdaq100", label: "Nasdaq-100" },
     parameterizedUniverse: true,
-    cadenceMinutes: resolveFeedJobCadenceMinutes(env, id, FEED_JOB_DEFAULTS.cadenceMinutes),
     staleAfterMinutes: resolveFeedJobStaleMinutes(env, id, FEED_JOB_DEFAULTS.staleAfterMinutes),
   };
 }
@@ -493,11 +494,6 @@ export function buildFeedJobRegistry(env: Record<string, string | undefined>): F
     // sp500, dow, sp400, and any other stored list.
     universe: { kind: "index", index: "nasdaq100", label: "Nasdaq-100" },
     parameterizedUniverse: true,
-    cadenceMinutes: resolveFeedJobCadenceMinutes(
-      env,
-      YAHOO_FUNDAMENTALS_JOB_ID,
-      FEED_JOB_DEFAULTS.cadenceMinutes,
-    ),
     staleAfterMinutes: resolveFeedJobStaleMinutes(
       env,
       YAHOO_FUNDAMENTALS_JOB_ID,
@@ -522,11 +518,6 @@ export function buildFeedJobRegistry(env: Record<string, string | undefined>): F
     // from the same persisted copy.
     universe: { kind: "index", index: "nasdaq100", label: "Nasdaq-100" },
     parameterizedUniverse: true,
-    cadenceMinutes: resolveFeedJobCadenceMinutes(
-      env,
-      YAHOO_TECHNICALS_JOB_ID,
-      FEED_JOB_DEFAULTS.cadenceMinutes,
-    ),
     staleAfterMinutes: resolveFeedJobStaleMinutes(
       env,
       YAHOO_TECHNICALS_JOB_ID,
@@ -552,11 +543,6 @@ export function buildFeedJobRegistry(env: Record<string, string | undefined>): F
     // persisted copy.
     universe: { kind: "index", index: "nasdaq100", label: "Nasdaq-100" },
     parameterizedUniverse: true,
-    cadenceMinutes: resolveFeedJobCadenceMinutes(
-      env,
-      YAHOO_SENTIMENT_JOB_ID,
-      FEED_JOB_DEFAULTS.cadenceMinutes,
-    ),
     staleAfterMinutes: resolveFeedJobStaleMinutes(
       env,
       YAHOO_SENTIMENT_JOB_ID,
@@ -599,7 +585,6 @@ export function buildFeedJobRegistry(env: Record<string, string | undefined>): F
       elements: ["optionsChains"],
       universe: { kind: "index", index: "nasdaq100", label: "Nasdaq-100" },
       parameterizedUniverse: true,
-      cadenceMinutes: resolveFeedJobCadenceMinutes(env, jobId, FEED_JOB_DEFAULTS.cadenceMinutes),
       staleAfterMinutes: resolveFeedJobStaleMinutes(
         env,
         jobId,
@@ -3123,7 +3108,7 @@ export async function buildFeedStatus(
     dataset: def.dataset,
     elements: [...def.elements],
     universeLabel: def.universe.label,
-    cadenceMinutes: def.cadenceMinutes,
+    cadenceMinutes: SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES,
     staleAfterMinutes: def.staleAfterMinutes,
     state: latest ? "ready" : "never-run",
     lastRun: latest?.run ?? null,

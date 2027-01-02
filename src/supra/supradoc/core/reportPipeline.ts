@@ -32,7 +32,7 @@
  * callers of runReportPipeline are unchanged.
  */
 
-import { scrubFailureMessage } from "../../../trading";
+import { scrubFailureMessage } from "@supra/tap";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScreenerPdfOptions } from "./renderers/screenerReportPdf";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";

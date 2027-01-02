@@ -49,16 +49,16 @@
  *      authoritative provenance.)
  *   2. WHICH providers compose a run is capability ROUTING — a
  *      per-capability primary plus an optional declared gap-fill —
- *      stored in the config store (providerConfigStore.ts) and
- *      resolved by the registry (registry.ts). The precedence order
+ *      stored in the config store (ports/providerConfigPorts.ts) and
+ *      resolved by the registry (core/routing/providerRouting.ts). The precedence order
  *      above remains only as the default where no route is declared
  *      and as the overlap-resolution order within routing.
  *
  * A provider declares the capabilities it serves; methods for
  * undeclared capabilities are absent (ISP, mirroring
  * IMarketDataProvider's optional getMarketSnapshot). The registry
- * (registry.ts) resolves capabilities against the provider-config store
- * (providerConfigStore.ts) — declared here, enforced there.
+ * (core/routing/providerRouting.ts) resolves capabilities against the provider-config store
+ * (ports/providerConfigPorts.ts) — declared here, enforced there.
  */
 
 import type {
@@ -69,13 +69,12 @@ import type {
   MarketDataResearchQuote,
   MarketDataResearchHistoricalBar,
   MarketDataResearchCompanyFundamentals,
-} from "../../types";
-import { BROKERS } from "../../supra/suprareg/catalogue/brokers";
-import { DATASETS, type DatasetId } from "../../supra/suprareg/catalogue/capabilities";
-import { PROVIDERS } from "../../supra/suprareg/catalogue/providers";
-import { PROVIDER_DATASETS } from "../../supra/suprareg/catalogue/vocabulary";
-import type { NasdaqStockListing } from "@supra/tap";
-
+} from "../../../../types";
+import { BROKERS } from "@supra/reg";
+import { DATASETS, type DatasetId } from "@supra/reg";
+import { PROVIDERS } from "@supra/reg";
+import { PROVIDER_DATASETS } from "@supra/reg";
+import type { NasdaqStockListing } from "../../adapters/providers/nasdaq/nasdaqListings";
 
 /**
  * Issue #8016 — provider identity is defined once in the SupraReg
@@ -93,10 +92,9 @@ export type DataProviderId = (typeof DATA_PROVIDER_IDS)[number];
 
 export type DataProviderKind = "broker" | "pure";
 const brokerIdSet = new Set<string>(BROKERS.map((broker) => broker.id));
-export const DATA_PROVIDER_KINDS: Record<DataProviderId, DataProviderKind> =
-  Object.fromEntries(
-    DATA_PROVIDER_IDS.map((id) => [id, brokerIdSet.has(id) ? "broker" : "pure"]),
-  ) as Record<DataProviderId, DataProviderKind>;
+export const DATA_PROVIDER_KINDS: Record<DataProviderId, DataProviderKind> = Object.fromEntries(
+  DATA_PROVIDER_IDS.map((id) => [id, brokerIdSet.has(id) ? "broker" : "pure"]),
+) as Record<DataProviderId, DataProviderKind>;
 export const BROKER_DATA_PROVIDER_IDS = DATA_PROVIDER_IDS.filter(
   (id) => DATA_PROVIDER_KINDS[id] === "broker",
 );
@@ -158,12 +156,12 @@ export interface OptionsChainSource {
   getChain(
     request: OptionsChainRequest,
     runContext?: DataRunContext,
-    requestBudget?: import("../interfaces").OptionRequestBudget
+    requestBudget?: import("../../../../trading/interfaces").OptionRequestBudget,
   ): Promise<OptionsChainResult>;
   getExpiryDates(
     symbol: string,
     runContext?: DataRunContext,
-    requestBudget?: import("../interfaces").OptionRequestBudget
+    requestBudget?: import("../../../../trading/interfaces").OptionRequestBudget,
   ): Promise<ETradeOptionExpireDate[]>;
 }
 
@@ -237,10 +235,7 @@ export interface DataProvider {
   readonly capabilities: readonly DataProviderCapability[];
   /** Mirrors IMarketDataProvider: is this provider usable as configured? */
   isConfigured(env?: Env): boolean;
-  getQuote?(
-    symbol: string,
-    runContext?: DataRunContext
-  ): Promise<DataResult<QuoteResult>>;
+  getQuote?(symbol: string, runContext?: DataRunContext): Promise<DataResult<QuoteResult>>;
   /**
    * quotes, batch form (E2, issue #1157): many symbols in the
    * provider's own batching (E*TRADE: one request per ≤10 symbols —
@@ -258,12 +253,12 @@ export interface DataProvider {
    */
   getQuotesBatch?(
     symbols: string[],
-    runContext?: DataRunContext
+    runContext?: DataRunContext,
   ): Promise<DataResult<QuoteResult[]>>;
   getOptionsChain?(
     request: OptionsChainRequest,
     runContext?: DataRunContext,
-    requestBudget?: import("../interfaces").OptionRequestBudget
+    requestBudget?: import("../../../../trading/interfaces").OptionRequestBudget,
   ): Promise<DataResult<OptionsChainResult>>;
   /**
    * optionsChains, expiry-dates form (E2, issue #1157): the
@@ -279,23 +274,18 @@ export interface DataProvider {
   getOptionExpiryDates?(
     symbol: string,
     runContext?: DataRunContext,
-    requestBudget?: import("../interfaces").OptionRequestBudget
+    requestBudget?: import("../../../../trading/interfaces").OptionRequestBudget,
   ): Promise<DataResult<ETradeOptionExpireDate[]>>;
-  getScreenUniverse?(
-    runContext?: DataRunContext
-  ): Promise<DataResult<ScreenUniverseResult>>;
+  getScreenUniverse?(runContext?: DataRunContext): Promise<DataResult<ScreenUniverseResult>>;
   getHistoricalBars?(
     symbol: string,
     timeframe?: string,
     limit?: number,
-    runContext?: DataRunContext
+    runContext?: DataRunContext,
   ): Promise<DataResult<HistoricalBarsResult>>;
   getFundamentals?(
     symbol: string,
-    runContext?: DataRunContext
+    runContext?: DataRunContext,
   ): Promise<DataResult<FundamentalsResult>>;
-  getNews?(
-    symbol: string,
-    runContext?: DataRunContext
-  ): Promise<DataResult<NewsResult>>;
+  getNews?(symbol: string, runContext?: DataRunContext): Promise<DataResult<NewsResult>>;
 }

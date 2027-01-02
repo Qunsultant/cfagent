@@ -26,27 +26,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { buildFeedJobRegistry } from "@supra/tap";
 import type { FeedStepDeps } from "@supra/tap";
-import {
-  createScreenerFeedDepsFactories,
-} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
+import { createScreenerFeedDepsFactories } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { ScreenerRunRequest } from "../src/supra/suprares/ports/screenerPorts";
 import { QuoteTrace } from "../src/trading";
-import {
-  __resetQuoteCache,
-  getCachedQuote,
-  setCachedQuote,
-} from "../src/services/quoteCache";
+import { __resetQuoteCache, getCachedQuote, setCachedQuote } from "../src/services/quoteCache";
 import type { NasdaqStockListing } from "@supra/tap";
 import type {
   ETradeQuote,
   MarketDataResearchHistoricalBar,
   MarketDataResearchQuote,
 } from "../src/types";
-import type {
-  DataProvider,
-  DataRunContext,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataRunContext } from "@supra/tap";
 
 const RUN_ID = "run-5823";
 const T0 = Date.parse("2026-11-19T12:00:00.000Z");
@@ -241,7 +232,11 @@ describe("screener feed deps over the #3941 provider (#5823)", () => {
     expect(yahoo.getQuote).toHaveBeenCalledTimes(1);
   });
 
-  it.each([["etrade", "etrade"], ["alpaca", "alpaca"], ["public", "public"]] as const)(
+  it.each([
+    ["etrade", "etrade"],
+    ["alpaca", "alpaca"],
+    ["public", "public"],
+  ] as const)(
     "%s: the bundle carries the requested provider's leg, bound over the factory provider",
     async (provider, leg) => {
       const broker = countingBroker(provider);
@@ -272,9 +267,7 @@ describe("screener feed deps over the #3941 provider (#5823)", () => {
       datasetStore: null,
     } as unknown as FeedStepDeps;
     const { quoteDepsFor } = createScreenerFeedDepsFactories(feedDeps);
-    expect(() => quoteDepsFor(req("yahoo"), RUN_ID)).toThrow(
-      /SCREENER_QUOTE_DEPS_MISSING.*yahoo/,
-    );
+    expect(() => quoteDepsFor(req("yahoo"), RUN_ID)).toThrow(/SCREENER_QUOTE_DEPS_MISSING.*yahoo/);
   });
 
   it("wired without feed deps refuses SCREENER_QUOTE_DEPS_MISSING by name, never a TypeError", () => {
@@ -310,9 +303,9 @@ describe("screener feed deps over the #3941 provider (#5823)", () => {
       datasetStore: null,
     } as unknown as FeedStepDeps;
     const { quoteDepsFor } = createScreenerFeedDepsFactories(feedDeps);
-    expect(() =>
-      quoteDepsFor(req("nasdaq" as ScreenerRunRequest["provider"]), RUN_ID),
-    ).toThrow(/SCREENER_QUOTE_DEPS_MISSING.*nasdaq/);
+    expect(() => quoteDepsFor(req("nasdaq" as ScreenerRunRequest["provider"]), RUN_ID)).toThrow(
+      /SCREENER_QUOTE_DEPS_MISSING.*nasdaq/,
+    );
   });
 
   it("history: fetchBars runs over the factory yahoo provider with the run context", async () => {

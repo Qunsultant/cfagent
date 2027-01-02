@@ -39,10 +39,10 @@ import {
 } from "@supra/tap";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import { JobPipelineError, resolveJobDefinition } from "../jobPipelineConfig";
-import { createProviderConfigAdapter } from "../../../../data/createProviderConfigPorts";
+import { createProviderConfigAdapter } from "@supra/tap";
 import type { JobPipelineControl } from "../jobPipelineEngine";
 import type { JobDefinition, JobDefinitionStore } from "../../../../data/jobPipelinePorts";
-import type { ProviderConfigStore } from "../../../../data/providerConfigPorts";
+import type { ProviderConfigStore } from "@supra/tap";
 import {
   ALL_SEED_ROW_AREAS,
   applySmartSeedRows,

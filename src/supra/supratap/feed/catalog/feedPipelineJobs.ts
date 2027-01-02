@@ -26,7 +26,9 @@
  * nasdaq100 — the stored index list IS the platform's persisted
  * Nasdaq-100 universe copy, the copy every quotes job reads.
  */
-import type { DataProvider, DataProviderId, IndexId } from "../../../../trading";
+import { resolveFeedScheduleIntervalMinutes } from "@supra/tik";
+import type { IndexId } from "../../../../trading";
+import { DataProvider, DataProviderId } from "../../core/providers/providerContract";
 import type { BrokerOptionChain, BrokerOptionExpireDate, Env } from "../../../../types";
 import type { IndexListStore } from "../../../../data/indexListPorts";
 import type {
@@ -140,14 +142,6 @@ export interface FeedPipelineCatalogEntry {
    * Absent = not a universe job.
    */
   indices?: readonly IndexId[];
-  /**
-   * #6799 — universe jobs only: the initial schedule cadence
-   * in minutes (the file default; a D1 feed-job config row
-   * `feedJob:<jobId>:cadenceMinutes` overrides it for a NEW
-   * definition — the stored schedule of an existing definition
-   * is operator configuration).
-   */
-  cadenceMinutes?: number;
 }
 
 /**
@@ -176,7 +170,6 @@ export const FEED_PIPELINE_CATALOG: readonly FeedPipelineCatalogEntry[] = FEED_J
     label: seed.label,
     aliases: seed.aliases,
     ...(seed.indices ? { indices: seed.indices } : {}),
-    ...(seed.cadenceMinutes !== undefined ? { cadenceMinutes: seed.cadenceMinutes } : {}),
   }),
 );
 
@@ -240,6 +233,9 @@ export function buildFeedPipelineJobDefinition(
   // per-job value when the caller has it; absent ⇒ the file
   // default, 100). Read only for dataset "options-chains".
   optionsChainsShards?: number,
+  // Schedule interval is SupraTik's declaration, supplied by the
+  // caller (env/operator resolution); absent ⇒ SupraTik monthly.
+  scheduleIntervalMinutes: number = resolveFeedScheduleIntervalMinutes({}, def.id),
 ): unknown {
   const root: Record<string, unknown> = {
     kind: "feed",
@@ -247,7 +243,7 @@ export function buildFeedPipelineJobDefinition(
     inputs: { sources: [def.sourceId], datasets: [def.dataset] },
     schedule: {
       enabled: true,
-      interval: `every ${def.cadenceMinutes} minutes`,
+      interval: `every ${scheduleIntervalMinutes} minutes`,
     },
   };
   // #7245 — options-chains ONLY (the three chains sources):
@@ -314,7 +310,7 @@ export function buildUniverseJobDefinition(
   jobId: string,
   label: string,
   indices: readonly IndexId[],
-  cadenceMinutes: number,
+  scheduleIntervalMinutes: number,
 ): unknown {
   return {
     jobId,
@@ -323,7 +319,7 @@ export function buildUniverseJobDefinition(
       kind: "feed",
       steps: [{ step: FEED_UNIVERSE_STEP, params: { indices: [...indices] } }],
       inputs: { sources: ["nasdaq"], datasets: ["universe"] },
-      schedule: { enabled: true, interval: `every ${cadenceMinutes} minutes` },
+      schedule: { enabled: true, interval: `every ${scheduleIntervalMinutes} minutes` },
     },
   };
 }
@@ -339,12 +335,12 @@ export function buildUniverseJobDefinition(
  * schedule disabled); no new definition uses it. See
  * docs/architecture/planning/transition/deprecations.md.
  */
-export function buildNasdaqUniverseJobDefinition(cadenceMinutes: number): unknown {
+export function buildNasdaqUniverseJobDefinition(scheduleIntervalMinutes: number): unknown {
   return buildUniverseJobDefinition(
     NASDAQ100_UNIVERSE_JOB_ID,
     "Nasdaq-100 universe (stored index list)",
     ["nasdaq100"],
-    cadenceMinutes,
+    scheduleIntervalMinutes,
   );
 }
 
@@ -369,11 +365,10 @@ export function buildAllFeedPipelineJobDefinitions(
     // stored schedule is operator configuration).
     if (entry.dataset === "universe") {
       const indices = entry.indices ?? ["nasdaq100"];
-      const cadenceMinutes =
+      const scheduleIntervalMinutes =
         feedJobConfig?.cadenceMinutes(entry.jobId) ??
-        entry.cadenceMinutes ??
-        FEED_JOB_DEFAULTS.cadenceMinutes;
-      return buildUniverseJobDefinition(entry.jobId, entry.label, indices, cadenceMinutes);
+        resolveFeedScheduleIntervalMinutes(env, entry.jobId);
+      return buildUniverseJobDefinition(entry.jobId, entry.label, indices, scheduleIntervalMinutes);
     }
     const def = registry.get(entry.jobId);
     if (!def) {
@@ -384,9 +379,16 @@ export function buildAllFeedPipelineJobDefinitions(
     // #7245 — an options-chains definition shards over the
     // resolved per-job count (env > D1 row > file default);
     // every other dataset keeps its flat monolith definition.
-    return entry.dataset === "options-chains"
-      ? buildFeedPipelineJobDefinition(def, feedJobConfig?.optionsChainsShards(entry.jobId))
-      : buildFeedPipelineJobDefinition(def);
+    const scheduleIntervalMinutes =
+      feedJobConfig?.cadenceMinutes(entry.jobId) ??
+      resolveFeedScheduleIntervalMinutes(env, entry.jobId);
+    return buildFeedPipelineJobDefinition(
+      def,
+      entry.dataset === "options-chains"
+        ? feedJobConfig?.optionsChainsShards(entry.jobId)
+        : undefined,
+      scheduleIntervalMinutes,
+    );
   });
   return definitions;
 }
@@ -1777,7 +1779,11 @@ export async function buildFeedJobSurfaceView(args: {
   const schedule = args.pipeline?.definition.config.schedule;
   if (schedule?.enabled) {
     const anchor = args.pipeline?.instance?.runStartedAt ?? feed?.lastRun?.startedAt ?? null;
-    const cadence = def?.cadenceMinutes ?? null;
+    const cadence = (() => {
+      const interval = schedule?.interval;
+      const match = typeof interval === "string" ? /^every (\d+) minutes$/.exec(interval) : null;
+      return match ? Number(match[1]) : null;
+    })();
     if (anchor && cadence) {
       const at = Date.parse(anchor);
       if (!Number.isNaN(at)) {

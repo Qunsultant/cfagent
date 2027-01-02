@@ -19,14 +19,10 @@
  *   renderers; the document-model PDF already sets its dates from
  *   finishedAt.
  */
-import { scrubFailureMessage } from "../../../trading";
+import { scrubFailureMessage } from "@supra/tap";
 import { computeSupraDocSha256 } from "../adapters/fetch";
 import { createDefaultSupraDocRegistries } from "./contentRenderers";
-import {
-  assertSupraDocFormat,
-  assertSupraDocType,
-  type SupraDocRegistries,
-} from "./registry";
+import { assertSupraDocFormat, assertSupraDocType, type SupraDocRegistries } from "./registry";
 import {
   SUPRADOC_FORMATS_REQUIRED,
   identitySupraDocJournal,
@@ -87,10 +83,7 @@ export async function generateReport(
 
   const registries = deps.registries ?? createDefaultSupraDocRegistries();
   const journal = deps.journal ?? identitySupraDocJournal;
-  const content = await registries.contentRendererFor(type)(
-    request.analyzedArtifact,
-    request,
-  );
+  const content = await registries.contentRendererFor(type)(request.analyzedArtifact, request);
 
   const outcomes: SupraDocFormatOutcome[] = [];
   for (const format of formats) {
@@ -112,19 +105,15 @@ export async function generateReport(
             format,
             status: "generated",
             ...(rendered.chat ? { chat: rendered.chat } : {}),
-            ...(rendered.verified !== undefined
-              ? { verified: rendered.verified }
-              : {}),
+            ...(rendered.verified !== undefined ? { verified: rendered.verified } : {}),
           };
           if (rendered.body !== undefined) {
             generated.body = rendered.body;
             generated.sha256 = await computeSupraDocSha256(rendered.body);
             generated.key = artifactKey(format, type, request.generationId);
             generated.fileName =
-              rendered.fileName ??
-              `${type}.${format === "markdown" ? "md" : format}`;
-            generated.contentType =
-              rendered.contentType ?? FORMAT_CONTENT_TYPES[format];
+              rendered.fileName ?? `${type}.${format === "markdown" ? "md" : format}`;
+            generated.contentType = rendered.contentType ?? FORMAT_CONTENT_TYPES[format];
           }
           return generated;
         },
@@ -134,9 +123,7 @@ export async function generateReport(
       outcome = {
         format,
         status: "failed",
-        error: scrubFailureMessage(
-          err instanceof Error ? err.message : String(err),
-        ),
+        error: scrubFailureMessage(err instanceof Error ? err.message : String(err)),
       };
     }
     outcomes.push(outcome);
@@ -147,9 +134,7 @@ export async function generateReport(
     type,
     title: content.title,
     summary: content.summary,
-    ...(request.canonicalReportId
-      ? { canonicalReportId: request.canonicalReportId }
-      : {}),
+    ...(request.canonicalReportId ? { canonicalReportId: request.canonicalReportId } : {}),
     outcomes,
   };
 }

@@ -55,16 +55,16 @@ import {
   runFeedJob,
   FEED_JOB_CODES,
 } from "@supra/tap";
-import type { DataProvider } from "../src/trading/dataProviders/contract";
+import type { DataProvider } from "@supra/tap";
 import {
   createAlpacaDataProvider,
   createETradeDataProvider,
   createETradeDataProviderFromEnv,
   type ETradeDataSurface,
-} from "../src/trading/dataProviders/adapters";
-import { ensureCaptureTable, listCapturesByRun } from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
+import { ensureCaptureTable, listCapturesByRun } from "@supra/tap";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { seedProviderConfigs } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -341,7 +341,7 @@ describe("feed job registry (#3530 S2)", () => {
         index: "nasdaq100",
         label: "Nasdaq-100",
       });
-      expect(job.cadenceMinutes).toBe(43200);
+      expect(job).not.toHaveProperty("cadenceMinutes");
       expect(job.staleAfterMinutes).toBe(44640);
       expect(registry.forSource(sourceId)?.id).toBe(id);
     }
@@ -354,14 +354,13 @@ describe("feed job registry (#3530 S2)", () => {
     expect(registry.forSource("public")?.id).toBe("public-quotes");
   });
 
-  it("the new jobs' cadence/staleness knobs resolve through the same env scheme", () => {
+  it("the new jobs' freshness knob resolves; cadence is SupraTik schedule, not definition", () => {
     const registry = buildFeedJobRegistry({
       FEED_JOB_ETRADE_QUOTES_CADENCE_MINUTES: "240",
       FEED_JOB_ALPACA_QUOTES_STALE_MINUTES: "720",
     });
-    expect(registry.get("etrade-quotes")?.cadenceMinutes).toBe(240);
+    expect(registry.get("etrade-quotes")).not.toHaveProperty("cadenceMinutes");
     expect(registry.get("etrade-quotes")?.staleAfterMinutes).toBe(44640);
-    expect(registry.get("alpaca-quotes")?.cadenceMinutes).toBe(43200);
     expect(registry.get("alpaca-quotes")?.staleAfterMinutes).toBe(720);
   });
 });

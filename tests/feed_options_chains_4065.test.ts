@@ -51,21 +51,18 @@ import {
   type FeedJobDefinition,
 } from "@supra/tap";
 import { feedDatasetRowCount } from "@supra/tap";
-import {
-  createDatasetOptionChainSource,
-  readPersistedOptionsChains,
-} from "@supra/tap";
+import { createDatasetOptionChainSource, readPersistedOptionsChains } from "@supra/tap";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../src/data/r2CaptureBlobAdapter";
 import { feedStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { feedStepDepsForScheduledAgent } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
+import { createProviderCaptureAdapter } from "@supra/tap";
 import {
   createD1ProviderCaptureDb,
   ensureProviderCaptureSchema,
   D1ProviderCaptureAdapter,
-} from "../src/data/d1ProviderCaptureAdapter";
-import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
+} from "@supra/tap";
+import { InMemoryProviderCaptureAdapter } from "@supra/tap";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
@@ -81,10 +78,7 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import type { Env } from "../src/types";
-import type {
-  DataProvider,
-  DataResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult } from "@supra/tap";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import type { OptionChainSource } from "../src/trading/optionChainSource";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -124,8 +118,7 @@ function dteFromT0(expiry: ETradeOptionExpireDate): number {
   const t0 = new Date(T0);
   const todayUtc = Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth(), t0.getUTCDate());
   return Math.ceil(
-    (Date.UTC(expiry.year, expiry.month - 1, expiry.day) - todayUtc) /
-      (24 * 60 * 60 * 1000),
+    (Date.UTC(expiry.year, expiry.month - 1, expiry.day) - todayUtc) / (24 * 60 * 60 * 1000),
   );
 }
 
@@ -186,9 +179,7 @@ function stubChainsProvider(knobs: StubKnobs = {}): DataProvider {
       if (knobs.throwExpiriesFor?.has(symbol)) {
         throw new Error(`stub expiries failure for ${symbol}`);
       }
-      const expiries = knobs.emptyExpiriesFor?.has(symbol)
-        ? []
-        : STUB_EXPIRIES;
+      const expiries = knobs.emptyExpiriesFor?.has(symbol) ? [] : STUB_EXPIRIES;
       return {
         providerId: "alpaca",
         capability: "optionsChains",
@@ -207,10 +198,7 @@ function stubChainsProvider(knobs: StubKnobs = {}): DataProvider {
           e.month === request.expiryMonth &&
           e.day === request.expiryDay,
       )!;
-      if (
-        knobs.throwChainFor?.has(request.symbol) &&
-        expiry === STUB_EXPIRIES[0]
-      ) {
+      if (knobs.throwChainFor?.has(request.symbol) && expiry === STUB_EXPIRIES[0]) {
         throw new Error(`stub chain failure for ${request.symbol}`);
       }
       let chain = stubChain(request.symbol, expiry);
@@ -295,9 +283,7 @@ describe("the options-chains registry (#4065)", () => {
       });
     }
     expect(registry.get("yahoo-options-chains")).toBeUndefined();
-    expect(resolveFeedJob("alpaca options chains")?.jobId).toBe(
-      ALPACA_OPTIONS_CHAINS_JOB_ID,
-    );
+    expect(resolveFeedJob("alpaca options chains")?.jobId).toBe(ALPACA_OPTIONS_CHAINS_JOB_ID);
     expect(resolveFeedJob("yahoo options chains")).toBeNull();
   });
 
@@ -315,14 +301,14 @@ describe("the options-chains registry (#4065)", () => {
     expect(alpaca.capabilities).toContain("optionsChains");
     const etradeDef = buildFeedJobRegistry({}).get(ETRADE_OPTIONS_CHAINS_JOB_ID)!;
     expect(createCaptureWiredFeedProvider(etradeDef, base)).toBeUndefined();
-    expect(
-      createCaptureWiredFeedProvider(etradeDef, { ...base, userLogin: "svc-test" })?.id,
-    ).toBe("etrade");
+    expect(createCaptureWiredFeedProvider(etradeDef, { ...base, userLogin: "svc-test" })?.id).toBe(
+      "etrade",
+    );
     const publicDef = buildFeedJobRegistry({}).get(PUBLIC_OPTIONS_CHAINS_JOB_ID)!;
     expect(createCaptureWiredFeedProvider(publicDef, base)).toBeUndefined();
-    expect(
-      createCaptureWiredFeedProvider(publicDef, { ...base, userLogin: "svc-test" })?.id,
-    ).toBe("public");
+    expect(createCaptureWiredFeedProvider(publicDef, { ...base, userLogin: "svc-test" })?.id).toBe(
+      "public",
+    );
   });
 });
 
@@ -343,27 +329,20 @@ describe("the options-chains runner (#4065)", () => {
     const deps = {
       provider: stubChainsProvider(knobs),
       universeStore:
-        opts.seedUniverse === false
-          ? new InMemoryIndexListStore()
-          : await seededUniverseStore(),
+        opts.seedUniverse === false ? new InMemoryIndexListStore() : await seededUniverseStore(),
       datasetStore,
     };
-    const result = await runFeedOptionsChainsJob(
-      registry,
-      deps,
-      ALPACA_OPTIONS_CHAINS_JOB_ID,
-      {
-        ...(opts.symbols ? { symbols: opts.symbols } : {}),
-        ...(opts.universe ? { universe: opts.universe } : {}),
-        ...(opts.minDte !== undefined ? { minDte: opts.minDte } : {}),
-        ...(opts.maxDte !== undefined ? { maxDte: opts.maxDte } : {}),
-        ...(opts.maxExpirationsPerSymbol !== undefined
-          ? { maxExpirationsPerSymbol: opts.maxExpirationsPerSymbol }
-          : {}),
-        runId: "feed-chains-test",
-        now: () => new Date(T0),
-      },
-    );
+    const result = await runFeedOptionsChainsJob(registry, deps, ALPACA_OPTIONS_CHAINS_JOB_ID, {
+      ...(opts.symbols ? { symbols: opts.symbols } : {}),
+      ...(opts.universe ? { universe: opts.universe } : {}),
+      ...(opts.minDte !== undefined ? { minDte: opts.minDte } : {}),
+      ...(opts.maxDte !== undefined ? { maxDte: opts.maxDte } : {}),
+      ...(opts.maxExpirationsPerSymbol !== undefined
+        ? { maxExpirationsPerSymbol: opts.maxExpirationsPerSymbol }
+        : {}),
+      runId: "feed-chains-test",
+      now: () => new Date(T0),
+    });
     const artifact = await datasetStore.latest("alpaca", "options-chains");
     return { result, artifact: artifact! };
   }
@@ -394,10 +373,7 @@ describe("the options-chains runner (#4065)", () => {
   });
 
   it("explicit symbols with a non-member become a symbols-kind run, nothing dropped", async () => {
-    const { result, artifact } = await runChains(
-      {},
-      { symbols: ["AAPL", "ZZZZ"] },
-    );
+    const { result, artifact } = await runChains({}, { symbols: ["AAPL", "ZZZZ"] });
     expect(result.status).toBe("completed");
     expect(result.received).toBe(2);
     expect(artifact.universe).toEqual({
@@ -475,10 +451,7 @@ describe("the options-chains runner (#4065)", () => {
   });
 
   it("a misconfigured window fails by name, never persists an empty dataset", async () => {
-    const { result, artifact } = await runChains(
-      {},
-      { symbols: ["AAPL"], minDte: 30, maxDte: 10 },
-    );
+    const { result, artifact } = await runChains({}, { symbols: ["AAPL"], minDte: 30, maxDte: 10 });
     expect(result.status).toBe("failed");
     expect(result.codedError).toBe(FEED_JOB_CODES.fetchFailed);
     expect(result.received).toBe(0);
@@ -589,9 +562,7 @@ describe("the options-chains runner (#4065)", () => {
       maxAgeSeconds: 60,
     });
     expect(stale!.stale).toBe(true);
-    expect(
-      await readPersistedOptionsChains(datasetStore, "etrade", { nowMs: T0 }),
-    ).toBeUndefined();
+    expect(await readPersistedOptionsChains(datasetStore, "etrade", { nowMs: T0 })).toBeUndefined();
   });
 });
 
@@ -637,10 +608,7 @@ describe("the dataset-backed source serves fetchChains identically (#4065)", () 
     );
     const artifact = await datasetStore.latest("alpaca", "options-chains");
     const source = createDatasetOptionChainSource(artifact!);
-    expect(await source.getOptionExpireDates("AAPL")).toEqual([
-      STUB_EXPIRIES[0],
-      STUB_EXPIRIES[1],
-    ]);
+    expect(await source.getOptionExpireDates("AAPL")).toEqual([STUB_EXPIRIES[0], STUB_EXPIRIES[1]]);
     expect(await source.getOptionExpireDates("MSFT")).toEqual([]);
     const scoped = await source.getOptionChains({
       symbol: "AAPL",
@@ -747,8 +715,7 @@ function makeFakeBucket() {
       const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
       objects.set(key, {
         bytes,
-        contentType: (options?.httpMetadata as { contentType?: string } | undefined)
-          ?.contentType,
+        contentType: (options?.httpMetadata as { contentType?: string } | undefined)?.contentType,
         customMetadata: options?.customMetadata as Record<string, string> | undefined,
       });
       puts.push({ key, options });
@@ -826,10 +793,7 @@ function alpacaContracts(symbol: string) {
 function stubAlpaca() {
   vi.stubGlobal("fetch", async (url: string) => {
     const u = new URL(String(url));
-    if (
-      u.hostname === "paper-api.alpaca.markets" &&
-      u.pathname === "/v2/options/contracts"
-    ) {
+    if (u.hostname === "paper-api.alpaca.markets" && u.pathname === "/v2/options/contracts") {
       const symbol = (u.searchParams.get("underlying_symbols") ?? "").toUpperCase();
       return {
         ok: true,
@@ -921,9 +885,7 @@ describe("the chains job across residencies (#4065)", () => {
     return control;
   }
 
-  async function runAlpacaChains(
-    deps: ReturnType<typeof feedStepDepsForWorkflow>,
-  ) {
+  async function runAlpacaChains(deps: ReturnType<typeof feedStepDepsForWorkflow>) {
     const control = await makeControl(createFeedStepRegistry(deps));
     const dispatch = await control.runJob(ALPACA_OPTIONS_CHAINS_JOB_ID, {
       trigger: "manual",
@@ -991,10 +953,7 @@ describe("the chains job across residencies (#4065)", () => {
     // Workflow residency.
     const wf = await runOnce();
     const wfEnv = alpacaEnv(wf.mock, wf.bucket);
-    const wfDeps = feedStepDepsForWorkflow(
-      wfEnv,
-      createJobPipelineStoresFromD1(wf.mock as never),
-    );
+    const wfDeps = feedStepDepsForWorkflow(wfEnv, createJobPipelineStoresFromD1(wf.mock as never));
     const wfRun = await runAlpacaChains(wfDeps);
     expect(wfRun.outcome.state).toBe("completed");
     // Host residency (same D1 stores, DO-shaped capture storage).
@@ -1013,14 +972,12 @@ describe("the chains job across residencies (#4065)", () => {
     expect(hostRun.outcome.state).toBe("completed");
 
     const readDataset = async (mock: MockD1Database) =>
-      (await createFeedDatasetAdapter({ AGENT_DB: mock })!.latest(
-        "alpaca",
-        "options-chains",
-      ))!;
+      (await createFeedDatasetAdapter({ AGENT_DB: mock })!.latest("alpaca", "options-chains"))!;
     const readCaptures = async (mock: MockD1Database, runId: string) =>
-      new D1ProviderCaptureAdapter(
-        createD1ProviderCaptureDb(mock as never),
-      ).listCapturesByRun("primary", runId);
+      new D1ProviderCaptureAdapter(createD1ProviderCaptureDb(mock as never)).listCapturesByRun(
+        "primary",
+        runId,
+      );
     const wfDataset = await readDataset(wf.mock);
     const hostDataset = await readDataset(host.mock);
     const valueFields = (d: typeof wfDataset) => ({
@@ -1069,10 +1026,7 @@ describe("the chains job across residencies (#4065)", () => {
       ALPACA_API_KEY_ID: "fake-key",
       ALPACA_API_SECRET_KEY: "fake-secret",
     } as unknown as Env;
-    const deps = feedStepDepsForWorkflow(
-      env,
-      createJobPipelineStoresFromD1(mock as never),
-    );
+    const deps = feedStepDepsForWorkflow(env, createJobPipelineStoresFromD1(mock as never));
     const def = buildFeedJobRegistry({}).get(ALPACA_OPTIONS_CHAINS_JOB_ID)!;
     expect(deps.providerFor(def)).toBeUndefined();
     const { outcome } = await runAlpacaChains(deps);
@@ -1088,18 +1042,15 @@ describe("the chains job across residencies (#4065)", () => {
     // "svc-background"), so a bare env now resolves the file
     // identity. A MALFORMED env value still yields null (fail
     // closed) — the remaining way to reach the no-identity case.
-    const plain = { AGENT_DB: mock, REPORTS_BUCKET: bucket, SERVICE_USER_LOGIN: "not a login!" } as unknown as Env;
-    const plainDeps = feedStepDepsForWorkflow(
-      plain,
-      createJobPipelineStoresFromD1(mock as never),
-    );
+    const plain = {
+      AGENT_DB: mock,
+      REPORTS_BUCKET: bucket,
+      SERVICE_USER_LOGIN: "not a login!",
+    } as unknown as Env;
+    const plainDeps = feedStepDepsForWorkflow(plain, createJobPipelineStoresFromD1(mock as never));
     const registry = buildFeedJobRegistry({});
-    expect(
-      plainDeps.providerFor(registry.get(ETRADE_OPTIONS_CHAINS_JOB_ID)!),
-    ).toBeUndefined();
-    expect(
-      plainDeps.providerFor(registry.get(PUBLIC_OPTIONS_CHAINS_JOB_ID)!),
-    ).toBeUndefined();
+    expect(plainDeps.providerFor(registry.get(ETRADE_OPTIONS_CHAINS_JOB_ID)!)).toBeUndefined();
+    expect(plainDeps.providerFor(registry.get(PUBLIC_OPTIONS_CHAINS_JOB_ID)!)).toBeUndefined();
     const withLogin = {
       AGENT_DB: mock,
       REPORTS_BUCKET: bucket,
@@ -1109,11 +1060,7 @@ describe("the chains job across residencies (#4065)", () => {
       withLogin,
       createJobPipelineStoresFromD1(mock as never),
     );
-    expect(
-      loginDeps.providerFor(registry.get(ETRADE_OPTIONS_CHAINS_JOB_ID)!)?.id,
-    ).toBe("etrade");
-    expect(
-      loginDeps.providerFor(registry.get(PUBLIC_OPTIONS_CHAINS_JOB_ID)!)?.id,
-    ).toBe("public");
+    expect(loginDeps.providerFor(registry.get(ETRADE_OPTIONS_CHAINS_JOB_ID)!)?.id).toBe("etrade");
+    expect(loginDeps.providerFor(registry.get(PUBLIC_OPTIONS_CHAINS_JOB_ID)!)?.id).toBe("public");
   });
 });

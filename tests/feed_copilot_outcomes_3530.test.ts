@@ -63,7 +63,7 @@ import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { listD1JobOutcomes } from "../src/services/runLedgerReads";
 import type { JobOutcomeInput } from "../src/data/jobOutcomePorts";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 

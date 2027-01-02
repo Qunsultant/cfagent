@@ -66,11 +66,7 @@ import {
   YAHOO_SENTIMENT_JOB_ID,
 } from "@supra/tap";
 import { FEED_JOB_TIMEOUTS } from "@supra/tap";
-import type {
-  FeedDatasetArtifact,
-  FeedDatasetStore,
-  FeedDatasetStoreInput,
-} from "@supra/tap";
+import type { FeedDatasetArtifact, FeedDatasetStore, FeedDatasetStoreInput } from "@supra/tap";
 import type {
   DataNewsArticle,
   DataProvider,
@@ -78,7 +74,7 @@ import type {
   HistoricalBarsResult,
   NewsResult,
   QuoteResult,
-} from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,
@@ -126,9 +122,7 @@ function quoteEnvelope(symbols: string[]): DataResult<QuoteResult[]> {
   } as DataResult<QuoteResult[]>;
 }
 
-function fundamentalsEnvelope(
-  symbol: string,
-): DataResult<MarketDataResearchCompanyFundamentals> {
+function fundamentalsEnvelope(symbol: string): DataResult<MarketDataResearchCompanyFundamentals> {
   return {
     providerId: "yahoo",
     capability: "fundamentals",
@@ -202,23 +196,13 @@ class FlakyStore implements FeedDatasetStore {
     }
     return this.inner.store(input);
   }
-  latest(
-    sourceId: Parameters<FeedDatasetStore["latest"]>[0],
-    dataset: string,
-  ) {
+  latest(sourceId: Parameters<FeedDatasetStore["latest"]>[0], dataset: string) {
     return this.inner.latest(sourceId, dataset);
   }
-  latestUsable(
-    sourceId: Parameters<FeedDatasetStore["latestUsable"]>[0],
-    dataset: string,
-  ) {
+  latestUsable(sourceId: Parameters<FeedDatasetStore["latestUsable"]>[0], dataset: string) {
     return this.inner.latestUsable(sourceId, dataset);
   }
-  listRuns(
-    sourceId: Parameters<FeedDatasetStore["listRuns"]>[0],
-    dataset: string,
-    limit?: number,
-  ) {
+  listRuns(sourceId: Parameters<FeedDatasetStore["listRuns"]>[0], dataset: string, limit?: number) {
     return this.inner.listRuns(sourceId, dataset, limit);
   }
 }
@@ -229,9 +213,7 @@ class ThrowingStore extends FlakyStore {
   constructor() {
     super(0);
   }
-  override store(
-    input: FeedDatasetStoreInput,
-  ): Promise<FeedDatasetArtifact> {
+  override store(input: FeedDatasetStoreInput): Promise<FeedDatasetArtifact> {
     this.calls += 1;
     return Promise.reject(this.boom);
   }
@@ -270,12 +252,9 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
         getQuotesBatch: () => new Promise(() => {}),
       } as unknown as DataProvider;
 
-      const run = runFeedJob(
-        registry,
-        { provider, universeStore, datasetStore },
-        "yahoo-quotes",
-        { runId: "feed-3992-pr3-quotes-never" },
-      );
+      const run = runFeedJob(registry, { provider, universeStore, datasetStore }, "yahoo-quotes", {
+        runId: "feed-3992-pr3-quotes-never",
+      });
       let settled = false;
       void run.then(() => {
         settled = true;
@@ -317,12 +296,9 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
         getQuotesBatch: () => gate,
       } as unknown as DataProvider;
 
-      const run = runFeedJob(
-        registry,
-        { provider, universeStore, datasetStore },
-        "yahoo-quotes",
-        { runId: "feed-3992-pr3-quotes-late" },
-      );
+      const run = runFeedJob(registry, { provider, universeStore, datasetStore }, "yahoo-quotes", {
+        runId: "feed-3992-pr3-quotes-late",
+      });
       await flushMicrotasks();
       await vi.advanceTimersByTimeAsync(FETCH_MS + 1);
       const result = await run;
@@ -480,8 +456,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
         name: "Yahoo",
         capabilities: ["fundamentals"],
         isConfigured: () => true,
-        getFundamentals: async (symbol: string) =>
-          fundamentalsEnvelope(symbol),
+        getFundamentals: async (symbol: string) => fundamentalsEnvelope(symbol),
       } as unknown as DataProvider;
 
       const result = await runFeedFundamentalsJob(
@@ -626,7 +601,7 @@ describe("Issue #3992 PR-3 — fetch + capture legs (FEED_FETCH_TIMEOUT / FEED_C
       expect(result.artifactId).not.toBe("");
     });
 
-    it("store hangs on every write ⇒ run still settles: FEED_CAPTURE_TIMEOUT, artifactId \"\", exactly two store calls", async () => {
+    it('store hangs on every write ⇒ run still settles: FEED_CAPTURE_TIMEOUT, artifactId "", exactly two store calls', async () => {
       const registry = buildFeedJobRegistry({});
       const universeStore = new InMemoryIndexListStore();
       const datasetStore = new FlakyStore(Number.POSITIVE_INFINITY);

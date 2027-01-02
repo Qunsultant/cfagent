@@ -47,13 +47,8 @@
  * day a consumer exists.
  */
 
-import {
-  canonicalJson,
-  getCaptureBlob,
-  putCaptureBlob,
-  type CaptureBlobDeps,
-} from "./dataProviders/captureStore";
-import type { DataProviderId } from "./dataProviders/contract";
+import { canonicalJson, getCaptureBlob, putCaptureBlob, type CaptureBlobDeps } from "@supra/tap";
+import type { DataProviderId } from "@supra/tap";
 import {
   classifyPriceRegime,
   computeAnchoredVwapFrom52wLow,
@@ -140,7 +135,7 @@ export function gatherBlobKey(runId: string): string {
 function labelCompleteness(
   providerId: DataProviderId | "unknown",
   bars: readonly YahooDailyBar[],
-  barsFetchedAt: string | undefined
+  barsFetchedAt: string | undefined,
 ): GatherBarCompleteness {
   if (bars.length === 0 || barsFetchedAt === undefined) return "unknown";
   if (providerId !== "alpaca") return "complete";
@@ -225,10 +220,7 @@ export function gatherEnrichedQuote(input: GatherInput): GatheredSymbol {
 }
 
 /** Run gather over a whole feed universe. */
-export function gatherDataset(
-  runId: string,
-  inputs: readonly GatherInput[]
-): GatheredDataset {
+export function gatherDataset(runId: string, inputs: readonly GatherInput[]): GatheredDataset {
   return {
     runId,
     gatheredAt: new Date().toISOString(),
@@ -243,7 +235,7 @@ export function gatherDataset(
  */
 export async function persistGatheredDataset(
   deps: CaptureBlobDeps,
-  dataset: GatheredDataset
+  dataset: GatheredDataset,
 ): Promise<{ key: string }> {
   const key = gatherBlobKey(dataset.runId);
   const bytes = new TextEncoder().encode(canonicalJson(dataset));
@@ -254,7 +246,7 @@ export async function persistGatheredDataset(
 /** Read back a persisted gathered dataset, or null when absent. */
 export async function readGatheredDataset(
   deps: CaptureBlobDeps,
-  runId: string
+  runId: string,
 ): Promise<GatheredDataset | null> {
   const bytes = await getCaptureBlob(deps.env, deps.storage, gatherBlobKey(runId));
   if (bytes === null) return null;

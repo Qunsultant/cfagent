@@ -46,15 +46,14 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
-import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, ensureDeliverPipelineJobs, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
-  buildFeedJobRegistry as buildFeedRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  type FeedStepDeps,
-} from "@supra/tap";
+  buildDeliverJobRegistry,
+  DELIVER_APPLY_STEP,
+  ensureDeliverPipelineJobs,
+  type DeliverStepDeps,
+} from "@supra/pub/jobs";
+import { buildFeedJobRegistry as buildFeedRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, type FeedStepDeps } from "@supra/tap";
 import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
@@ -79,12 +78,7 @@ import {
   refreshChainDefinitionFromStoredStages,
   type PipelineChainSurfaceView,
 } from "../src/supra/supraflo/adapters/chainPipelineJobs";
-import type {
-  DataProvider,
-  DataResult,
-  NewsResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, NewsResult, QuoteResult } from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,
@@ -190,16 +184,18 @@ async function makeHarness(opts: { gated?: boolean } = {}): Promise<Harness> {
       quotesCalls += 1;
       if (typeof gateHook !== "undefined") await gateHook();
       const wanted = new Set(symbols.map((s) => s.toUpperCase()));
-      const result = SYMBOLS.map((s) => quote(s)).filter((q) =>
-        wanted.has(q.symbol.toUpperCase()),
-      );
+      const result = SYMBOLS.map((s) => quote(s)).filter((q) => wanted.has(q.symbol.toUpperCase()));
       return { providerId: id, capability: "quotes", result } as DataResult<QuoteResult[]>;
     },
     getFundamentals: async (symbol: string) =>
       ({
         providerId: id,
         capability: "fundamentals",
-        result: { symbol, marketCap: 1_000_000, peTrailing: 25 } as MarketDataResearchCompanyFundamentals,
+        result: {
+          symbol,
+          marketCap: 1_000_000,
+          peTrailing: 25,
+        } as MarketDataResearchCompanyFundamentals,
       }) as DataResult<MarketDataResearchCompanyFundamentals>,
     // #3931: the technicals node pulls daily bars through the
     // historicalBars capability — 30 live bars, closes 100..129.
@@ -379,11 +375,7 @@ describe("proof run — combination B: sync delivery + sharded deliver stage (#3
       },
     });
     const registry = buildPipelineChainRegistry({});
-    await refreshChainDefinitionFromStoredStages(
-      h.control,
-      h.stores,
-      registry.forId(CHAIN_ID)!,
-    );
+    await refreshChainDefinitionFromStoredStages(h.control, h.stores, registry.forId(CHAIN_ID)!);
     // Sync delivery at the chain root.
     await h.control.configureJob(CHAIN_ID, {
       root: { executionMode: { delivery: "sync" } },

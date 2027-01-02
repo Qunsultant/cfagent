@@ -52,8 +52,13 @@
  * code change.
  */
 
-import type { DataProvider, DataProviderCapability, DataProviderId, Tier } from "./contract";
-import type { CapabilityRouteRecord, ProviderConfigRecord } from "./providerConfigStore";
+import type {
+  DataProvider,
+  DataProviderCapability,
+  DataProviderId,
+  Tier,
+} from "../providers/providerContract";
+import type { CapabilityRouteRecord, ProviderConfigRecord } from "../../ports/providerConfigPorts";
 
 /**
  * The routed assignment for one capability: the primary provider that

@@ -17,11 +17,8 @@ import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import type { ForeignKeysEnv } from "../../../data/d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { agentDataCaptures } from "../../../data/drizzleSchema";
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "../../../trading/dataProviders/contract";
-import type { FetchOutcomeRecorder } from "../../../trading/dataProviders/fetchOutcome";
+import type { DataProviderCapability, DataProviderId } from "../core/providers/providerContract";
+import type { FetchOutcomeRecorder } from "../core/providers/fetchOutcome";
 import {
   canonicalJson,
   createFetchOutcomeRecorderWithStore,

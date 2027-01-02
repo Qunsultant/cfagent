@@ -23,7 +23,8 @@
  * selected provider/broker does not declare must report the
  * coded unavailable outcome, never substitute E*TRADE.
  */
-import { DATA_PROVIDER_IDS, isStockScreenProvider, type StockScreenProvider } from "../trading";
+import { isStockScreenProvider, type StockScreenProvider } from "../trading";
+import { DATA_PROVIDER_IDS } from "@supra/tap";
 // Issue #4431 (S5/N3): the trading barrel, NOT a definition module —
 // the #290 trading boundary forbids modules outside src/trading from
 // importing a trading-internal path. Route tests that mock the barrel

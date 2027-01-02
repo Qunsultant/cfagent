@@ -30,7 +30,7 @@
  * residency builds; no second engine entry, no parallel
  * registry.
  */
-import type { DataProviderId } from "../../../trading";
+import { DataProviderId } from "@supra/tap";
 import type { EnrichedDatasetStore } from "../../../data/enrichedDatasetPorts";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
 import {
@@ -45,17 +45,16 @@ import {
   type AnalyzeStatusView,
   type RunAnalyzeJobOptions,
 } from "../../../services/analyzeJobs";
-import {
-  unitPartitionSymbols,
-  FEED_PIPELINE_CATALOG,
-} from "@supra/tap";
+import { unitPartitionSymbols, FEED_PIPELINE_CATALOG } from "@supra/tap";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
-import type {
-  JobPipelineControl,
-  JobStatusView,
-} from "../core/jobPipelineEngine";
+import type { JobPipelineControl, JobStatusView } from "../core/jobPipelineEngine";
 import { withSchedulePreserved } from "../core/jobPipelineEngine";
-import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "../core/jobPipelineSteps";
+import {
+  JobStepRegistry,
+  refuseGoalScreenParam,
+  type JobStepContext,
+  type JobStepResult,
+} from "../core/jobPipelineSteps";
 
 /** The step name an analyze job's configuration references. */
 export const ANALYZE_APPLY_STEP = "analyze.apply";
@@ -90,15 +89,10 @@ export interface AnalyzePipelineCatalogEntry {
  * resolves here as "yahoo analyze" (#2144: unique resolution,
  * never a guess).
  */
-const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter(
-  (e) => e.dataset === "quotes",
-);
+const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter((e) => e.dataset === "quotes");
 const SOURCE_JOB_COUNT = new Map<string, number>();
 for (const entry of QUOTES_FEED_ENTRIES) {
-  SOURCE_JOB_COUNT.set(
-    entry.sourceId,
-    (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1,
-  );
+  SOURCE_JOB_COUNT.set(entry.sourceId, (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1);
 }
 export const ANALYZE_PIPELINE_CATALOG: readonly AnalyzePipelineCatalogEntry[] =
   QUOTES_FEED_ENTRIES.map((feed) => {
@@ -138,21 +132,15 @@ export const ANALYZE_PIPELINE_CATALOG: readonly AnalyzePipelineCatalogEntry[] =
  * names return null — the caller refuses by name rather than
  * guessing (the #2144 rule, the feed/enrich resolvers' idiom).
  */
-export function resolveAnalyzeJob(
-  query: string,
-): AnalyzePipelineCatalogEntry | null {
+export function resolveAnalyzeJob(query: string): AnalyzePipelineCatalogEntry | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const byId = ANALYZE_PIPELINE_CATALOG.find((e) => e.jobId === q);
   if (byId) return byId;
-  const exact = ANALYZE_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => a === q),
-  );
+  const exact = ANALYZE_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => a === q));
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) return null;
-  const containing = ANALYZE_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => q.includes(a)),
-  );
+  const containing = ANALYZE_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => q.includes(a)));
   return containing.length === 1 ? containing[0] : null;
 }
 
@@ -162,9 +150,7 @@ export function resolveAnalyzeJob(
  *  configureJob, never code. Thresholds ride the definition
  *  only when a registry knob set them; the step falls back to
  *  the service defaults otherwise. */
-export function buildAnalyzePipelineJobDefinition(
-  def: AnalyzeJobDefinition,
-): unknown {
+export function buildAnalyzePipelineJobDefinition(def: AnalyzeJobDefinition): unknown {
   return {
     jobId: def.id,
     name: `Analyze — ${def.sourceId} ${def.dataset} (${def.universe.label})`,
@@ -218,19 +204,14 @@ export async function ensureAnalyzePipelineJobs(
   // #7245 — one list read, not one read per job (see the feed
   // ensure's note): the per-job getDefinition was 16,400 SELECTs
   // per Data Providers panel read. Same rows, same compare.
-  const storedById = new Map(
-    (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
-  );
+  const storedById = new Map((await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]));
   for (const raw of buildAllAnalyzePipelineJobDefinitions(env)) {
     const jobId = (raw as { jobId: string }).jobId;
     const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
     const effective = withSchedulePreserved(raw, existing);
-    if (
-      existing &&
-      JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
-    ) {
+    if (existing && JSON.stringify(existing.rawConfig) === JSON.stringify(effective)) {
       ensured.push(jobId);
       continue;
     }
@@ -286,8 +267,7 @@ function resolveAnalyzeStepJob(
   stepName: string,
   ctx: JobStepContext,
 ): AnalyzeJobDefinition {
-  const analyzeJobId =
-    typeof ctx.params.analyzeJobId === "string" ? ctx.params.analyzeJobId : "";
+  const analyzeJobId = typeof ctx.params.analyzeJobId === "string" ? ctx.params.analyzeJobId : "";
   const def = deps.registry.get(analyzeJobId);
   if (!def) {
     throw new Error(
@@ -342,9 +322,7 @@ async function executeAnalyzeStepRun(
       trigger: ctx.trigger,
       kind: ctx.runKind,
       runId: ctx.runId,
-      ...(stringParams(ctx.params.ruleSets)
-        ? { ruleSets: stringParams(ctx.params.ruleSets) }
-        : {}),
+      ...(stringParams(ctx.params.ruleSets) ? { ruleSets: stringParams(ctx.params.ruleSets) } : {}),
       ...(thresholdsParam(ctx.params.thresholds)
         ? { thresholds: thresholdsParam(ctx.params.thresholds) }
         : {}),
@@ -440,10 +418,7 @@ async function executeAnalyzeHandOffRun(
   });
 }
 
-export function registerAnalyzeStep(
-  registry: JobStepRegistry,
-  deps: AnalyzeStepDeps,
-): void {
+export function registerAnalyzeStep(registry: JobStepRegistry, deps: AnalyzeStepDeps): void {
   registry.register(ANALYZE_APPLY_STEP, async (ctx: JobStepContext) => {
     // Issue #5886 (6d): the market chain refuses a goalScreen
     // param by name — a goal run belongs on the goalScreen
@@ -600,18 +575,14 @@ export async function buildAnalyzeJobSurfaceView(args: {
         state: args.pipeline.instance?.state ?? "idle",
         currentRunId: args.pipeline.instance?.currentRunId ?? null,
         lastRunStatus: args.pipeline.latestRun?.outcome ?? null,
-        lastRunAt:
-          args.pipeline.latestRun?.finished ??
-          args.pipeline.latestRun?.started ??
-          null,
+        lastRunAt: args.pipeline.latestRun?.finished ?? args.pipeline.latestRun?.started ?? null,
         stages: args.pipeline.stages,
       }
     : null;
   let nextScheduledRun: string | null = null;
   const schedule = args.pipeline?.definition.config.schedule;
   if (schedule?.enabled) {
-    const anchor =
-      args.pipeline?.instance?.runStartedAt ?? analyze?.lastRun?.startedAt ?? null;
+    const anchor = args.pipeline?.instance?.runStartedAt ?? analyze?.lastRun?.startedAt ?? null;
     const cadence = def?.cadenceMinutes ?? null;
     if (anchor && cadence) {
       const at = Date.parse(anchor);

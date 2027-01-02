@@ -48,13 +48,13 @@ import type {
   DataProviderCapability,
   DataProviderId,
   DataRunContext,
-} from "../../../trading/dataProviders/contract";
+} from "../core/providers/providerContract";
 import {
   scrubFailureMessage,
   type FetchFailureKind,
   type FetchOutcomeMeta,
   type FetchOutcomeRecorder,
-} from "../../../trading/dataProviders/fetchOutcome";
+} from "../core/providers/fetchOutcome";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

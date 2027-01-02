@@ -60,14 +60,8 @@ import { ETradeService } from "../src/services/etrade";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { fetchQuoteLiveStrict, isStubQuote } from "../src/trading/quotePolicies";
 import { mapPublicQuoteRow } from "@supra/tap";
-import {
-  createAlpacaDataProvider,
-  createYahooDataProvider,
-} from "../src/trading/dataProviders/adapters";
-import {
-  DataProviderNotFoundError,
-  DataProviderRegistry,
-} from "../src/trading/dataProviders/registry";
+import { createAlpacaDataProvider, createYahooDataProvider } from "@supra/tap";
+import { DataProviderNotFoundError, DataProviderRegistry } from "@supra/tap";
 import type { Env } from "../src/types";
 
 // --- Mock WebSocket (same shape as tests/market_stream.test.ts) ---
@@ -93,7 +87,12 @@ class MockDuplexWebSocket {
   }
 }
 
-function makeTick(symbol: string, price: number, timestamp: number, source: "Alpaca" | "Yahoo Finance" = "Yahoo Finance"): MarketTickData {
+function makeTick(
+  symbol: string,
+  price: number,
+  timestamp: number,
+  source: "Alpaca" | "Yahoo Finance" = "Yahoo Finance",
+): MarketTickData {
   return {
     symbol,
     name: symbol,
@@ -170,22 +169,31 @@ describe("quote switch resolvers (run > session > user > env > builtin)", () => 
   it("resolves in run > session > user > env > builtin order", () => {
     const r = resolveQuoteExpiryMode(
       { run: "continuity", session: "honour", user: "honour", env: "honour" },
-      "honour"
+      "honour",
     );
     expect(r.mode).toBe("continuity");
     expect(r.source).toBe("run");
-    expect(resolveQuoteExpiryMode({ session: "continuity", user: "honour", env: "honour" }, "honour").source).toBe("session");
-    expect(resolveQuoteExpiryMode({ user: "continuity", env: "honour" }, "honour").source).toBe("user");
+    expect(
+      resolveQuoteExpiryMode({ session: "continuity", user: "honour", env: "honour" }, "honour")
+        .source,
+    ).toBe("session");
+    expect(resolveQuoteExpiryMode({ user: "continuity", env: "honour" }, "honour").source).toBe(
+      "user",
+    );
     expect(resolveQuoteExpiryMode({ env: "continuity" }, "honour").source).toBe("env");
     expect(resolveQuoteExpiryMode({}, "honour")).toEqual(
-      expect.objectContaining({ mode: "honour", source: "builtin", invalid: false })
+      expect.objectContaining({ mode: "honour", source: "builtin", invalid: false }),
     );
   });
 
   it("normalizes case/whitespace and falls through blanks", () => {
-    expect(resolveQuoteFallbackMode({ run: "  No-Substitution " }, "fallthrough").mode).toBe("no-substitution");
+    expect(resolveQuoteFallbackMode({ run: "  No-Substitution " }, "fallthrough").mode).toBe(
+      "no-substitution",
+    );
     expect(resolveQuoteHttpProviderMode({ run: "   ", env: "ENV" }, "yahoo-only").mode).toBe("env");
-    expect(resolveQuoteYahooOpenMode({ run: undefined, env: undefined }, "midpoint").mode).toBe("midpoint");
+    expect(resolveQuoteYahooOpenMode({ run: undefined, env: undefined }, "midpoint").mode).toBe(
+      "midpoint",
+    );
   });
 
   it("fails closed to the surface legacy with NO fall-through on an invalid winner", () => {
@@ -215,7 +223,11 @@ describe("quote switch resolvers (run > session > user > env > builtin)", () => 
   });
 
   it("levelsForQuoteSwitch wires scoped carriers in order", () => {
-    const levels = levelsForQuoteSwitch({ session: "continuity", user: "honour" }, undefined, undefined);
+    const levels = levelsForQuoteSwitch(
+      { session: "continuity", user: "honour" },
+      undefined,
+      undefined,
+    );
     expect(resolveQuoteExpiryMode(levels, "honour").mode).toBe("continuity");
     expect(resolveQuoteExpiryMode(levels, "honour").source).toBe("session");
     const userLevels = levelsForQuoteSwitch({ user: "continuity" }, undefined, undefined);
@@ -262,7 +274,9 @@ describe("M2 expiry: facade + batch + HTTP + WS", () => {
     const honoured = resolveMarketDataQuotes(["FRESH", "STALE"], read, now);
     expect(honoured.quotes.map((q) => q.symbol)).toEqual(["FRESH"]);
     expect(honoured.unavailable).toEqual(["STALE"]);
-    const continued = resolveMarketDataQuotes(["FRESH", "STALE"], read, now, { expiry: "continuity" });
+    const continued = resolveMarketDataQuotes(["FRESH", "STALE"], read, now, {
+      expiry: "continuity",
+    });
     expect(continued.quotes.map((q) => q.symbol)).toEqual(["FRESH", "STALE"]);
     expect(continued.unavailable).toEqual([]);
     // Provenance is "cached" in both modes — never "live".
@@ -272,18 +286,38 @@ describe("M2 expiry: facade + batch + HTTP + WS", () => {
 
   it("getBatch defaults to continuity and filters expired entries under honour", () => {
     const now = Date.now();
-    liveMarketCache.set("FRESH", { tick: makeTick("FRESH", 100, now - 1000), expiresAt: now + 30000 });
-    liveMarketCache.set("STALE", { tick: makeTick("STALE", 200, now - 60000), expiresAt: now - 1000 });
-    expect(getBatchMarketQuotes(["FRESH", "STALE"]).map((t) => t.symbol)).toEqual(["FRESH", "STALE"]);
-    expect(getBatchMarketQuotes(["FRESH", "STALE"], "honour").map((t) => t.symbol)).toEqual(["FRESH"]);
+    liveMarketCache.set("FRESH", {
+      tick: makeTick("FRESH", 100, now - 1000),
+      expiresAt: now + 30000,
+    });
+    liveMarketCache.set("STALE", {
+      tick: makeTick("STALE", 200, now - 60000),
+      expiresAt: now - 1000,
+    });
+    expect(getBatchMarketQuotes(["FRESH", "STALE"]).map((t) => t.symbol)).toEqual([
+      "FRESH",
+      "STALE",
+    ]);
+    expect(getBatchMarketQuotes(["FRESH", "STALE"], "honour").map((t) => t.symbol)).toEqual([
+      "FRESH",
+    ]);
     expect(getBatchMarketQuotes(["MISSING"], "honour")).toEqual([]);
   });
 
   it("HTTP handler defaults to honour (expired → unavailable, 200 shape)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, json: async () => ({}) })),
+    );
     const now = Date.now();
-    liveMarketCache.set("FRESH", { tick: makeTick("FRESH", 100, now - 1000), expiresAt: now + 30000 });
-    liveMarketCache.set("STALE", { tick: makeTick("STALE", 200, now - 60000), expiresAt: now - 1000 });
+    liveMarketCache.set("FRESH", {
+      tick: makeTick("FRESH", 100, now - 1000),
+      expiresAt: now + 30000,
+    });
+    liveMarketCache.set("STALE", {
+      tick: makeTick("STALE", 200, now - 60000),
+      expiresAt: now - 1000,
+    });
     const res = await handleMarketQuotesHttp(["FRESH", "STALE"]);
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
@@ -297,9 +331,15 @@ describe("M2 expiry: facade + batch + HTTP + WS", () => {
   });
 
   it("HTTP handler serves expired entries under continuity, with true age", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, json: async () => ({}) })),
+    );
     const now = Date.now();
-    liveMarketCache.set("STALE", { tick: makeTick("STALE", 200, now - 60000), expiresAt: now - 1000 });
+    liveMarketCache.set("STALE", {
+      tick: makeTick("STALE", 200, now - 60000),
+      expiresAt: now - 1000,
+    });
     const res = await handleMarketQuotesHttp(["STALE"], undefined, { expiryMode: "continuity" });
     const body = (await res.json()) as any;
     expect(body.quotes.map((q: any) => q.symbol)).toEqual(["STALE"]);
@@ -310,7 +350,10 @@ describe("M2 expiry: facade + batch + HTTP + WS", () => {
   });
 
   it("HTTP handler with no symbols at all stays 200 with unavailable[] empty", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, json: async () => ({}) })),
+    );
     const body = (await (await handleMarketQuotesHttp(["ZZQNONE"])).json()) as any;
     expect(body.quotes).toEqual([]);
     expect(body.unavailable).toEqual(["ZZQNONE"]);
@@ -318,10 +361,19 @@ describe("M2 expiry: facade + batch + HTTP + WS", () => {
   });
 
   it("WS snapshot defaults to continuity + bare, honour filters, provenance annotates", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, json: async () => ({}) })),
+    );
     const now = Date.now();
-    liveMarketCache.set("FRESH", { tick: makeTick("FRESH", 100, now - 1000), expiresAt: now + 30000 });
-    liveMarketCache.set("STALE", { tick: makeTick("STALE", 200, now - 60000), expiresAt: now - 1000 });
+    liveMarketCache.set("FRESH", {
+      tick: makeTick("FRESH", 100, now - 1000),
+      expiresAt: now + 30000,
+    });
+    liveMarketCache.set("STALE", {
+      tick: makeTick("STALE", 200, now - 60000),
+      expiresAt: now - 1000,
+    });
 
     const wsDefault = new MockDuplexWebSocket();
     await handleMarketQuotesWebSocket(wsDefault as any, undefined);
@@ -370,7 +422,7 @@ describe("M2b runtime confirmation: HTTP env-drop", () => {
           return { ok: true, json: async () => yahooChartPayload() } as any;
         }
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
     const res = await handleMarketQuotesHttp(["M2BNOENV"]);
     const body = (await res.json()) as any;
@@ -399,7 +451,7 @@ describe("M2b runtime confirmation: HTTP env-drop", () => {
           return { ok: true, json: async () => yahooChartPayload() } as any;
         }
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
     const env = { ALPACA_API_KEY_ID: "k", ALPACA_API_SECRET_KEY: "s" } as unknown as Env;
     await handleMarketQuotesHttp(["M2BWITHENV"], env);
@@ -423,7 +475,7 @@ describe("M2b runtime confirmation: HTTP env-drop", () => {
           return { ok: true, json: async () => ({ quote: { bp: 101, ap: 103 } }) } as any;
         }
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
     const env = { ALPACA_API_KEY: "k", ALPACA_SECRET_KEY: "s" } as unknown as Env;
     const tick = await fetchRealMarketQuote("M2BEITH", env);
@@ -440,9 +492,10 @@ describe("M3/M9 fallback: marketStream fallthrough vs no-substitution", () => {
       "fetch",
       vi.fn(async (url: any) => {
         if (String(url).includes("alpaca")) return { ok: false, json: async () => ({}) } as any;
-        if (String(url).includes("yahoo")) return { ok: true, json: async () => yahooChartPayload() } as any;
+        if (String(url).includes("yahoo"))
+          return { ok: true, json: async () => yahooChartPayload() } as any;
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
     const env = { ALPACA_API_KEY_ID: "k", ALPACA_API_SECRET_KEY: "s" } as unknown as Env;
     const tick = await fetchRealMarketQuote("M3FALL", env);
@@ -457,9 +510,10 @@ describe("M3/M9 fallback: marketStream fallthrough vs no-substitution", () => {
       vi.fn(async (url: any) => {
         urls.push(String(url));
         if (String(url).includes("alpaca")) return { ok: false, json: async () => ({}) } as any;
-        if (String(url).includes("yahoo")) return { ok: true, json: async () => yahooChartPayload() } as any;
+        if (String(url).includes("yahoo"))
+          return { ok: true, json: async () => yahooChartPayload() } as any;
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
     const env = { ALPACA_API_KEY_ID: "k", ALPACA_API_SECRET_KEY: "s" } as unknown as Env;
     const tick = await fetchRealMarketQuote("M3NOSUB", env, { fallbackMode: "no-substitution" });
@@ -476,9 +530,10 @@ describe("M3/M9 fallback: marketStream fallthrough vs no-substitution", () => {
         if (String(url).includes("alpaca")) {
           return { ok: true, json: async () => ({ quote: { bp: 101, ap: 103 } }) } as any;
         }
-        if (String(url).includes("yahoo")) return { ok: true, json: async () => yahooChartPayload() } as any;
+        if (String(url).includes("yahoo"))
+          return { ok: true, json: async () => yahooChartPayload() } as any;
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
     const env = { ALPACA_API_KEY_ID: "k", ALPACA_API_SECRET_KEY: "s" } as unknown as Env;
     const tick = await fetchRealMarketQuote("M3NOPREV", env, { fallbackMode: "no-substitution" });
@@ -490,11 +545,14 @@ describe("M3/M9 fallback: marketStream fallthrough vs no-substitution", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: any) => {
-        if (String(url).includes("yahoo")) return { ok: true, json: async () => yahooChartPayload() } as any;
+        if (String(url).includes("yahoo"))
+          return { ok: true, json: async () => yahooChartPayload() } as any;
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
-    const tick = await fetchRealMarketQuote("M3UNCFG", undefined, { fallbackMode: "no-substitution" });
+    const tick = await fetchRealMarketQuote("M3UNCFG", undefined, {
+      fallbackMode: "no-substitution",
+    });
     expect(tick).not.toBeNull();
     expect(tick!.source).toBe("Yahoo Finance");
   });
@@ -505,9 +563,10 @@ describe("M3/M9 fallback: marketStream fallthrough vs no-substitution", () => {
       "fetch",
       vi.fn(async (url: any) => {
         if (String(url).includes("alpaca")) return { ok: false, json: async () => ({}) } as any;
-        if (String(url).includes("yahoo")) return { ok: true, json: async () => yahooChartPayload() } as any;
+        if (String(url).includes("yahoo"))
+          return { ok: true, json: async () => yahooChartPayload() } as any;
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
     const env = { ALPACA_API_KEY_ID: "k", ALPACA_API_SECRET_KEY: "s" } as unknown as Env;
     const tick = await fetchRealMarketQuote("M3INVAL", env, { fallbackMode: "bogus" });
@@ -527,7 +586,12 @@ describe("M6 hybrid gate + M4/M5 Market-data provider contracts", () => {
       const u = String(url);
       if (u.includes("alpaca")) {
         return alpacaOk
-          ? { ok: true, json: async () => ({ quote: { bp: 101, ap: 103, bs: 10, as: 12, t: "2026-10-26T00:00:00Z" } }) } as any
+          ? ({
+              ok: true,
+              json: async () => ({
+                quote: { bp: 101, ap: 103, bs: 10, as: 12, t: "2026-10-26T00:00:00Z" },
+              }),
+            } as any)
           : ({ ok: false, json: async () => ({}) } as any);
       }
       if (u.includes("v8/finance/chart")) {
@@ -618,7 +682,7 @@ describe("M6 hybrid gate + M4/M5 Market-data provider contracts", () => {
           return { ok: true, json: async () => payload } as any;
         }
         return { ok: false, json: async () => ({}) } as any;
-      })
+      }),
     );
     const provider = new YahooFinanceProvider({} as unknown as Env);
     const quote = await provider.getQuote("M4WIRE2", { yahooOpenMode: "wire" });
@@ -635,9 +699,14 @@ describe("M6 hybrid gate + M4/M5 Market-data provider contracts", () => {
   });
 
   it("Yahoo single total failure throws explicit unavailable (live-only, M10 500-shape source)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, json: async () => ({}) })),
+    );
     const provider = new YahooFinanceProvider({} as unknown as Env);
-    await expect(provider.getQuote("M4FAIL")).rejects.toThrow(/Market data quote unavailable for M4FAIL/);
+    await expect(provider.getQuote("M4FAIL")).rejects.toThrow(
+      /Market data quote unavailable for M4FAIL/,
+    );
   });
 
   it("Market-data service forwards switch opts to the provider", async () => {
@@ -656,7 +725,9 @@ describe("M7 E*TRADE unknown-symbol tail + stub unification", () => {
 
   it("platform default throws #294-style on unknown (fail-fast legacy)", async () => {
     const platform = stubPlatform({} as unknown as Env);
-    await expect(platform.getQuote("ZZQUNKNOWN")).rejects.toThrow(/E\*TRADE auth required for ZZQUNKNOWN/);
+    await expect(platform.getQuote("ZZQUNKNOWN")).rejects.toThrow(
+      /E\*TRADE auth required for ZZQUNKNOWN/,
+    );
   });
 
   it("platform under zero-object returns the AUTH_REQUIRED zero-price object", async () => {
@@ -689,14 +760,16 @@ describe("M7 E*TRADE unknown-symbol tail + stub unification", () => {
 
   it("service sync under throw fails fast like the platform", () => {
     const service = new ETradeService({} as any, undefined as any, "tester");
-    expect(() => service.getQuote("ZZQUNKNOWN", { unknownMode: "throw" })).toThrow(/E\*TRADE auth required/);
+    expect(() => service.getQuote("ZZQUNKNOWN", { unknownMode: "throw" })).toThrow(
+      /E\*TRADE auth required/,
+    );
   });
 
   it("service sync env override throw works without method opts", () => {
     const service = new ETradeService(
       { QUOTE_ETRADE_UNKNOWN_MODE: "throw" } as any,
       undefined as any,
-      "tester"
+      "tester",
     );
     expect(() => service.getQuote("ZZQUNKNOWN")).toThrow(/E\*TRADE auth required/);
   });
@@ -746,14 +819,23 @@ describe("M8 caches stay separate, M9 adapter batch asymmetry (closed by #3530 S
     // end-to-end; by the adapter factory's standing rule the
     // adapter now exposes getQuotesBatch. The Yahoo half of the
     // original pin is unchanged.
-    const yahoo = createYahooDataProvider(new YahooFinanceProvider({} as unknown as Env), {} as unknown as Env);
-    const alpaca = createAlpacaDataProvider(new AlpacaMarketDataProvider({} as unknown as Env), {} as unknown as Env);
+    const yahoo = createYahooDataProvider(
+      new YahooFinanceProvider({} as unknown as Env),
+      {} as unknown as Env,
+    );
+    const alpaca = createAlpacaDataProvider(
+      new AlpacaMarketDataProvider({} as unknown as Env),
+      {} as unknown as Env,
+    );
     expect("getQuotesBatch" in yahoo).toBe(true);
     expect("getQuotesBatch" in alpaca).toBe(true);
   });
 
   it("Public row mapping stays partial: absent fields omitted, never zero-filled, no quoteStatus", () => {
-    const mapped = mapPublicQuoteRow({ symbol: "ZZQ", lastPrice: 123.45 }, "2026-10-26T00:00:00.000Z");
+    const mapped = mapPublicQuoteRow(
+      { symbol: "ZZQ", lastPrice: 123.45 },
+      "2026-10-26T00:00:00.000Z",
+    );
     expect(mapped).not.toBeNull();
     expect(mapped!.symbol).toBe("ZZQ");
     expect(mapped!.lastPrice).toBe(123.45);

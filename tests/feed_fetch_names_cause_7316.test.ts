@@ -30,17 +30,9 @@ import {
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import {
-  ALPACA_QUOTES_JOB_ID,
-  buildFeedJobRegistry,
-  FEED_JOB_CODES,
-  runFeedJob,
-} from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  ensureFeedPipelineJobs,
-} from "@supra/tap";
-import type { DataProvider } from "../src/trading/dataProviders/contract";
+import { ALPACA_QUOTES_JOB_ID, buildFeedJobRegistry, FEED_JOB_CODES, runFeedJob } from "@supra/tap";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
+import type { DataProvider } from "@supra/tap";
 
 // Dynamic dates (no fixed dates): freshness compares against the
 // wall clock, so T0 is today noon UTC and the snapshot yesterday.
@@ -93,8 +85,13 @@ function unconfiguredProvider(calls: { fetch: number }): DataProvider {
 }
 
 describe("feed failure names its cause (#7316)", () => {
-  beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); vi.setSystemTime(T0); });
-  afterEach(() => { vi.useRealTimers(); });
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it("runFeedJob: a provider throw records FEED_FETCH_FAILED with the cause on the result and the stored run", async () => {
     const datasetStore = new InMemoryFeedDatasetStore();
     const result = await runFeedJob(
@@ -111,14 +108,10 @@ describe("feed failure names its cause (#7316)", () => {
     expect(result.codedError).toBe(FEED_JOB_CODES.fetchFailed);
     expect(result.requested).toBe(4);
     expect(result.received).toBe(0);
-    expect(result.errorMessage ?? "").toContain(
-      "Alpaca batch quotes HTTP 401",
-    );
+    expect(result.errorMessage ?? "").toContain("Alpaca batch quotes HTTP 401");
     const artifact = await datasetStore.latest("alpaca", "quotes");
     expect(artifact?.run.codedError).toBe(FEED_JOB_CODES.fetchFailed);
-    expect(artifact?.run.errorMessage ?? "").toContain(
-      "Alpaca batch quotes HTTP 401",
-    );
+    expect(artifact?.run.errorMessage ?? "").toContain("Alpaca batch quotes HTTP 401");
   });
 
   it("runFeedJob: an unconfigured provider is refused up front — FEED_JOB_NOT_CONFIGURED, no fetch attempted", async () => {
@@ -157,8 +150,7 @@ describe("feed failure names its cause (#7316)", () => {
       universeStore: universes,
       datasetStore,
       shardsFor: async (jobId) =>
-        (await stores.definitions.getDefinition(jobId))?.config.processing
-          .shards ?? [],
+        (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [],
       indexRefresh: {
         store: universes,
         service: {

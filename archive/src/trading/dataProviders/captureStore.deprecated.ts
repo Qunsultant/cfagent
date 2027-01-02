@@ -1,3 +1,4 @@
+/** @deprecated superseded-by: src/supra/supratap/ports/providerCapturePorts.ts — SupraTap slice A residency (#7665); zero callers both ways by import census; archived path-mirrored, never deleted. */
 /**
  * #7530 DO-exit — provider capture store surface: port + types and
  * shared mechanics (src/data/providerCapturePorts.ts) and the D1

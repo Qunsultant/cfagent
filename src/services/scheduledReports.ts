@@ -119,7 +119,7 @@ export type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
 import type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { withProvenanceTuple } from "../observability/provenanceTuple";
-import { canonicalJson, sha256HexSync } from "../data/providerCapturePorts";
+import { canonicalJson, sha256HexSync } from "@supra/tap";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

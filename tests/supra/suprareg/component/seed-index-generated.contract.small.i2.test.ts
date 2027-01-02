@@ -23,10 +23,7 @@ import {
   CAPABILITY_ROUTES,
 } from "../../../../src/supra/suprareg/catalogue/index";
 import { DEFAULT_CAPABILITY_ROUTES } from "../../../../src/supra/suprareg/core/capabilityRoutes";
-import {
-  DATA_PROVIDER_IDS,
-  DATA_PROVIDER_KINDS,
-} from "../../../../src/trading/dataProviders/contract";
+import { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } from "@supra/tap";
 import {
   BROKER_IDS,
   DATA_PROVIDER_IDENTITIES,
@@ -58,7 +55,7 @@ import {
 } from "../../../../src/supra/suprareg/core/seedMechanism";
 import { createSupraSetSettingsStore, resolveSeedingCadenceMinutes } from "@supra/set";
 import { MockD1Database } from "../../../mock-d1";
-import { InMemoryProviderConfigAdapter } from "../../../../src/data/inMemoryProviderConfigAdapter";
+import { InMemoryProviderConfigAdapter } from "@supra/tap";
 import { createInMemoryJobPipelineStores } from "../../../../src/data/inMemoryJobPipelineAdapter";
 import { dispatchStartupJobs } from "../../../../src/supra/supraflo/core/startupGate";
 import { createJobPipelineStoresFromD1 } from "../../../../src/data/createJobPipelinePorts";

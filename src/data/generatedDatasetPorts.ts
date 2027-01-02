@@ -47,7 +47,7 @@
  * carries the record types and the port interface ONLY
  * (ADR 0002 R1/R2).
  */
-import type { DataProviderId } from "../trading";
+import { DataProviderId } from "@supra/tap";
 import type {
   FeedDatasetRunStatus,
   FeedDatasetRunTrigger,
@@ -190,10 +190,7 @@ export interface GeneratedDatasetStoreOptions {
   keepPerJob?: number;
 }
 
-export type GeneratedDatasetStoreInput = Omit<
-  GeneratedDatasetArtifact,
-  "id" | "createdAt"
-> & {
+export type GeneratedDatasetStoreInput = Omit<GeneratedDatasetArtifact, "id" | "createdAt"> & {
   /** Injectable clock (tests); defaults to now. */
   nowIso?: string;
 };
@@ -229,15 +226,12 @@ export function compareGeneratedArtifactsNewestFirst(
 /** Format bodies a stored artifact actually generated. */
 export function generatedFormatCount(artifact: GeneratedDatasetArtifact): number {
   return artifact.reports.reduce(
-    (sum, report) =>
-      sum + report.formats.filter((f) => f.status === "generated").length,
+    (sum, report) => sum + report.formats.filter((f) => f.status === "generated").length,
     0,
   );
 }
 
 /** Whether a stored artifact may be served to readers. */
-export function isUsableGeneratedArtifact(
-  artifact: GeneratedDatasetArtifact,
-): boolean {
+export function isUsableGeneratedArtifact(artifact: GeneratedDatasetArtifact): boolean {
   return artifact.run.status !== "failed" && generatedFormatCount(artifact) > 0;
 }

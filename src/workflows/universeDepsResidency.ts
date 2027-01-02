@@ -34,12 +34,9 @@
  * client bundle must not hold (the #4066 discipline, same as
  * `./manualOptionsResidency`).
  */
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type {
-  CaptureBlobStorage,
-  ProviderCaptureStore,
-} from "../data/providerCapturePorts";
+import { buildDataProviderPorts } from "@supra/tap";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { CaptureBlobStorage, ProviderCaptureStore } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
 import type { NasdaqStockListing } from "@supra/tap";
 import type { Env } from "../types";
@@ -49,10 +46,7 @@ import {
   nasdaqUniverseRouteBundle,
   type NasdaqUniverseDeps,
 } from "../trading";
-import {
-  OptionsStepPortsError,
-  type UniverseDepsStageInput,
-} from "./optionsStepPorts";
+import { OptionsStepPortsError, type UniverseDepsStageInput } from "./optionsStepPorts";
 
 /** The D1 ports the factory resolves over — the pair, or neither. */
 export interface UniverseDepsResidencyPorts {
@@ -84,8 +78,7 @@ export async function resolveUniverseDepsFromStageInput(
   args: ResolveUniverseDepsFromStageInputArgs,
   opts: ResolveUniverseDepsFromStageInputOpts = {},
 ): Promise<NasdaqUniverseDeps> {
-  const ports =
-    opts.ports !== undefined ? opts.ports : await buildDataProviderPorts(env);
+  const ports = opts.ports !== undefined ? opts.ports : await buildDataProviderPorts(env);
   if (!ports?.config || !ports?.captures) {
     throw new OptionsStepPortsError(
       "stage_port_unavailable",
@@ -93,9 +86,7 @@ export async function resolveUniverseDepsFromStageInput(
     );
   }
   const blobStorage =
-    opts.blobStorage !== undefined
-      ? opts.blobStorage
-      : createR2CaptureBlobStorage(env);
+    opts.blobStorage !== undefined ? opts.blobStorage : createR2CaptureBlobStorage(env);
   try {
     const bundle = await nasdaqUniverseRouteBundle({
       env,

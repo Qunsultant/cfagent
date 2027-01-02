@@ -74,14 +74,8 @@ import {
   CHAIN_PIPELINE_CATALOG,
 } from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import { buildPipelineChainRegistry } from "../src/supra/supraflo/core/pipelineChains";
-import type {
-  FeedDatasetStoreInput,
-} from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { FeedDatasetStoreInput } from "@supra/tap";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { IndexId } from "../src/trading";
 import type {
   MarketDataResearchCompanyFundamentals,
@@ -341,11 +335,12 @@ function yahooProvider(): DataProvider {
     name: "yahoo",
     capabilities: ["quotes", "historicalBars", "fundamentals"],
     isConfigured: () => true,
-    getQuotesBatch: async (symbols: string[]) => ({
-      providerId: "yahoo",
-      capability: "quotes",
-      result: symbols.map((s) => quoteRow(s)),
-    }) as DataResult<QuoteResult[]>,
+    getQuotesBatch: async (symbols: string[]) =>
+      ({
+        providerId: "yahoo",
+        capability: "quotes",
+        result: symbols.map((s) => quoteRow(s)),
+      }) as DataResult<QuoteResult[]>,
     getFundamentals: async (symbol: string) =>
       ({
         providerId: "yahoo",
@@ -393,15 +388,19 @@ describe("the parameterized fundamentals job (#3930)", () => {
     expect(history.map((a) => a.jobId)).toEqual([FUND_ID, FUND_ID]);
     const byUniverse = new Map(history.map((a) => [a.universe.index, a]));
     expect(byUniverse.get("nasdaq100")?.universe.label).toBe("Nasdaq-100");
-    expect(byUniverse.get("nasdaq100")?.fundamentals?.map((r) => r.symbol).sort()).toEqual([
-      "AAPL",
-      "MSFT",
-    ]);
+    expect(
+      byUniverse
+        .get("nasdaq100")
+        ?.fundamentals?.map((r) => r.symbol)
+        .sort(),
+    ).toEqual(["AAPL", "MSFT"]);
     expect(byUniverse.get("sp100")?.universe.label).toBe("S&P 100");
-    expect(byUniverse.get("sp100")?.fundamentals?.map((r) => r.symbol).sort()).toEqual([
-      "AAPL",
-      "XOM",
-    ]);
+    expect(
+      byUniverse
+        .get("sp100")
+        ?.fundamentals?.map((r) => r.symbol)
+        .sort(),
+    ).toEqual(["AAPL", "XOM"]);
 
     // Universe-aware resolution: each universe reads its own copy.
     const nasdaqArtifact = await resolveFeedInputArtifact(
@@ -600,15 +599,17 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
         quotes: [quoteRow("AAPL"), quoteRow("MSFT", { price: 210, lastPrice: 210 })],
       }),
     );
-    await datasetStore.store(fundamentalsArtifact("feed-f", T0, "nasdaq100", [
-      { symbol: "AAPL", peTrailing: 28.5 },
-    ]));
+    await datasetStore.store(
+      fundamentalsArtifact("feed-f", T0, "nasdaq100", [{ symbol: "AAPL", peTrailing: 28.5 }]),
+    );
     // #3931: the technicals join is present for both symbols, so the
     // run's only miss is MSFT in the fundamentals join.
-    await datasetStore.store(technicalsArtifact("feed-t", T0, "nasdaq100", [
-      { symbol: "AAPL", bars: risingBars("AAPL") },
-      { symbol: "MSFT", bars: risingBars("MSFT") },
-    ]));
+    await datasetStore.store(
+      technicalsArtifact("feed-t", T0, "nasdaq100", [
+        { symbol: "AAPL", bars: risingBars("AAPL") },
+        { symbol: "MSFT", bars: risingBars("MSFT") },
+      ]),
+    );
     const enrichedStore = new InMemoryEnrichedDatasetStore();
     const registry = buildEnrichJobRegistry({});
     const result = await runEnrichJob(
@@ -638,34 +639,46 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
     // The sp100 fundamentals copy is stored FIRST, the nasdaq100
     // copy second (newest) — an unfiltered "newest wins" join
     // would hand the sp100 enrich the nasdaq100 values.
-    await datasetStore.store(fundamentalsArtifact("feed-f-sp", T0, "sp100", [
-      { symbol: "AAPL", peTrailing: 99.5 },
-      { symbol: "XOM", peTrailing: 12 },
-    ]));
-    await datasetStore.store(fundamentalsArtifact("feed-f-nq", T0 + 60_000, "nasdaq100", [
-      { symbol: "AAPL", peTrailing: 28.5 },
-      { symbol: "MSFT", peTrailing: 22 },
-    ]));
+    await datasetStore.store(
+      fundamentalsArtifact("feed-f-sp", T0, "sp100", [
+        { symbol: "AAPL", peTrailing: 99.5 },
+        { symbol: "XOM", peTrailing: 12 },
+      ]),
+    );
+    await datasetStore.store(
+      fundamentalsArtifact("feed-f-nq", T0 + 60_000, "nasdaq100", [
+        { symbol: "AAPL", peTrailing: 28.5 },
+        { symbol: "MSFT", peTrailing: 22 },
+      ]),
+    );
     // #3931: the technicals join is present for both universes, so
     // both enrich runs complete on both joins.
-    await datasetStore.store(technicalsArtifact("feed-t-sp", T0, "sp100", [
-      { symbol: "AAPL", bars: risingBars("AAPL") },
-      { symbol: "XOM", bars: risingBars("XOM") },
-    ]));
-    await datasetStore.store(technicalsArtifact("feed-t-nq", T0 + 60_000, "nasdaq100", [
-      { symbol: "AAPL", bars: risingBars("AAPL") },
-      { symbol: "MSFT", bars: risingBars("MSFT") },
-    ]));
+    await datasetStore.store(
+      technicalsArtifact("feed-t-sp", T0, "sp100", [
+        { symbol: "AAPL", bars: risingBars("AAPL") },
+        { symbol: "XOM", bars: risingBars("XOM") },
+      ]),
+    );
+    await datasetStore.store(
+      technicalsArtifact("feed-t-nq", T0 + 60_000, "nasdaq100", [
+        { symbol: "AAPL", bars: risingBars("AAPL") },
+        { symbol: "MSFT", bars: risingBars("MSFT") },
+      ]),
+    );
     // #3932: and the sentiment join for both universes, so both
     // enrich runs complete on all three joins.
-    await datasetStore.store(sentimentArtifact("feed-s-sp", T0, "sp100", [
-      { symbol: "AAPL", label: "bullish", score: 1 },
-      { symbol: "XOM", label: "neutral", score: 0 },
-    ]));
-    await datasetStore.store(sentimentArtifact("feed-s-nq", T0 + 60_000, "nasdaq100", [
-      { symbol: "AAPL", label: "bullish", score: 1 },
-      { symbol: "MSFT", label: "bearish", score: -0.5 },
-    ]));
+    await datasetStore.store(
+      sentimentArtifact("feed-s-sp", T0, "sp100", [
+        { symbol: "AAPL", label: "bullish", score: 1 },
+        { symbol: "XOM", label: "neutral", score: 0 },
+      ]),
+    );
+    await datasetStore.store(
+      sentimentArtifact("feed-s-nq", T0 + 60_000, "nasdaq100", [
+        { symbol: "AAPL", label: "bullish", score: 1 },
+        { symbol: "MSFT", label: "bearish", score: -0.5 },
+      ]),
+    );
     // #7523: one parameterized quotes job serves every universe,
     // so both feed artifacts persist under the same job id with
     // their own universe — the run's universe is the input
@@ -707,9 +720,9 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
 
   it("a join with no artifact for the enrich job's universe is partial, never failed", async () => {
     const datasetStore = new InMemoryFeedDatasetStore();
-    await datasetStore.store(fundamentalsArtifact("feed-f-nq", T0, "nasdaq100", [
-      { symbol: "AAPL", peTrailing: 28.5 },
-    ]));
+    await datasetStore.store(
+      fundamentalsArtifact("feed-f-nq", T0, "nasdaq100", [{ symbol: "AAPL", peTrailing: 28.5 }]),
+    );
     await datasetStore.store(
       feedArtifact("feed-sp", T0, {
         index: "sp100",
@@ -740,9 +753,7 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
       root: { steps: Array<{ params: { enrichFrom?: Array<Record<string, unknown>> } }> };
     }>;
     const byId = new Map(defs.map((d) => [d.jobId, d]));
-    expect(
-      byId.get("alpaca-quotes-enrich")!.root.steps[0]!.params.enrichFrom,
-    ).toEqual([
+    expect(byId.get("alpaca-quotes-enrich")!.root.steps[0]!.params.enrichFrom).toEqual([
       {
         feedJobId: FUND_ID,
         sourceId: "yahoo",
@@ -812,17 +823,13 @@ describe("the chains fold the parameterized fundamentals node (#3930)", () => {
     }
     const byId = new Map(raws.map((r) => [r.jobId, r]));
     expect(
-      walk(byId.get("pipe:alpaca-quotes")!).find(
-        (n) => n.params?.feedJobId === FUND_ID,
-      )?.params,
+      walk(byId.get("pipe:alpaca-quotes")!).find((n) => n.params?.feedJobId === FUND_ID)?.params,
     ).toMatchObject({ feedJobId: FUND_ID, universe: "nasdaq100" });
     // #7523: the per-universe sp100 chain is retired; the one
     // parameterized Yahoo chain carries the default universe and
     // takes the run's universe as input.
     expect(
-      walk(byId.get("pipe:yahoo-quotes")!).find(
-        (n) => n.params?.feedJobId === FUND_ID,
-      )?.params,
+      walk(byId.get("pipe:yahoo-quotes")!).find((n) => n.params?.feedJobId === FUND_ID)?.params,
     ).toMatchObject({ feedJobId: FUND_ID, universe: "nasdaq100" });
     // The alpaca chain now carries eight nodes (fundamentals,
     // technicals, and sentiment fold in, #3931/#3932).

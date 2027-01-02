@@ -31,11 +31,7 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
-import {
-  buildFeedJobRegistry,
-  buildFeedStatus,
-  type FeedJobDefinition,
-} from "@supra/tap";
+import { buildFeedJobRegistry, buildFeedStatus, type FeedJobDefinition } from "@supra/tap";
 import {
   buildFeedJobSurfaceView,
   createFeedStepRegistry,
@@ -43,10 +39,7 @@ import {
   resolveFeedJob,
 } from "@supra/tap";
 import { createFeedRunSettledObserver } from "@supra/tap";
-import {
-  resolveFeedJobResidency,
-  resolveFeedWorkflowPollMs,
-} from "@supra/tap";
+import { resolveFeedJobResidency, resolveFeedWorkflowPollMs } from "@supra/tap";
 import { createJobPipelineWorkflowDeps } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
@@ -55,11 +48,7 @@ import {
   type ScheduledTasksPipelineDeps,
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import type { Env } from "../src/types";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");
@@ -106,9 +95,7 @@ function fakeProvider(id: DataProvider["id"]): DataProvider {
     isConfigured: () => true,
     getQuotesBatch: async (symbols: string[]) => {
       const wanted = new Set(symbols.map((s) => s.toUpperCase()));
-      const result = SYMBOLS.map((s) => quote(s)).filter((q) =>
-        wanted.has(q.symbol.toUpperCase()),
-      );
+      const result = SYMBOLS.map((s) => quote(s)).filter((q) => wanted.has(q.symbol.toUpperCase()));
       return { providerId: id, capability: "quotes", result } as DataResult<QuoteResult[]>;
     },
   };
@@ -313,17 +300,21 @@ describe("feed workflow residency (#4171)", () => {
 
   it("host and workflow residencies produce parity dataset, run, surface, and outcome records", async () => {
     const host = await makeParityHarness("sync");
-    const hostDispatch = await new JobPipelineControl(host.deps).runJob(
-      "yahoo-quotes",
-      { trigger: "manual" },
-    );
+    const hostDispatch = await new JobPipelineControl(host.deps).runJob("yahoo-quotes", {
+      trigger: "manual",
+    });
     const hostOutcome = await hostDispatch.completion!;
     expect(hostOutcome.state).toBe("completed");
 
     const workflow = await makeParityHarness("workflow-shard");
     const workflowOutcome = await runJobPipelineWorkflowFlow(
       workflow.deps,
-      { do: async (_name, configOrFn, maybeFn) => (typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn })) },
+      {
+        do: async (_name, configOrFn, maybeFn) =>
+          typeof configOrFn === "function"
+            ? configOrFn()
+            : maybeFn({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn }),
+      },
       { jobId: "yahoo-quotes", trigger: "manual" },
       { workflowInstanceId: "wf-parity-1" },
     );
@@ -387,9 +378,7 @@ describe("feed workflow residency (#4171)", () => {
       runWorkflowInstanceId: "wf-live-1",
     });
     await expect(control.settleOrphanedRuns()).resolves.toEqual({ settled: [] });
-    expect((await h.stores.instances.getInstance("yahoo-quotes"))?.state).toBe(
-      "running",
-    );
+    expect((await h.stores.instances.getInstance("yahoo-quotes"))?.state).toBe("running");
   });
 
   it("the JOB_PIPELINE_WORKFLOW concurrency limit is sized above one for simultaneous invocations", () => {

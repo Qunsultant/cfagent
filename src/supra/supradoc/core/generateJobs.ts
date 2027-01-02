@@ -61,7 +61,8 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as XLSX from "@e965/xlsx";
 import { base64ToBytes } from "../adapters/reportBlobStore";
-import { scrubFailureMessage, type DataProviderId, type IndexId } from "../../../trading";
+import { type IndexId } from "../../../trading";
+import { scrubFailureMessage, type DataProviderId } from "@supra/tap";
 import {
   type AnalyzedDatasetArtifact,
   type AnalyzedDatasetRow,

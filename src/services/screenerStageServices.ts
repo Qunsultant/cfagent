@@ -26,7 +26,23 @@
  *   nodes is the production path (#6072–#6074).
  */
 import type { Env } from "../types";
-import type { ScreenerStagePort, ScreenerAnalysisStageInput, ScreenerAnalysisStageOutput, ScreenerDeliverStageInput, ScreenerDeliverStageOutput, ScreenerFeedStageInput, ScreenerFeedStageOutput, ScreenerGatherStageInput, ScreenerGatherStageOutput, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageInput, ScreenerServeStageOutput, ScreenerStoreStageInput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
+import type {
+  ScreenerStagePort,
+  ScreenerAnalysisStageInput,
+  ScreenerAnalysisStageOutput,
+  ScreenerDeliverStageInput,
+  ScreenerDeliverStageOutput,
+  ScreenerFeedStageInput,
+  ScreenerFeedStageOutput,
+  ScreenerGatherStageInput,
+  ScreenerGatherStageOutput,
+  ScreenerRunRequest,
+  ScreenerRunResult,
+  ScreenerServeStageInput,
+  ScreenerServeStageOutput,
+  ScreenerStoreStageInput,
+  ScreenerStoreStageOutput,
+} from "../supra/suprares/ports/screenerPorts";
 
 import { loadPortfolioBook } from "./portfolioBook";
 import { planStockScreenRun } from "../workflows/stockScreenPlanner";
@@ -50,7 +66,7 @@ import {
   UNIVERSES,
   withPersistedBarsFirst,
 } from "../trading";
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createD1ScreenerTaskStore } from "../data/d1ScreenerTaskStoreAdapter";
 import { createD1DeliveryClaims } from "@supra/pub";
@@ -70,7 +86,10 @@ import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
 import { getReportPdf } from "@supra/doc/storage";
 import { ETradeService } from "./etrade";
 import { createD1McpStore } from "../data/d1McpStore";
-import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";
+import {
+  checkAndChargeUserRequestQuotaAsync,
+  resolveUserRequestQuota,
+} from "@supra/sec/throttle/userRequestQuota";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -184,7 +203,10 @@ function envStrings(env: Env): Record<string, string | undefined> {
 
 export function createScreenerStageServices(env: Env): (userLogin: string) => ScreenerStagePort {
   return (boundUserLogin: string): ScreenerStagePort => ({
-    async screenFeedStage(runId: string, input: ScreenerFeedStageInput): Promise<ScreenerFeedStageOutput> {
+    async screenFeedStage(
+      runId: string,
+      input: ScreenerFeedStageInput,
+    ): Promise<ScreenerFeedStageOutput> {
       const req = input.request;
       const timestamp = input.timestamp;
       const state = await ensureStageState(env, boundUserLogin, req, timestamp);
@@ -197,7 +219,10 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       const { QuoteTrace } = await import("../trading");
       const quoteTrace = new QuoteTrace();
 
-      if (req.trigger === "scheduled" && !(await claimScheduledSlot(env, userLogin, plan.scheduledClaimKey, req.environment))) {
+      if (
+        req.trigger === "scheduled" &&
+        !(await claimScheduledSlot(env, userLogin, plan.scheduledClaimKey, req.environment))
+      ) {
         const dupResult: ScreenerRunResult = {
           timestamp,
           trigger: req.trigger,
@@ -211,13 +236,17 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
           matchedCount: 0,
           opportunities: [],
           allStocks: [],
-          discoveryMessage: "Duplicate scheduled delivery suppressed for this account, environment, universe, and minute.",
+          discoveryMessage:
+            "Duplicate scheduled delivery suppressed for this account, environment, universe, and minute.",
           skippedDuplicate: true,
           ...(state.taskId ? { taskId: state.taskId } : {}),
         };
         if (state.taskId) {
           try {
-            await d1TaskLedger(env)?.cancel(state.taskId, "duplicate scheduled delivery suppressed");
+            await d1TaskLedger(env)?.cancel(
+              state.taskId,
+              "duplicate scheduled delivery suppressed",
+            );
           } catch {
             // Ledger is best-effort; the suppression result stands.
           }
@@ -231,7 +260,15 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
           ...(yahooDataMode ? { yahooDataMode } : {}),
           symbols: input.symbols,
           expectedCount: 0,
-          acquired: { quotes: [], discovery: { mode: "live_quotes", candidateCount: 0, listingCount: 0, message: dupResult.discoveryMessage } },
+          acquired: {
+            quotes: [],
+            discovery: {
+              mode: "live_quotes",
+              candidateCount: 0,
+              listingCount: 0,
+              message: dupResult.discoveryMessage,
+            },
+          },
           platformRunId: state.platformRunId,
           quoteTraceSummary: quoteTrace.complete(),
           taskId: state.taskId,
@@ -252,7 +289,15 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
           ...(yahooDataMode ? { yahooDataMode } : {}),
           symbols: goalSymbols,
           expectedCount: goalSymbols.length,
-          acquired: { quotes: [], discovery: { mode: "live_quotes", candidateCount: 0, listingCount: 0, message: "Goal run — quotes are the goal runner's stock leg." } },
+          acquired: {
+            quotes: [],
+            discovery: {
+              mode: "live_quotes",
+              candidateCount: 0,
+              listingCount: 0,
+              message: "Goal run — quotes are the goal runner's stock leg.",
+            },
+          },
           platformRunId: state.platformRunId,
           quoteTraceSummary: quoteTrace.complete(),
           taskId: state.taskId,
@@ -275,7 +320,11 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
           configPort: ports.config,
           capturePort: ports.captures,
         });
-        const nasdaqProvider = nasdaqUniverseProviderFromRoute(bundle.registry, bundle.configs, bundle.routes);
+        const nasdaqProvider = nasdaqUniverseProviderFromRoute(
+          bundle.registry,
+          bundle.configs,
+          bundle.routes,
+        );
         const nasdaqUniverseDeps = bindNasdaqUniverseDeps(nasdaqProvider, bundle.runContext);
         const listings = await nasdaqUniverseDeps.fetchListings();
         symbols = resolveUniverse(universe, listings);
@@ -283,10 +332,14 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       const universeDef = UNIVERSES[universe];
       const requestedMaxSymbols = req.maxSymbols ?? universeDef.defaultMaxSymbols;
       const selectedSymbols = symbols
-        ? (requestedMaxSymbols > 0 ? symbols.slice(0, requestedMaxSymbols) : symbols)
+        ? requestedMaxSymbols > 0
+          ? symbols.slice(0, requestedMaxSymbols)
+          : symbols
         : [];
       const expectedCount = selectedSymbols.length;
-      quoteTrace.setNasdaqSymbols(selectedSymbols.map((s) => (typeof s === "string" ? s : s.symbol)));
+      quoteTrace.setNasdaqSymbols(
+        selectedSymbols.map((s) => (typeof s === "string" ? s : s.symbol)),
+      );
 
       const bundle = input.quoteDeps;
       if (!bundle) {
@@ -309,7 +362,13 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
                 symbols: selectedSymbols,
                 maxSymbols: selectedSymbols.length,
                 exchange: req.filters?.exchange,
-                quoteDeps: bundle.alpaca ?? (() => { throw new Error("SCREENER_QUOTE_DEPS_MISSING: no Alpaca quote deps bound for this run — the agent's platform binding did not produce an Alpaca leg."); })(),
+                quoteDeps:
+                  bundle.alpaca ??
+                  (() => {
+                    throw new Error(
+                      "SCREENER_QUOTE_DEPS_MISSING: no Alpaca quote deps bound for this run — the agent's platform binding did not produce an Alpaca leg.",
+                    );
+                  })(),
               })
             : provider === "public"
               ? await acquireUniverse({
@@ -317,14 +376,26 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
                   symbols: selectedSymbols,
                   maxSymbols: selectedSymbols.length,
                   exchange: req.filters?.exchange,
-                  quoteDeps: bundle.public ?? (() => { throw new Error("SCREENER_QUOTE_DEPS_MISSING: no Public quote deps bound for this run — the agent's platform binding did not produce a Public leg."); })(),
+                  quoteDeps:
+                    bundle.public ??
+                    (() => {
+                      throw new Error(
+                        "SCREENER_QUOTE_DEPS_MISSING: no Public quote deps bound for this run — the agent's platform binding did not produce a Public leg.",
+                      );
+                    })(),
                 })
               : await acquireUniverse({
                   mode: "etrade-only",
                   symbols: selectedSymbols,
                   maxSymbols: selectedSymbols.length,
                   exchange: req.filters?.exchange,
-                  quoteDeps: bundle.etrade ?? (() => { throw new Error("SCREENER_QUOTE_DEPS_MISSING: no E*TRADE quote deps bound for this run — the agent's platform binding did not produce an E*TRADE leg."); })(),
+                  quoteDeps:
+                    bundle.etrade ??
+                    (() => {
+                      throw new Error(
+                        "SCREENER_QUOTE_DEPS_MISSING: no E*TRADE quote deps bound for this run — the agent's platform binding did not produce an E*TRADE leg.",
+                      );
+                    })(),
                 });
       return {
         timestamp,
@@ -340,11 +411,16 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
         quoteTraceSummary: quoteTrace.complete(),
         taskId: state.taskId,
         appliedLearnings: state.appliedLearnings,
-        ...(input.goalScreen ? { goalSymbols: selectedSymbols.map((s) => (typeof s === "string" ? s : s.symbol)) } : {}),
+        ...(input.goalScreen
+          ? { goalSymbols: selectedSymbols.map((s) => (typeof s === "string" ? s : s.symbol)) }
+          : {}),
       };
     },
 
-    async screenGatherStage(_runId: string, input: ScreenerGatherStageInput): Promise<ScreenerGatherStageOutput> {
+    async screenGatherStage(
+      _runId: string,
+      input: ScreenerGatherStageInput,
+    ): Promise<ScreenerGatherStageOutput> {
       const req = input.request;
       const feedOutput = input.feedOutput;
       let historyDeps = input.historyDeps;
@@ -422,7 +498,10 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       };
     },
 
-    async screenAnalysisStage(_runId: string, input: ScreenerAnalysisStageInput): Promise<ScreenerAnalysisStageOutput> {
+    async screenAnalysisStage(
+      _runId: string,
+      input: ScreenerAnalysisStageInput,
+    ): Promise<ScreenerAnalysisStageOutput> {
       const req = input.request;
       const gatherOutput = input.gatherOutput;
       const technicalsBySymbol = new Map(Object.entries(gatherOutput.technicalsBySymbol));
@@ -461,7 +540,12 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
         const opp = toOpportunityStock(s);
         const graded = bySymbol.get(s.symbol);
         return graded
-          ? { ...opp, factorGrades: graded.factorGrades, technicals: graded.technicals, indicators: graded.indicators }
+          ? {
+              ...opp,
+              factorGrades: graded.factorGrades,
+              technicals: graded.technicals,
+              indicators: graded.indicators,
+            }
           : opp;
       });
 
@@ -483,7 +567,9 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
           totalScanned: screenResult.totalScanned,
           matchedCount: screenResult.matchedCount,
           filterSummary: screenResult.filterSummary,
-          ...(screenResult.ledger?.rejections?.length ? { rejections: screenResult.ledger.rejections } : {}),
+          ...(screenResult.ledger?.rejections?.length
+            ? { rejections: screenResult.ledger.rejections }
+            : {}),
         },
         allStocks,
         opportunities,
@@ -498,7 +584,10 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       );
     },
 
-    async screenStoreStage(runId: string, input: ScreenerStoreStageInput): Promise<ScreenerStoreStageOutput> {
+    async screenStoreStage(
+      runId: string,
+      input: ScreenerStoreStageInput,
+    ): Promise<ScreenerStoreStageOutput> {
       const req = input.request;
       const analysisOutput = input.analysisOutput;
       const state = await ensureStageState(env, boundUserLogin, req, analysisOutput.timestamp, {
@@ -520,7 +609,9 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
         let reportId: string | undefined;
         let storeError: string | undefined;
         try {
-          const storedId = await input.storeReport(envelope, state.userLogin, { goalScreen: input.goalScreen });
+          const storedId = await input.storeReport(envelope, state.userLogin, {
+            goalScreen: input.goalScreen,
+          });
           stored = true;
           if (typeof storedId === "string") reportId = storedId;
         } catch (err) {
@@ -562,9 +653,13 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
         ...(req.filters ? { criteria: req.filters } : {}),
         ...(acquired.partial ? { partial: acquired.partial } : {}),
         ...(analysisOutput.screenResult.rejections
-          ? { rejections: analysisOutput.screenResult.rejections as ScreenerRunResult["rejections"] }
+          ? {
+              rejections: analysisOutput.screenResult.rejections as ScreenerRunResult["rejections"],
+            }
           : {}),
-        ...(analysisOutput.portfolioContext ? { portfolioContext: analysisOutput.portfolioContext } : {}),
+        ...(analysisOutput.portfolioContext
+          ? { portfolioContext: analysisOutput.portfolioContext }
+          : {}),
       };
       if (state.taskId) result.taskId = state.taskId;
       if (state.platformRunId) result.runId = state.platformRunId;
@@ -645,19 +740,34 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       };
     },
 
-    async screenServeStage(runId: string, input: ScreenerServeStageInput): Promise<ScreenerServeStageOutput> {
+    async screenServeStage(
+      runId: string,
+      input: ScreenerServeStageInput,
+    ): Promise<ScreenerServeStageOutput> {
       const storeOutput = input.storeOutput;
       const result = storeOutput.result;
       const formats: { format: "pdf" | "xlsx" | "csv"; key?: string; status?: string }[] = [];
       if (result) {
         if (result.pdfKey || result.pdfStatus) {
-          formats.push({ format: "pdf", ...(result.pdfKey ? { key: result.pdfKey } : {}), ...(result.pdfStatus ? { status: result.pdfStatus } : {}) });
+          formats.push({
+            format: "pdf",
+            ...(result.pdfKey ? { key: result.pdfKey } : {}),
+            ...(result.pdfStatus ? { status: result.pdfStatus } : {}),
+          });
         }
         if (result.xlsxKey || result.xlsxStatus) {
-          formats.push({ format: "xlsx", ...(result.xlsxKey ? { key: result.xlsxKey } : {}), ...(result.xlsxStatus ? { status: result.xlsxStatus } : {}) });
+          formats.push({
+            format: "xlsx",
+            ...(result.xlsxKey ? { key: result.xlsxKey } : {}),
+            ...(result.xlsxStatus ? { status: result.xlsxStatus } : {}),
+          });
         }
         if (result.csvKey || result.csvStatus) {
-          formats.push({ format: "csv", ...(result.csvKey ? { key: result.csvKey } : {}), ...(result.csvStatus ? { status: result.csvStatus } : {}) });
+          formats.push({
+            format: "csv",
+            ...(result.csvKey ? { key: result.csvKey } : {}),
+            ...(result.csvStatus ? { status: result.csvStatus } : {}),
+          });
         }
         for (const entry of formats) {
           if (!entry.key) continue;
@@ -679,7 +789,10 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       };
     },
 
-    async screenDeliverStage(_runId: string, input: ScreenerDeliverStageInput): Promise<ScreenerDeliverStageOutput> {
+    async screenDeliverStage(
+      _runId: string,
+      input: ScreenerDeliverStageInput,
+    ): Promise<ScreenerDeliverStageOutput> {
       const serveOutput = input.serveOutput;
       if (!input.deliver) {
         return {
@@ -712,7 +825,6 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       };
     },
 
-
     async chargeGoalScreenQuota(input: { userLogin: string; runId: string }): Promise<void> {
       const d1 = (env as { AGENT_DB?: D1Database }).AGENT_DB;
       if (!d1) {
@@ -739,8 +851,6 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
         runId: input.runId,
       });
     },
-
-
 
     async generateGoalScreenArtifacts(result: GoalDrivenScreenResult) {
       if (!env.REPORTS_BUCKET) {

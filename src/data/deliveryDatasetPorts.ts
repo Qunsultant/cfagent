@@ -45,7 +45,7 @@
  * module carries the record types and the port interface
  * ONLY (ADR 0002 R1/R2).
  */
-import type { DataProviderId } from "../trading";
+import { DataProviderId } from "@supra/tap";
 import type {
   FeedDatasetRunStatus,
   FeedDatasetRunTrigger,
@@ -197,10 +197,7 @@ export interface DeliveryDatasetStoreOptions {
   keepPerJob?: number;
 }
 
-export type DeliveryDatasetStoreInput = Omit<
-  DeliveryDatasetArtifact,
-  "id" | "createdAt"
-> & {
+export type DeliveryDatasetStoreInput = Omit<DeliveryDatasetArtifact, "id" | "createdAt"> & {
   /** Injectable clock (tests); defaults to now. */
   nowIso?: string;
 };
@@ -248,8 +245,7 @@ export function compareDeliveryArtifactsNewestFirst(
  *  deliveries only — already_delivered pairs are another run's). */
 export function deliveredChannelCount(artifact: DeliveryDatasetArtifact): number {
   return artifact.reports.reduce(
-    (sum, report) =>
-      sum + report.channels.filter((c) => c.status === "delivered").length,
+    (sum, report) => sum + report.channels.filter((c) => c.status === "delivered").length,
     0,
   );
 }
@@ -260,16 +256,13 @@ export function receivedChannelCount(artifact: DeliveryDatasetArtifact): number 
   return artifact.reports.reduce(
     (sum, report) =>
       sum +
-      report.channels.filter(
-        (c) => c.status === "delivered" || c.status === "already_delivered",
-      ).length,
+      report.channels.filter((c) => c.status === "delivered" || c.status === "already_delivered")
+        .length,
     0,
   );
 }
 
 /** Whether a stored artifact may be served to readers. */
-export function isUsableDeliveryArtifact(
-  artifact: DeliveryDatasetArtifact,
-): boolean {
+export function isUsableDeliveryArtifact(artifact: DeliveryDatasetArtifact): boolean {
   return artifact.run.status !== "failed" && receivedChannelCount(artifact) > 0;
 }

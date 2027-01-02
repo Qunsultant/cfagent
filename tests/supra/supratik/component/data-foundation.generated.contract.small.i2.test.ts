@@ -43,7 +43,10 @@ import type {
   AuditReportStore,
   CanonicalReportRow,
 } from "../../../../src/data/auditReportPorts";
-import { deleteCanonicalReport, recordAuditEvent } from "../../../../src/data/auditReportProjection";
+import {
+  deleteCanonicalReport,
+  recordAuditEvent,
+} from "../../../../src/data/auditReportProjection";
 import {
   isChainOperationAllowed,
   type ChainOperation,
@@ -437,7 +440,10 @@ describe("canonical mas_reports seed — RETIRED by #6101 step 8", () => {
     // CODE is still gone, only the file is present. Pin the stub
     // state, not the absence.
     const stub = readFileSync(
-      resolve(__dirname, "../../../../archive/src/agents/orchestrator/canonicalReportSeed.deprecated.ts"),
+      resolve(
+        __dirname,
+        "../../../../archive/src/agents/orchestrator/canonicalReportSeed.deprecated.ts",
+      ),
       "utf8",
     );
     expect(stub).toContain("@deprecated");
@@ -629,7 +635,10 @@ describe("retention + catalog contract (#1688)", () => {
   });
 
   it("every new route is catalogued", () => {
-    const text = readFileSync(resolve(__dirname, "../../../../src/client/iaaaEndpointCatalog.ts"), "utf8");
+    const text = readFileSync(
+      resolve(__dirname, "../../../../src/client/iaaaEndpointCatalog.ts"),
+      "utf8",
+    );
     for (const path of ["/api/audit/history", "/api/reports/list", "/api/reports/seed-canonical"]) {
       expect(text).toContain(path);
     }
@@ -652,7 +661,10 @@ describe("port purity (#1688, R1/R9)", () => {
   });
 
   it("no audit/report writer accepts auth material of any kind", () => {
-    const text = readFileSync(resolve(__dirname, "../../../../src/data/auditReportPorts.ts"), "utf8");
+    const text = readFileSync(
+      resolve(__dirname, "../../../../src/data/auditReportPorts.ts"),
+      "utf8",
+    );
     expect(text).not.toMatch(/session|credential/i);
   });
 
@@ -664,5 +676,25 @@ describe("port purity (#1688, R1/R9)", () => {
       const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/drizzle-orm/);
     }
+  });
+});
+
+describe("SupraTik feed schedule declaration (#7665 slice A)", () => {
+  it("declares the monthly default and resolves env override, invalid falls back", async () => {
+    const tik = await import("../../../../src/supra/supratik/config/feedScheduleDeclaration");
+    expect(tik.SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES).toBe(43200);
+    expect(tik.resolveFeedScheduleIntervalMinutes({}, "yahoo-quotes")).toBe(43200);
+    expect(
+      tik.resolveFeedScheduleIntervalMinutes(
+        { FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "1440" },
+        "yahoo-quotes",
+      ),
+    ).toBe(1440);
+    expect(
+      tik.resolveFeedScheduleIntervalMinutes(
+        { FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "bogus" },
+        "yahoo-quotes",
+      ),
+    ).toBe(43200);
   });
 });

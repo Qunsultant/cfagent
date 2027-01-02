@@ -17,6 +17,10 @@
  * (`resolveFeedJobConfigFromStore` with null), the snapshot is env + file
  * defaults — today's behavior.
  */
+import {
+  SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES,
+  resolveFeedScheduleIntervalMinutes,
+} from "@supra/tik";
 import { createFeedJobConfigAdapter } from "../ports/createFeedJobConfigPorts";
 import type { Env } from "../../../../types";
 import {
@@ -44,7 +48,6 @@ import {
   FEED_JOB_DEFAULTS,
   FEED_JOB_OPTIONS_CHAINS_KNOBS,
   feedJobKnobKey,
-  resolveFeedJobCadenceMinutes,
   feedJobOptionsChainsShardsValue,
   resolveFeedJobCount,
   resolveFeedJobStaleMinutes,
@@ -136,9 +139,7 @@ export interface ResolvedFeedJobConfig {
    * plus D1 rows translated to knob names, filling only gaps the env does
    * not set. Identical to the caller's record when no D1 rows exist.
    */
-  mergedKnobs(
-    envStrings: Record<string, string | undefined>,
-  ): Record<string, string | undefined>;
+  mergedKnobs(envStrings: Record<string, string | undefined>): Record<string, string | undefined>;
   /** Effective values + their source, for the route / UX. */
   view(): Record<string, FeedJobConfigValueView>;
 }
@@ -146,8 +147,7 @@ export interface ResolvedFeedJobConfig {
 type EnvStrings = Record<string, string | undefined>;
 
 /** #7422 — the definitions switch env knob. */
-export const FEED_JOB_USE_STORED_DEFINITIONS_KNOB =
-  "FEED_JOB_USE_STORED_DEFINITIONS";
+export const FEED_JOB_USE_STORED_DEFINITIONS_KNOB = "FEED_JOB_USE_STORED_DEFINITIONS";
 
 /**
  * #7422 — strict env-knob parse for the switch (the #4312 idiom):
@@ -221,11 +221,8 @@ export function resolveFeedJobConfig(
 
   const maxAgeDays = {
     wikipedia:
-      rowNumber(FEED_JOB_CONFIG_KEYS.maxAgeDaysWikipedia) ??
-      DEFAULT_MAX_AGE_DAYS.wikipedia,
-    holdings:
-      rowNumber(FEED_JOB_CONFIG_KEYS.maxAgeDaysHoldings) ??
-      DEFAULT_MAX_AGE_DAYS.holdings,
+      rowNumber(FEED_JOB_CONFIG_KEYS.maxAgeDaysWikipedia) ?? DEFAULT_MAX_AGE_DAYS.wikipedia,
+    holdings: rowNumber(FEED_JOB_CONFIG_KEYS.maxAgeDaysHoldings) ?? DEFAULT_MAX_AGE_DAYS.holdings,
   };
 
   const holdingsUrlTemplate =
@@ -234,8 +231,7 @@ export function resolveFeedJobConfig(
   const holdingsProducts = {
     ...ISHARES_HOLDINGS_PRODUCTS,
     ...((byKey.get(FEED_JOB_CONFIG_KEYS.holdingsProducts) as
-      | Record<string, { productId: string; slug: string }>
-      | undefined) ?? {}),
+      Record<string, { productId: string; slug: string }> | undefined) ?? {}),
   };
 
   const holdingsEtfByIndex: Record<string, string> = { ...HOLDINGS_ETF_BY_INDEX };
@@ -253,42 +249,30 @@ export function resolveFeedJobConfig(
       typeof value === "object" &&
       value !== null
     ) {
-      wikipediaLayouts[key.slice("feedJob:wikipedia:layout:".length)] =
-        value as WikipediaLayout;
+      wikipediaLayouts[key.slice("feedJob:wikipedia:layout:".length)] = value as WikipediaLayout;
     } else if (key.startsWith("feedJob:indexSource:")) {
-      indexSourceByIndex[key.slice("feedJob:indexSource:".length)] =
-        value as IndexSourceFamily;
+      indexSourceByIndex[key.slice("feedJob:indexSource:".length)] = value as IndexSourceFamily;
     } else if (key.startsWith("feedJob:") && key.endsWith(":cadenceMinutes")) {
-      cadenceByJob.set(
-        key.slice("feedJob:".length, -":cadenceMinutes".length),
-        value as number,
-      );
+      cadenceByJob.set(key.slice("feedJob:".length, -":cadenceMinutes".length), value as number);
     } else if (key.startsWith("feedJob:") && key.endsWith(":staleAfterMinutes")) {
-      staleByJob.set(
-        key.slice("feedJob:".length, -":staleAfterMinutes".length),
-        value as number,
-      );
+      staleByJob.set(key.slice("feedJob:".length, -":staleAfterMinutes".length), value as number);
     } else if (key.startsWith("feedJob:") && key.endsWith(":optionsChainsShards")) {
       shardsByJob.set(
         key.slice("feedJob:".length, -":optionsChainsShards".length),
         value as number,
       );
     } else if (key.startsWith("feedJob:minMembers:")) {
-      minMembersRows.set(
-        key.slice("feedJob:minMembers:".length),
-        value as number,
-      );
+      minMembersRows.set(key.slice("feedJob:minMembers:".length), value as number);
     }
   }
 
   const userAgent =
-    (byKey.get(FEED_JOB_CONFIG_KEYS.userAgent) as string | undefined) ??
-    WIKIPEDIA_INDEX_USER_AGENT;
-  const keepPerIndex =
-    rowNumber(FEED_JOB_CONFIG_KEYS.keepPerIndex) ?? 10;
+    (byKey.get(FEED_JOB_CONFIG_KEYS.userAgent) as string | undefined) ?? WIKIPEDIA_INDEX_USER_AGENT;
+  const keepPerIndex = rowNumber(FEED_JOB_CONFIG_KEYS.keepPerIndex) ?? 10;
   const etfExcludeSymbols = (
-    (byKey.get(FEED_JOB_CONFIG_KEYS.etfExcludeSymbols) as string[] | undefined) ??
-    [...ETF_EXCLUDE_SYMBOLS]
+    (byKey.get(FEED_JOB_CONFIG_KEYS.etfExcludeSymbols) as string[] | undefined) ?? [
+      ...ETF_EXCLUDE_SYMBOLS,
+    ]
   ).map((symbol) => symbol.toUpperCase());
 
   // #7654 — the #7422 file-only switch is retired: stored D1
@@ -297,9 +281,7 @@ export function resolveFeedJobConfig(
   // parsed for validation above but can no longer select the
   // file-only composition that broke seeding/feed runs.
   if (env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] !== undefined) {
-    parseUseStoredDefinitionsEnv(
-      env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] as string,
-    );
+    parseUseStoredDefinitionsEnv(env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] as string);
   }
   const useStoredDefinitions = true;
 
@@ -342,10 +324,10 @@ export function resolveFeedJobConfig(
     keepPerIndex,
     etfExcludeSymbols,
     cadenceMinutes(jobId: string): number {
-      return resolveFeedJobCadenceMinutes(
+      return resolveFeedScheduleIntervalMinutes(
         env,
         jobId,
-        cadenceByJob.get(jobId) ?? FEED_JOB_DEFAULTS.cadenceMinutes,
+        cadenceByJob.get(jobId) ?? SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES,
       );
     },
     staleAfterMinutes(jobId: string): number {
@@ -363,16 +345,10 @@ export function resolveFeedJobConfig(
       );
     },
     cadenceSource(jobId: string): FeedJobConfigSource {
-      return sourceOf(
-        feedJobCadenceKey(jobId),
-        feedJobKnobKey(jobId, "CADENCE_MINUTES"),
-      );
+      return sourceOf(feedJobCadenceKey(jobId), feedJobKnobKey(jobId, "CADENCE_MINUTES"));
     },
     staleSource(jobId: string): FeedJobConfigSource {
-      return sourceOf(
-        feedJobStaleKey(jobId),
-        feedJobKnobKey(jobId, "STALE_MINUTES"),
-      );
+      return sourceOf(feedJobStaleKey(jobId), feedJobKnobKey(jobId, "STALE_MINUTES"));
     },
     optionsChainsShardsSource(jobId: string): FeedJobConfigSource {
       return sourceOf(
@@ -408,11 +384,7 @@ export function resolveFeedJobConfig(
       );
     },
     minMembers(index: string): number {
-      return (
-        minMembersRows.get(index) ??
-        (INDEX_MIN_MEMBERS as Record<string, number>)[index] ??
-        0
-      );
+      return minMembersRows.get(index) ?? (INDEX_MIN_MEMBERS as Record<string, number>)[index] ?? 0;
     },
     minMembersByIndex(): Record<string, number> {
       const out: Record<string, number> = {};
@@ -460,10 +432,22 @@ export function resolveFeedJobConfig(
       const put = (key: string, value: unknown, envKnob?: string) => {
         view[key] = { value, source: sourceOf(key, envKnob) };
       };
-      put(FEED_JOB_CONFIG_KEYS.timeoutRefreshMs, timeouts.refreshMs, FEED_JOB_TIMEOUT_KNOBS.refreshMs);
+      put(
+        FEED_JOB_CONFIG_KEYS.timeoutRefreshMs,
+        timeouts.refreshMs,
+        FEED_JOB_TIMEOUT_KNOBS.refreshMs,
+      );
       put(FEED_JOB_CONFIG_KEYS.timeoutFetchMs, timeouts.fetchMs, FEED_JOB_TIMEOUT_KNOBS.fetchMs);
-      put(FEED_JOB_CONFIG_KEYS.timeoutCaptureMs, timeouts.captureMs, FEED_JOB_TIMEOUT_KNOBS.captureMs);
-      put(FEED_JOB_CONFIG_KEYS.timeoutExecutionMs, timeouts.executionMs, FEED_JOB_TIMEOUT_KNOBS.executionMs);
+      put(
+        FEED_JOB_CONFIG_KEYS.timeoutCaptureMs,
+        timeouts.captureMs,
+        FEED_JOB_TIMEOUT_KNOBS.captureMs,
+      );
+      put(
+        FEED_JOB_CONFIG_KEYS.timeoutExecutionMs,
+        timeouts.executionMs,
+        FEED_JOB_TIMEOUT_KNOBS.executionMs,
+      );
       put(FEED_JOB_CONFIG_KEYS.timeoutVerifyMs, timeouts.verifyMs, FEED_JOB_TIMEOUT_KNOBS.verifyMs);
       put(FEED_JOB_CONFIG_KEYS.maxAgeDaysWikipedia, maxAgeDays.wikipedia);
       put(FEED_JOB_CONFIG_KEYS.maxAgeDaysHoldings, maxAgeDays.holdings);
@@ -551,9 +535,7 @@ export async function resolveFeedJobConfigFromStore(
  * with no AGENT_DB binding resolves env + file defaults — never throws
  * for the missing store.
  */
-export async function loadFeedJobConfigSnapshot(
-  env: Env,
-): Promise<ResolvedFeedJobConfig> {
+export async function loadFeedJobConfigSnapshot(env: Env): Promise<ResolvedFeedJobConfig> {
   const store = createFeedJobConfigAdapter(env);
   return resolveFeedJobConfigFromStore(envStringsOf(env), store);
 }
@@ -575,10 +557,7 @@ export async function loadFeedJobConfigSnapshotOrDefaults(
   try {
     return await loadFeedJobConfigSnapshot(env);
   } catch (err) {
-    if (
-      err instanceof Error &&
-      err.message.startsWith("FEED_JOB_CONFIG_INVALID")
-    ) {
+    if (err instanceof Error && err.message.startsWith("FEED_JOB_CONFIG_INVALID")) {
       throw err;
     }
     onError?.(err);
@@ -589,9 +568,7 @@ export async function loadFeedJobConfigSnapshotOrDefaults(
 /** The string-valued env entries (the registries' knob source). */
 function envStringsOf(env: Env): EnvStrings {
   const out: EnvStrings = {};
-  for (const [key, value] of Object.entries(
-    env as unknown as Record<string, unknown>,
-  )) {
+  for (const [key, value] of Object.entries(env as unknown as Record<string, unknown>)) {
     if (typeof value === "string") out[key] = value;
   }
   return out;

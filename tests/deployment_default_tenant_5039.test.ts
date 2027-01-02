@@ -24,10 +24,7 @@ import {
   DEPLOYMENT_DEFAULT_WORKSPACE_ID,
 } from "../src/config/tenantDefaults";
 import { IAAA_DEFAULT_TENANT_ID, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import {
-  resolveCaptureUserLogin,
-  resolveRunContext,
-} from "../src/data/providerCapturePorts";
+import { resolveCaptureUserLogin, resolveRunContext } from "@supra/tap";
 
 function readSource(relPath: string): string {
   return readFileSync(resolve(process.cwd(), relPath), "utf8");
@@ -55,7 +52,9 @@ describe("#5039 single deployment-default tenant", () => {
     expect(dataProvidersSrc).toContain("DEPLOYMENT_DEFAULT_TENANT_ID");
     expect(dataProvidersSrc).not.toMatch(/const CAPTURE_TENANT_ID\s*=\s*"default"/);
 
-    const canonicalSeedSrc = readSource("archive/src/agents/orchestrator/canonicalReportSeed.deprecated.ts");
+    const canonicalSeedSrc = readSource(
+      "archive/src/agents/orchestrator/canonicalReportSeed.deprecated.ts",
+    );
     expect(canonicalSeedSrc).toContain("DEPLOYMENT_DEFAULT_WORKSPACE_ID");
     expect(canonicalSeedSrc).not.toMatch(/workspaceId:\s*"primary"/);
 
@@ -66,9 +65,7 @@ describe("#5039 single deployment-default tenant", () => {
     // Issue #6935 (slice 6, D7): the chain-schedule reconcile moved
     // Worker-side — the workspace default is wired in the service now,
     // not in the agent (the agent method delegates to it).
-    const privacyReconcileSrc = readSource(
-      "src/services/privacyReconcileService.ts",
-    );
+    const privacyReconcileSrc = readSource("src/services/privacyReconcileService.ts");
     expect(privacyReconcileSrc).toContain("DEPLOYMENT_DEFAULT_WORKSPACE_ID");
     expect(privacyReconcileSrc).not.toMatch(/workspaceId:\s*"primary"/);
 

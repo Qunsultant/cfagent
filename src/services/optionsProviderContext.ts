@@ -62,7 +62,7 @@
  * is deliberately out of this slice.
  */
 
-import { DATA_PROVIDER_IDS, type DataProviderCapability } from "../trading/dataProviders/contract";
+import { DATA_PROVIDER_IDS, type DataProviderCapability } from "@supra/tap";
 import {
   BROKER_IDENTITIES,
   BROKER_IDS,

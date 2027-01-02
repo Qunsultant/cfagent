@@ -37,11 +37,7 @@ import {
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { resolveFeedJob, resolveFeedJobWithUniverse } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 // ---------------------------------------------------------------------------
@@ -71,9 +67,7 @@ function quote(symbol: string, price = 100): MarketDataResearchQuote {
 
 const SYMBOLS = ["AAPL", "MSFT", "NVDA"];
 
-async function sp400UniverseStore(
-  symbols: string[] = SYMBOLS,
-): Promise<IndexListStore> {
+async function sp400UniverseStore(symbols: string[] = SYMBOLS): Promise<IndexListStore> {
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "sp400",
@@ -171,9 +165,7 @@ describe("runFeedJob yahoo-sp400-quotes (#4193)", () => {
     expect(calls[0].symbols).toEqual(SYMBOLS);
     const artifact = await datasetStore.latest("yahoo", "quotes");
     expect(artifact?.jobId).toBe("yahoo-quotes");
-    expect(
-      artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol),
-    ).toEqual(SYMBOLS);
+    expect(artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol)).toEqual(SYMBOLS);
     expect(artifact?.universe).toMatchObject({
       index: "sp400",
       label: "S&P MidCap 400",

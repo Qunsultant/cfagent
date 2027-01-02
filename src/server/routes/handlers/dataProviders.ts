@@ -61,6 +61,7 @@
  * verified/enabled into servability.
  */
 
+import { SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES } from "@supra/tik";
 import { createETradeDataProviderFromEnv, verifyETradeDataProvider } from "@supra/tap";
 import { createETradeService } from "../../../services/etrade";
 import type { Env } from "../../../types";
@@ -92,10 +93,10 @@ import {
   type ProviderLifecycleAuditEvent,
   type ProviderVerifier,
   type FetchOutcomeRecorder,
-} from "../../../trading";
-import type { ProviderConfigStore } from "../../../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../../../data/providerCapturePorts";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+} from "@supra/tap";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { ProviderCaptureStore } from "@supra/tap";
+import { buildDataProviderPorts } from "@supra/tap";
 import type { FeedDatasetArtifact, FeedDatasetStore } from "@supra/tap";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import {
@@ -652,7 +653,7 @@ async function feedViewFor(
       dataset: def.dataset,
       elements: [...def.elements],
       universeLabel: def.universe.label,
-      cadenceMinutes: def.cadenceMinutes,
+      cadenceMinutes: SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES,
       staleAfterMinutes: def.staleAfterMinutes,
       state: "not-configured",
       lastRun: null,

@@ -36,8 +36,8 @@ import { createWorkflowResearchStepDeps } from "../src/supra/supraflo/adapters/r
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
 import { applyMigrations } from "../src/data/migrationRunner";
-import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
-import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
+import { createProviderConfigAdapter, ensureProviderConfigTables } from "@supra/tap";
+import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "@supra/tap";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { registerResearchSteps } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
@@ -97,7 +97,10 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
   it("screenerStepDepsForWorkflow body", () => {
     expectNoStubWiring(
       "screenerStepDepsForWorkflow",
-      functionBody(readSrc("src/supra/supraflo/adapters/screenerPipelineJobs.ts"), "screenerStepDepsForWorkflow"),
+      functionBody(
+        readSrc("src/supra/supraflo/adapters/screenerPipelineJobs.ts"),
+        "screenerStepDepsForWorkflow",
+      ),
     );
   });
 
@@ -114,14 +117,20 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
   it("createWorkflowResearchStepDeps body", () => {
     expectNoStubWiring(
       "createWorkflowResearchStepDeps",
-      functionBody(readSrc("src/supra/supraflo/adapters/researchWorkflowStageDeps.ts"), "createWorkflowResearchStepDeps"),
+      functionBody(
+        readSrc("src/supra/supraflo/adapters/researchWorkflowStageDeps.ts"),
+        "createWorkflowResearchStepDeps",
+      ),
     );
   });
 
   it("createManualOptionsCanonicalLeg body", () => {
     expectNoStubWiring(
       "createManualOptionsCanonicalLeg",
-      functionBody(readSrc("src/workflows/optionsCanonicalLeg.ts"), "createManualOptionsCanonicalLeg"),
+      functionBody(
+        readSrc("src/workflows/optionsCanonicalLeg.ts"),
+        "createManualOptionsCanonicalLeg",
+      ),
     );
   });
 
@@ -191,13 +200,21 @@ function poisonedNamespace(name: string): unknown {
   return { idFromName: boom, idFromString: boom, get: boom };
 }
 
-function makeEnv(): { env: Env; d1: FakeD1Database; r2: Map<string, { bytes: Uint8Array; customMetadata?: Record<string, string> }> } {
+function makeEnv(): {
+  env: Env;
+  d1: FakeD1Database;
+  r2: Map<string, { bytes: Uint8Array; customMetadata?: Record<string, string> }>;
+} {
   const d1 = new FakeD1Database();
   const r2 = new Map<string, { bytes: Uint8Array; customMetadata?: Record<string, string> }>();
   const env = {
     AGENT_DB: d1,
     REPORTS_BUCKET: {
-      put: async (key: string, value: Uint8Array, opts?: { customMetadata?: Record<string, string> }) => {
+      put: async (
+        key: string,
+        value: Uint8Array,
+        opts?: { customMetadata?: Record<string, string> },
+      ) => {
         r2.set(key, { bytes: value, customMetadata: opts?.customMetadata });
       },
       get: async (key: string) => {
@@ -206,7 +223,10 @@ function makeEnv(): { env: Env; d1: FakeD1Database; r2: Map<string, { bytes: Uin
         return {
           customMetadata: found.customMetadata ?? {},
           arrayBuffer: async () =>
-            found.bytes.buffer.slice(found.bytes.byteOffset, found.bytes.byteOffset + found.bytes.byteLength),
+            found.bytes.buffer.slice(
+              found.bytes.byteOffset,
+              found.bytes.byteOffset + found.bytes.byteLength,
+            ),
         };
       },
     },
@@ -248,7 +268,10 @@ describe("#6699 workflow deps execute without touching an agent namespace (runti
         chargeGoalScreenQuota: (input: { userLogin: string; runId: string }) => Promise<void>;
       };
     };
-    expect(deps.stageServices, "workflow screener deps bind stage services, not an agent").toBeDefined();
+    expect(
+      deps.stageServices,
+      "workflow screener deps bind stage services, not an agent",
+    ).toBeDefined();
     const stage = deps.stageServices!("owner@example.com");
     const feed = await stage.screenFeedStage("run-goal-1", {
       request: { trigger: "manual", userLogin: "owner@example.com", provider: "yahoo" },
@@ -257,11 +280,20 @@ describe("#6699 workflow deps execute without touching an agent namespace (runti
       goalScreen: { symbols: ["AAPL", "MSFT"] },
     });
     expect(feed.goalSymbols).toEqual(["AAPL", "MSFT"]);
-    await stage.chargeGoalScreenQuota({ userLogin: "owner@example.com", runId: "goalScreen:run-goal-1" });
+    await stage.chargeGoalScreenQuota({
+      userLogin: "owner@example.com",
+      runId: "goalScreen:run-goal-1",
+    });
     // Same run id re-charges idempotently; a second run exceeds the daily limit of 1.
-    await stage.chargeGoalScreenQuota({ userLogin: "owner@example.com", runId: "goalScreen:run-goal-1" });
+    await stage.chargeGoalScreenQuota({
+      userLogin: "owner@example.com",
+      runId: "goalScreen:run-goal-1",
+    });
     await expect(
-      stage.chargeGoalScreenQuota({ userLogin: "owner@example.com", runId: "goalScreen:run-goal-2" }),
+      stage.chargeGoalScreenQuota({
+        userLogin: "owner@example.com",
+        runId: "goalScreen:run-goal-2",
+      }),
     ).rejects.toThrow(/quota/i);
   });
 
@@ -364,9 +396,8 @@ describe("#6699 workflow deps execute without touching an agent namespace (runti
     ).output as { held: boolean; confirmationId?: string };
     expect(delivery.held).toBe(true);
     expect(typeof delivery.confirmationId).toBe("string");
-    const evaluation = (
-      await registry.resolve("evaluate.apply")({ ...baseCtx, kind: "evaluate" })
-    ).output as { aggregates: { evaluated: number } } | null;
+    const evaluation = (await registry.resolve("evaluate.apply")({ ...baseCtx, kind: "evaluate" }))
+      .output as { aggregates: { evaluated: number } } | null;
     expect(evaluation?.aggregates.evaluated).toBe(0);
     const evalRows = d1.sqlite
       .prepare("SELECT run_id FROM research_evaluations WHERE run_id = ?")

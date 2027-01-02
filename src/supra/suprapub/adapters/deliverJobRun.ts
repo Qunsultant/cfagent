@@ -1,11 +1,24 @@
 /** Deliver-job execution (split from deliverJobs.ts, #8446). */
-import { DeliverJobError, DeliverJobRegistry, DELIVER_JOB_CODES, DELIVER_JOB_RUN_FAILED, DELIVER_GAP_CODES, validateDeliverChannels, structuredLog, safeJson, type DeliverChannel, type DeliverChannelSenders, type DeliverJobDefinition } from "./deliverJobs";
+import {
+  DeliverJobError,
+  DeliverJobRegistry,
+  DELIVER_JOB_CODES,
+  DELIVER_JOB_RUN_FAILED,
+  DELIVER_GAP_CODES,
+  validateDeliverChannels,
+  structuredLog,
+  safeJson,
+  type DeliverChannel,
+  type DeliverChannelSenders,
+  type DeliverJobDefinition,
+} from "./deliverJobs";
 import { deliverScreenerToSlack } from "./screenerSlackDelivery";
 import { ETradeWebhookService } from "./tradingWebhooks";
 import { createDeliverySuppressor } from "../core/suppression";
 import { deliveryDestinationFor } from "../core/destinations";
 import { type AsyncDeliverySuppressor, type DeliverySuppressor } from "../ports/claimStorePorts";
-import { scrubFailureMessage, type DataProviderId, type IndexId } from "../../../trading";
+import { type IndexId } from "../../../trading";
+import { scrubFailureMessage, type DataProviderId } from "@supra/tap";
 import type {
   GeneratedDatasetArtifact,
   GeneratedDatasetStore,
@@ -18,16 +31,14 @@ import {
   type DeliveryDatasetStore,
   type DeliveryReportRecord,
 } from "../../../data/deliveryDatasetPorts";
-import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
-import {
-  normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { buildGenerateJobRegistry } from "@supra/doc";
-import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "../../../services/cfpayA2A";
+import {
+  cfpaySendEmail,
+  cfpaySendEmailWithAttachments,
+  getCfpayConfig,
+} from "../../../services/cfpayA2A";
 import { createEmailSender } from "./cloudflareEmailSender";
 import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 import type { Env } from "../../../types";
@@ -40,10 +51,7 @@ import {
   readSupraSetSettings,
 } from "@supra/set";
 import { MCP_GLOBAL_SCOPE_ID } from "../../../data/d1McpStore";
-import {
-  DELIVER_CHANNEL_IDS,
-  type DeliverChannelId,
-} from "../../suprareg/catalogue/index";
+import { DELIVER_CHANNEL_IDS, type DeliverChannelId } from "../../suprareg/catalogue/index";
 
 export interface DeliverJobDeps {
   /** The generated-dataset store (the input copies). */
@@ -239,7 +247,14 @@ export async function runDeliverJob(
   const finish = async (
     partial: Omit<
       DeliverRunResult,
-      "jobId" | "runId" | "artifactId" | "inputArtifactId" | "inputRunId" | "reportsDelivered" | "channelOutcomes" | "suppressedClaims"
+      | "jobId"
+      | "runId"
+      | "artifactId"
+      | "inputArtifactId"
+      | "inputRunId"
+      | "reportsDelivered"
+      | "channelOutcomes"
+      | "suppressedClaims"
     > & {
       reports: DeliveryReportRecord[];
       inputArtifact: GeneratedDatasetArtifact | undefined;
@@ -274,47 +289,47 @@ export async function runDeliverJob(
     // ledger records the coded failure, artifactId is null.
     const artifact = partial.inputArtifact
       ? await deps.deliveryStore.store({
-      jobId: def.id,
-      generateJobId: def.generateJobId,
-      analyzeJobId: def.analyzeJobId,
-      enrichJobId: def.enrichJobId,
-      feedJobId: def.feedJobId,
-      sourceId: def.sourceId,
-      dataset: def.dataset,
-      universe: partial.inputArtifact?.universe ?? {
-        kind: "index",
-        index: def.universe.index,
-        label: def.universe.label,
-        snapshotDate: null,
-        sourceLabel: null,
-        size: 0,
-      },
-      inputArtifactId: partial.inputArtifact?.id ?? "",
-      inputRunId: partial.inputArtifact?.run.runId ?? "",
-      inputAsOf: partial.inputArtifact?.createdAt ?? "",
-      channelsRequested: channels,
-      reports: partial.reports,
-      summary,
-      run: {
-        runId,
-        trigger,
-        kind,
-        // Issue #5102 (F5 of #5094): the generating run's tuple
-        // when the caller carries it; explicit nulls otherwise —
-        // the run still records, it is not a failure.
-        accountType: opts.accountType ?? null,
-        accountId: opts.accountId ?? null,
-        bindingScope: opts.bindingScope ?? null,
-        bindingSource: opts.bindingSource ?? null,
-        startedAt,
-        finishedAt,
-        status: partial.status,
-        requested: partial.requested,
-        received: partial.received,
-        failed: partial.failed,
-        codedError: partial.codedError,
-        errorMessage: partial.errorMessage,
-      },
+          jobId: def.id,
+          generateJobId: def.generateJobId,
+          analyzeJobId: def.analyzeJobId,
+          enrichJobId: def.enrichJobId,
+          feedJobId: def.feedJobId,
+          sourceId: def.sourceId,
+          dataset: def.dataset,
+          universe: partial.inputArtifact?.universe ?? {
+            kind: "index",
+            index: def.universe.index,
+            label: def.universe.label,
+            snapshotDate: null,
+            sourceLabel: null,
+            size: 0,
+          },
+          inputArtifactId: partial.inputArtifact?.id ?? "",
+          inputRunId: partial.inputArtifact?.run.runId ?? "",
+          inputAsOf: partial.inputArtifact?.createdAt ?? "",
+          channelsRequested: channels,
+          reports: partial.reports,
+          summary,
+          run: {
+            runId,
+            trigger,
+            kind,
+            // Issue #5102 (F5 of #5094): the generating run's tuple
+            // when the caller carries it; explicit nulls otherwise —
+            // the run still records, it is not a failure.
+            accountType: opts.accountType ?? null,
+            accountId: opts.accountId ?? null,
+            bindingScope: opts.bindingScope ?? null,
+            bindingSource: opts.bindingSource ?? null,
+            startedAt,
+            finishedAt,
+            status: partial.status,
+            requested: partial.requested,
+            received: partial.received,
+            failed: partial.failed,
+            codedError: partial.codedError,
+            errorMessage: partial.errorMessage,
+          },
           nowIso: finishedAt,
         })
       : null;
@@ -462,7 +477,11 @@ export async function runDeliverJob(
 
   const allFailed = requested > 0 && received === 0;
   return finish({
-    status: allFailed ? "failed" : failed > 0 || (requested === 0 && deliveredReports.length > 0) ? "partial" : "completed",
+    status: allFailed
+      ? "failed"
+      : failed > 0 || (requested === 0 && deliveredReports.length > 0)
+        ? "partial"
+        : "completed",
     requested,
     received,
     failed,
@@ -496,7 +515,17 @@ async function deliverOneChannel(args: {
   emailTo: string | null;
   webhookUrl: string | null;
 }): Promise<DeliveryChannelRecord> {
-  const { channel, def, report, content, inputArtifact, deps, suppressor, suppressedClaims, runId } = args;
+  const {
+    channel,
+    def,
+    report,
+    content,
+    inputArtifact,
+    deps,
+    suppressor,
+    suppressedClaims,
+    runId,
+  } = args;
   const base = { channel, formats: content.formats };
   const notConfigured = (codedError: string, errorMessage: string): DeliveryChannelRecord => ({
     ...base,
@@ -726,7 +755,9 @@ async function deliverOneChannel(args: {
         formats: content.formats,
         generatedArtifactId: inputArtifact.id,
         generatedRunId: inputArtifact.run.runId,
-        ...(content.textFormat === "json" ? { report: safeJson(content.text) } : { text: content.text }),
+        ...(content.textFormat === "json"
+          ? { report: safeJson(content.text) }
+          : { text: content.text }),
       },
       ...(args.webhookUrl ? { url: args.webhookUrl } : {}),
     });
@@ -752,4 +783,3 @@ async function deliverOneChannel(args: {
     return failedRecord(scrubbed(err));
   }
 }
-

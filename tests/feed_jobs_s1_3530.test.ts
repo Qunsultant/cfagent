@@ -30,10 +30,7 @@
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import type {
-  FeedDatasetArtifact,
-  FeedDatasetStore,
-} from "@supra/tap";
+import type { FeedDatasetArtifact, FeedDatasetStore } from "@supra/tap";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { createD1FeedDatasetDb, D1FeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
@@ -48,16 +45,9 @@ import {
   FeedJobError,
   FEED_JOB_CODES,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
-import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
-import {
-  ensureCaptureTable,
-  listCapturesByRun,
-} from "../src/trading/dataProviders/captureStore";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
+import { createYahooDataProvider } from "@supra/tap";
+import { ensureCaptureTable, listCapturesByRun } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 // ---------------------------------------------------------------------------
@@ -176,7 +166,10 @@ function artifactInput(overrides?: Partial<FeedDatasetArtifact>): {
 describe("feed dataset store conformance (#3530 S1)", () => {
   const stores: Array<{ name: string; make: () => FeedDatasetStore }> = [
     { name: "in-memory", make: () => new InMemoryFeedDatasetStore() },
-    { name: "d1", make: () => new D1FeedDatasetStore(createD1FeedDatasetDb(new MockD1Database() as never)) },
+    {
+      name: "d1",
+      make: () => new D1FeedDatasetStore(createD1FeedDatasetDb(new MockD1Database() as never)),
+    },
   ];
 
   for (const { name, make } of stores) {
@@ -290,7 +283,9 @@ describe("feed dataset store conformance (#3530 S1)", () => {
         ids.push(stored.id);
       }
       // All 12 survive: no prune ran while the units stored.
-      expect((await store.listRuns("yahoo", "quotes", 50)).map((r) => r.run.runId)).toHaveLength(12);
+      expect((await store.listRuns("yahoo", "quotes", 50)).map((r) => r.run.runId)).toHaveLength(
+        12,
+      );
       expect((await store.get(ids[0]!))?.run.runId).toBe("feed-run-1");
       // The collation's own (normal) store prunes back to 10.
       await store.store({
@@ -298,7 +293,7 @@ describe("feed dataset store conformance (#3530 S1)", () => {
         nowIso: iso(T0 + 13 * 1000),
         run: { ...artifactInput().run, runId: "feed-run-13" },
       });
-      expect((await store.listRuns("yahoo", "quotes", 50))).toHaveLength(10);
+      expect(await store.listRuns("yahoo", "quotes", 50)).toHaveLength(10);
     });
   }
 
@@ -586,7 +581,11 @@ describe("runFeedJob (#3530 S1)", () => {
       capabilities: ["quotes"],
       isConfigured: () => true,
       getQuote: async (symbol: string) =>
-        ({ providerId: "yahoo", capability: "quotes", result: quote(symbol) }) as DataResult<QuoteResult>,
+        ({
+          providerId: "yahoo",
+          capability: "quotes",
+          result: quote(symbol),
+        }) as DataResult<QuoteResult>,
     };
     const result = await runFeedJob(
       registry,
@@ -710,7 +709,11 @@ describe("feed read path + status (#3530 S1)", () => {
     const datasetStore = await ranStore();
     const status = await buildFeedStatus(datasetStore, def, T0 + 30 * 60_000);
     expect(status.state).toBe("ready");
-    expect(status.lastRun).toMatchObject({ runId: "feed-run-read", status: "completed", received: 3 });
+    expect(status.lastRun).toMatchObject({
+      runId: "feed-run-read",
+      status: "completed",
+      received: 3,
+    });
     expect(status.snapshot).toMatchObject({ rowsPersisted: 3, ageSeconds: 1800, stale: false });
 
     // #4306 S1: the stale threshold is 44,640 minutes (31 days) now,
