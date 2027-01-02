@@ -31,7 +31,7 @@
  * explicit act and is refused downstream while the gate is off.
  */
 
-import type { StageName } from "../../../messaging/stageName";
+import type { StageName } from "@supra/que";
 import type { PipelinePolicy, RetryPolicy } from "@supra/set";
 import type { StageStatus } from "../core/stageStatus";
 import type { PipelineStage } from "../../../types";

@@ -9,7 +9,7 @@
  * record the receipt id names, so a replayed envelope re-reads the
  * same recorded payload instead of carrying a second copy.
  */
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type { WebhookEndpointTargetKind } from "../core/config";
 
 /** The one envelope type managed webhook deliveries carry. */
