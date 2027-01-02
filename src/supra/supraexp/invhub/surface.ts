@@ -28,10 +28,27 @@ import {
 
 /** The 21 InvHub areas, in surface order. Folder per area. */
 export const INVHUB_AREAS = [
-  "equity", "options", "forex", "futures", "commodities", "bonds",
-  "crypto", "etf", "opphunt", "goal-screen", "market-screen", "ooda",
-  "discovery", "planning", "risk", "capital", "simulation",
-  "evaluation", "trading", "feed", "sandbox",
+  "equity",
+  "options",
+  "forex",
+  "futures",
+  "commodities",
+  "bonds",
+  "crypto",
+  "etf",
+  "opphunt",
+  "goal-screen",
+  "market-screen",
+  "ooda",
+  "discovery",
+  "planning",
+  "risk",
+  "capital",
+  "simulation",
+  "evaluation",
+  "trading",
+  "feed",
+  "sandbox",
 ] as const;
 export type InvHubAreaId = (typeof INVHUB_AREAS)[number];
 
@@ -65,7 +82,112 @@ export interface GeneratedSectionDescriptor {
     ariaLabel: string;
     emptyText: string;
     presentation?: ReadonlyArray<PresentationColumn>;
+    presentationOnly?: boolean;
   };
+  /**
+   * Card presentation instead of a table: only the declared title,
+   * badges, description and key criteria render — internal row
+   * fields (ids, scope keys, timestamps) never reach the surface.
+   * Labels/formats/messages come from the externalized content
+   * catalogue named by the section definition.
+   */
+  cards?: GeneratedCardDefinition;
+}
+
+export type GeneratedCardAction = "run" | "edit" | "clone";
+
+export interface GeneratedCardDefinition {
+  rowProperty: string;
+  ariaLabel: string;
+  titleProperty: string;
+  /** Row property whose value selects the description/badges. */
+  kindProperty: string;
+  /** Row property holding the key-criteria object. */
+  criteriaProperty: string;
+  /** Badge row properties, labelled through content valueLabels. */
+  badgeProperties: ReadonlyArray<string>;
+  actions: ReadonlyArray<GeneratedCardAction>;
+  /** Run is offered only when row[property] equals value. */
+  runWhen?: { property: string; value: string };
+  content: {
+    emptyText: string;
+    descriptions: Record<string, string>;
+    valueLabels: Record<string, Record<string, string>>;
+    actions: Record<GeneratedCardAction | "save" | "cancel", string>;
+    runUnavailable: string;
+    nameLabel: string;
+    criteria: ReadonlyArray<{ key: string; label: string; format: string }>;
+  };
+}
+
+export interface GeneratedCardModel {
+  title: string;
+  description: string;
+  badges: string[];
+  criteria: Array<{ key: string; label: string; value: string; raw: unknown }>;
+  runAvailable: boolean;
+}
+
+function humanizeValue(value: string): string {
+  const spaced = value.replace(/[_-]+/g, " ").trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+export function formatCardCriterion(format: string, value: unknown): string {
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") {
+    if (format === "currency")
+      return value.toLocaleString("en-US", {
+        style: "currency",
+        currency: "USD",
+      });
+    if (format === "compactCurrency")
+      return value.toLocaleString("en-US", {
+        style: "currency",
+        currency: "USD",
+        notation: "compact",
+        maximumFractionDigits: 1,
+      });
+    if (format === "percent") return `${value}%`;
+    if (format === "decimalPercent") return `${Math.round(value * 100)}%`;
+    return value.toLocaleString("en-US");
+  }
+  return format === "enum" ? humanizeValue(String(value)) : String(value);
+}
+
+/** Derive card models from rows + definition; undeclared keys drop. */
+export function deriveCardModels(
+  definition: GeneratedCardDefinition,
+  rows: ReadonlyArray<Record<string, unknown>>,
+): GeneratedCardModel[] {
+  return rows.map((row) => {
+    const kind = String(row[definition.kindProperty] ?? "");
+    const criteriaSource =
+      row[definition.criteriaProperty] && typeof row[definition.criteriaProperty] === "object"
+        ? (row[definition.criteriaProperty] as Record<string, unknown>)
+        : {};
+    return {
+      title: String(row[definition.titleProperty] ?? ""),
+      description: definition.content.descriptions[kind] ?? "",
+      badges: definition.badgeProperties
+        .map((property) => definition.content.valueLabels[property]?.[String(row[property] ?? "")])
+        .filter((label): label is string => Boolean(label)),
+      criteria: definition.content.criteria
+        .filter(
+          (criterion) =>
+            criteriaSource[criterion.key] !== undefined && criteriaSource[criterion.key] !== null,
+        )
+        .map((criterion) => ({
+          key: criterion.key,
+          label: criterion.label,
+          value: formatCardCriterion(criterion.format, criteriaSource[criterion.key]),
+          raw: criteriaSource[criterion.key],
+        })),
+      runAvailable:
+        !definition.runWhen ||
+        String(row[definition.runWhen.property] ?? "") === definition.runWhen.value,
+    };
+  });
 }
 
 /** Custom is chart/digest/KPI only — typed placeholders, no fake data. */
@@ -112,9 +234,7 @@ export function projectFormDataToSchema(
   const properties = schema.properties;
   if (typeof properties !== "object" || properties === null) return formData;
   const declared = properties as Record<string, unknown>;
-  return Object.fromEntries(
-    Object.entries(formData).filter(([key]) => key in declared),
-  );
+  return Object.fromEntries(Object.entries(formData).filter(([key]) => key in declared));
 }
 
 function pickProperties(schema: JsonSchema, pick: ReadonlyArray<string>): JsonSchema {
@@ -126,6 +246,7 @@ function pickProperties(schema: JsonSchema, pick: ReadonlyArray<string>): JsonSc
       picked[name] = (properties as Record<string, unknown>)[name];
     }
   }
+  if (pick.length === 0) return { type: "object", properties: {} };
   if (Object.keys(picked).length === 0) return schema;
   const required = Array.isArray(schema.required)
     ? schema.required.filter((name) => typeof name === "string" && name in picked)
@@ -157,6 +278,11 @@ export function deriveGeneratedSection(
     formSchema = descriptor.form.pickProperties
       ? pickProperties(request, descriptor.form.pickProperties)
       : request;
+    // Section heading renders once (GeneratedSectionView); the
+    // operation schema's internal title/description must not leak
+    // into the form (live defect: request-body text shown twice).
+    const { title: _t, description: _d, ...formRest } = formSchema as Record<string, unknown>;
+    formSchema = formRest as JsonSchema;
     for (const binding of descriptor.form.pickers ?? []) {
       const options = pickerEntries(binding.kind)
         .filter((entry) => !binding.includeIds || binding.includeIds.includes(entry.id))
@@ -172,7 +298,11 @@ export function deriveGeneratedSection(
   return {
     descriptor,
     formSchema,
-    rowSchema: descriptor.table ? rowSchemaOf(response, descriptor.table.rowProperty) : null,
+    rowSchema: descriptor.table
+      ? rowSchemaOf(response, descriptor.table.rowProperty)
+      : descriptor.cards
+        ? rowSchemaOf(response, descriptor.cards.rowProperty)
+        : null,
     run: descriptor.form
       ? {
           path: descriptor.operation.path,
@@ -182,4 +312,3 @@ export function deriveGeneratedSection(
       : null,
   };
 }
-
