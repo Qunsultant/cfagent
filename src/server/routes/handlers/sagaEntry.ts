@@ -35,12 +35,12 @@ import {
   type PaidScreenStorePorts,
 } from "../../../services/paidScreenSubmission";
 import type { NativeCommercialAccount } from "../../../services/nativeMonetization";
-import { sagaCompensationDisclosure } from "../../../workflows/sagaCompensation";
+import { sagaCompensationDisclosure } from "../../../supra/supraflo/workflows/sagaCompensation";
 import { newRunId } from "../../../services/executionTreeIds";
-import { sagaWorkflowInstanceId } from "../../../workflows/sagaJourneyGate";
+import { sagaWorkflowInstanceId } from "../../../supra/supraflo/workflows/sagaJourneyGate";
 import { startManagedWorkflowInstance } from "../../../supra/supraflo/adapters/workflowInstanceSeam";
-import type { SagaTradeIntent } from "../../../workflows/sagaTradeLeg";
-import type { SagaParams } from "../../../workflows/sagaWorkflowFlow";
+import type { SagaTradeIntent } from "../../../supra/supraflo/workflows/sagaTradeLeg";
+import type { SagaParams } from "../../../supra/supraflo/workflows/sagaWorkflowFlow";
 import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
 import {
   recordSagaProjectionRow,

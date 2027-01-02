@@ -17,16 +17,16 @@ import { parseStockScreenRequest } from "../../../trading";
 import {
   type StockScreenDelivery,
   type StockScreenRunSpec,
-} from "../../../workflows/stockScreenSpecTypes";
-import { specCanonicalFields } from "../../../workflows/stockScreenSpecTypes";
+} from "../../../supra/supraflo/workflows/stockScreenSpecTypes";
+import { specCanonicalFields } from "../../../supra/supraflo/workflows/stockScreenSpecTypes";
 import { screenerOutcomeFromRunResult, manualDeliveryIdentity } from "@supra/pub/delivery";
 import { isPortfolioContextEnabled } from "../../../services/screeningFlags";
 import { configuredAppBaseUrl } from "../../../config/envBindings";
 import type { ETradeService } from "../../../services/etrade";
-import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
-import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";
-import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
-import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
+import { workflowAcceptedResponse } from "../../../supra/supraflo/workflows/screenerWorkflowRoutes";
+import { startStockScreenWorkflowOrNull } from "../../../supra/supraflo/workflows/screenExecutionBroker";
+import { runStockScreenViaEngine } from "../../../supra/supraflo/workflows/runStockScreenViaEngine";
+import { persistThenDeliverAll } from "../../../supra/supraflo/workflows/screenRunFinalize";
 import { publishManualScreenerRun } from "./etradeBroker";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";

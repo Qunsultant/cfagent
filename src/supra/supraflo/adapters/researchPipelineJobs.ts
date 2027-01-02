@@ -30,7 +30,7 @@ import {
   researchArtifactKey,
   researchEngineJobId,
   type ResearchEvaluationStorePort,
-} from "../../../workflows/researchDataPorts";
+} from "../workflows/researchDataPorts";
 import { jobDefinitionSpec } from "../seeds/jobDefinitionSpecs";
 import { bindJobDefinitionParams } from "../core/jobDefinitionParamBinders";
 import {

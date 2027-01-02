@@ -29,8 +29,8 @@ import type { Env } from "../types";
 import type { ScreenerStagePort, ScreenerAnalysisStageInput, ScreenerAnalysisStageOutput, ScreenerDeliverStageInput, ScreenerDeliverStageOutput, ScreenerFeedStageInput, ScreenerFeedStageOutput, ScreenerGatherStageInput, ScreenerGatherStageOutput, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageInput, ScreenerServeStageOutput, ScreenerStoreStageInput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
 
 import { loadPortfolioBook } from "./portfolioBook";
-import { planStockScreenRun } from "../workflows/stockScreenPlanner";
-import { paretoFrontierForScreen } from "../workflows/paretoFrontier";
+import { planStockScreenRun } from "../supra/supraflo/workflows/stockScreenPlanner";
+import { paretoFrontierForScreen } from "../supra/supraflo/workflows/paretoFrontier";
 import {
   acquireUniverse,
   attachFactorGrades,
