@@ -120,7 +120,7 @@ export interface ScreenerRunOutcome {
    * Issue #4436: the run's explicit data mode, carried from
    * the event / run result so the report body records the mode.
    */
-  yahooDataMode?: import("../../../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("@supra/flo/workflows/stock-screen-planner").YahooDataMode;
   /** Per-task channel overrides (scheduled tasks may name their own
    *  recipients — the bus events carry them; S5b). Honored by the
    *  delivery planner/port; the email allowlist still applies. */

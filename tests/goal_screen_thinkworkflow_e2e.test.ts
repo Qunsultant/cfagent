@@ -25,7 +25,7 @@ import {
   goalResultToShardResult,
   type ScreenerWorkflowDeps,
   type ShardOutcome,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import type {
   ParentScreenReportInput,
   WorkflowCollation,

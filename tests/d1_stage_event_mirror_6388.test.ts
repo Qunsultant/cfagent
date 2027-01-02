@@ -50,7 +50,7 @@ vi.mock("../src/supra/supraflo/core/jobPipelineControlFactory", async (importOri
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { dispatchResearchEngineRun } from "../src/workflows/researchScreenEngine";
+import { dispatchResearchEngineRun } from "../src/supra/supraflo/workflows/researchScreenEngine";
 
 const USER = "alice@example.com";
 

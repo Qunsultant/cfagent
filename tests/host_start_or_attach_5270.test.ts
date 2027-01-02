@@ -48,12 +48,12 @@ import {
   optionsStageStorageFromArtifacts,
   strategyScreenJobDefinition,
   strategyScreenJobId,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   buildOptionsChainJobDefinition,
   optionsChainJobId,
 } from "../src/services/optionsChainJobDefinition";
-import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
+import { optionsArtifactKey } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   readOptionsWorkflowRun,
   startComparisonWorkflow,

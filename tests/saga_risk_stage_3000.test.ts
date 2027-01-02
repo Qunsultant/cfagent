@@ -24,7 +24,7 @@ import { describe, expect, it } from "vitest";
 import {
   assessSagaTradeRisk,
   type SagaRiskLimits,
-} from "../src/workflows/sagaRiskStage";
+} from "../src/supra/supraflo/workflows/sagaRiskStage";
 import { StrategyRiskAgent } from "../src/trading/options/strategyRiskAgent";
 import type { ScreenedOptionContractItem } from "../src/types";
 import {
@@ -33,18 +33,18 @@ import {
   type SagaTradeDeps,
   type SagaTradeIntent,
   type SagaTradeOutcome,
-} from "../src/workflows/sagaTradeLeg";
+} from "../src/supra/supraflo/workflows/sagaTradeLeg";
 import {
   validateSagaEntryBody,
 } from "../src/server/routes/handlers/sagaEntry";
 import type {
   SagaAuditEvent,
   SagaWorkflowStep,
-} from "../src/workflows/sagaWorkflowFlow";
+} from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
 import {
   type SagaLegInstanceStatus,
   type SagaLegPort,
-} from "../src/workflows/sagaLegPort";
+} from "../src/supra/supraflo/workflows/sagaLegPort";
 
 // --- option-chain fixtures (adapted from the no-view engine suite) ---
 

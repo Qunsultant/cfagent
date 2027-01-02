@@ -18,14 +18,14 @@ import {
   type SagaTradeIntent,
   type SagaTradeOutcome,
   runTradeLeg,
-} from "../src/workflows/sagaTradeLeg";
-import type { SagaWorkflowStep } from "../src/workflows/sagaWorkflowFlow";
-import type { SagaAuditEvent } from "../src/workflows/sagaWorkflowFlow";
+} from "../src/supra/supraflo/workflows/sagaTradeLeg";
+import type { SagaWorkflowStep } from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
+import type { SagaAuditEvent } from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
 import {
   sagaLegInstanceId,
   type SagaLegInstanceStatus,
   type SagaLegPort,
-} from "../src/workflows/sagaLegPort";
+} from "../src/supra/supraflo/workflows/sagaLegPort";
 
 function fakeStep(clock: { ms: number }): SagaWorkflowStep {
   return {

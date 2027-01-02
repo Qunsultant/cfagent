@@ -23,8 +23,11 @@ const MOVED: Array<[string, string]> = [
   ["src/services/jobPipelineSteps.ts", "src/supra/supraflo/core/jobPipelineSteps.ts"],
   ["src/services/analyzePipelineJobs.ts", "src/supra/supraflo/adapters/analyzePipelineJobs.ts"],
   ["src/agents/pipelineDispatcher.ts", "src/supra/supraflo/core/pipelineDispatcher.ts"],
-  ["src/workflows/workflowCatalog.ts", "src/supra/supraflo/core/workflowCatalog.ts"],
-  ["src/workflows/blocks/blockContract.ts", "src/supra/supraflo/core/blocks/blockContract.ts"],
+  ["src/supra/supraflo/workflows/workflowCatalog.ts", "src/supra/supraflo/core/workflowCatalog.ts"],
+  [
+    "src/supra/supraflo/workflows/blocks/blockContract.ts",
+    "src/supra/supraflo/core/blocks/blockContract.ts",
+  ],
 ];
 const ARCHIVED = [
   "src/agents/orchestrator/settingsWebhook.deprecated.ts",

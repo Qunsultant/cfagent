@@ -9,7 +9,7 @@
  * sharded) on persist-first, per result, in list order.
  */
 import { describe, expect, it } from "vitest";
-import { persistThenDeliverAll } from "../src/workflows/screenRunFinalize";
+import { persistThenDeliverAll } from "../src/supra/supraflo/workflows/screenRunFinalize";
 
 describe("persistThenDeliverAll", () => {
   it("persists each result before delivering it, in list order", async () => {

@@ -17,7 +17,7 @@ import {
   missingBatchManifest,
   planBatches,
 } from "../src/supra/supraflo/core/stageBatching";
-import { collateShards } from "../src/workflows/screenerCollation";
+import { collateShards } from "../src/supra/supraflo/workflows/screenerCollation";
 
 function analysisDoneMessage(overrides: Record<string, unknown> = {}) {
   return stageMessage({

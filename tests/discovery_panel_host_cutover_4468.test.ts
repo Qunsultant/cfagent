@@ -61,10 +61,10 @@ import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import { platformChainSource, type ITradingPlatform, type StrategyRequest } from "../src/trading";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
-import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
-import { decodeBrokerStageInput } from "../src/workflows/optionsStepPorts";
+import { resolveChainSourceForRequest } from "../src/supra/supraflo/workflows/brokerChainSourceResidency";
+import { decodeBrokerStageInput } from "../src/supra/supraflo/workflows/optionsStepPorts";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
-import { runOptionsPanelViaEngine } from "../src/workflows/optionsScreenEngine";
+import { runOptionsPanelViaEngine } from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,

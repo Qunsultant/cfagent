@@ -20,7 +20,7 @@ import {
   type PaymentWorkflowDeps,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 

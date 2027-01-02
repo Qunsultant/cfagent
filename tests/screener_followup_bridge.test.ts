@@ -272,7 +272,7 @@ describe("route bridge wiring pins", () => {
     // carries scheduleScreenerFollowups) into the delivery builder. This
     // pin proves the bridge lives in the deliver stage and the route
     // forwards the ctx that carries it.
-    const deliver = readFileSync("src/workflows/manualOptionsScreen.ts", "utf8");
+    const deliver = readFileSync("src/supra/supraflo/workflows/manualOptionsScreen.ts", "utf8");
     expect(deliver).toContain("scheduleScreenerFollowups");
     expect(deliver).toContain("screenerOutcomeFromRunResult");
     const route = readFileSync("src/server/routes/handlers/etradeOptionsScreen.ts", "utf8");

@@ -47,7 +47,7 @@ import {
   listPendingJourneyGates,
   readSagaAuditRowsFromD1,
   type SagaJourneyBinding,
-} from "../../workflows/sagaJourneyGate";
+} from "../../supra/supraflo/workflows/sagaJourneyGate";
 import { ETradeEmailTradingService } from "../email/agent";
 import { ETradeWebhookService } from "@supra/pub";
 import { BrowserService } from "../../services/browserAgent";

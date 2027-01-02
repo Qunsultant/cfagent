@@ -3,7 +3,7 @@
  * SupraFlo migration slice 4 (#7948): the five workflow classes
  * (JobPipelineWorkflow, PaymentWorkflow, CrossDomainSagaWorkflow,
  * DiscreteJobWorkflow, PortThinkWorkflow) live in the capability
- * home adapters/, not src/workflows/. Bindings/class_names are
+ * home adapters/, not src/supra/supraflo/workflows/. Bindings/class_names are
  * unchanged (wrangler untouched); only module paths moved.
  *
  * Runtime proof (owner addendum 2026-12-20 — real job, not just
@@ -33,7 +33,7 @@ describe("supraflo home slice4 #7948", () => {
   it("workflow classes live in capability home adapters, not workflows", () => {
     for (const f of FILES) {
       expect(existsSync(`src/supra/supraflo/adapters/${f}.ts`)).toBe(true);
-      expect(existsSync(`src/workflows/${f}.ts`)).toBe(false);
+      expect(existsSync(`src/supra/supraflo/workflows/${f}.ts`)).toBe(false);
     }
   });
 

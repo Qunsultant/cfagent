@@ -41,8 +41,8 @@ import {
   runComparisonViaEngine,
   runOptionsPanelViaEngine,
   type OptionsEngineStores,
-} from "../src/workflows/optionsScreenEngine";
-import { memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { memoryStageStorage } from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import {
   controlOptionsStage,
   OptionsStageControlError,

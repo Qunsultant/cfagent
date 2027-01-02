@@ -384,7 +384,7 @@ describe("synthetic identities — DID derivations fail closed (#2426)", () => {
 
 describe("synthetic identities — ScreenerAgent tenant + ScheduledAgent actor (#2426)", () => {
   it("the screener goal-gather paths thread the run owner's login as tenantId", () => {
-    const src = read("src/workflows/runStockScreenViaEngine.ts");
+    const src = read("src/supra/supraflo/workflows/runStockScreenViaEngine.ts");
     expect(src).not.toContain('tenantId: "default"');
     // Issue #4279 (#3550 S4): the engine goal path adds a third site — the
     // enrichment run context, which reads this run's captures back under the

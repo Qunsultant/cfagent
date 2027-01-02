@@ -105,7 +105,7 @@ const ARCHIVED: Array<[string, string]> = [
   ["archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts", "src/api/v2/app.ts"],
   ["archive/src/trading/options/strategies/catalog.deprecated.ts", "src/trading/options/strategies/catalogRuntime.ts"],
   ["archive/src/trading/setupCatalogOptionsFamilies.deprecated.ts", "src/supra/suprares/assets/options/strategies/call_debit_spread.json"],
-  ["archive/src/workflows/startScheduledShardedChain.deprecated.ts", "src/workflows/runStockScreenViaEngine.ts"],
+  ["archive/src/workflows/startScheduledShardedChain.deprecated.ts", "src/supra/supraflo/workflows/runStockScreenViaEngine.ts"],
   ["archive/src/client/ScheduleRunLedgerPanel.deprecated.tsx", "src/client/WorkflowRunsPanel.tsx"],
   ["archive/src/client/accountPanels.deprecated.css", "src/client/accountPanels.css"],
   ["archive/src/client/agenticWalletPanel.deprecated.css", "src/client/agenticWalletPanel.css"],

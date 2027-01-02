@@ -39,9 +39,9 @@ describe("supraflo home slice2 #7948", () => {
       "stageRunnerCheckpoint",
     ]) {
       expect(existsSync(`src/supra/supraflo/core/${f}.ts`)).toBe(true);
-      expect(existsSync(`src/workflows/${f}.ts`)).toBe(false);
+      expect(existsSync(`src/supra/supraflo/workflows/${f}.ts`)).toBe(false);
     }
     expect(existsSync("src/supra/supraflo/ports/stageRunnerPorts.ts")).toBe(true);
-    expect(existsSync("src/workflows/stageRunnerPorts.ts")).toBe(false);
+    expect(existsSync("src/supra/supraflo/workflows/stageRunnerPorts.ts")).toBe(false);
   });
 });

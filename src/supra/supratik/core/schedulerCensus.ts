@@ -812,7 +812,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
       "A sleep default: it pauses the current operation, it never schedules a future one.",
   },
   {
-    file: "src/workflows/runGoalScreenViaEngine.ts",
+    file: "src/supra/supraflo/workflows/runGoalScreenViaEngine.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
@@ -821,7 +821,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
       "A sleep default: it pauses the current operation, it never schedules a future one.",
   },
   {
-    file: "src/workflows/runStockScreenViaEngine.ts",
+    file: "src/supra/supraflo/workflows/runStockScreenViaEngine.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
