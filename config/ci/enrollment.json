@@ -1,5 +1,5 @@
 {
-  "_comment": "Merge-queue automation tunables — single source for label/summary + auto-ready halves (auto-merge-trusted.yml label mode, auto-ready-drafts.yml). Merge entry is GitHub native configuration (protectmain approval + required green + merge queue, native Merge when ready); custom enqueue retired/archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs, queue.mjs pr/branch/sweep = native-queue notice/no-op. Edit here, not workflow YAML. See docs/supra/supraops/verify.md stage 4.",
+  "_comment": "Merge-queue automation tunables — single source for label/summary + auto-ready halves (auto-merge-trusted.yml label mode, auto-ready-drafts.yml). Merge entry is GitHub native configuration (protectmain approval + required green + merge queue, native Merge when ready); custom enqueue retired/archived archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs; queue.mjs enables native Merge when ready on PASS exact head (enablePullRequestAutoMerge, read back) and disables it on no-PASS — native auto-merge is never automatic (#9196 defect). Edit here, not workflow YAML. See docs/supra/supraops/verify.md stage 4.",
   "_mergeMethod_comment": "Queue merge method (SQUASH default; REBASE also allowed by ruleset for linear branches). Owner flip 2026-12-15 after PR #7752: squash avoids rebase replay failure on merge-commit/large branches; rebase remains allowed. Workflows/scripts read this + allowedMergeMethods.",
   "mergeMethod": "SQUASH",
   "_deadMethodHandling_comment": "Auto-merge request whose method is not in allowedMergeMethods can never merge. disable-and-enroll: disable dead request, enroll via merge queue.",
@@ -71,6 +71,11 @@
       "exactHead": true,
       "reviewsPageSize": 100,
       "reviewTriggerEvent": "pull_request_review"
+    },
+    "_nativeAutoMerge_comment": "Native Merge-when-ready enablement (#9196 enrollment defect 2027-01-01): PASS exact head enables native auto-merge via enablePullRequestAutoMerge with mergeMethod above and reads it back (auto-merge request or queue entry, else job fails loudly); no-PASS disables any stale request so it never rides a new head. Label/pr/branch/sweep modes reconcile the same verdict core. Both false = notice-only rollback (PASS PRs then need a manual Merge-when-ready click).",
+    "nativeAutoMerge": {
+      "enableOnPass": true,
+      "disableOnNoPass": true
     },
     "_sequence_comment": "No sequencing wait (owner 2026-12-31 12:56 EST): ready PASS exact head + required green merges first; sequence gate disabled.",
     "sequence": {
