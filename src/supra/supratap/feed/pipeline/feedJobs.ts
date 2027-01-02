@@ -405,10 +405,8 @@ export const FEED_JOB_DEFAULTS = {
    * #6208 Alpaca multi-contract snapshots endpoint limit).
    * Configurable (env > D1 row > this default).
    */
-  optionsChainsContractPageCap:
-    SUPRATAP_CONFIGURATION.optionsChainsContractPageCap.defaultValue,
-  optionsChainsContractLimit:
-    SUPRATAP_CONFIGURATION.optionsChainsContractLimit.defaultValue,
+  optionsChainsContractPageCap: SUPRATAP_CONFIGURATION.optionsChainsContractPageCap.defaultValue,
+  optionsChainsContractLimit: SUPRATAP_CONFIGURATION.optionsChainsContractLimit.defaultValue,
   optionsChainsSnapshotSymbolLimit:
     SUPRATAP_CONFIGURATION.optionsChainsSnapshotSymbolLimit.defaultValue,
   /**
@@ -417,8 +415,7 @@ export const FEED_JOB_DEFAULTS = {
    * and the instance composite FK requires the definition-version
    * parent row. File-only definitions broke seeding Run Now.
    */
-  useStoredDefinitions:
-    SUPRATAP_CONFIGURATION.useStoredDefinitions.defaultValue,
+  useStoredDefinitions: SUPRATAP_CONFIGURATION.useStoredDefinitions.defaultValue,
 } as const;
 
 /**

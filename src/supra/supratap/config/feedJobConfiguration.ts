@@ -103,8 +103,7 @@ export const SUPRATAP_CONFIGURATION = {
 export type SupraTapParameterName = keyof typeof SUPRATAP_CONFIGURATION;
 
 /** Where a resolved value came from (SupraSet resolution path). */
-export type SupraTapConfigurationSource =
-  "setting" | "env" | "declared-default";
+export type SupraTapConfigurationSource = "setting" | "env" | "declared-default";
 
 export interface SupraTapResolvedParameter<T> {
   readonly value: T;
@@ -123,9 +122,7 @@ export async function resolveSupraTapParameter<T>(
   scopeId: string,
   env: Record<string, string | undefined>,
 ): Promise<SupraTapResolvedParameter<T>> {
-  const stored = settings
-    ? await settings.getSetting(scopeId, declaration.settingKey)
-    : null;
+  const stored = settings ? await settings.getSetting(scopeId, declaration.settingKey) : null;
   if (stored !== null) {
     return { value: declaration.parse(stored), source: "setting" };
   }

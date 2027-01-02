@@ -39,10 +39,7 @@
  *    hostile fixture in the E7 suite).
  */
 
-import type {
-  DataProviderCapability,
-  DataProviderId,
-} from "./providerContract";
+import type { DataProviderCapability, DataProviderId } from "./providerContract";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
@@ -64,10 +61,7 @@ export const FETCH_FAILURE_KINDS = [
 export type FetchFailureKind = (typeof FETCH_FAILURE_KINDS)[number];
 
 export function isFetchFailureKind(value: unknown): value is FetchFailureKind {
-  return (
-    typeof value === "string" &&
-    (FETCH_FAILURE_KINDS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (FETCH_FAILURE_KINDS as readonly string[]).includes(value);
 }
 
 /** Attribution for one fetch attempt — the run/tenant scope the outcome belongs to. */
@@ -94,10 +88,7 @@ export interface FetchOutcomeFailure {
  */
 export interface FetchOutcomeRecorder {
   recordSuccess(meta: FetchOutcomeMeta): Promise<void>;
-  recordFailure(
-    meta: FetchOutcomeMeta,
-    failure: FetchOutcomeFailure,
-  ): Promise<void>;
+  recordFailure(meta: FetchOutcomeMeta, failure: FetchOutcomeFailure): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -152,11 +143,7 @@ function kindFromMessage(message: string): FetchFailureKind | null {
   ) {
     return "auth";
   }
-  if (
-    text.includes("rate limit") ||
-    text.includes("too many requests") ||
-    /\b429\b/.test(text)
-  ) {
+  if (text.includes("rate limit") || text.includes("too many requests") || /\b429\b/.test(text)) {
     return "rate_limit";
   }
   if (
@@ -240,10 +227,7 @@ export function classifyFetchError(error: unknown): FetchFailureKind {
   if (name === "PublicMcpError") {
     if (message.includes("unparseable")) return "parse";
     if (message.includes("allow-list")) return "unknown";
-    if (
-      message.includes("credential") ||
-      message.includes("access token was rejected")
-    ) {
+    if (message.includes("credential") || message.includes("access token was rejected")) {
       return "auth";
     }
     return "upstream";
@@ -296,15 +280,9 @@ export function scrubFailureMessage(message: string): string {
     `$1$2${REDACTED}`,
   );
   // JWTs (three base64url segments, header segment starts eyJ).
-  out = out.replace(
-    /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
-    REDACTED,
-  );
+  out = out.replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, REDACTED);
   // Provider key shapes (sk-live-…, pk_test_…, and kin).
-  out = out.replace(
-    /\b[a-z]{2,4}[-_](?:live|test)[-_][A-Za-z0-9-_]+/gi,
-    REDACTED,
-  );
+  out = out.replace(/\b[a-z]{2,4}[-_](?:live|test)[-_][A-Za-z0-9-_]+/gi, REDACTED);
   // Long hex strings (≥32 chars) — token-shaped.
   out = out.replace(/\b[0-9a-fA-F]{32,}\b/g, REDACTED);
   // Long opaque runs (≥40 chars) mixing letters and digits.
@@ -341,19 +319,13 @@ export async function trackFetchOutcome<T>(
     try {
       await recorder.recordSuccess(meta);
     } catch (recorderErr) {
-      structuredLog.error(
-        "fetchOutcome.fetch_outcome_success_recording_failed",
-        {
-          message: "[dataProviders] fetch-outcome success recording failed",
-          providerId: meta.providerId,
-          capability: meta.capability,
-          runId: meta.runId,
-          error:
-            recorderErr instanceof Error
-              ? recorderErr.message
-              : String(recorderErr),
-        },
-      );
+      structuredLog.error("fetchOutcome.fetch_outcome_success_recording_failed", {
+        message: "[dataProviders] fetch-outcome success recording failed",
+        providerId: meta.providerId,
+        capability: meta.capability,
+        runId: meta.runId,
+        error: recorderErr instanceof Error ? recorderErr.message : String(recorderErr),
+      });
     }
     return result;
   } catch (err) {
@@ -363,19 +335,13 @@ export async function trackFetchOutcome<T>(
         message: err instanceof Error ? err.message : String(err),
       });
     } catch (recorderErr) {
-      structuredLog.error(
-        "fetchOutcome.fetch_outcome_failure_recording_failed",
-        {
-          message: "[dataProviders] fetch-outcome failure recording failed",
-          providerId: meta.providerId,
-          capability: meta.capability,
-          runId: meta.runId,
-          error:
-            recorderErr instanceof Error
-              ? recorderErr.message
-              : String(recorderErr),
-        },
-      );
+      structuredLog.error("fetchOutcome.fetch_outcome_failure_recording_failed", {
+        message: "[dataProviders] fetch-outcome failure recording failed",
+        providerId: meta.providerId,
+        capability: meta.capability,
+        runId: meta.runId,
+        error: recorderErr instanceof Error ? recorderErr.message : String(recorderErr),
+      });
     }
     throw err;
   }

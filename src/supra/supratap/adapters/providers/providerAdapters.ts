@@ -80,10 +80,7 @@ import {
   expiryDateFromYmd,
   type PublicToolRead,
 } from "../brokers/public/publicData";
-import {
-  getPublicAccessToken,
-  resolvePublicCredentialRef,
-} from "@supra/sec/identity/publicOAuth";
+import { getPublicAccessToken, resolvePublicCredentialRef } from "@supra/sec/identity/publicOAuth";
 import type { IMarketDataProvider } from "../../../../patterns/interfaces";
 import type {
   Env,
@@ -91,10 +88,7 @@ import type {
   ETradeOptionExpireDate,
   ETradeQuote,
 } from "../../../../types";
-import {
-  publicBarsInstrumentType,
-  resolvePublicBarsRequest,
-} from "../../../../config/publicData";
+import { publicBarsInstrumentType, resolvePublicBarsRequest } from "../../../../config/publicData";
 import { fetchAllUsStockListings } from "./nasdaq/nasdaqListings";
 import {
   BreakerWrappedMarketDataProvider,
@@ -212,10 +206,7 @@ export interface MarketDataProviderOptions {
    * the Alpaca adapter passes none). The Yahoo adapter defaults
    * this to fetchYahooNewsArticles below.
    */
-  news?: (
-    symbol: string,
-    runContext?: DataRunContext,
-  ) => Promise<DataNewsArticle[]>;
+  news?: (symbol: string, runContext?: DataRunContext) => Promise<DataNewsArticle[]>;
   /**
    * Issue #3990 — the fundamentals fetcher, when this adapter serves
    * the fundamentals capability. `false` means the wrapped provider's
@@ -231,11 +222,7 @@ export interface MarketDataProviderOptions {
    * when one is configured, exactly as before (the Yahoo path).
    */
   fundamentals?:
-    | ((
-        symbol: string,
-        runContext?: DataRunContext,
-      ) => Promise<FundamentalsResult>)
-    | false;
+    ((symbol: string, runContext?: DataRunContext) => Promise<FundamentalsResult>) | false;
   /**
    * Issue #3990 — the options-chains source, when this adapter serves
    * the optionsChains capability. Supplied, the adapter declares
@@ -257,8 +244,7 @@ function createMarketDataProvider(
 ): DataProvider {
   const capture = options?.capture;
   const outcomeRecorder =
-    options?.outcomeRecorder ??
-    (capture ? outcomeRecorderForDeps(capture) : undefined);
+    options?.outcomeRecorder ?? (capture ? outcomeRecorderForDeps(capture) : undefined);
   const meta = (
     capability: DataProvider["capabilities"][number],
     requestParams: Record<string, unknown>,
@@ -309,8 +295,7 @@ function createMarketDataProvider(
         options.breaker,
         id === "yahoo"
           ? {
-              getQuote: (symbol) =>
-                Promise.resolve(yahooQuoteCacheFallback(symbol)),
+              getQuote: (symbol) => Promise.resolve(yahooQuoteCacheFallback(symbol)),
             }
           : {},
       )
@@ -327,8 +312,7 @@ function createMarketDataProvider(
   const fundamentalsFetcher =
     options?.fundamentals === false
       ? undefined
-      : (options?.fundamentals ??
-        ((symbol: string) => effectiveProvider.getFundamentals(symbol)));
+      : (options?.fundamentals ?? ((symbol: string) => effectiveProvider.getFundamentals(symbol)));
   const optionsChainSource = options?.optionsChain;
   // #3932: "news" is declared exactly when a news fetcher is
   // supplied (ISP — the Yahoo adapter supplies one, Alpaca none).
@@ -385,10 +369,7 @@ function createMarketDataProvider(
     // declared.
     ...(fundamentalsFetcher
       ? {
-          getFundamentals: async (
-            symbol: string,
-            runContext?: DataRunContext,
-          ) => {
+          getFundamentals: async (symbol: string, runContext?: DataRunContext) => {
             const result = await trackedFetch(
               outcomeRecorder,
               meta("fundamentals", { symbol }, runContext),
@@ -413,15 +394,9 @@ function createMarketDataProvider(
             const result = await trackedFetch(
               outcomeRecorder,
               meta("optionsChains", { symbol: request.symbol }, runContext),
-              () =>
-                optionsChainSource.getChain(request, runContext, requestBudget),
+              () => optionsChainSource.getChain(request, runContext, requestBudget),
             );
-            await captureFetch(
-              "optionsChains",
-              { symbol: request.symbol },
-              result,
-              runContext,
-            );
+            await captureFetch("optionsChains", { symbol: request.symbol }, result, runContext);
             return tag(id, "optionsChains", result);
           },
           getOptionExpiryDates: async (
@@ -432,12 +407,7 @@ function createMarketDataProvider(
             const result = await trackedFetch(
               outcomeRecorder,
               meta("optionsChains", { symbol }, runContext),
-              () =>
-                optionsChainSource.getExpiryDates(
-                  symbol,
-                  runContext,
-                  requestBudget,
-                ),
+              () => optionsChainSource.getExpiryDates(symbol, runContext, requestBudget),
             );
             await captureFetch("optionsChains", { symbol }, result, runContext);
             return tag(id, "optionsChains", result);
@@ -462,10 +432,7 @@ function createMarketDataProvider(
       : {}),
     ...(typeof batchProvider.getQuotes === "function"
       ? {
-          getQuotesBatch: async (
-            symbols: string[],
-            runContext?: DataRunContext,
-          ) => {
+          getQuotesBatch: async (symbols: string[], runContext?: DataRunContext) => {
             const result = await trackedFetch(
               outcomeRecorder,
               meta("quotes", { symbols }, runContext),
@@ -500,10 +467,7 @@ export interface YahooDataProviderOptions {
    * returning fixture articles). Absent, the Yahoo News search
    * fetch below serves the capability.
    */
-  news?: (
-    symbol: string,
-    runContext?: DataRunContext,
-  ) => Promise<DataNewsArticle[]>;
+  news?: (symbol: string, runContext?: DataRunContext) => Promise<DataNewsArticle[]>;
 }
 
 /**
@@ -533,14 +497,10 @@ export async function fetchYahooNewsArticles(
     },
   });
   if (!res.ok) {
-    throw new Error(
-      `Yahoo news search failed for "${clean}" (HTTP ${res.status})`,
-    );
+    throw new Error(`Yahoo news search failed for "${clean}" (HTTP ${res.status})`);
   }
   const data: unknown = await res.json();
-  const rawNews: unknown[] = Array.isArray(
-    (data as { news?: unknown } | null)?.news,
-  )
+  const rawNews: unknown[] = Array.isArray((data as { news?: unknown } | null)?.news)
     ? (data as { news: unknown[] }).news
     : [];
   const now = Date.now();
@@ -550,8 +510,7 @@ export async function fetchYahooNewsArticles(
     const headline = typeof item.title === "string" ? item.title.trim() : "";
     if (!headline) continue;
     const pubSeconds =
-      typeof item.providerPublishTime === "number" &&
-      item.providerPublishTime > 0
+      typeof item.providerPublishTime === "number" && item.providerPublishTime > 0
         ? item.providerPublishTime
         : null;
     const article: DataNewsArticle = {
@@ -565,12 +524,8 @@ export async function fetchYahooNewsArticles(
           ? new Date(pubSeconds * 1000).toISOString()
           : new Date(now - idx * 180000).toISOString(),
       symbol: clean,
-      ...(typeof item.link === "string" && item.link !== ""
-        ? { url: item.link }
-        : {}),
-      ...(typeof item.summary === "string" && item.summary !== ""
-        ? { summary: item.summary }
-        : {}),
+      ...(typeof item.link === "string" && item.link !== "" ? { url: item.link } : {}),
+      ...(typeof item.summary === "string" && item.summary !== "" ? { summary: item.summary } : {}),
     };
     articles.push(article);
   }
@@ -611,9 +566,7 @@ export async function fetchAlpacaNewsArticles(
   const apiKey = cfg.headers["APCA-API-KEY-ID"];
   const apiSecret = cfg.headers["APCA-API-SECRET-KEY"];
   if (!apiKey || !apiSecret) {
-    throw new Error(
-      `Alpaca news requires configured API credentials for "${clean}".`,
-    );
+    throw new Error(`Alpaca news requires configured API credentials for "${clean}".`);
   }
   const url = `${cfg.dataUrl.replace(/\/+$/, "")}/v1beta1/news?symbols=${encodeURIComponent(clean)}&limit=${newsCount}`;
   const res = await fetch(url, {
@@ -624,14 +577,10 @@ export async function fetchAlpacaNewsArticles(
     },
   });
   if (!res.ok) {
-    throw new Error(
-      `Alpaca news request failed for "${clean}" (HTTP ${res.status})`,
-    );
+    throw new Error(`Alpaca news request failed for "${clean}" (HTTP ${res.status})`);
   }
   const data: unknown = await res.json();
-  const rawNews: unknown[] = Array.isArray(
-    (data as { news?: unknown } | null)?.news,
-  )
+  const rawNews: unknown[] = Array.isArray((data as { news?: unknown } | null)?.news)
     ? (data as { news: unknown[] }).news
     : [];
   const now = Date.now();
@@ -647,25 +596,17 @@ export async function fetchAlpacaNewsArticles(
     if (!headline) continue;
     const rawTime = item.created_at ?? item.updated_at;
     const parsedTime =
-      typeof rawTime === "string" && rawTime.trim() !== ""
-        ? Date.parse(rawTime)
-        : NaN;
+      typeof rawTime === "string" && rawTime.trim() !== "" ? Date.parse(rawTime) : NaN;
     articles.push({
       headline,
       source:
-        typeof item.source === "string" && item.source.trim() !== ""
-          ? item.source
-          : "Alpaca News",
+        typeof item.source === "string" && item.source.trim() !== "" ? item.source : "Alpaca News",
       publishedAt: Number.isFinite(parsedTime)
         ? new Date(parsedTime).toISOString()
         : new Date(now - idx * 180000).toISOString(),
       symbol: clean,
-      ...(typeof item.url === "string" && item.url !== ""
-        ? { url: item.url }
-        : {}),
-      ...(typeof item.summary === "string" && item.summary !== ""
-        ? { summary: item.summary }
-        : {}),
+      ...(typeof item.url === "string" && item.url !== "" ? { url: item.url } : {}),
+      ...(typeof item.summary === "string" && item.summary !== "" ? { summary: item.summary } : {}),
     });
   }
   return articles;
@@ -688,13 +629,10 @@ export function createAlpacaDataProvider(
     // Alpaca options read path (optionsData.ts: contracts +
     // snapshots); tests inject a stub. The default is built here,
     // in the Alpaca factory, so the shared wrapper stays generic.
-    optionsChain:
-      options?.optionsChain ?? alpacaOptionsChainSource(provider, env),
+    optionsChain: options?.optionsChain ?? alpacaOptionsChainSource(provider, env),
     // Issue #4674 — wire Alpaca Data API `/v1beta1/news` so Alpaca
     // declares `news` natively alongside quotes/historicalBars/optionsChains.
-    news:
-      options?.news ??
-      ((symbol: string) => fetchAlpacaNewsArticles(symbol, env)),
+    news: options?.news ?? ((symbol: string) => fetchAlpacaNewsArticles(symbol, env)),
   });
 }
 
@@ -707,12 +645,8 @@ export function createAlpacaDataProvider(
  * configured in production today); the snapshot/contract fetches
  * share the provider's outbound budget when it exposes one.
  */
-function alpacaOptionsChainSource(
-  provider: IMarketDataProvider,
-  env?: Env,
-): OptionsChainSource {
-  const limiter = (provider as { outboundLimiter?: OutboundRateLimiter })
-    .outboundLimiter;
+function alpacaOptionsChainSource(provider: IMarketDataProvider, env?: Env): OptionsChainSource {
+  const limiter = (provider as { outboundLimiter?: OutboundRateLimiter }).outboundLimiter;
   const cfg = buildAlpacaOptionsConfig(env, limiter);
   return createAlpacaOptionsChainSource(cfg, async (symbol: string) => {
     const quote = await provider.getQuote(symbol);
@@ -745,20 +679,13 @@ export async function verifyYahooDataProvider(
     outcomeRecorder?: FetchOutcomeRecorder;
     /** #3932 — injectable news fetcher (tests stub it; production
      *  uses the Yahoo News search fetch by default). */
-    news?: (
-      symbol: string,
-      runContext?: DataRunContext,
-    ) => Promise<DataNewsArticle[]>;
+    news?: (symbol: string, runContext?: DataRunContext) => Promise<DataNewsArticle[]>;
   },
 ): Promise<{ ok: boolean; summary: string }> {
-  const adapter = createYahooDataProvider(
-    options?.provider ?? new YahooFinanceProvider(env),
-    env,
-    {
-      outcomeRecorder: options?.outcomeRecorder,
-      ...(options?.news ? { news: options.news } : {}),
-    },
-  );
+  const adapter = createYahooDataProvider(options?.provider ?? new YahooFinanceProvider(env), env, {
+    outcomeRecorder: options?.outcomeRecorder,
+    ...(options?.news ? { news: options.news } : {}),
+  });
   if (!adapter.isConfigured(env)) {
     return {
       ok: false,
@@ -877,8 +804,7 @@ export function createNasdaqDataProvider(
 ): DataProvider {
   const capture = options?.capture;
   const outcomeRecorder =
-    options?.outcomeRecorder ??
-    (capture ? outcomeRecorderForDeps(capture) : undefined);
+    options?.outcomeRecorder ?? (capture ? outcomeRecorderForDeps(capture) : undefined);
   return {
     id: "nasdaq",
     name: "Nasdaq Listings",
@@ -1016,8 +942,7 @@ export function createPublicDataProvider(
 ): DataProvider {
   const capture = options?.capture;
   const outcomeRecorder =
-    options?.outcomeRecorder ??
-    (capture ? outcomeRecorderForDeps(capture) : undefined);
+    options?.outcomeRecorder ?? (capture ? outcomeRecorderForDeps(capture) : undefined);
 
   /**
    * E7: run one read (the MCP fetch + its interpretation — for
@@ -1050,9 +975,7 @@ export function createPublicDataProvider(
   }
 
   /** The run context the methods below thread through: pre-resolved when recording (see trackedRead). */
-  function effectiveRunContext(
-    runContext?: DataRunContext,
-  ): DataRunContext | undefined {
+  function effectiveRunContext(runContext?: DataRunContext): DataRunContext | undefined {
     if (!outcomeRecorder) return runContext;
     const ctx = resolveRunContext(runContext);
     return {
@@ -1202,9 +1125,7 @@ export function createPublicDataProvider(
           });
           const bars = parsePublicPriceHistory(read.payload, request.limit);
           if (bars.length === 0) {
-            throw new PublicDataError(
-              `get_price_history returned no usable bars for ${symbol}.`,
-            );
+            throw new PublicDataError(`get_price_history returned no usable bars for ${symbol}.`);
           }
           return { read, bars };
         },
@@ -1212,10 +1133,7 @@ export function createPublicDataProvider(
       await captureRead("historicalBars", read, bars, ctx);
       return tag("public", "historicalBars", bars);
     },
-    getOptionExpiryDates: async (
-      symbol: string,
-      runContext?: DataRunContext,
-    ) => {
+    getOptionExpiryDates: async (symbol: string, runContext?: DataRunContext) => {
       const ctx = effectiveRunContext(runContext);
       const { read, dates } = await trackedRead(
         "optionsChains",
@@ -1232,19 +1150,11 @@ export function createPublicDataProvider(
       if (dates.length > 0) {
         await captureRead("optionsChains", read, dates, ctx);
       } else {
-        await captureNoPayload(
-          "optionsChains",
-          { tool: read.tool, args: read.args },
-          dates,
-          ctx,
-        );
+        await captureNoPayload("optionsChains", { tool: read.tool, args: read.args }, dates, ctx);
       }
       return tag("public", "optionsChains", dates);
     },
-    getOptionsChain: async (
-      request: OptionsChainRequest,
-      runContext?: DataRunContext,
-    ) => {
+    getOptionsChain: async (request: OptionsChainRequest, runContext?: DataRunContext) => {
       const ctx = effectiveRunContext(runContext);
       const expiry =
         request.expiryYear && request.expiryMonth && request.expiryDay
@@ -1257,11 +1167,7 @@ export function createPublicDataProvider(
         { tool: "get_option_chain", symbol: request.symbol },
         ctx,
         async () => {
-          const read = await readPublicOptionChain(
-            client,
-            request.symbol,
-            expiry,
-          );
+          const read = await readPublicOptionChain(client, request.symbol, expiry);
           let chain = read.chain;
           if (chain && request.chainType && request.chainType !== "CALLPUT") {
             const keep = request.chainType === "CALL" ? "call" : "put";
@@ -1274,12 +1180,7 @@ export function createPublicDataProvider(
         },
       );
       if (chain === null) {
-        await captureNoPayload(
-          "optionsChains",
-          { tool: read.tool, args: read.args },
-          null,
-          ctx,
-        );
+        await captureNoPayload("optionsChains", { tool: read.tool, args: read.args }, null, ctx);
       } else {
         await captureRead("optionsChains", read, chain, ctx);
       }

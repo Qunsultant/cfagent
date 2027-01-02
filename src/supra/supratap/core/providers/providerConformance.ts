@@ -58,9 +58,7 @@ function checkQuote(result: unknown, symbol: string): string[] {
   const failures: string[] = [];
   if (!isRecord(result)) return ["quote result is not an object"];
   if (result.symbol !== symbol) {
-    failures.push(
-      `quote symbol "${String(result.symbol)}" does not echo probe symbol "${symbol}"`,
-    );
+    failures.push(`quote symbol "${String(result.symbol)}" does not echo probe symbol "${symbol}"`);
   }
   // Both normalized quote shapes carry a numeric price (lastPrice on
   // ETradeQuote, price/lastPrice on MarketDataResearchQuote).
@@ -77,13 +75,10 @@ function checkQuote(result: unknown, symbol: string): string[] {
 function checkOptionsChain(result: unknown, symbol: string): string[] {
   // null is a conformant answer: the provider has no chain for the request.
   if (result === null) return [];
-  if (!isRecord(result))
-    return ["options chain result is neither an object nor null"];
+  if (!isRecord(result)) return ["options chain result is neither an object nor null"];
   const failures: string[] = [];
   if (result.symbol !== symbol) {
-    failures.push(
-      `chain symbol "${String(result.symbol)}" does not echo probe symbol "${symbol}"`,
-    );
+    failures.push(`chain symbol "${String(result.symbol)}" does not echo probe symbol "${symbol}"`);
   }
   if (!Array.isArray(result.pairs)) {
     failures.push("options chain has no pairs array");
@@ -119,9 +114,7 @@ function checkHistoricalBars(result: unknown): string[] {
       typeof bar.close !== "number" ||
       typeof bar.timestamp !== "string"
     ) {
-      failures.push(
-        `bar ${i} lacks numeric open/high/low/close or a timestamp string`,
-      );
+      failures.push(`bar ${i} lacks numeric open/high/low/close or a timestamp string`);
       break;
     }
   }
@@ -210,26 +203,18 @@ export async function runDataProviderConformance(
     try {
       switch (capability) {
         case "quotes":
-          if (!provider.getQuote)
-            failures.push("declares quotes but does not implement getQuote");
+          if (!provider.getQuote) failures.push("declares quotes but does not implement getQuote");
           else
             failures.push(
               ...checkQuote(
-                unwrapEnvelope(
-                  provider,
-                  capability,
-                  await provider.getQuote(symbol),
-                  failures,
-                ),
+                unwrapEnvelope(provider, capability, await provider.getQuote(symbol), failures),
                 symbol,
               ),
             );
           break;
         case "optionsChains":
           if (!provider.getOptionsChain)
-            failures.push(
-              "declares optionsChains but does not implement getOptionsChain",
-            );
+            failures.push("declares optionsChains but does not implement getOptionsChain");
           else
             failures.push(
               ...checkOptionsChain(
@@ -245,26 +230,17 @@ export async function runDataProviderConformance(
           break;
         case "screenUniverse":
           if (!provider.getScreenUniverse)
-            failures.push(
-              "declares screenUniverse but does not implement getScreenUniverse",
-            );
+            failures.push("declares screenUniverse but does not implement getScreenUniverse");
           else
             failures.push(
               ...checkScreenUniverse(
-                unwrapEnvelope(
-                  provider,
-                  capability,
-                  await provider.getScreenUniverse(),
-                  failures,
-                ),
+                unwrapEnvelope(provider, capability, await provider.getScreenUniverse(), failures),
               ),
             );
           break;
         case "historicalBars":
           if (!provider.getHistoricalBars)
-            failures.push(
-              "declares historicalBars but does not implement getHistoricalBars",
-            );
+            failures.push("declares historicalBars but does not implement getHistoricalBars");
           else
             failures.push(
               ...checkHistoricalBars(
@@ -279,9 +255,7 @@ export async function runDataProviderConformance(
           break;
         case "fundamentals":
           if (!provider.getFundamentals)
-            failures.push(
-              "declares fundamentals but does not implement getFundamentals",
-            );
+            failures.push("declares fundamentals but does not implement getFundamentals");
           else
             failures.push(
               ...checkFundamentals(
@@ -296,17 +270,11 @@ export async function runDataProviderConformance(
             );
           break;
         case "news":
-          if (!provider.getNews)
-            failures.push("declares news but does not implement getNews");
+          if (!provider.getNews) failures.push("declares news but does not implement getNews");
           else
             failures.push(
               ...checkNews(
-                unwrapEnvelope(
-                  provider,
-                  capability,
-                  await provider.getNews(symbol),
-                  failures,
-                ),
+                unwrapEnvelope(provider, capability, await provider.getNews(symbol), failures),
               ),
             );
           break;
