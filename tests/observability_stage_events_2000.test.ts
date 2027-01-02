@@ -19,7 +19,7 @@ import {
   writeEnvelopeToSink,
 } from "../src/observability/observabilityPorts";
 import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 function envelope(
   over: Partial<MessageEnvelope> & { type: string },

@@ -741,6 +741,9 @@ describe("scorecard snapshot workflow contract", () => {
     expect(workflow).toContain("- [ ] Current duty-roster reviewer exact-head PASS");
     expect(workflow).not.toContain("- [x] PR CI green on head");
     expect(workflow).not.toContain("- [x] Current duty-roster reviewer exact-head PASS");
+    expect(workflow).toContain("actions/setup-node@");
+    expect(workflow).toContain("npm ci --ignore-scripts --no-audit --no-fund");
+    expect(workflow.indexOf("npm ci")).toBeLessThan(workflow.indexOf("node scripts/metrics/scorecard/governance-scorecard.mjs"));
   });
 });
 describe("buildScorecardIndex", () => {

@@ -216,7 +216,7 @@ zero-violation pin fails CI otherwise):
 ### Enforcement
 
 `checkPathGrammar()` (`src/supra/supravia/doors/pathGrammar.ts`) is
-the mechanism; `tests/supravia_path_grammar_7925.test.ts` is the
+the mechanism; `tests/supra/supravia/component/supravia-path-grammar.generated.contract.small.i2.test.ts` is the
 census pin. It fails on a missing `/api/v2/<slug>` mount, a verb
 tail, singular collection, depth over two resource levels,
 audience segment, non-kebab segment, or non-allowlisted custom
@@ -311,7 +311,7 @@ Pins fail CI on drift; each slice adds its pins with its definitions:
   the one registry remainder (naming programme #7843);
 - path-grammar census pin: generated paths conform to the
   resource-path grammar, grandfathered violations only shrink
-  (`tests/supravia_path_grammar_7925.test.ts`, supravia-SW-10);
+  (`tests/supra/supravia/component/supravia-path-grammar.generated.contract.small.i2.test.ts`, supravia-SW-10);
 - projection pin: response carries only declared fields;
 - no new untyped client call site (`tests/typed_client_migration_7390.test.ts`
   class, supravia-SW-7);

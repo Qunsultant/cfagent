@@ -509,3 +509,5 @@ template or shows not recorded; the gap inventory (including optimization
 burn toward zero) is current; framework mapping is computed; trend uses
 unchanged definitions or restates history; and every number carries
 provenance and a live-proof state distinct from merged state.
+
+The workflow installs locked dependencies (`actions/setup-node` with `.nvmrc`, then `npm ci --ignore-scripts --no-audit --no-fund`) before running the scorecard, because the collector copies the ECharts bundle via `require.resolve("echarts/dist/echarts.min.js")`; without the install step the live run fails with `Cannot find module echarts/dist/echarts.min.js`.

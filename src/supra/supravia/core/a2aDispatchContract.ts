@@ -3,7 +3,7 @@ import { createMAS, type MASOptions } from "../../../agents/mas";
 import { a2aErrorCatalogCode } from "../gateway/registerA2aOperations";
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
 import type { Env } from "../../../types";
-import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
+import type { FeatureFlagPort } from "@supra/set";
 import {
   type AgentScheduleActionRequest,
   type AgentScheduleActionResult,

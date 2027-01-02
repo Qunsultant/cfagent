@@ -31,6 +31,16 @@ outcomes.
 
 ## 2. Queues and events on main
 
+**Residency (#7665 slice 1):** the queue-transport implementation is
+resident in `src/supra/supraque/` behind the `@supra/que` barrel —
+ports (`messagingPorts`, `deadLetterStorePorts`, `stageName`),
+adapters (CF Queue, in-memory, port factories), and core (dead-letter
+record/persist/replay, DLQ depth alert, job-pipeline and screener
+event consumers). The former `src/messaging/` home is archived
+path-mirrored under `archive/src/messaging/*.deprecated.ts` with
+superseded-by markers; consumers import `@supra/que` only. Screener
+event bodies remain SupraRes-owned; SupraQue owns transport only.
+
 Cloudflare Queues + DLQs (`JOB_PIPELINE_EVENTS`, screener event/delivery
 queues) carry stage events and delivery signals, with Worker consumers and D1
 for replay/audit state where recorded. Queues carry stage events and delivery;
