@@ -15,15 +15,8 @@
 
 import { useState } from "react";
 import { Badge, Button, Card, CardHeader, Grid, Notice, PageSection } from "./components/ui";
-import {
-  ScreenerPresetManager,
-  createPreset,
-  type ScreenerPreset,
-} from "./ScreenerPresetManager";
-import {
-  listStarterPresets,
-  type StarterPreset,
-} from "../workflows/stockPresetCatalog";
+import { ScreenerPresetManager, createPreset, type ScreenerPreset } from "./ScreenerPresetManager";
+import { listStarterPresets, type StarterPreset } from "../supra/supraflo/client";
 import type { StockScreenerFilter } from "../types";
 import type { StockCriteriaState } from "./StockCriteriaPanel";
 
@@ -88,67 +81,75 @@ export function PresetsPanel({
   return (
     <div>
       <Notice tone="info" density="compact">
-        Presets are user-saved screening configurations, separate from patterns: a preset never overwrites a pattern
-        definition. Starter presets below are proposals — names and criteria not finalized — and choosing one copies it
-        to My Presets; starters themselves are never edited. Trend Breakout and Pullback Reversion share names with
-        patterns by proposal; same names, different surface.
+        Presets are user-saved screening configurations, separate from patterns: a preset never
+        overwrites a pattern definition. Starter presets below are proposals — names and criteria
+        not finalized — and choosing one copies it to My Presets; starters themselves are never
+        edited. Trend Breakout and Pullback Reversion share names with patterns by proposal; same
+        names, different surface.
       </Notice>
 
       <PageSection title="My Presets">
-      <ScreenerPresetManager
-        key={managerKey}
-        assetClass="stocks"
-        userLogin={userLogin}
-        currentFilter={currentFilter}
-        onApplyPreset={(criteria: StockCriteriaState) => {
-          onApplyPreset(criteria);
-          onNavigateNewScreen();
-        }}
-        onApplyPresetIdentity={onApplyPresetIdentity}
-      />
+        <ScreenerPresetManager
+          key={managerKey}
+          assetClass="stocks"
+          userLogin={userLogin}
+          currentFilter={currentFilter}
+          onApplyPreset={(criteria: StockCriteriaState) => {
+            onApplyPreset(criteria);
+            onNavigateNewScreen();
+          }}
+          onApplyPresetIdentity={onApplyPresetIdentity}
+        />
       </PageSection>
 
       <PageSection title="Starter presets (proposed)">
-      {copyNotice && (
-        <Notice tone="success" density="compact">{copyNotice}</Notice>
-      )}
-      {copyError && (
-        <Notice tone="danger" density="compact">{copyError}</Notice>
-      )}
-      <Grid columns={1} gap="2-5">
-        {starters.map((starter) => (
-          <Card key={starter.id}>
-            <div className="ui-row">
-              <CardHeader title={starter.name} />
-              <Badge tone="neutral">proposed</Badge>
-              <Badge tone="neutral">read-only</Badge>
-            </div>
-            {starter.criteria ? (
-              <>
-                <div className="ui-row">
-                  {criteriaChips(starter.criteria).map((chip) => (
-                    <Badge key={chip} tone="neutral">{chip}</Badge>
-                  ))}
-                </div>
-                <div className="ui-row">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void copyStarter(starter)}
-                    loading={copyingId === starter.id}
-                  >
-                    Copy to My Presets
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <p className="ui-meta">
-                {starter.reason} Copy and apply are disabled until then — no threshold is invented here.
-              </p>
-            )}
-          </Card>
-        ))}
-      </Grid>
+        {copyNotice && (
+          <Notice tone="success" density="compact">
+            {copyNotice}
+          </Notice>
+        )}
+        {copyError && (
+          <Notice tone="danger" density="compact">
+            {copyError}
+          </Notice>
+        )}
+        <Grid columns={1} gap="2-5">
+          {starters.map((starter) => (
+            <Card key={starter.id}>
+              <div className="ui-row">
+                <CardHeader title={starter.name} />
+                <Badge tone="neutral">proposed</Badge>
+                <Badge tone="neutral">read-only</Badge>
+              </div>
+              {starter.criteria ? (
+                <>
+                  <div className="ui-row">
+                    {criteriaChips(starter.criteria).map((chip) => (
+                      <Badge key={chip} tone="neutral">
+                        {chip}
+                      </Badge>
+                    ))}
+                  </div>
+                  <div className="ui-row">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void copyStarter(starter)}
+                      loading={copyingId === starter.id}
+                    >
+                      Copy to My Presets
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <p className="ui-meta">
+                  {starter.reason} Copy and apply are disabled until then — no threshold is invented
+                  here.
+                </p>
+              )}
+            </Card>
+          ))}
+        </Grid>
       </PageSection>
     </div>
   );
