@@ -32,23 +32,14 @@ jobs:
           echo "main HEAD: $(git rev-parse origin/main)"
           git show origin/main:config/archive-census-baseline.json > /tmp/main-baseline.json
           echo "main baseline:"; cat /tmp/main-baseline.json
-          echo "branch baseline before merge:"; cat config/archive-census-baseline.json
           git merge --no-ff --no-commit origin/main || true
-          echo "status after merge attempt:"; git status --porcelain
           conflicts=$(git diff --name-only --diff-filter=U)
           echo "conflicts: $conflicts"
           for f in $conflicts; do
             case "$f" in
               config/archive-census-baseline.json)
-                echo "resolving $f: keep branch version, census regenerated below"
-                git checkout --ours -- "$f"
-                git add "$f"
-                ;;
-              *)
-                echo "UNEXPECTED CONFLICT: $f"
-                git diff -- "$f" | head -n 300 || true
-                exit 1
-                ;;
+                git checkout --ours -- "$f"; git add "$f" ;;
+              *) echo "UNEXPECTED CONFLICT: $f"; git diff -- "$f" | head -n 300 || true; exit 1 ;;
             esac
           done
           test -z "$(git diff --name-only --diff-filter=U)"
@@ -57,17 +48,16 @@ jobs:
           node scripts/ci/archive-census.mjs --write-baseline
           echo "regenerated baseline:"; cat config/archive-census-baseline.json
           node -e "const fs=require('fs');const c=x=>x.counts||x.categories||x;const m=c(JSON.parse(fs.readFileSync('/tmp/main-baseline.json','utf8')));const n=c(JSON.parse(fs.readFileSync('config/archive-census-baseline.json','utf8')));let bad=[];for(const k of Object.keys(m)){console.log(k+': main='+m[k]+' new='+(n[k]??'absent'));if((n[k]??0)>m[k])bad.push(k);}for(const k of Object.keys(n)){if(!(k in m))console.log(k+': NEW category absent on main baseline counted 0 there, new='+n[k]);}if(bad.length){console.error('SHRINK-ONLY VIOLATION: '+bad.join(','));process.exit(1);}console.log('shrink-only vs main: OK');"
+          for f in tests/supra/supraops/component/suite-templates/supraone-proof.template tests/supra/supraops/component/suite-templates/operation-generation.template tests/supra/supraops/component/suite-templates/archive-census.template; do echo "prettier template $f"; npx prettier --write --parser typescript "$f" || echo "template prettier failed: $f"; done
+          npm run gen:all
           mapfile -t files < <(git diff --name-only --diff-filter=ACMRT origin/main)
           printf 'changed paths vs main (%s):\n' "${#files[@]}"; printf '%s\n' "${files[@]}"
           npx prettier --write --ignore-unknown "${files[@]}"
           npx prettier --check --ignore-unknown "${files[@]}"
           if ! npm run gen:check; then
-            echo "gen:check failed; regenerating then re-checking"
-            npm run gen
-            mapfile -t files < <(git diff --name-only --diff-filter=ACMRT origin/main)
-            npx prettier --write --ignore-unknown "${files[@]}"
-            npx prettier --check --ignore-unknown "${files[@]}"
-            npm run gen:check
+            echo "gen:check drift; working diff of generated tests:"
+            git diff -- tests/supra/supraops/component/generated/ | head -n 250 || true
+            exit 1
           fi
           node scripts/ci/archive-census.mjs
           git add -A
