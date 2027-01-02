@@ -20,7 +20,7 @@
  */
 import type { DataProvider, IndexId, QuoteResult } from "../../../../trading";
 import type { IndexListStore } from "../../../../data/indexListPorts";
-import type { JobStepContext, JobStepRegistry } from "../../../supraflo/core/jobPipelineSteps";
+import type { JobStepContext, JobStepRegistry } from "@supra/flo";
 import {
   ACQUISITION_ERROR_CODES,
   ACQUISITION_STEP,
