@@ -197,6 +197,20 @@
           "execution": "sync",
           "executionKind": "deterministic",
           "payment": "free"
+        },
+        {
+          "operationId": "api_screener_patterns_list",
+          "mcpName": "mcp_screener_patterns_list",
+          "operation": "patterns_list",
+          "method": "get",
+          "path": "/api/v2/screener/patterns",
+          "description": "List screener pattern definitions",
+          "permissionScope": "mcp:read",
+          "persona": "consumer",
+          "service": "screenerService.patternsList",
+          "execution": "sync",
+          "executionKind": "deterministic",
+          "payment": "free"
         }
       ]
     }
