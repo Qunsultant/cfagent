@@ -23,8 +23,15 @@
  *    and the feed pull step records it on the dataset run.
  */
 import { describe, it, expect } from "vitest";
-import { JOB_RUN_KINDS, normalizeJobRunKind, type JobRunKind } from "../src/data/jobRunRecordPorts";
-import { buildJobRunRecord, normalizeJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
+import {
+  JOB_RUN_KINDS,
+  normalizeJobRunKind,
+  type JobRunKind,
+} from "../src/data/jobRunRecordPorts";
+import {
+  buildJobRunRecord,
+  normalizeJobRunRecord,
+} from "../src/supra/supraflo/core/jobRunRecords";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
@@ -36,13 +43,19 @@ import {
   createBuiltinStepRegistry,
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
-import { buildFeedJobRegistry, runFeedJob } from "@supra/tap";
-import { createFeedStepRegistry, FEED_PULL_STEP } from "@supra/tap";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
+import {
+  buildFeedJobRegistry,
+  runFeedJob,
+} from "@supra/tap";
+import {
+  createFeedStepRegistry,
+  FEED_PULL_STEP,
+} from "@supra/tap";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
+import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 
 function makeHarness() {
@@ -93,16 +106,14 @@ const TRACK_JOB = {
   },
 };
 
-async function latestRun(runStore: InMemoryJobRunRecordStore, jobId: string) {
+async function latestRun(
+  runStore: InMemoryJobRunRecordStore,
+  jobId: string,
+) {
   return runStore.listByJob(jobId, 1)[0];
 }
 
-function pausedInstance(
-  instance: NonNullable<
-    Awaited<ReturnType<ReturnType<typeof makeHarness>["stores"]["instances"]["getInstance"]>>
-  >,
-  overrides: Record<string, unknown> = {},
-) {
+function pausedInstance(instance: NonNullable<Awaited<ReturnType<ReturnType<typeof makeHarness>["stores"]["instances"]["getInstance"]>>>, overrides: Record<string, unknown> = {}) {
   return {
     ...instance,
     state: "paused",
@@ -128,7 +139,12 @@ function pausedInstance(
 
 describe("pipeline run kind (#4767)", () => {
   it("pins the run-kind type to exactly original / re-run / resume / replay", () => {
-    expect([...JOB_RUN_KINDS]).toEqual(["original", "re-run", "resume", "replay"]);
+    expect([...JOB_RUN_KINDS]).toEqual([
+      "original",
+      "re-run",
+      "resume",
+      "replay",
+    ]);
   });
 
   it("normalizeJobRunKind is fail-closed: unknown or missing reads as original, never an invented kind", () => {
@@ -177,7 +193,9 @@ describe("pipeline run kind (#4767)", () => {
     await h.control.runJob("track-job", { trigger: "triggered" });
     const instance = await h.stores.instances.getInstance("track-job");
     if (!instance) throw new Error("track-job instance missing");
-    await h.stores.instances.saveInstance(pausedInstance(instance) as never);
+    await h.stores.instances.saveInstance(
+      pausedInstance(instance) as never,
+    );
     const resumed = await h.control.resumeJob("track-job");
     expect(resumed.runId).toBe("run-paused");
     const job = await h.control.getJob("track-job");
@@ -189,7 +207,9 @@ describe("pipeline run kind (#4767)", () => {
     // run's start time, so latest-by-started surfaces the
     // original dispatch's record. The terminal record's
     // workflowId is the run id (recordTerminal stamps it).
-    const record = h.runStore.listByJob("track-job", 10).find((r) => r.workflowId === "run-paused");
+    const record = h.runStore
+      .listByJob("track-job", 10)
+      .find((r) => r.workflowId === "run-paused");
     expect(record?.kind).toBe("resume");
     expect(record?.originRunId).toBe("run-paused");
     expect(record?.triggeredBy).toBe("triggered");
@@ -227,7 +247,9 @@ describe("pipeline run kind (#4767)", () => {
     // As for a resume: the replay's terminal record is found by
     // RUN id (workflowId), not by latest-by-started — the replay
     // keeps the original run's start time.
-    const record = h.runStore.listByJob("track-job", 10).find((r) => r.workflowId === "run-live");
+    const record = h.runStore
+      .listByJob("track-job", 10)
+      .find((r) => r.workflowId === "run-live");
     expect(record?.kind).toBe("replay");
     expect(record?.originRunId).toBe("run-live");
     expect(record?.triggeredBy).toBe("scheduled");
@@ -267,8 +289,12 @@ describe("pipeline run kind (#4767)", () => {
     // The S1 honesty gate: an empty origin id is a programming
     // error, like an empty schedule id — it throws, it is never
     // silently dropped to null.
-    expect(() => buildJobRunRecord({ ...base, originRunId: "" })).toThrow(/originRunId/);
-    expect(() => buildJobRunRecord({ ...base, originRunId: "undefined" })).toThrow(/originRunId/);
+    expect(() => buildJobRunRecord({ ...base, originRunId: "" })).toThrow(
+      /originRunId/,
+    );
+    expect(() =>
+      buildJobRunRecord({ ...base, originRunId: "undefined" }),
+    ).toThrow(/originRunId/);
   });
 
   it("the stage checkpoint stamps the run's trigger and kind at dispatch", async () => {
@@ -301,7 +327,9 @@ describe("pipeline run kind (#4767)", () => {
         },
       }) as never,
     );
-    await expect(h.control.resumeJob("track-job")).rejects.toThrow(/checkpoint.*trigger/i);
+    await expect(h.control.resumeJob("track-job")).rejects.toThrow(
+      /checkpoint.*trigger/i,
+    );
   });
 
   it("a legacy checkpoint with no trigger resumes and restamps the run's trigger and kind", async () => {
@@ -310,7 +338,9 @@ describe("pipeline run kind (#4767)", () => {
     await h.control.runJob("track-job", { trigger: "triggered" });
     const instance = await h.stores.instances.getInstance("track-job");
     if (!instance) throw new Error("track-job instance missing");
-    await h.stores.instances.saveInstance(pausedInstance(instance) as never);
+    await h.stores.instances.saveInstance(
+      pausedInstance(instance) as never,
+    );
     const resumed = await h.control.resumeJob("track-job");
     expect(resumed.state).toBe("completed");
     const job = await h.control.getJob("track-job");
@@ -375,15 +405,14 @@ describe("feed leg run kind (#4767)", () => {
       name: "Yahoo Finance",
       capabilities: ["quotes", "historicalBars", "fundamentals"],
       isConfigured: () => true,
-      getQuotesBatch: async (symbols: string[]) =>
-        ({
-          providerId: "yahoo",
-          capability: "quotes",
-          result: symbols.map((symbol) => ({
-            symbol,
-            ...quote(symbol),
-          })) as QuoteResult[],
-        }) as DataResult<QuoteResult[]>,
+      getQuotesBatch: async (symbols: string[]) => ({
+        providerId: "yahoo",
+        capability: "quotes",
+        result: symbols.map((symbol) => ({
+          symbol,
+          ...quote(symbol),
+        })) as QuoteResult[],
+      }) as DataResult<QuoteResult[]>,
     };
     const rerun = await runFeedJob(
       registry,
@@ -423,15 +452,14 @@ describe("feed leg run kind (#4767)", () => {
       name: "Yahoo Finance",
       capabilities: ["quotes", "historicalBars", "fundamentals"],
       isConfigured: () => true,
-      getQuotesBatch: async (symbols: string[]) =>
-        ({
-          providerId: "yahoo",
-          capability: "quotes",
-          result: symbols.map((symbol) => ({
-            symbol,
-            ...quote(symbol),
-          })) as QuoteResult[],
-        }) as DataResult<QuoteResult[]>,
+      getQuotesBatch: async (symbols: string[]) => ({
+        providerId: "yahoo",
+        capability: "quotes",
+        result: symbols.map((symbol) => ({
+          symbol,
+          ...quote(symbol),
+        })) as QuoteResult[],
+      }) as DataResult<QuoteResult[]>,
     };
     const steps = createFeedStepRegistry({
       registry,
