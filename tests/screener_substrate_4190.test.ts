@@ -33,8 +33,8 @@ import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatase
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
