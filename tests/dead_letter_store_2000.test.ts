@@ -16,7 +16,7 @@ import {
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
-import type { DeadLetterStore } from "../src/messaging/deadLetterStorePorts";
+import type { DeadLetterStore } from "@supra/que";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {

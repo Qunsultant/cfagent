@@ -27,8 +27,8 @@ import {
   type JobStatusView,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";

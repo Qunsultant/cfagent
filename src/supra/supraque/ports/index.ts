@@ -1,8 +1,4 @@
-/**
- * SupraQue ports (#7631 structure). The producer/consumer
- * port itself is the existing MessageProducer/MessageConsumer
- * contract (src/messaging/messagingPorts.ts) — consumed, not
- * duplicated here. Outside code imports SupraQue only through
- * the @supra/que barrel.
- */
-export const SUPRAQUE_PORTS = [] as const;
+/** SupraQue ports: messaging + dead-letter store contracts (#7665 slice 1). Outside code imports @supra/que only. */
+export * from "./messagingPorts";
+export * from "./deadLetterStorePorts";
+export * from "./stageName";

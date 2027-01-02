@@ -74,7 +74,7 @@ import {
   ENRICH_PIPELINE_CATALOG,
   buildEnrichJobSurfaceView,
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type {
   DataProvider,
   DataResult,

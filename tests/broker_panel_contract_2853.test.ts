@@ -22,7 +22,7 @@ import {
   panelContract,
 } from "../src/trading/brokerPanels";
 import { BROKER_CATALOG, ROUTED_BROKER_IDS, type BrokerId } from "../src/trading/brokerCatalog";
-import { ALL_FEATURE_FLAGS, OPTIONS_PRODUCT_FLAG_PARENTS, SURFACE_FLAG_PARENTS } from "../src/features/featureFlagPorts";
+import { ALL_FEATURE_FLAGS, OPTIONS_PRODUCT_FLAG_PARENTS, SURFACE_FLAG_PARENTS } from "@supra/set";
 import { isFeatureEnabled } from "../src/config/featureFlags";
 
 describe("panel availability is derived from the catalog (#2853)", () => {
