@@ -780,7 +780,7 @@ src/supra/suprarec/core/identity.ts: SUPRAREC_IDENTITY
 src/supra/suprarec/core/seedingRunRecord.ts: seedingRunSummary
 src/supra/suprarec/index.ts: SUPRAREC_IDENTITY, deliveryOutcomeRecordId, isDeliveryOutcomeRecord, DELIVERY_OUTCOME_EVENT_TYPE
 src/supra/suprarec/ports/index.ts: SUPRAREC_PORTS, isDeliveryOutcomeRecord
-src/supra/suprareg/catalogue/index.ts: BROKER_MODES_BY_ID, BROKER_MODES, SCREEN_MODES, SECTOR_GICS_NAME, NAV_SURFACES, ACCOUNT_TYPES, ASSET_TYPES, CHANNELS, HORIZONS, MODES, REPORT_FORMATS, SESSIONS, TIER_PLANS
+src/supra/suprareg/catalogue/index.ts: BROKER_MODES_BY_ID, BROKER_MODES, SCREEN_MODES, SECTOR_GICS_NAME, SECTOR_IDS, NAV_SURFACES, ACCOUNT_TYPES, ASSET_TYPES, CHANNELS, HORIZONS, MODES, REPORT_FORMATS, SESSIONS, TIER_PLANS
 src/supra/suprareg/catalogue/operationCatalogue.ts: canonicalApiNameFor, canonicalMcpNameFor, projectOperation
 src/supra/suprareg/catalogue/operations.ts: OperationDeclarationError
 src/supra/suprareg/client/catalogApi.ts: getCatalogEntry, listCatalogDefinitions

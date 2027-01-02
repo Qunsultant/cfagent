@@ -45,7 +45,7 @@ import {
   type ProviderConfigWrite,
   type ProviderLifecycleState,
 } from "../ports/providerConfigPorts";
-import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
+import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg/catalogue";
 
 /** Drizzle D1 database object carrying the provider-config schema. */
 export type ProviderConfigDb = DrizzleD1Database<{

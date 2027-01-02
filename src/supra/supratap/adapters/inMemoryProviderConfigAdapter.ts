@@ -25,7 +25,7 @@ import {
   type ProviderConfigWrite,
   type ProviderLifecycleState,
 } from "../ports/providerConfigPorts";
-import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
+import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg/catalogue";
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

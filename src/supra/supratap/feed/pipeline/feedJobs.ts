@@ -55,7 +55,7 @@ import {
   type DataProviderId,
   type QuoteResult,
 } from "../../core/providers/providerContract";
-import { SECTOR_IDS } from "@supra/reg";
+import { SECTOR_IDS } from "@supra/reg/catalogue";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
