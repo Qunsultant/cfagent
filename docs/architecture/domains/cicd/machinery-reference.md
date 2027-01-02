@@ -722,3 +722,11 @@ in the same pull request that shrinks a census category
 fall. SupraOps QA runs the census leg against the committed
 baseline, so a shrink without the regenerated baseline, or a
 baseline edited by hand, fails by name.
+## Shared script library
+
+SupraOps scripts share one parameterized argument parser at
+`scripts/supraops/shared/parse-args.mjs`. Callers declare flags,
+types, defaults, required fields, and caller-compatible error
+messages; no script copies a local parseArgs implementation.
+Replay proof: `tests/ci/shared/parse_args_replay_test.mjs`.
+
