@@ -14,7 +14,7 @@ const requiredLiteral = (definition.requiredChecks ?? [])
   .map((name) => `  ${JSON.stringify(name)},`)
   .join("\n");
 
-const body = `import { readFileSync } from "node:fs";
+const body = `import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error script module has no types
 import {
@@ -22,11 +22,30 @@ import {
   stateQuery,
   enrollDecision,
   isRetryableEnqueueError,
+  DISABLE_NATIVE_AUTO_MERGE_MUTATION,
+  ENABLE_NATIVE_AUTO_MERGE_MUTATION,
+  nativeAutoMergeAction,
+  nativeQueueNotice,
   nextPendingAction,
   // @ts-expect-error script module has no types
 } from "../../../../scripts/ci/enrollment/queue.mjs";
 // @ts-expect-error script module has no types
 import { generateAutoMergeWorkflow } from "../../../../scripts/ci/enrollment/generate.mjs";
+// @ts-expect-error script module has no types
+import {
+  DEFAULT_MERGE_METHOD,
+  DELIVERY_STATES,
+  classifyDeliveryState,
+  deliveryAdvice,
+  deliveryExitCode,
+  // @ts-expect-error script module has no types
+} from "../../../../scripts/ci/enrollment/delivery-state.mjs";
+// @ts-expect-error script module has no types
+import {
+  decisionSummaryLine,
+  labelDecision,
+  // @ts-expect-error script module has no types
+} from "../../../../scripts/ci/enrollment/verdict.mjs";
 
 const config = JSON.parse(
   readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
@@ -54,6 +73,7 @@ const passReview = {
 const reviewInput = (reviews: unknown[]) => ({
   reviews,
   pr: { headRefOid: HEAD, author: { login: "author" } },
+  sequence: { number: config.enrollment.sequence.order[0], states: {} },
 });
 
 describe("enrollment automation (#8618)", () => {
@@ -99,6 +119,52 @@ describe("enrollment automation (#8618)", () => {
     expect(workflow).toContain(config.enrollment.reviewGate.reviewTriggerEvent);
   });
 
+  it("PASS+green out of declared sequence never enrolls: skip-sequence", () => {
+    // Live sequence disabled (required=false, no sequencing wait);
+    // mechanism proven on a synthetic enabled config.
+    expect(config.enrollment.sequence.required).toBe(false);
+    const seqCfg = structuredClone(config);
+    seqCfg.enrollment.sequence = { required: true, order: [9086, 9167], othersAfterListed: true };
+    const seq = seqCfg.enrollment.sequence;
+    const [first, second] = seq.order;
+    const seqInput = (number: number, states: unknown) => ({
+      reviews: [passReview],
+      pr: { headRefOid: HEAD, author: { login: "author" } },
+      sequence: { number, states },
+    });
+    expect(enrollDecision(green, seqCfg, seqInput(first, {})).action).toBe("enroll");
+    expect(
+      enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "OPEN" } })).action,
+    ).toBe("skip-sequence");
+    expect(
+      enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "CLOSED" } })).action,
+    ).toBe("skip-sequence");
+    expect(enrollDecision(green, seqCfg, seqInput(second, null)).action).toBe("skip-sequence");
+    expect(
+      enrollDecision(green, seqCfg, seqInput(second, { [first]: { state: "MERGED" } })).action,
+    ).toBe("enroll");
+  });
+
+  it("auto-merge label added only on PASS verdict, stripped otherwise", () => {
+    const gate = config.enrollment.reviewGate;
+    const pr = { headRefOid: HEAD, author: { login: "author" } };
+    expect(labelDecision([passReview], pr, gate).action).toBe("add-label");
+    expect(labelDecision([], pr, gate).action).toBe("strip-label");
+    expect(
+      labelDecision([{ ...passReview, commit: { oid: "stale" } }], pr, gate).action,
+    ).toBe("strip-label");
+  });
+
+  it("job summary states skip-no-pass/skip-sequence/enroll verbatim", () => {
+    expect(
+      decisionSummaryLine(1, { action: "skip-no-pass", reviewGate: { reason: "no-pass" } }),
+    ).toContain("**skip-no-pass**");
+    expect(
+      decisionSummaryLine(2, { action: "skip-sequence", sequence: { blocking: [1] } }),
+    ).toContain("**skip-sequence**");
+    expect(decisionSummaryLine(1, { action: "enroll" })).toContain("**enroll**");
+  });
+
   it("pending wait is declared, bounded by job timeout, exits neutral (#8837)", () => {
     const wait = config.enrollment.pendingWait;
     expect(wait.attempts).toBeGreaterThan(1);
@@ -111,6 +177,47 @@ describe("enrollment automation (#8618)", () => {
         config.enrollment.enqueueRetry.backoffSeconds +
       config.enrollment.settleSeconds;
     expect(budgetSeconds).toBeLessThan(config.enrollment.timeoutMinutes * 60);
+  });
+
+  it("pending required rerun beside SUCCESS reads pending; native-queue notice no-ops", () => {
+    const rerun = [
+      ...green,
+      { name: config.requiredChecks[0], status: "IN_PROGRESS", conclusion: null },
+    ];
+    expect(enrollDecision(rerun, config, reviewInput([passReview])).action).toBe("wait-pending");
+    expect(nativeQueueNotice("sweep", null, {})).toBe("native-queue");
+    expect(nativeQueueNotice("pr", 9180, {})).toBe("native-queue");
+  });
+
+  it("PASS enables native Merge when ready; no-PASS disables stale request (#9196 planted)", () => {
+    // Regression: custom enqueue retired to a notice/no-op and
+    // nothing enabled native auto-merge, so PASS+green #9196 sat
+    // open auto_merge null, empty queue, enroll jobs green.
+    const policy = config.enrollment.nativeAutoMerge;
+    expect(policy.enableOnPass).toBe(true);
+    expect(policy.disableOnNoPass).toBe(true);
+    const pass = { action: "add-label" };
+    const noPass = { action: "strip-label" };
+    const idle = { isDraft: false, isInMergeQueue: false, autoMergeRequest: null };
+    expect(nativeAutoMergeAction(pass, idle, policy)).toBe("enable");
+    expect(nativeAutoMergeAction(pass, { ...idle, isDraft: true }, policy)).toBe("none");
+    expect(nativeAutoMergeAction(pass, { ...idle, isInMergeQueue: true }, policy)).toBe("none");
+    expect(
+      nativeAutoMergeAction(pass, { ...idle, autoMergeRequest: { mergeMethod: "SQUASH" } }, policy),
+    ).toBe("none");
+    expect(
+      nativeAutoMergeAction(pass, idle, { enableOnPass: false, disableOnNoPass: false }),
+    ).toBe("none");
+    expect(
+      nativeAutoMergeAction(noPass, { ...idle, autoMergeRequest: { mergeMethod: "SQUASH" } }, policy),
+    ).toBe("disable");
+    expect(nativeAutoMergeAction(noPass, idle, policy)).toBe("none");
+    expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("enablePullRequestAutoMerge");
+    expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).not.toContain("enqueuePullRequest");
+    expect(DISABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("disablePullRequestAutoMerge");
+    expect(decisionSummaryLine(9196, { action: "enable-native-auto-merge" })).toContain(
+      "**enable-native-auto-merge**",
+    );
   });
 
   it("enqueue in-progress rejection is retryable in-job", () => {
@@ -175,6 +282,167 @@ describe("enrollment automation (#8618)", () => {
     expect(args.join(" ")).toContain("query($id: ID!)");
     expect(args.join(" ")).toContain("node(id: $id)");
     expect(args).not.toContain("-F");
+  });
+});
+
+// Generation: delivery-state contract retired equivalent manual test tests/pr_delivery_state_5569.test.ts archived same PR, titles preserved, manual census shrinks
+describe("Issue #5569 — PR delivery state", () => {
+  it("flags a SQUASH auto-merge request as dead when the config method is REBASE", () => {
+    // The payload \`gh pr view 5531 --json autoMergeRequest\` returned after the
+    // CLI call, with mergeStateStatus BLOCKED while the checks ran. The
+    // expected method is the config value (#7712), passed explicitly.
+    const state = classifyDeliveryState(
+      {
+        number: 5531,
+        state: "OPEN",
+        isDraft: false,
+        mergeStateStatus: "BLOCKED",
+        checksGreen: false,
+        autoMergeRequest: { mergeMethod: "SQUASH" },
+      },
+      { expectedMethod: "REBASE" },
+    );
+    expect(state).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+    const advice = deliveryAdvice(state, 5531, { expectedMethod: "REBASE" });
+    expect(advice).toContain("enqueuePullRequest");
+    expect(advice).toContain("allowedMergeMethods");
+    expect(deliveryExitCode(state)).toBe(1);
+  });
+
+  it("parameterizes the dead check by the expected method (#7712)", () => {
+    const base = {
+      state: "OPEN",
+      isDraft: false,
+      mergeStateStatus: "CLEAN",
+      isInMergeQueue: false,
+      checksGreen: true,
+    };
+    // A SQUASH request is live when the config method is SQUASH...
+    expect(
+      classifyDeliveryState(
+        { ...base, autoMergeRequest: { mergeMethod: "SQUASH" } },
+        { expectedMethod: "SQUASH" },
+      ),
+    ).toBe(DELIVERY_STATES.NOT_QUEUED);
+    // ...and a REBASE request is dead under a SQUASH config.
+    const dead = classifyDeliveryState(
+      { ...base, autoMergeRequest: { mergeMethod: "REBASE" } },
+      { expectedMethod: "SQUASH" },
+    );
+    expect(dead).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+    expect(deliveryAdvice(dead, 7, { expectedMethod: "SQUASH" })).toContain("allowedMergeMethods");
+    // The bare-string form resolves the same way, and omitting the
+    // argument keeps the shipped default.
+    expect(
+      classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "REBASE" } }, "SQUASH"),
+    ).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+    expect(DEFAULT_MERGE_METHOD).toBe("SQUASH");
+    expect(
+      classifyDeliveryState({
+        ...base,
+        autoMergeRequest: { mergeMethod: "SQUASH" },
+      }),
+    ).toBe(DELIVERY_STATES.NOT_QUEUED);
+    // REBASE also live by default (allowed), MERGE dead.
+    expect(classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "REBASE" } })).toBe(
+      DELIVERY_STATES.NOT_QUEUED,
+    );
+    expect(classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "MERGE" } })).toBe(
+      DELIVERY_STATES.DEAD_AUTO_MERGE,
+    );
+  });
+
+  it("ships merge method config SQUASH default, REBASE allowed (#7712)", () => {
+    const config = JSON.parse(readFileSync("config/ci/enrollment.json", "utf8"));
+    expect(config.mergeMethod).toBe(DEFAULT_MERGE_METHOD);
+    expect(config.deadMethodHandling).toBe("disable-and-enroll");
+    expect(config.branchUpdateMode).toBe("queue");
+    expect(config.allowedMergeMethods).toEqual(["SQUASH", "REBASE"]);
+    expect(config.conflictLabelMode).toBe("confirmed");
+    expect(config.squashMessage).toBe("title-and-body");
+  });
+
+  it("treats a queued PR as queued even when it reads BEHIND", () => {
+    // #5536 answered "already in the queue" while \`gh pr view\` said BEHIND.
+    const state = classifyDeliveryState({
+      number: 5536,
+      state: "OPEN",
+      isDraft: false,
+      mergeStateStatus: "BEHIND",
+      isInMergeQueue: true,
+      checksGreen: true,
+    });
+    expect(state).toBe(DELIVERY_STATES.QUEUED);
+    expect(deliveryAdvice(state, 5536)).toContain("do not push");
+    expect(deliveryExitCode(state)).toBe(0);
+  });
+
+  it("says a green, unqueued PR needs the explicit enqueue", () => {
+    const state = classifyDeliveryState({
+      number: 5531,
+      state: "OPEN",
+      isDraft: false,
+      mergeStateStatus: "BEHIND",
+      isInMergeQueue: false,
+      checksGreen: true,
+      autoMergeRequest: null,
+    });
+    expect(state).toBe(DELIVERY_STATES.NOT_QUEUED);
+    expect(deliveryAdvice(state, 5531)).toContain("enqueuePullRequest");
+  });
+
+  it("keeps a draft out of the queue path", () => {
+    const state = classifyDeliveryState({
+      state: "OPEN",
+      isDraft: true,
+      mergeStateStatus: "CLEAN",
+      isInMergeQueue: false,
+    });
+    expect(state).toBe(DELIVERY_STATES.DRAFT);
+    expect(deliveryAdvice(state)).toContain("never enrolled");
+  });
+
+  it("reports red before suggesting an enqueue", () => {
+    const state = classifyDeliveryState({
+      state: "OPEN",
+      isDraft: false,
+      mergeStateStatus: "BLOCKED",
+      isInMergeQueue: false,
+      checksGreen: false,
+    });
+    expect(state).toBe(DELIVERY_STATES.RED);
+    expect(deliveryExitCode(state)).toBe(1);
+  });
+
+  it("is quiet for a merged or closed PR", () => {
+    const state = classifyDeliveryState({ state: "MERGED" });
+    expect(state).toBe(DELIVERY_STATES.CLOSED);
+    expect(deliveryExitCode(state)).toBe(0);
+  });
+
+  it("accepts the GraphQL wrapper shape", async () => {
+    // The CLI unwraps \`.data.repository.pullRequest\`; the classifier itself is
+    // shape-agnostic, so this pins the documented payload keys only.
+    const pr = {
+      number: 1,
+      state: "OPEN",
+      isDraft: false,
+      mergeStateStatus: "UNKNOWN",
+      isInMergeQueue: false,
+      checksGreen: true,
+      autoMergeRequest: { mergeMethod: "REBASE" },
+    };
+    // A request matching the config method is not dead.
+    expect(classifyDeliveryState(pr, { expectedMethod: "REBASE" })).toBe(
+      DELIVERY_STATES.NOT_QUEUED,
+    );
+  });
+
+  it("pins the §11 queue-entry instruction in the delivery doc", () => {
+    const doc = readFileSync("docs/agents/gitops.md", "utf8");
+    expect(doc).toContain("Merge when ready");
+    expect(doc).toContain("queue-enqueue.deprecated.mjs");
+    expect(doc).toContain("scripts/ci/enrollment/delivery-state-cli.mjs");
   });
 });
 
@@ -259,6 +527,26 @@ describe("required-check names pin (#7096, ruleset 25543527)", () => {
     expect(REQUIRED.length).toBe(enrollmentConfig.requiredChecks?.length);
     for (const name of REQUIRED) {
       expect(name.length).toBeGreaterThan(0);
+    }
+  });
+});
+describe("pin catalogue (migrated from manual tests/pin_catalogue.test.ts)", () => {
+  const registry = JSON.parse(
+    readFileSync(new URL("../../../../config/pin-registry.json", import.meta.url), "utf-8"),
+  );
+  it("registers every scattered pin/census suite exactly once", () => {
+    const onDisk = readdirSync(new URL("../../../../tests", import.meta.url))
+      .filter((f) => /(pin|census).*\.test\.ts$/.test(f))
+      .map((f) => "tests/" + f)
+      .sort();
+    const registered = registry.entries.map((e) => e.test).filter((t) => t.split("/").length === 2).sort();
+    expect(registered).toEqual(onDisk);
+    expect(new Set(registered).size).toBe(registered.length);
+  });
+  it("every entry exists and declares changed-path triggers", () => {
+    for (const e of registry.entries) {
+      expect(existsSync(new URL("../../../../" + e.test, import.meta.url)), e.test).toBe(true);
+      expect(Array.isArray(e.triggers), e.test).toBe(true);
     }
   });
 });

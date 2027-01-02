@@ -65,9 +65,13 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
     // repository default (SQUASH here) even when REBASE is requested, so such a
     // request can never merge under a rebase-only ruleset (#4267/#4219/#4244/
     // #4283/#4285/#4297/#4303). The entry is the enrollment.
-    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input:{pullRequestId:$id})");
+    // Owner 2026-12-31 native Merge when ready + #9196 defect fix:
+    // custom enqueue retired (commented/archived); PASS enables
+    // native auto-merge with config mergeMethod (SQUASH, the repo
+    // default the ruleset allows) and reads it back.
+    expect(autoMergeTrustedYml).toContain("enablePullRequestAutoMerge");
+    expect(autoMergeTrustedYml).toContain("nativeAutoMergeAction");
     // No auto-merge mutation and no flagless `gh pr merge` may remain.
-    expect(autoMergeTrustedYml).not.toContain("enablePullRequestAutoMerge");
     expect(autoMergeTrustedYml).not.toMatch(/^\s+gh pr merge\b[^\n]*--auto/m);
     // Issue #4444: enrollment runs on `pull_request` (payload resolution) plus
     // a 5-minute sweep of labeled open PRs — the retry that carries a PR past a
@@ -75,10 +79,13 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
     // limit come from config/ci/enrollment.json. `gh pr list --json` exposes `id`
     // (the node id) and has no `nodeId` field — asking for one fails the job
     // (observed on #4316).
-    expect(autoMergeTrustedYml).toContain('"--label", config.label');
-    expect(autoMergeTrustedYml).toContain('"number,id,isDraft,labels,author"');
+    // Owner 2026-12-31: sweep discovery has no label precondition;
+    // label is added only on PASS/enroll verdict (labelDecision).
+    expect(autoMergeTrustedYml).not.toContain('"--label", config.label');
+    expect(autoMergeTrustedYml).toContain("labelDecision");
+    expect(autoMergeTrustedYml).toContain('"number,id,isDraft,labels,author,headRefOid"');
     expect(autoMergeTrustedYml).not.toContain("nodeId");
-    expect(autoMergeTrustedYml).toContain('"pr", "view"');
+    expect(autoMergeTrustedYml).toMatch(/"pr",\s+"view",/);
   });
 
   it("no longer depends on pull_request_target (#4313)", () => {
