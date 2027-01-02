@@ -134,12 +134,10 @@ describe("suprahub.md internal consistency (#7111)", () => {
     const expected = Number(stated?.[1]);
     expect(all).toHaveLength(expected);
     expect(new Set(all).size).toBe(expected);
-    expect(owners.get("OrgHub")).toHaveLength(0);
+    expect(owners.get("OrgHub")).toEqual(["SupraRef"]);
     expect(suprahub).toContain(`All ${expected} ownable capabilities are assigned`);
-    // SupraRef is a draft not yet landed (OrgHub/CEO, WisHub/CDO inputs):
-    // named in the mapping, excluded from the counted set until it lands.
     expect(suprahub).toContain("SupraRef");
-    expect(all).not.toContain("SupraRef");
+    expect(all).toContain("SupraRef");
   });
 
   it("§3B reverse index agrees with §1 on every owner and on the per-hub counts", () => {
