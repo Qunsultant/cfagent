@@ -367,6 +367,10 @@ not asserted.
 
 ## 9. Success criteria
 
+SupraKit success is measured under the amended fleet goal gate, one home
+`docs/architecture/solution/suprahub-solution.md` section 1.1; pointer
+only, no parallel criteria (#9177).
+
 Venus direction 2026-12-29: how SupraKit influences development of the
 platform, whether existing work must wait for it, what SupraKit brings to
 the table, and how SupraKit and the platform evolve together are defined

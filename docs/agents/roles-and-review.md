@@ -12,6 +12,10 @@ change the definition and regenerate.
 
 ## Roles
 
+Owned objectives under the amended fleet goal cascade name their owner
+per this document; goal and gate one home:
+`docs/architecture/solution/suprahub-solution.md` section 1.1 (#9177).
+
 - **Owner** — accountable for a domain, capability, or programme.
   Provides guidance and direction: solution, acceptance and proof,
   file boundaries, sequence. Reviews conformance and approves.

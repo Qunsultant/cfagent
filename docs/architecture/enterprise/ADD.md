@@ -205,6 +205,11 @@ The capability names below describe behavior evidenced in source/configuration, 
 
 ## 5. Target architecture by dimension
 
+This section is the target architecture every unit conforms to, or
+carries a time-boxed dispensation against, under the amended fleet goal
+gate: `docs/architecture/solution/suprahub-solution.md` section 1.1.3
+(one home, pointer only, #9177).
+
 The dimensions below are intentionally separate views of the same system. A capability must link across them; no single runtime or layer owns all concerns. The summary matrix is an index; section 5.4 gives every dimension its own boundary, platform mapping, quality concern, and implementation/validation direction.
 
 | Dimension | Current placement observed | Proposed placement / boundary | Primary platform mapping | Principal gap or owner question |
