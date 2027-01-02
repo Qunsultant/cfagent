@@ -1,4 +1,10 @@
 /**
+ * Generated mirrored contract (#8621): retired flat manual test
+ * tests/russell_holdings_supratap_8032.test.ts moved into the
+ * mirrored generated suite preserving its titles on generated
+ * equivalence (#8643).
+ */
+/**
  * #8032 — Russell holdings fetcher lives in its SupraTap home
  * (src/supra/supratap/adapters/providers/ishares/), exported via
  * the @supra/tap barrel; no holdings logic remains in

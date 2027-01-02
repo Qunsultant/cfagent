@@ -16,6 +16,7 @@ export * from "./d1ProviderCaptureAdapter";
 export * from "./inMemoryProviderConfigAdapter";
 export * from "./inMemoryProviderCaptureAdapter";
 export * from "./brokers/tastytrade/index";
+export * from "./gatewayOperationHttpClient";
 
 export const SUPRATAP_ADAPTERS = [
   "buildDataProviderPorts",
@@ -26,4 +27,5 @@ export const SUPRATAP_ADAPTERS = [
   "inMemoryProviderConfigAdapter",
   "inMemoryProviderCaptureAdapter",
   "brokers/tastytrade",
+  "gatewayOperationHttpClient",
 ] as const;

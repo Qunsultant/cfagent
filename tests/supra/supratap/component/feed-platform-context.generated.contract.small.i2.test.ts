@@ -1,12 +1,17 @@
 /**
+ * Generated mirrored contract (#8621): retired flat manual test
+ * tests/feed_platform_context_7743.test.ts moved into the mirrored generated suite preserving its
+ * titles on generated equivalence (#8643).
+ */
+/**
  * #7743 — feed jobs are the first consumer of the one PlatformContext /
  * SupraReg catalogue / serviceDefaults. TDD.
  */
 import { describe, expect, it } from "vitest";
 import { buildFeedJobRegistry, runFeedJob, InMemoryFeedDatasetStore, FEED_JOB_CODES, feedPlatformContextFor } from "@supra/tap";
-import { createPlatformContext } from "../src/supra/supraset/core/platformContext";
-import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import { createPlatformContext } from "../../../../src/supra/supraset/core/platformContext";
+import { InMemoryIndexListStore } from "../../../../src/data/inMemoryIndexListAdapter";
+import type { DataProvider, DataResult, QuoteResult } from "../../../../src/trading/dataProviders/contract";
 
 const registry = () => buildFeedJobRegistry({});
 

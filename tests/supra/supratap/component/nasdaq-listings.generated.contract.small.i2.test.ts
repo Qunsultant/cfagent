@@ -1,6 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+/**
+ * Generated mirrored contract (#8621): retired flat manual test
+ * tests/nasdaq_listings.test.ts moved into the mirrored generated
+ * suite preserving its titles on generated equivalence (#8643).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchAllUsStockListings } from "@supra/tap";
-import { __resetQuoteCache } from "../src/services/quoteCache";
+import { __resetQuoteCache } from "../../../../src/services/quoteCache";
 
 describe("dynamic all-exchange stock listings", () => {
   // #411: fetchAllUsStockListings is cached in memory; each case stubs its
@@ -47,5 +52,60 @@ describe("dynamic all-exchange stock listings", () => {
     const listings = await fetchAllUsStockListings(fetcher as typeof fetch);
     expect(listings.map((listing) => listing.symbol)).toEqual(["ZERO"]);
     expect(listings[0].lastPrice).toBeUndefined();
+  });
+});
+
+/** Consolidated verbatim from retired flat manual test tests/nasdaq_listings_cache.test.ts, titles preserved. */
+/**
+ * Issue #411 — the Nasdaq listings fetch (one paged sweep per exchange for
+ * the full US universe) is cached for 5 minutes in memory instead of being
+ * re-run on every screener pass.
+ */
+let fetcherCalls = 0;
+const row = {
+  symbol: "NVDA",
+  name: "NVIDIA Corporation",
+  lastsale: "$129.00",
+  netchange: "1.00",
+  pctchange: "0.78%",
+  marketCap: "3170000000000",
+  sector: "Technology",
+};
+const fetcher = async () => {
+  fetcherCalls += 1;
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ data: { totalrecords: "1", table: { rows: [row] } } }),
+  } as unknown as Response;
+};
+
+describe("Nasdaq listings cache (#411)", () => {
+  beforeEach(() => {
+    __resetQuoteCache();
+    fetcherCalls = 0;
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    __resetQuoteCache();
+  });
+
+  it("serves repeat sweeps from the cache instead of refetching", async () => {
+    const first = await fetchAllUsStockListings(fetcher as any);
+    const afterFirst = fetcherCalls;
+    expect(afterFirst).toBeGreaterThan(0);
+    expect(first.some((l) => l.symbol === "NVDA")).toBe(true);
+    const second = await fetchAllUsStockListings(fetcher as any);
+    expect(second).toEqual(first);
+    expect(fetcherCalls).toBe(afterFirst);
+  });
+
+  it("refetches after the 5-minute TTL", async () => {
+    await fetchAllUsStockListings(fetcher as any);
+    const afterFirst = fetcherCalls;
+    vi.advanceTimersByTime(5 * 60_000 + 1);
+    await fetchAllUsStockListings(fetcher as any);
+    expect(fetcherCalls).toBeGreaterThan(afterFirst);
   });
 });

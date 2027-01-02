@@ -1,5 +1,5 @@
 import { buildDataProviderPorts } from "./buildDataProviderPorts";
-import { registerDataProviderPortsBuilder } from "./dataProviderPortsProvider";
+import { registerDataProviderPortsBuilder } from "../supra/supratap/ports/dataProviderPortsProvider";
 import { createTradePorts } from "./createTradePorts";
 import { registerTradePortsBuilder } from "./tradePortsProvider";
 

@@ -1,4 +1,9 @@
 /**
+ * Generated mirrored contract (#8621): retired flat manual test
+ * tests/shared_platform_context_resolver_7743.test.ts moved into the mirrored generated suite preserving its
+ * titles on generated equivalence (#8643).
+ */
+/**
  * #7743 correction — ONE shared SupraSet resolver absorbs
  * ExecutionContext (SupraWho/SupraSec identity/PDP) +
  * UniversalEnvContext (SupraSet env/modes) + SupraReg
@@ -6,9 +11,9 @@
  * Screener and feed both consume it; no per-consumer construction.
  */
 import { describe, expect, it } from "vitest";
-import { composePlatformContext, invalidatePlatformContext } from "../src/supra/supraset/core/composePlatformContext";
+import { composePlatformContext, invalidatePlatformContext } from "../../../../src/supra/supraset/core/composePlatformContext";
 import { feedPlatformContextFor } from "@supra/tap";
-import { screenerPlatformContextFor } from "../src/supra/suprares/doors/screenerPlatformContext";
+import { screenerPlatformContextFor } from "../../../../src/supra/suprares/doors/screenerPlatformContext";
 
 const execution = {
   tenantId: "t-exec", workspaceId: "w1", principalId: "p1",

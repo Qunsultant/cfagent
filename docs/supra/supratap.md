@@ -141,3 +141,48 @@ one job, not three implementations:
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Professional structure, metadata, contents, document index, and explicit what/realization/plan separation. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## Capability leverage: protocol-only consumption (slice D)
+
+SupraTap consumes every other capability by contract, never by
+import. Cross-hub communication is generated API/MCP operations
+through the one gateway (SupraVia), published events, or persisted
+artifacts. Platform context travels as validated claims
+(`src/supra/supratap/ports/validatedClaims.ts`): tenant, principal,
+persona, acting login, delegation, service, policy version,
+session, environment, broker selection (identity, live/paper mode,
+asset/account type, account reference), data-provider selection,
+and a SupraSec credential *reference* — never a secret, never a
+shared in-process context object. Run identifiers are operation
+parameters and run records, not claims.
+
+The leverage contract in code is
+`src/supra/supratap/core/capabilityLeverage.ts`: typed clients
+over the one
+gateway operation client port
+(`ports/gatewayOperationClient.ts`, HTTP adapter in
+`adapters/gatewayOperationHttpClient.ts`). Consumed generated
+operations on main: SupraFlo `api_flo_run_feed_job` /
+`api_flo_get_feed_job_status`, SupraTik `api_tik_schedule_create` /
+`api_tik_schedule_list`, SupraSec `api_sec_get_governed_halt` served verbatim (`generated: false`, not yet in the generated catalogue);
+SupraSet and SupraLin are consumed through their served
+`set_*`/`lin_*` operation surfaces, recorded verbatim until their
+definitions generate canonical names. SupraReg identity rides on
+every operation reference; SupraTap keeps no private registry.
+The per-capability disposition — consumed operation, hook port,
+or not-consumed boundary — is stated once in the solution
+document's leverage disposition table.
+
+Hook ports bound by the host as owning operations land:
+SupraBrk breaker admission per source operation and SupraObs SLI
+recording per source/dataset/universe (both homes are in draft
+#9171, not on main — leveraged by hook, never duplicated),
+SupraQue ingest events, SupraRec/SupraLin run ledger, SupraPre
+pre-execution refusal, and SupraAud/SupraIVV verdicts. Unbound
+hooks are named in every outcome, never silently assumed.
+SupraWho is not called per run (identity arrives as claims);
+SupraExp presents the generated interface over artifacts;
+SupraOps is the build-time generation and quality pipeline.
+Execution order per call: validate claims, pre-execution check,
+breaker admission, gateway invoke, then SLI, ledger, event, and
+audit hooks over the settled outcome.

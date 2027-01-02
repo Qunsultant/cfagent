@@ -19,7 +19,7 @@ import {
   type NasdaqUniverseSeam,
 } from "../screenerPipeline";
 import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
-import { buildRegisteredDataProviderPorts } from "../../data/dataProviderPortsProvider";
+import { buildRegisteredDataProviderPorts } from "../../supra/supratap/ports/dataProviderPortsProvider";
 import type { TradePort } from "../../data/tradePorts";
 import { buildRegisteredTradePorts } from "../../data/tradePortsProvider";
 import { resolveEnvironmentConfig } from "../../config/environment";
@@ -148,7 +148,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
   private dataProviderPorts(): Promise<DataProviderPorts> {
     if (!this.dataProviderPortsPromise) {
       // The ports builder is resolved through the registered
-      // provider (src/data/dataProviderPortsProvider): this
+      // provider (src/supra/supratap/ports/dataProviderPortsProvider): this
       // module is reachable from the client bundle through the
       // trading barrel, and the builder's graph (D1 adapters
       // → transaction aspect → node:async_hooks) is

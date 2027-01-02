@@ -104,6 +104,7 @@ import {
   readFeedQuotes,
   FEED_JOB_CODES,
   feedPlatformContextFor,
+  validatedClaimsForFeedRun,
   type FeedJobRegistry,
   type FeedRunResult,
 } from "@supra/tap";
@@ -1657,6 +1658,25 @@ export async function handleDataProviderRoutes(
             code: FEED_JOB_CODES.jobNotConfigured,
           },
           { status: 500 },
+        );
+      }
+      // Slice D consumer wiring: a feed run crosses the capability
+      // boundary on validated claims, never the composed context
+      // object. Claims are derived and validated fail-closed
+      // before any dispatch; an invalid claims boundary refuses
+      // the run by name and dispatches nothing.
+      try {
+        validatedClaimsForFeedRun(def, { userLogin: deps.userLogin });
+      } catch (error) {
+        return Response.json(
+          {
+            error:
+              error instanceof Error
+                ? error.message
+                : "Validated claims for this feed run are invalid.",
+            code: "FAILURE_SUPRATAP_CLAIMS_INVALID",
+          },
+          { status: 409 },
         );
       }
       if (feedDispatchStartOnly(request)) {

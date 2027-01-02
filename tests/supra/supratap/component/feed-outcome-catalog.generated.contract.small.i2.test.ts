@@ -1,4 +1,10 @@
 /**
+ * Generated mirrored contract (#8621): retired flat manual test
+ * tests/feed_outcome_catalog_7413.test.ts moved into the mirrored
+ * generated suite preserving its titles on generated equivalence
+ * (#8643).
+ */
+/**
  * Issue #7413 (#7523) — the feed outcome-code convergence pin: every
  * FEED_* code the feed family emits lives in the one outcome catalog
  * as a FAILURE_FEED_* outcome (category "feed"), with the FEED_*
@@ -8,8 +14,8 @@
  * code exists outside the catalog.
  */
 import { describe, expect, it } from "vitest";
-import catalog from "../src/outcomes/outcomeCatalog.json";
-import { getOutcome, resolveOutcome } from "../src/outcomes/outcomeAspects";
+import catalog from "../../../../src/outcomes/outcomeCatalog.json";
+import { getOutcome, resolveOutcome } from "../../../../src/outcomes/outcomeAspects";
 import { FEED_JOB_CODES } from "@supra/tap";
 
 /** The two feed codes that lived as raw string literals, not leaf entries. */

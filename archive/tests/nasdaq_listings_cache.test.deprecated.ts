@@ -1,6 +1,7 @@
+// @deprecated Archived 2027-01-01 (#9199 slice D): superseded-by: tests/supra/supratap/component/nasdaq-listings.generated.contract.small.i2.test.ts; consolidated verbatim, titles preserved. #CFO-qunso
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { fetchAllUsStockListings } from "@supra/tap";
-import { __resetQuoteCache } from "../src/services/quoteCache";
+import { __resetQuoteCache } from "../../src/services/quoteCache";
 
 /**
  * Issue #411 — the Nasdaq listings fetch (one paged sweep per exchange for
