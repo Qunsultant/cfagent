@@ -1,3 +1,4 @@
+// superseded-by: tests/supra/supraops/component/scanner-persist-audit-reroute.generated.contract.small.i2.test.ts
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
