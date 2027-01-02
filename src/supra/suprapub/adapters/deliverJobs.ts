@@ -109,16 +109,14 @@ import {
   type DeliveryDatasetStore,
   type DeliveryReportRecord,
 } from "../../../data/deliveryDatasetPorts";
-import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
-import {
-  normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { buildGenerateJobRegistry } from "@supra/doc";
-import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "../../../services/cfpayA2A";
+import {
+  cfpaySendEmail,
+  cfpaySendEmailWithAttachments,
+  getCfpayConfig,
+} from "../../../services/cfpayA2A";
 import { createEmailSender } from "./cloudflareEmailSender";
 import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 import type { Env } from "../../../types";
@@ -131,10 +129,7 @@ import {
   readSupraSetSettings,
 } from "@supra/set";
 import { MCP_GLOBAL_SCOPE_ID } from "../../../data/d1McpStore";
-import {
-  DELIVER_CHANNEL_IDS,
-  type DeliverChannelId,
-} from "../../suprareg/catalogue/index";
+import { DELIVER_CHANNEL_IDS, type DeliverChannelId } from "../../suprareg/catalogue/index";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 export const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -205,9 +200,7 @@ export const DELIVER_ALL_CHANNELS: readonly string[] = [...DELIVER_CHANNELS];
 /** The default delivery configuration: every platform channel —
  *  a channel this residency cannot attempt records
  *  not_configured (named, visible), never a silent skip. */
-export const DELIVER_DEFAULT_CHANNELS: readonly string[] = [
-  ...PUB_DELIVER_JOB_DEFAULTS.channels,
-];
+export const DELIVER_DEFAULT_CHANNELS: readonly string[] = [...PUB_DELIVER_JOB_DEFAULTS.channels];
 
 /** Validate a configured channel list; an unknown name is a
  *  configuration error, refused by name (never silently dropped). */
@@ -303,10 +296,7 @@ export function createDeliverChannelSenders(env: Record<string, unknown>): {
   const emailPort = createEmailSender(env as never);
   if (cfpay || emailPort) {
     senders.email = async ({ to, subject, text, html, attachment }) => {
-      const check = validateEmailRecipient(
-        to,
-        env.EMAIL_TO_ALLOWED_DOMAINS as string | undefined,
-      );
+      const check = validateEmailRecipient(to, env.EMAIL_TO_ALLOWED_DOMAINS as string | undefined);
       if (!check.ok) return { ok: false, error: check.reason ?? "Recipient not allowed." };
       if (attachment && emailPort) {
         const sent = await emailPort.send({
@@ -490,9 +480,7 @@ function resolveMinutesKnob(
   fallback: number,
 ): number {
   return (
-    parseMinutes(settings[settingKey]) ??
-    parseMinutes(env[knobKey(jobId, suffix)]) ??
-    fallback
+    parseMinutes(settings[settingKey]) ?? parseMinutes(env[knobKey(jobId, suffix)]) ?? fallback
   );
 }
 
@@ -522,7 +510,12 @@ function resolveChannelsKnob(
       ? fromSettings
       : env[knobKey(jobId, "CHANNELS")];
   if (typeof raw !== "string" || !raw.trim()) return [...DELIVER_DEFAULT_CHANNELS];
-  return validateDeliverChannels(raw.split(",").map((s) => s.trim()).filter(Boolean));
+  return validateDeliverChannels(
+    raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
 }
 
 /** Recorded defaults, derived from the one SupraSet definition. */
@@ -539,9 +532,7 @@ export const DELIVER_JOB_DEFAULTS = {
  * applies); the failure is logged, never silent, and never
  * fails a delivery.
  */
-export async function readDeliverJobSettings(
-  env: unknown,
-): Promise<DeliverJobSettings> {
+export async function readDeliverJobSettings(env: unknown): Promise<DeliverJobSettings> {
   const db = (env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB;
   if (!db) return {};
   try {
@@ -553,8 +544,7 @@ export async function readDeliverJobSettings(
     return readPubDeliverJobSettings((key) => read.settings[key] ?? null);
   } catch (err) {
     structuredLog.warn("deliver_jobs.settings_read_failed", {
-      message:
-        "[deliverJobs] pub settings read failed — resolving env/recorded-default only",
+      message: "[deliverJobs] pub settings read failed — resolving env/recorded-default only",
       error: err instanceof Error ? err.message : String(err),
     });
     return {};
@@ -585,7 +575,13 @@ export function buildDeliverJobRegistry(
       dataset: generate.dataset,
       universe: generate.universe,
       channels: resolveChannelsKnob(env, settings, id),
-      slackChannel: resolveStringKnob(env, settings, id, "SLACK_CHANNEL", "pub.deliverJob.slackChannel"),
+      slackChannel: resolveStringKnob(
+        env,
+        settings,
+        id,
+        "SLACK_CHANNEL",
+        "pub.deliverJob.slackChannel",
+      ),
       emailTo: resolveStringKnob(env, settings, id, "EMAIL_TO", "pub.deliverJob.emailTo"),
       webhookUrl: resolveStringKnob(env, settings, id, "WEBHOOK_URL", "pub.deliverJob.webhookUrl"),
       cadenceMinutes: resolveMinutesKnob(
@@ -612,7 +608,6 @@ export function buildDeliverJobRegistry(
 /* ------------------------------------------------------------------ */
 /* The run                                                             */
 /* ------------------------------------------------------------------ */
-
 
 export function safeJson(text: string): unknown {
   try {
@@ -703,9 +698,7 @@ export async function buildDeliverStatus(
   };
   if (!usable) return base;
   const asOfMs = Date.parse(usable.createdAt);
-  const ageSeconds = Number.isNaN(asOfMs)
-    ? 0
-    : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
+  const ageSeconds = Number.isNaN(asOfMs) ? 0 : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
   return {
     ...base,
     snapshot: {
@@ -731,4 +724,10 @@ export async function buildDeliverStatus(
   };
 }
 
-export { type DeliverJobDeps, type RunDeliverJobOptions, type DeliverRunResult, deliverPairKey, runDeliverJob } from "./deliverJobRun";
+export {
+  type DeliverJobDeps,
+  type RunDeliverJobOptions,
+  type DeliverRunResult,
+  deliverPairKey,
+  runDeliverJob,
+} from "./deliverJobRun";

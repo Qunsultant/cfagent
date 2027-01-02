@@ -95,11 +95,18 @@ import type { PremiumPriceFamily } from "../../../data/priceCataloguePorts";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import { generationId, newRunId } from "../../../services/executionTreeIds";
-import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../../services/premiumQuota";
+import {
+  PREMIUM_QUOTA_KINDS,
+  chargePremiumQuota,
+  premiumQuotaRefusalBody,
+} from "../../../services/premiumQuota";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { resolvePayerWalletIdentity, type WalletLoginResolver } from "@supra/sec/identity/payerWalletIdentity";
+import {
+  resolvePayerWalletIdentity,
+  type WalletLoginResolver,
+} from "@supra/sec/identity/payerWalletIdentity";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { TradingMode } from "../../../config/modeSwitch";
@@ -165,7 +172,7 @@ function resolvePremiumRouteMode(
   deps: PremiumRouteDeps,
   key: keyof PaymentsModeValues,
   run: unknown,
-  legacy: PaymentsSurfaceMode
+  legacy: PaymentsSurfaceMode,
 ): PaymentsSurfaceMode {
   const section = universalModesOf(
     universal,
@@ -175,12 +182,18 @@ function resolvePremiumRouteMode(
     keyof PaymentsModeValues,
     {
       switchName: string;
-      resolve: (levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode) => ResolvedPaymentsSwitch;
+      resolve: (
+        levels: PaymentsModeScopeLevels,
+        legacy: PaymentsSurfaceMode,
+      ) => ResolvedPaymentsSwitch;
     }
   > = {
     create: { switchName: PAYMENTS_CREATE_MODE_SWITCH, resolve: resolvePaymentsCreateMode },
     confirm: { switchName: PAYMENTS_CONFIRM_MODE_SWITCH, resolve: resolvePaymentsConfirmMode },
-    transactions: { switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH, resolve: resolvePaymentsTransactionsMode },
+    transactions: {
+      switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH,
+      resolve: resolvePaymentsTransactionsMode,
+    },
     wallet: { switchName: AGENTIC_WALLET_MODE_SWITCH, resolve: resolveAgenticWalletMode },
     screener: { switchName: PREMIUM_SCREENER_MODE_SWITCH, resolve: resolvePremiumScreenerMode },
     research: { switchName: PREMIUM_RESEARCH_MODE_SWITCH, resolve: resolvePremiumResearchMode },
@@ -251,10 +264,12 @@ export function makePremiumRouteContext(host: unknown): PremiumRouteDeps {
 function premiumPaymentService(
   deps: PremiumRouteDeps,
   sessionId: string,
-  request: Request
+  request: Request,
 ): ETradeAgenticPaymentService {
   const payerBound = !request.headers.get("x-user-login");
-  return new ETradeAgenticPaymentService(deps.getOrm?.(), deps.env, sessionId, undefined, { payerBound });
+  return new ETradeAgenticPaymentService(deps.getOrm?.(), deps.env, sessionId, undefined, {
+    payerBound,
+  });
 }
 
 /**
@@ -305,7 +320,9 @@ export function premiumMeteredGateOptions(
 ): MeteredGateOptions {
   // #7530: the canonical ports compose over D1 (AGENT_DB);
   // unbound, there is no meter and the gate refuses (fail-closed).
-  const meter = resolveAgentDbBinding(deps.env) ? createCanonicalReportStorePorts(resolveAgentDbBinding(deps.env) ?? undefined).usage : undefined;
+  const meter = resolveAgentDbBinding(deps.env)
+    ? createCanonicalReportStorePorts(resolveAgentDbBinding(deps.env) ?? undefined).usage
+    : undefined;
   const login = request.headers.get("x-user-login");
   if (login) {
     return {
@@ -320,7 +337,9 @@ export function premiumMeteredGateOptions(
       meter,
       category,
       resolveTier: async (subjectId: string) => {
-        const wallet = subjectId.startsWith("payer:") ? subjectId.slice("payer:".length) : subjectId;
+        const wallet = subjectId.startsWith("payer:")
+          ? subjectId.slice("payer:".length)
+          : subjectId;
         const resolved = await resolvePayerWalletIdentity({
           verifiedPayerWallet: wallet,
           resolveWalletMappedLogin: options.resolveWalletMappedLogin,
@@ -400,7 +419,10 @@ export async function handlePremiumRoutes(
   void execution;
   // Paid Trading Service: Institutional Options & Greeks Screener
   // (#5609: the price is the approved catalogue price for "options-scan")
-  if (path.includes("/premium/options-scan") && (request.method === "GET" || request.method === "POST")) {
+  if (
+    path.includes("/premium/options-scan") &&
+    (request.method === "GET" || request.method === "POST")
+  ) {
     const paymentService = premiumPaymentService(deps, sessionId, request);
     const tier = TRADING_PAID_SERVICES.OPTIONS_SCREENER;
     const priceOrRefusal = await approvedPremiumPriceOrRefusal(deps, "options-scan");
@@ -411,7 +433,13 @@ export async function handlePremiumRoutes(
     // identity, and canonical capture are identical in both modes.
     // Run level is the `?mode=` query param: the POST body is owned
     // by the fulfillment below and is never read before the gate.
-    const screenerMode = resolvePremiumRouteMode(universal, deps, "screener", url.searchParams.get("mode"), "rest");
+    const screenerMode = resolvePremiumRouteMode(
+      universal,
+      deps,
+      "screener",
+      url.searchParams.get("mode"),
+      "rest",
+    );
 
     return paymentService.handleGatedEndpoint(
       request,
@@ -424,18 +452,40 @@ export async function handlePremiumRoutes(
           filter = (await request.json().catch(() => ({}))) as any;
         } else {
           filter = {
-            underlyingSymbols: url.searchParams.get("symbol") ? [url.searchParams.get("symbol")!.toUpperCase().trim()] : undefined,
-            maxUnderlyings: url.searchParams.get("maxUnderlyings") ? Number(url.searchParams.get("maxUnderlyings")) : undefined,
+            underlyingSymbols: url.searchParams.get("symbol")
+              ? [url.searchParams.get("symbol")!.toUpperCase().trim()]
+              : undefined,
+            maxUnderlyings: url.searchParams.get("maxUnderlyings")
+              ? Number(url.searchParams.get("maxUnderlyings"))
+              : undefined,
             contractType: url.searchParams.get("contractType") || "BOTH",
-            minDelta: url.searchParams.get("minDelta") ? Number(url.searchParams.get("minDelta")) : undefined,
-            maxDelta: url.searchParams.get("maxDelta") ? Number(url.searchParams.get("maxDelta")) : undefined,
-            minVolume: url.searchParams.get("minVolume") ? Number(url.searchParams.get("minVolume")) : undefined,
-            minOpenInterest: url.searchParams.get("minOpenInterest") ? Number(url.searchParams.get("minOpenInterest")) : undefined,
-            maxSpreadPct: url.searchParams.get("maxSpreadPct") ? Number(url.searchParams.get("maxSpreadPct")) : undefined,
-            maxQuoteAgeSeconds: url.searchParams.get("maxQuoteAgeSeconds") ? Number(url.searchParams.get("maxQuoteAgeSeconds")) : undefined,
-            minDte: url.searchParams.get("minDte") ? Number(url.searchParams.get("minDte")) : undefined,
-            maxDte: url.searchParams.get("maxDte") ? Number(url.searchParams.get("maxDte")) : undefined,
-            limit: url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : undefined,
+            minDelta: url.searchParams.get("minDelta")
+              ? Number(url.searchParams.get("minDelta"))
+              : undefined,
+            maxDelta: url.searchParams.get("maxDelta")
+              ? Number(url.searchParams.get("maxDelta"))
+              : undefined,
+            minVolume: url.searchParams.get("minVolume")
+              ? Number(url.searchParams.get("minVolume"))
+              : undefined,
+            minOpenInterest: url.searchParams.get("minOpenInterest")
+              ? Number(url.searchParams.get("minOpenInterest"))
+              : undefined,
+            maxSpreadPct: url.searchParams.get("maxSpreadPct")
+              ? Number(url.searchParams.get("maxSpreadPct"))
+              : undefined,
+            maxQuoteAgeSeconds: url.searchParams.get("maxQuoteAgeSeconds")
+              ? Number(url.searchParams.get("maxQuoteAgeSeconds"))
+              : undefined,
+            minDte: url.searchParams.get("minDte")
+              ? Number(url.searchParams.get("minDte"))
+              : undefined,
+            maxDte: url.searchParams.get("maxDte")
+              ? Number(url.searchParams.get("maxDte"))
+              : undefined,
+            limit: url.searchParams.get("limit")
+              ? Number(url.searchParams.get("limit"))
+              : undefined,
           };
         }
         // Issue #959: the paid scan takes the same OptionScreenerFilter
@@ -474,8 +524,15 @@ export async function handlePremiumRoutes(
         if (!quota.ok) {
           return { success: false, service: tier.name, receipt, ...premiumQuotaRefusalBody(quota) };
         }
-        const rawEnvHdr = (request.headers.get("x-environment") || url.searchParams.get("env") || "").toLowerCase().trim();
-        const reqEnvLocal: TradingMode | undefined = rawEnvHdr === "paper" || rawEnvHdr === "live" ? rawEnvHdr : undefined;
+        const rawEnvHdr = (
+          request.headers.get("x-environment") ||
+          url.searchParams.get("env") ||
+          ""
+        )
+          .toLowerCase()
+          .trim();
+        const reqEnvLocal: TradingMode | undefined =
+          rawEnvHdr === "paper" || rawEnvHdr === "live" ? rawEnvHdr : undefined;
         // Issue #982 (screening consolidation S2): the paid scan
         // executes through UnifiedOptionsService — the same service
         // the REST routes call — instead of a route-local engine. The
@@ -498,13 +555,22 @@ export async function handlePremiumRoutes(
         // constructed exactly as before (no deps, nothing captured).
         // #2303: the platform ports for the service's platform
         // block (built from env; fail-closed when AGENT_DB unbound).
-        const dpPorts = deps.blobStorage
-          ? await buildDataProviderPorts(deps.env)
-          : undefined;
-        const platformDeps = deps.blobStorage && dpPorts
-          ? { blobStorage: deps.blobStorage, env: deps.env, capturePort: dpPorts.captures }
-          : undefined;
-        const service = new UnifiedOptionsService(deps.env, userLogin, reqEnvLocal, deps.getOrm?.() as never, undefined, undefined, platformDeps, "premium", dpPorts);
+        const dpPorts = deps.blobStorage ? await buildDataProviderPorts(deps.env) : undefined;
+        const platformDeps =
+          deps.blobStorage && dpPorts
+            ? { blobStorage: deps.blobStorage, env: deps.env, capturePort: dpPorts.captures }
+            : undefined;
+        const service = new UnifiedOptionsService(
+          deps.env,
+          userLogin,
+          reqEnvLocal,
+          deps.getOrm?.() as never,
+          undefined,
+          undefined,
+          platformDeps,
+          "premium",
+          dpPorts,
+        );
         const serviceResponse = await service.execute({
           action: "screen",
           channel: "webhook",
@@ -526,21 +592,23 @@ export async function handlePremiumRoutes(
           // call, so a fresh canonical id is behavior-identical, and
           // the run↔generation link rides the shared run body.
           const runId = newRunId();
-          await deps.getOrm?.().storeCanonicalReport({
-            runId,
-            generationId: generationId(runId),
-            title: `Options scan — ${symbols || "universe"} (${filter?.contractType || "BOTH"})`,
-            source: "options_scanner",
-            summary: failed
-              ? `Options scan failed: ${result.validationError || result.fetchErrors?.[0]?.reason || "upstream error"}.`
-              : `Options scan completed for ${symbols || "the default universe"} (thesis: ${filter?.contractType || "BOTH"}).`,
-            body: { filter, result, failed },
-            createdAt: timestamp,
-            userLogin,
-          },
-          // Issue #1169 S4-1: thread deps.env so the seam indexes this
-          // options_scanner row at write time.
-          deps.env);
+          await deps.getOrm?.().storeCanonicalReport(
+            {
+              runId,
+              generationId: generationId(runId),
+              title: `Options scan — ${symbols || "universe"} (${filter?.contractType || "BOTH"})`,
+              source: "options_scanner",
+              summary: failed
+                ? `Options scan failed: ${result.validationError || result.fetchErrors?.[0]?.reason || "upstream error"}.`
+                : `Options scan completed for ${symbols || "the default universe"} (thesis: ${filter?.contractType || "BOTH"}).`,
+              body: { filter, result, failed },
+              createdAt: timestamp,
+              userLogin,
+            },
+            // Issue #1169 S4-1: thread deps.env so the seam indexes this
+            // options_scanner row at write time.
+            deps.env,
+          );
         } catch {
           // Non-critical: persistence failure must not break the scan.
         }
@@ -566,7 +634,9 @@ export async function handlePremiumRoutes(
                     "Options screen failed upstream; no data could be fetched.",
                 }
               : {}),
-            ...(result.fetchErrors && result.fetchErrors.length > 0 ? { fetchErrors: result.fetchErrors } : {}),
+            ...(result.fetchErrors && result.fetchErrors.length > 0
+              ? { fetchErrors: result.fetchErrors }
+              : {}),
             ...(result.warnings && result.warnings.length > 0 ? { warnings: result.warnings } : {}),
             quoteQuality: result.quoteQuality,
             contracts: result.contracts,
@@ -588,13 +658,16 @@ export async function handlePremiumRoutes(
             : {}),
         };
       },
-      premiumMeteredGateOptions(deps, request, tier.id)
+      premiumMeteredGateOptions(deps, request, tier.id),
     );
   }
 
   // Paid Trading Service: Autonomous Equity Research Report
   // (#5609: the price is the approved catalogue price for "market-research")
-  if (path.includes("/premium/market-research") && (request.method === "GET" || request.method === "POST")) {
+  if (
+    path.includes("/premium/market-research") &&
+    (request.method === "GET" || request.method === "POST")
+  ) {
     const paymentService = premiumPaymentService(deps, sessionId, request);
     const tier = TRADING_PAID_SERVICES.MARKET_RESEARCH;
     const priceOrRefusal = await approvedPremiumPriceOrRefusal(deps, "market-research");
@@ -602,7 +675,13 @@ export async function handlePremiumRoutes(
     // #1728: the research switch governs the RESPONSE ENVELOPE only
     // (same boundaries and `?mode=` run level as the screener
     // switch above).
-    const researchMode = resolvePremiumRouteMode(universal, deps, "research", url.searchParams.get("mode"), "rest");
+    const researchMode = resolvePremiumRouteMode(
+      universal,
+      deps,
+      "research",
+      url.searchParams.get("mode"),
+      "rest",
+    );
 
     return paymentService.handleGatedEndpoint(
       request,
@@ -645,19 +724,21 @@ export async function handlePremiumRoutes(
           const timestamp = new Date().toISOString();
           const reportJson = JSON.stringify(report ?? {});
           const generationId = await sha256Hex(reportJson);
-          await deps.getOrm?.().storeCanonicalReport({
-            runId: generationId,
-            generationId,
-            title: `Market research — ${symbol}`,
-            source: "research_report",
-            summary: `Equity research report for ${symbol}.`,
-            body: report ?? {},
-            createdAt: timestamp,
-            userLogin,
-          },
-          // Issue #1169 S4-1: thread deps.env so the seam indexes this
-          // research_report row at write time.
-          deps.env);
+          await deps.getOrm?.().storeCanonicalReport(
+            {
+              runId: generationId,
+              generationId,
+              title: `Market research — ${symbol}`,
+              source: "research_report",
+              summary: `Equity research report for ${symbol}.`,
+              body: report ?? {},
+              createdAt: timestamp,
+              userLogin,
+            },
+            // Issue #1169 S4-1: thread deps.env so the seam indexes this
+            // research_report row at write time.
+            deps.env,
+          );
         } catch {
           // Non-critical: persistence failure must not break the report.
         }
@@ -679,7 +760,7 @@ export async function handlePremiumRoutes(
           report,
         };
       },
-      premiumMeteredGateOptions(deps, request, tier.id)
+      premiumMeteredGateOptions(deps, request, tier.id),
     );
   }
 
@@ -690,7 +771,10 @@ export async function handlePremiumRoutes(
   // paidScreenSubmission is an open owner decision: the seam needs a verified
   // login + account row, but anonymous traffic here has only a verified payer
   // scope (see premiumPaymentService, #183).
-  if (path.includes("/premium/stock-signals") && (request.method === "GET" || request.method === "POST")) {
+  if (
+    path.includes("/premium/stock-signals") &&
+    (request.method === "GET" || request.method === "POST")
+  ) {
     const paymentService = premiumPaymentService(deps, sessionId, request);
     const tier = TRADING_PAID_SERVICES.STOCK_SIGNALS;
     const priceOrRefusal = await approvedPremiumPriceOrRefusal(deps, "stock-signals");
@@ -711,7 +795,7 @@ export async function handlePremiumRoutes(
           asyncRequested = body.async === true;
         } else {
           const sym = url.searchParams.get("symbols") || url.searchParams.get("symbol");
-          if (sym) symbols = sym.split(",").map(s => s.trim().toUpperCase());
+          if (sym) symbols = sym.split(",").map((s) => s.trim().toUpperCase());
           asyncRequested = url.searchParams.get("async") === "1";
         }
         symbols = symbols.map((s) => String(s).trim().toUpperCase()).filter(Boolean);
@@ -848,16 +932,41 @@ export async function handlePremiumRoutes(
             // #2840: name the in-flight run (id + status) for the
             // second submitter; the retryable shape is unchanged.
             const details = screenAlreadyRunningDetails(screenErr);
-            return { success: false, service: tier.name, receipt, error: "Screen already running; retry shortly.", retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" };
+            return {
+              success: false,
+              service: tier.name,
+              receipt,
+              error: "Screen already running; retry shortly.",
+              retryable: true,
+              runId: details?.runId ?? null,
+              status: details?.status ?? "running",
+            };
           }
           // Issue #2842: quota refusal carries limit/usage/reset;
           // a counter failure fails closed (never an uncounted run).
           if (error.includes("quota exceeded")) {
             const details = quotaExceededDetails(screenErr);
-            return { success: false, service: tier.name, receipt, error: "Request quota exceeded.", retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null };
+            return {
+              success: false,
+              service: tier.name,
+              receipt,
+              error: "Request quota exceeded.",
+              retryable: true,
+              limit: details?.limit ?? null,
+              usage: details?.usage ?? null,
+              window: details?.window ?? null,
+              resetAt: details?.resetAtIso ?? null,
+              resetAtMs: details?.resetAtMs ?? null,
+            };
           }
           if (error.includes("quota unavailable")) {
-            return { success: false, service: tier.name, receipt, error: "Request quota unavailable.", retryable: true };
+            return {
+              success: false,
+              service: tier.name,
+              receipt,
+              error: "Request quota unavailable.",
+              retryable: true,
+            };
           }
           throw screenErr;
         }
@@ -906,7 +1015,12 @@ export async function handlePremiumRoutes(
             price: stock.lastPrice,
             changePercent: stock.changePercent,
             rsi: stock.rsi14 ?? undefined,
-            signalType: (stock.rsi14 != null && stock.rsi14 < 35) ? "OVERSOLD_BOUNCE" : (stock.rsi14 != null && stock.rsi14 > 70) ? "OVERBOUGHT_MOMENTUM" : "TREND_CONTINUATION",
+            signalType:
+              stock.rsi14 != null && stock.rsi14 < 35
+                ? "OVERSOLD_BOUNCE"
+                : stock.rsi14 != null && stock.rsi14 > 70
+                  ? "OVERBOUGHT_MOMENTUM"
+                  : "TREND_CONTINUATION",
             confidence: Number((stock.indicators.screenScore / 100).toFixed(2)),
             timestamp: result.timestamp,
           }));
@@ -919,7 +1033,7 @@ export async function handlePremiumRoutes(
           signals,
         };
       },
-      premiumMeteredGateOptions(deps, request, tier.id)
+      premiumMeteredGateOptions(deps, request, tier.id),
     );
   }
 

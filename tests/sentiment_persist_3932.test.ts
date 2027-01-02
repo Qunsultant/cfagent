@@ -98,9 +98,7 @@ import {
   resolveFeedJob,
 } from "@supra/tap";
 import { buildPipelineChainRegistry } from "../src/supra/supraflo/core/pipelineChains";
-import {
-  buildAllChainPipelineJobDefinitions,
-} from "../src/supra/supraflo/adapters/chainPipelineJobs";
+import { buildAllChainPipelineJobDefinitions } from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
@@ -119,10 +117,7 @@ import {
 } from "../src/trading/screenerPipeline";
 import { createYahooDataProvider, fetchYahooNewsArticles } from "@supra/tap";
 import { runDataProviderConformance } from "@supra/tap";
-import type {
-  FeedDatasetStoreInput,
-  FeedSentimentRow,
-} from "@supra/tap";
+import type { FeedDatasetStoreInput, FeedSentimentRow } from "@supra/tap";
 import type {
   DataNewsArticle,
   DataProvider,
@@ -372,11 +367,7 @@ async function universeStore() {
   return store;
 }
 
-function article(
-  headline: string,
-  symbol: string,
-  publishedAt = iso(T0),
-): DataNewsArticle {
+function article(headline: string, symbol: string, publishedAt = iso(T0)): DataNewsArticle {
   return {
     headline,
     source: "Fixture Wire",
@@ -387,10 +378,12 @@ function article(
 }
 
 /** A Yahoo-shaped provider serving fixture news per symbol. */
-function yahooProvider(opts: {
-  newsFor?: Record<string, DataNewsArticle[]>;
-  throwFor?: string[];
-} = {}): DataProvider {
+function yahooProvider(
+  opts: {
+    newsFor?: Record<string, DataNewsArticle[]>;
+    throwFor?: string[];
+  } = {},
+): DataProvider {
   const newsFor: Record<string, DataNewsArticle[]> = opts.newsFor ?? {
     AAPL: [
       article("Acme surges on record earnings beat", "AAPL"),
@@ -437,9 +430,7 @@ describe("the parameterized sentiment job (#3932)", () => {
     expect(def?.parameterizedUniverse).toBe(true);
     expect(def?.universe.index).toBe("nasdaq100");
     // One job per data type — no per-universe sentiment jobs.
-    expect(
-      registry.list().filter((j) => j.dataset === "sentiment"),
-    ).toHaveLength(1);
+    expect(registry.list().filter((j) => j.dataset === "sentiment")).toHaveLength(1);
     expect(resolveFeedJob("sentiment")?.jobId).toBe(SENT_ID);
     expect(resolveFeedJob("yahoo sentiment")?.jobId).toBe(SENT_ID);
   });
@@ -553,7 +544,12 @@ describe("the parameterized sentiment job (#3932)", () => {
     const registry = buildFeedJobRegistry({});
     const result = await runFeedSentimentJob(
       registry,
-      { provider: yahooProvider({ newsFor: {} }), universeStore: universes, datasetStore, env: mockEnv },
+      {
+        provider: yahooProvider({ newsFor: {} }),
+        universeStore: universes,
+        datasetStore,
+        env: mockEnv,
+      },
       SENT_ID,
       { runId: "feed-sent-empty", now: () => new Date(T0) },
     );
@@ -568,7 +564,12 @@ describe("the parameterized sentiment job (#3932)", () => {
     const registry = buildFeedJobRegistry({});
     const result = await runFeedSentimentJob(
       registry,
-      { provider: yahooProvider({ throwFor: ["MSFT"] }), universeStore: universes, datasetStore, env: mockEnv },
+      {
+        provider: yahooProvider({ throwFor: ["MSFT"] }),
+        universeStore: universes,
+        datasetStore,
+        env: mockEnv,
+      },
       SENT_ID,
       { runId: "feed-sent-partial", now: () => new Date(T0) },
     );
@@ -667,18 +668,11 @@ describe("the Yahoo adapter declares news (#3932)", () => {
         url: "https://example.test/aapl-1",
       },
     ];
-    const adapter = createYahooDataProvider(
-      { isConfigured: () => true } as never,
-      undefined,
-      { news: async () => stubNews },
-    );
+    const adapter = createYahooDataProvider({ isConfigured: () => true } as never, undefined, {
+      news: async () => stubNews,
+    });
     expect(adapter.capabilities).toContain("news");
-    expect(adapter.capabilities).toEqual([
-      "quotes",
-      "historicalBars",
-      "fundamentals",
-      "news",
-    ]);
+    expect(adapter.capabilities).toEqual(["quotes", "historicalBars", "fundamentals", "news"]);
     const envelope = await adapter.getNews!("AAPL", { runId: "run-news-1" });
     expect(envelope.providerId).toBe("yahoo");
     expect(envelope.capability).toBe("news");
@@ -686,20 +680,16 @@ describe("the Yahoo adapter declares news (#3932)", () => {
   });
 
   it("the news capability passes the conformance kit", async () => {
-    const adapter = createYahooDataProvider(
-      { isConfigured: () => true } as never,
-      undefined,
-      {
-        news: async (symbol: string) => [
-          {
-            headline: "Acme surges on record earnings beat",
-            source: "Fixture Wire",
-            publishedAt: iso(T0),
-            symbol,
-          },
-        ],
-      },
-    );
+    const adapter = createYahooDataProvider({ isConfigured: () => true } as never, undefined, {
+      news: async (symbol: string) => [
+        {
+          headline: "Acme surges on record earnings beat",
+          source: "Fixture Wire",
+          publishedAt: iso(T0),
+          symbol,
+        },
+      ],
+    });
     const report = await runDataProviderConformance(adapter, { symbol: "AAPL" });
     const news = report.checks.find((c) => c.capability === "news");
     expect(news?.ok).toBe(true);
@@ -778,10 +768,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
       ENRICH_JOB_ALPACA_QUOTES_ENRICH_SENTIMENT_JOIN: "off",
     });
     const alpaca = off.get("alpaca-quotes-enrich")!;
-    expect(alpaca.enrichFrom.map((s) => s.dataset)).toEqual([
-      "fundamentals",
-      "technicals",
-    ]);
+    expect(alpaca.enrichFrom.map((s) => s.dataset)).toEqual(["fundamentals", "technicals"]);
     for (const element of ENRICH_SENTIMENT_ELEMENTS) {
       expect(alpaca.elements).not.toContain(element);
     }
@@ -860,9 +847,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
         { symbol: "MSFT", peTrailing: 22 },
       ]),
     );
-    await datasetStore.store(
-      sentimentArtifact("feed-s", T0, "nasdaq100", [sentimentRow("AAPL")]),
-    );
+    await datasetStore.store(sentimentArtifact("feed-s", T0, "nasdaq100", [sentimentRow("AAPL")]));
     const enrichedStore = new InMemoryEnrichedDatasetStore();
     const registry = buildEnrichJobRegistry({});
     const result = await runEnrichJob(
@@ -894,9 +879,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
       }),
     );
     await datasetStore.store(
-      fundamentalsArtifact("feed-f", T0, "nasdaq100", [
-        { symbol: "AAPL", peTrailing: 28.5 },
-      ]),
+      fundamentalsArtifact("feed-f", T0, "nasdaq100", [{ symbol: "AAPL", peTrailing: 28.5 }]),
     );
     await datasetStore.store(
       sentimentArtifact("feed-s", T0, "nasdaq100", [
@@ -910,12 +893,10 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
     );
     const enrichedStore = new InMemoryEnrichedDatasetStore();
     const registry = buildEnrichJobRegistry({});
-    await runEnrichJob(
-      registry,
-      { datasetStore, enrichedStore },
-      "alpaca-quotes-enrich",
-      { runId: "enrich-alpaca-sent-3", nowMs: T0 },
-    );
+    await runEnrichJob(registry, { datasetStore, enrichedStore }, "alpaca-quotes-enrich", {
+      runId: "enrich-alpaca-sent-3",
+      nowMs: T0,
+    });
     const artifact = await enrichedStore.latestUsable("alpaca-quotes-enrich");
     const aapl = artifact?.rows.find((r) => r.symbol === "AAPL")!;
     expect(aapl.unavailable).toContain("sentiment");
@@ -958,9 +939,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
       reason: "requires_sentiment_dataset",
       symbols: [],
     });
-    expect(artifact?.rows.find((r) => r.symbol === "AAPL")?.unavailable).toContain(
-      "sentiment",
-    );
+    expect(artifact?.rows.find((r) => r.symbol === "AAPL")?.unavailable).toContain("sentiment");
   });
 
   it("the join matches the run's universe, never the newest artifact in the bucket", async () => {
@@ -1000,12 +979,8 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
     );
     expect(sp100.status).toBe("partial");
     const spArtifact = await enrichedStore.latestUsable("yahoo-quotes-enrich");
-    expect(spArtifact?.rows.find((r) => r.symbol === "AAPL")?.features.sentiment).toBe(
-      "bearish",
-    );
-    expect(spArtifact?.rows.find((r) => r.symbol === "XOM")?.features.sentiment).toBe(
-      "neutral",
-    );
+    expect(spArtifact?.rows.find((r) => r.symbol === "AAPL")?.features.sentiment).toBe("bearish");
+    expect(spArtifact?.rows.find((r) => r.symbol === "XOM")?.features.sentiment).toBe("neutral");
   });
 });
 
@@ -1059,17 +1034,13 @@ describe("every chain folds the sentiment node in (#3932)", () => {
     }
     const byId = new Map(raws.map((r) => [r.jobId, r]));
     expect(
-      walk(byId.get("pipe:alpaca-quotes")!).find(
-        (n) => n.params?.feedJobId === SENT_ID,
-      )?.params,
+      walk(byId.get("pipe:alpaca-quotes")!).find((n) => n.params?.feedJobId === SENT_ID)?.params,
     ).toMatchObject({ feedJobId: SENT_ID, universe: "nasdaq100" });
     // #7523: the per-universe sp100 chain is retired; the one
     // parameterized Yahoo chain carries the default universe and
     // takes the run's universe as input.
     expect(
-      walk(byId.get("pipe:yahoo-quotes")!).find(
-        (n) => n.params?.feedJobId === SENT_ID,
-      )?.params,
+      walk(byId.get("pipe:yahoo-quotes")!).find((n) => n.params?.feedJobId === SENT_ID)?.params,
     ).toMatchObject({ feedJobId: SENT_ID, universe: "nasdaq100" });
     // The alpaca chain now carries eight nodes (fundamentals +
     // technicals + sentiment fold in).
@@ -1140,9 +1111,7 @@ describe("the feed step passes the universe input through (#3932)", () => {
     expect(artifact?.sentiment?.map((r) => r.symbol).sort()).toEqual(["AAPL", "XOM"]);
     // No env is threaded in this harness — the rows persist
     // honestly unassessed, never classified without a binding.
-    expect(
-      artifact?.sentiment?.every((r) => r.sentiment.method === "unavailable"),
-    ).toBe(true);
+    expect(artifact?.sentiment?.every((r) => r.sentiment.method === "unavailable")).toBe(true);
     expect(artifact?.run.runId).toBe(dispatch.runId);
   });
 
@@ -1191,9 +1160,7 @@ describe("the UX reads persisted sentiment first (#3932)", () => {
 
   it("a stale persisted copy is reported stale so the caller falls back to a gap", async () => {
     const store = new InMemoryFeedDatasetStore();
-    await store.store(
-      sentimentArtifact("feed-s", T0, "nasdaq100", [sentimentRow("AAPL")]),
-    );
+    await store.store(sentimentArtifact("feed-s", T0, "nasdaq100", [sentimentRow("AAPL")]));
     const read = await readPersistedSentiment(store, {
       nowMs: T0 + 4 * 3600_000,
       maxAgeSeconds: 180 * 60,
@@ -1214,7 +1181,15 @@ describe("the UX reads persisted sentiment first (#3932)", () => {
       stocks,
       new Map([
         ["AAPL", sentimentRow("AAPL")],
-        ["MSFT", sentimentRow("MSFT", { label: null, score: null, method: "unavailable", model: undefined })],
+        [
+          "MSFT",
+          sentimentRow("MSFT", {
+            label: null,
+            score: null,
+            method: "unavailable",
+            model: undefined,
+          }),
+        ],
       ]),
       "Yahoo News (persisted, as of 2026-11-07)",
     );

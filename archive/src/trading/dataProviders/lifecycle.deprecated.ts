@@ -95,24 +95,12 @@ import type {
   ProviderConfigRecord,
   ProviderLifecycleState,
 } from "./providerConfigStore";
-import type {
-  ProviderConfigStore,
-  ProviderConfigWrite,
-} from "../../data/providerConfigPorts";
+import type { ProviderConfigStore, ProviderConfigWrite } from "../../data/providerConfigPorts";
 import { FEED_JOB_CODES } from "@supra/tap";
-import {
-  FeedJobTimeoutError,
-  FEED_JOB_TIMEOUTS,
-  withFeedDeadline,
-} from "@supra/tap";
+import { FeedJobTimeoutError, FEED_JOB_TIMEOUTS, withFeedDeadline } from "@supra/tap";
 
 export type ProviderLifecycleAction =
-  | "register"
-  | "configure"
-  | "verify"
-  | "enable"
-  | "disable"
-  | "deprovision";
+  "register" | "configure" | "verify" | "enable" | "disable" | "deprovision";
 
 export type ProviderLifecycleErrorCode =
   | "illegal_transition"
@@ -156,9 +144,7 @@ export interface ProviderVerifyResult {
   /** Human-readable evidence summary; recorded on success, the rejection reason on failure. No payloads, no secrets. */
   summary: string;
 }
-export type ProviderVerifier = (
-  providerId: string
-) => Promise<ProviderVerifyResult>;
+export type ProviderVerifier = (providerId: string) => Promise<ProviderVerifyResult>;
 
 /** One audit event per transition attempt (accepted or rejected). */
 export interface ProviderLifecycleAuditEvent {
@@ -177,9 +163,7 @@ export interface ProviderLifecycleAuditEvent {
    */
   routeTiers?: Partial<Record<DataProviderCapability, Tier>>;
 }
-export type ProviderLifecycleAuditSink = (
-  event: ProviderLifecycleAuditEvent
-) => void;
+export type ProviderLifecycleAuditSink = (event: ProviderLifecycleAuditEvent) => void;
 
 export interface ProviderConfigureInput {
   /** Credential REFERENCE name (validated); null clears the stored reference; undefined keeps it. */
@@ -228,8 +212,7 @@ export interface ProviderTransitionDeps {
 
 const ENV_STYLE_REF = /^[A-Z][A-Z0-9_]{2,}$/;
 const ENV_PREFIXED_REF = /^env:[A-Z][A-Z0-9_]{1,}$/;
-const SESSIONSTORE_REF =
-  /^sessionstore:[A-Za-z0-9][A-Za-z0-9_-]*(:[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
+const SESSIONSTORE_REF = /^sessionstore:[A-Za-z0-9][A-Za-z0-9_-]*(:[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
 
 /**
  * Is `value` a plausible credential REFERENCE name — a pointer to
@@ -263,7 +246,7 @@ export interface ProviderVerificationEvidence {
 }
 
 export function getVerificationEvidence(
-  record: ProviderConfigRecord
+  record: ProviderConfigRecord,
 ): ProviderVerificationEvidence | null {
   const v = (record.config as Record<string, unknown>)?.verification;
   if (
@@ -282,9 +265,7 @@ export function getVerificationEvidence(
 // ---------------------------------------------------------------------------
 
 /** The state a successful action lands in (audit/error reporting). */
-function targetStateFor(
-  action: ProviderLifecycleAction
-): ProviderLifecycleState {
+function targetStateFor(action: ProviderLifecycleAction): ProviderLifecycleState {
   switch (action) {
     case "register":
       return "registered";
@@ -301,10 +282,7 @@ function targetStateFor(
   }
 }
 
-function isLegal(
-  action: ProviderLifecycleAction,
-  record: ProviderConfigRecord | null
-): boolean {
+function isLegal(action: ProviderLifecycleAction, record: ProviderConfigRecord | null): boolean {
   if (action === "register") return record === null;
   if (!record) return false;
   const from = record.lifecycleState;
@@ -315,8 +293,7 @@ function isLegal(
       return from === "configured";
     case "enable":
       return (
-        from === "verified" ||
-        (from === "disabled" && getVerificationEvidence(record) !== null)
+        from === "verified" || (from === "disabled" && getVerificationEvidence(record) !== null)
       );
     case "disable":
       return from === "enabled";
@@ -345,13 +322,11 @@ interface LifecycleStoreOps {
   list(): MaybePromise<ProviderConfigRecord[]>;
   upsert(input: ProviderConfigInput): MaybePromise<ProviderConfigRecord>;
   clearRef(id: DataProviderId): MaybePromise<ProviderConfigRecord | null>;
-  getRoute(
-    capability: DataProviderCapability
-  ): MaybePromise<CapabilityRouteRecord | null>;
+  getRoute(capability: DataProviderCapability): MaybePromise<CapabilityRouteRecord | null>;
   upsertRoute(input: CapabilityRouteInput): MaybePromise<CapabilityRouteRecord>;
   listRoutes(): MaybePromise<CapabilityRouteRecord[]>;
   deleteRoutesFor(
-    providerId: DataProviderId
+    providerId: DataProviderId,
   ): MaybePromise<{ deleted: number; gapFillCleared: number }>;
   /** Present only on the port binding: apply a write set atomically. */
   applyWrites?(writes: readonly ProviderConfigWrite[]): Promise<void>;
@@ -382,7 +357,7 @@ export async function transitionProviderViaPort(
   providerId: string,
   action: ProviderLifecycleAction,
   actor: string,
-  deps: ProviderTransitionDeps = {}
+  deps: ProviderTransitionDeps = {},
 ): Promise<ProviderConfigRecord> {
   return transitionProviderCore(portLifecycleOps(port), providerId, action, actor, deps);
 }
@@ -392,7 +367,7 @@ async function transitionProviderCore(
   providerId: string,
   action: ProviderLifecycleAction,
   actor: string,
-  deps: ProviderTransitionDeps = {}
+  deps: ProviderTransitionDeps = {},
 ): Promise<ProviderConfigRecord> {
   const id = providerId as DataProviderId;
   const existing = await ops.get(id);
@@ -402,15 +377,13 @@ async function transitionProviderCore(
   // Configure-with-routeTiers detail for the audit event (E5): set
   // by the configure branch before any outcome is emitted, so both
   // the accepted and the rejected event carry what was attempted.
-  let routeTierDetail:
-    | Partial<Record<DataProviderCapability, Tier>>
-    | undefined;
+  let routeTierDetail: Partial<Record<DataProviderCapability, Tier>> | undefined;
 
   const reject = (
     code: ProviderLifecycleErrorCode,
     message: string,
     errFrom: ProviderLifecycleState | null = from,
-    errTo: ProviderLifecycleState | null = to
+    errTo: ProviderLifecycleState | null = to,
   ): never => {
     deps.audit?.({
       actor,
@@ -450,7 +423,7 @@ async function transitionProviderCore(
     if (existing) {
       reject(
         "already_registered",
-        `Provider "${providerId}" is already registered (state "${from}"); register creates a new config record.`
+        `Provider "${providerId}" is already registered (state "${from}"); register creates a new config record.`,
       );
     }
     const input = deps.register ?? {};
@@ -461,12 +434,11 @@ async function transitionProviderCore(
     ) {
       reject(
         "invalid_credential_ref",
-        `credentialRef for provider "${providerId}" is not a reference name (expected a form like "env:NAME", "sessionstore:ns:key", or "NAME"); secret values are never accepted.`
+        `credentialRef for provider "${providerId}" is not a reference name (expected a form like "env:NAME", "sessionstore:ns:key", or "NAME"); secret values are never accepted.`,
       );
     }
     const precedence =
-      input.precedence ??
-      (await ops.list()).reduce((max, c) => Math.max(max, c.precedence), 0) + 1;
+      input.precedence ?? (await ops.list()).reduce((max, c) => Math.max(max, c.precedence), 0) + 1;
     const config: Record<string, unknown> = {};
     if (input.displayName !== undefined) config.displayName = input.displayName;
     return accept(
@@ -478,7 +450,7 @@ async function transitionProviderCore(
         precedence,
         credentialRef: input.credentialRef ?? null,
         config,
-      })
+      }),
     );
   }
 
@@ -487,7 +459,7 @@ async function transitionProviderCore(
       "unknown_provider",
       `No provider config exists for "${providerId}"; register it before applying "${action}".`,
       null,
-      null
+      null,
     );
   }
   const record = existing as ProviderConfigRecord;
@@ -496,12 +468,12 @@ async function transitionProviderCore(
     if (action === "enable" && from === "disabled") {
       reject(
         "illegal_transition",
-        `Cannot enable provider "${providerId}" from state "disabled": the record carries no verification evidence (it was never verified through the lifecycle). Verify it first.`
+        `Cannot enable provider "${providerId}" from state "disabled": the record carries no verification evidence (it was never verified through the lifecycle). Verify it first.`,
       );
     }
     reject(
       "illegal_transition",
-      `Illegal lifecycle transition for provider "${providerId}": "${action}" is not allowed from state "${from}".`
+      `Illegal lifecycle transition for provider "${providerId}": "${action}" is not allowed from state "${from}".`,
     );
   }
 
@@ -515,7 +487,7 @@ async function transitionProviderCore(
       ) {
         reject(
           "invalid_credential_ref",
-          `credentialRef for provider "${providerId}" is not a reference name (expected a form like "env:NAME", "sessionstore:ns:key", or "NAME"); secret values are never accepted.`
+          `credentialRef for provider "${providerId}" is not a reference name (expected a form like "env:NAME", "sessionstore:ns:key", or "NAME"); secret values are never accepted.`,
         );
       }
       // Route tiers (E5): validated as a whole BEFORE anything is
@@ -527,36 +499,27 @@ async function transitionProviderCore(
         tier: Tier;
         route: CapabilityRouteRecord;
       }> = [];
-      for (const [capabilityRaw, tierRaw] of Object.entries(
-        input.routeTiers ?? {}
-      )) {
-        if (
-          !(DATA_PROVIDER_CAPABILITIES as readonly string[]).includes(
-            capabilityRaw
-          )
-        ) {
+      for (const [capabilityRaw, tierRaw] of Object.entries(input.routeTiers ?? {})) {
+        if (!(DATA_PROVIDER_CAPABILITIES as readonly string[]).includes(capabilityRaw)) {
           reject(
             "invalid_route_tier",
-            `routeTiers for provider "${providerId}" names unknown capability "${capabilityRaw}"; known capabilities are ${DATA_PROVIDER_CAPABILITIES.join(", ")}.`
+            `routeTiers for provider "${providerId}" names unknown capability "${capabilityRaw}"; known capabilities are ${DATA_PROVIDER_CAPABILITIES.join(", ")}.`,
           );
         }
         if (!isTier(tierRaw)) {
           reject(
             "invalid_route_tier",
-            `routeTiers.${capabilityRaw} for provider "${providerId}" is not a tier (expected "freemium" or "premium").`
+            `routeTiers.${capabilityRaw} for provider "${providerId}" is not a tier (expected "freemium" or "premium").`,
           );
         }
         const capability = capabilityRaw as DataProviderCapability;
         const route = await ops.getRoute(capability);
-        if (
-          route &&
-          (route.primaryProviderId === id || route.gapFillProviderId === id)
-        ) {
+        if (route && (route.primaryProviderId === id || route.gapFillProviderId === id)) {
           routeTierWrites.push({ capability, tier: tierRaw, route });
         } else {
           reject(
             "invalid_route_tier",
-            `Provider "${providerId}" does not serve capability "${capability}" as primary or gap-fill; there is no route of this provider to tier.`
+            `Provider "${providerId}" does not serve capability "${capability}" as primary or gap-fill; there is no route of this provider to tier.`,
           );
         }
       }
@@ -580,23 +543,19 @@ async function transitionProviderCore(
           lifecycleState: "configured",
           config,
           credentialRef:
-            input.credentialRef === null
-              ? null
-              : (input.credentialRef ?? record.credentialRef),
+            input.credentialRef === null ? null : (input.credentialRef ?? record.credentialRef),
           updatedAt: now,
         };
         const writes: ProviderConfigWrite[] = [
           { kind: "upsertProvider", record: finalRow },
-          ...routeTierWrites.map(
-            (write): ProviderConfigWrite => ({
-              kind: "upsertRoute",
-              record: {
-                ...write.route,
-                minTier: write.tier,
-                updatedAt: now,
-              },
-            })
-          ),
+          ...routeTierWrites.map((write): ProviderConfigWrite => ({
+            kind: "upsertRoute",
+            record: {
+              ...write.route,
+              minTier: write.tier,
+              updatedAt: now,
+            },
+          })),
         ];
         await ops.applyWrites(writes);
         return accept((await ops.get(id)) ?? finalRow);
@@ -608,17 +567,12 @@ async function transitionProviderCore(
         precedence: record.precedence,
         lifecycleState: "configured",
         enabled: record.enabled,
-        ...(input.credentialRef !== undefined
-          ? { credentialRef: input.credentialRef }
-          : {}),
+        ...(input.credentialRef !== undefined ? { credentialRef: input.credentialRef } : {}),
         config,
       });
       // upsert's merge rule keeps the old reference on null input;
       // an explicit null means CLEAR.
-      const final =
-        input.credentialRef === null
-          ? ((await ops.clearRef(id)) ?? updated)
-          : updated;
+      const final = input.credentialRef === null ? ((await ops.clearRef(id)) ?? updated) : updated;
       // Apply the validated route tiers (slots re-read at apply
       // time; occupancy was proven above and nothing else writes
       // routes during a transition).
@@ -640,7 +594,7 @@ async function transitionProviderCore(
       if (!deps.verifier) {
         reject(
           "verifier_unavailable",
-          `No verifier is available for provider "${providerId}"; a provider is never marked verified without a real check.`
+          `No verifier is available for provider "${providerId}"; a provider is never marked verified without a real check.`,
         );
       }
       // #4304 — the probe is raced against the named verify bound
@@ -678,7 +632,7 @@ async function transitionProviderCore(
       if (!result.ok) {
         reject(
           "verification_failed",
-          `Verification failed for provider "${providerId}": ${result.summary}`
+          `Verification failed for provider "${providerId}": ${result.summary}`,
         );
       }
       const config: Record<string, unknown> = {
@@ -698,7 +652,7 @@ async function transitionProviderCore(
           enabled: record.enabled,
           credentialRef: record.credentialRef,
           config,
-        })
+        }),
       );
     }
 
@@ -712,7 +666,7 @@ async function transitionProviderCore(
           enabled: true,
           credentialRef: record.credentialRef,
           config: record.config,
-        })
+        }),
       );
     }
 
@@ -726,7 +680,7 @@ async function transitionProviderCore(
           enabled: false,
           credentialRef: record.credentialRef,
           config: record.config,
-        })
+        }),
       );
     }
 

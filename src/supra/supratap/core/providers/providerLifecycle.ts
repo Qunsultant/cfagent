@@ -94,10 +94,7 @@ import type {
   ProviderConfigRecord,
   ProviderLifecycleState,
 } from "../../ports/providerConfigPorts";
-import type {
-  ProviderConfigStore,
-  ProviderConfigWrite,
-} from "../../ports/providerConfigPorts";
+import type { ProviderConfigStore, ProviderConfigWrite } from "../../ports/providerConfigPorts";
 import { FEED_JOB_CODES } from "../../feed/catalog/feedJobCodes";
 import {
   FeedJobTimeoutError,
@@ -150,9 +147,7 @@ export interface ProviderVerifyResult {
   /** Human-readable evidence summary; recorded on success, the rejection reason on failure. No payloads, no secrets. */
   summary: string;
 }
-export type ProviderVerifier = (
-  providerId: string,
-) => Promise<ProviderVerifyResult>;
+export type ProviderVerifier = (providerId: string) => Promise<ProviderVerifyResult>;
 
 /** One audit event per transition attempt (accepted or rejected). */
 export interface ProviderLifecycleAuditEvent {
@@ -171,9 +166,7 @@ export interface ProviderLifecycleAuditEvent {
    */
   routeTiers?: Partial<Record<DataProviderCapability, Tier>>;
 }
-export type ProviderLifecycleAuditSink = (
-  event: ProviderLifecycleAuditEvent,
-) => void;
+export type ProviderLifecycleAuditSink = (event: ProviderLifecycleAuditEvent) => void;
 
 export interface ProviderConfigureInput {
   /** Credential REFERENCE name (validated); null clears the stored reference; undefined keeps it. */
@@ -222,8 +215,7 @@ export interface ProviderTransitionDeps {
 
 const ENV_STYLE_REF = /^[A-Z][A-Z0-9_]{2,}$/;
 const ENV_PREFIXED_REF = /^env:[A-Z][A-Z0-9_]{1,}$/;
-const SESSIONSTORE_REF =
-  /^sessionstore:[A-Za-z0-9][A-Za-z0-9_-]*(:[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
+const SESSIONSTORE_REF = /^sessionstore:[A-Za-z0-9][A-Za-z0-9_-]*(:[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
 
 /**
  * Is `value` a plausible credential REFERENCE name — a pointer to
@@ -276,9 +268,7 @@ export function getVerificationEvidence(
 // ---------------------------------------------------------------------------
 
 /** The state a successful action lands in (audit/error reporting). */
-function targetStateFor(
-  action: ProviderLifecycleAction,
-): ProviderLifecycleState {
+function targetStateFor(action: ProviderLifecycleAction): ProviderLifecycleState {
   switch (action) {
     case "register":
       return "registered";
@@ -295,10 +285,7 @@ function targetStateFor(
   }
 }
 
-function isLegal(
-  action: ProviderLifecycleAction,
-  record: ProviderConfigRecord | null,
-): boolean {
+function isLegal(action: ProviderLifecycleAction, record: ProviderConfigRecord | null): boolean {
   if (action === "register") return record === null;
   if (!record) return false;
   const from = record.lifecycleState;
@@ -309,8 +296,7 @@ function isLegal(
       return from === "configured";
     case "enable":
       return (
-        from === "verified" ||
-        (from === "disabled" && getVerificationEvidence(record) !== null)
+        from === "verified" || (from === "disabled" && getVerificationEvidence(record) !== null)
       );
     case "disable":
       return from === "enabled";
@@ -339,9 +325,7 @@ interface LifecycleStoreOps {
   list(): MaybePromise<ProviderConfigRecord[]>;
   upsert(input: ProviderConfigInput): MaybePromise<ProviderConfigRecord>;
   clearRef(id: DataProviderId): MaybePromise<ProviderConfigRecord | null>;
-  getRoute(
-    capability: DataProviderCapability,
-  ): MaybePromise<CapabilityRouteRecord | null>;
+  getRoute(capability: DataProviderCapability): MaybePromise<CapabilityRouteRecord | null>;
   upsertRoute(input: CapabilityRouteInput): MaybePromise<CapabilityRouteRecord>;
   listRoutes(): MaybePromise<CapabilityRouteRecord[]>;
   deleteRoutesFor(
@@ -378,13 +362,7 @@ export async function transitionProviderViaPort(
   actor: string,
   deps: ProviderTransitionDeps = {},
 ): Promise<ProviderConfigRecord> {
-  return transitionProviderCore(
-    portLifecycleOps(port),
-    providerId,
-    action,
-    actor,
-    deps,
-  );
+  return transitionProviderCore(portLifecycleOps(port), providerId, action, actor, deps);
 }
 
 async function transitionProviderCore(
@@ -402,8 +380,7 @@ async function transitionProviderCore(
   // Configure-with-routeTiers detail for the audit event (E5): set
   // by the configure branch before any outcome is emitted, so both
   // the accepted and the rejected event carry what was attempted.
-  let routeTierDetail:
-    Partial<Record<DataProviderCapability, Tier>> | undefined;
+  let routeTierDetail: Partial<Record<DataProviderCapability, Tier>> | undefined;
 
   const reject = (
     code: ProviderLifecycleErrorCode,
@@ -464,8 +441,7 @@ async function transitionProviderCore(
       );
     }
     const precedence =
-      input.precedence ??
-      (await ops.list()).reduce((max, c) => Math.max(max, c.precedence), 0) + 1;
+      input.precedence ?? (await ops.list()).reduce((max, c) => Math.max(max, c.precedence), 0) + 1;
     const config: Record<string, unknown> = {};
     if (input.displayName !== undefined) config.displayName = input.displayName;
     return accept(
@@ -526,14 +502,8 @@ async function transitionProviderCore(
         tier: Tier;
         route: CapabilityRouteRecord;
       }> = [];
-      for (const [capabilityRaw, tierRaw] of Object.entries(
-        input.routeTiers ?? {},
-      )) {
-        if (
-          !(DATA_PROVIDER_CAPABILITIES as readonly string[]).includes(
-            capabilityRaw,
-          )
-        ) {
+      for (const [capabilityRaw, tierRaw] of Object.entries(input.routeTiers ?? {})) {
+        if (!(DATA_PROVIDER_CAPABILITIES as readonly string[]).includes(capabilityRaw)) {
           reject(
             "invalid_route_tier",
             `routeTiers for provider "${providerId}" names unknown capability "${capabilityRaw}"; known capabilities are ${DATA_PROVIDER_CAPABILITIES.join(", ")}.`,
@@ -547,10 +517,7 @@ async function transitionProviderCore(
         }
         const capability = capabilityRaw as DataProviderCapability;
         const route = await ops.getRoute(capability);
-        if (
-          route &&
-          (route.primaryProviderId === id || route.gapFillProviderId === id)
-        ) {
+        if (route && (route.primaryProviderId === id || route.gapFillProviderId === id)) {
           routeTierWrites.push({ capability, tier: tierRaw, route });
         } else {
           reject(
@@ -565,8 +532,7 @@ async function transitionProviderCore(
       if (input.metadata) {
         for (const [k, v] of Object.entries(input.metadata)) config[k] = v;
       }
-      if (input.displayName !== undefined)
-        config.displayName = input.displayName;
+      if (input.displayName !== undefined) config.displayName = input.displayName;
 
       if (ops.applyWrites) {
         // Write-set path (port binding): the config row and every
@@ -580,9 +546,7 @@ async function transitionProviderCore(
           lifecycleState: "configured",
           config,
           credentialRef:
-            input.credentialRef === null
-              ? null
-              : (input.credentialRef ?? record.credentialRef),
+            input.credentialRef === null ? null : (input.credentialRef ?? record.credentialRef),
           updatedAt: now,
         };
         const writes: ProviderConfigWrite[] = [
@@ -606,17 +570,12 @@ async function transitionProviderCore(
         precedence: record.precedence,
         lifecycleState: "configured",
         enabled: record.enabled,
-        ...(input.credentialRef !== undefined
-          ? { credentialRef: input.credentialRef }
-          : {}),
+        ...(input.credentialRef !== undefined ? { credentialRef: input.credentialRef } : {}),
         config,
       });
       // upsert's merge rule keeps the old reference on null input;
       // an explicit null means CLEAR.
-      const final =
-        input.credentialRef === null
-          ? ((await ops.clearRef(id)) ?? updated)
-          : updated;
+      const final = input.credentialRef === null ? ((await ops.clearRef(id)) ?? updated) : updated;
       // Apply the validated route tiers (slots re-read at apply
       // time; occupancy was proven above and nothing else writes
       // routes during a transition).

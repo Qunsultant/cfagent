@@ -29,10 +29,7 @@
  */
 import type { IndexId } from "../../../trading";
 import { DataProviderId } from "@supra/tap";
-import type {
-  FeedDatasetArtifact,
-  FeedDatasetStore,
-} from "@supra/tap";
+import type { FeedDatasetArtifact, FeedDatasetStore } from "@supra/tap";
 import type { EnrichedDatasetStore } from "../../../data/enrichedDatasetPorts";
 import {
   buildEnrichJobRegistry,
@@ -57,47 +54,29 @@ import {
   registerScreenerAnalyzeStep,
   type AnalyzeStepDeps,
 } from "./analyzePipelineJobs";
-import {
-  type GenerateStepDeps,
-} from "./generatePipelineJobs";
+import { type GenerateStepDeps } from "./generatePipelineJobs";
 // SupraDoc #7152 — the ONE generate.apply handler. The composition
 // registers it (not the legacy registerGenerateStep): a step naming
 // a generateJobId runs the generate-job contract through the engine
 // (#7174 — no delegation, no compat path); a type-only step runs the
 // SupraDoc engine directly.
 import { registerSupraDocGenerateStep } from "@supra/doc";
-import {
-  registerStoreStep,
-  type StoreStepDeps,
-} from "./storePipelineJobs";
+import { registerStoreStep, type StoreStepDeps } from "./storePipelineJobs";
 import { registerDeliverStep, type DeliverStepDeps } from "@supra/pub/jobs";
-import {
-  registerScreenerSteps,
-  type ScreenerStepDeps,
-} from "./screenerPipelineJobs";
-import {
-  registerOptionsWorkflowSteps,
-  type OptionsWorkflowStepDeps,
-} from "./optionsPipelineJobs";
-import {
-  registerResearchSteps,
-  type ResearchStepDeps,
-} from "./researchPipelineJobs";
-import {
-  registerOptionsChainSteps,
-  type OptionsChainStepDeps,
-} from "./optionsChainPipelineJobs";
+import { registerScreenerSteps, type ScreenerStepDeps } from "./screenerPipelineJobs";
+import { registerOptionsWorkflowSteps, type OptionsWorkflowStepDeps } from "./optionsPipelineJobs";
+import { registerResearchSteps, type ResearchStepDeps } from "./researchPipelineJobs";
+import { registerOptionsChainSteps, type OptionsChainStepDeps } from "./optionsChainPipelineJobs";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
-import type {
-  JobPipelineControl,
-  JobStatusView,
-} from "../core/jobPipelineEngine";
+import type { JobPipelineControl, JobStatusView } from "../core/jobPipelineEngine";
 import { withSchedulePreserved } from "../core/jobPipelineEngine";
-import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "../core/jobPipelineSteps";
 import {
-  registerSeedingStep,
-  type SeedingStepDeps,
-} from "@supra/flo";
+  JobStepRegistry,
+  refuseGoalScreenParam,
+  type JobStepContext,
+  type JobStepResult,
+} from "../core/jobPipelineSteps";
+import { registerSeedingStep, type SeedingStepDeps } from "@supra/flo";
 
 /** The step name an enrich job's configuration references. */
 export const ENRICH_APPLY_STEP = "enrich.apply";
@@ -135,15 +114,10 @@ export interface EnrichPipelineCatalogEntry {
  * resolves here exactly as it does on the feed side (#2144:
  * unique resolution, never a guess).
  */
-const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter(
-  (e) => e.dataset === "quotes",
-);
+const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter((e) => e.dataset === "quotes");
 const SOURCE_JOB_COUNT = new Map<string, number>();
 for (const entry of QUOTES_FEED_ENTRIES) {
-  SOURCE_JOB_COUNT.set(
-    entry.sourceId,
-    (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1,
-  );
+  SOURCE_JOB_COUNT.set(entry.sourceId, (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1);
 }
 export const ENRICH_PIPELINE_CATALOG: readonly EnrichPipelineCatalogEntry[] =
   QUOTES_FEED_ENTRIES.map((feed) => ({
@@ -170,21 +144,15 @@ export const ENRICH_PIPELINE_CATALOG: readonly EnrichPipelineCatalogEntry[] =
  * caller refuses by name rather than guessing (the #2144 rule,
  * applied to job names — the feed resolver's idiom).
  */
-export function resolveEnrichJob(
-  query: string,
-): EnrichPipelineCatalogEntry | null {
+export function resolveEnrichJob(query: string): EnrichPipelineCatalogEntry | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const byId = ENRICH_PIPELINE_CATALOG.find((e) => e.jobId === q);
   if (byId) return byId;
-  const exact = ENRICH_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => a === q),
-  );
+  const exact = ENRICH_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => a === q));
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) return null;
-  const containing = ENRICH_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => q.includes(a)),
-  );
+  const containing = ENRICH_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => q.includes(a)));
   return containing.length === 1 ? containing[0] : null;
 }
 
@@ -192,9 +160,7 @@ export function resolveEnrichJob(
  *  The rules (elements, join sources) live in the step params —
  *  configuration the operator changes through configureJob,
  *  never code. */
-export function buildEnrichPipelineJobDefinition(
-  def: EnrichJobDefinition,
-): unknown {
+export function buildEnrichPipelineJobDefinition(def: EnrichJobDefinition): unknown {
   return {
     jobId: def.id,
     name: `Enrich — ${def.sourceId} ${def.dataset} (${def.universe.label})`,
@@ -257,19 +223,14 @@ export async function ensureEnrichPipelineJobs(
   // #7245 — one list read, not one read per job (see the feed
   // ensure's note): the per-job getDefinition was 16,400 SELECTs
   // per Data Providers panel read. Same rows, same compare.
-  const storedById = new Map(
-    (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
-  );
+  const storedById = new Map((await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]));
   for (const raw of buildAllEnrichPipelineJobDefinitions(env)) {
     const jobId = (raw as { jobId: string }).jobId;
     const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
     const effective = withSchedulePreserved(raw, existing);
-    if (
-      existing &&
-      JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
-    ) {
+    if (existing && JSON.stringify(existing.rawConfig) === JSON.stringify(effective)) {
       ensured.push(jobId);
       continue;
     }
@@ -333,9 +294,7 @@ function joinSourceParams(value: unknown): EnrichJoinSource[] | undefined {
       dataset: e.dataset,
       // #3930: the join universe, when the params name it —
       // absent ⇒ the enrich job's own universe at run time.
-      ...(typeof e.universe === "string" && e.universe
-        ? { universe: e.universe as IndexId }
-        : {}),
+      ...(typeof e.universe === "string" && e.universe ? { universe: e.universe as IndexId } : {}),
     });
   }
   return out;
@@ -359,8 +318,7 @@ async function runEnrichStepJob(
   result: EnrichRunResult;
   symbols: string[] | undefined;
 }> {
-  const enrichJobId =
-    typeof ctx.params.enrichJobId === "string" ? ctx.params.enrichJobId : "";
+  const enrichJobId = typeof ctx.params.enrichJobId === "string" ? ctx.params.enrichJobId : "";
   const def = deps.registry.get(enrichJobId);
   if (!def) {
     throw new Error(
@@ -403,9 +361,7 @@ async function runEnrichStepJob(
       trigger: ctx.trigger,
       kind: ctx.runKind,
       runId: ctx.runId,
-      ...(stringParams(ctx.params.elements)
-        ? { elements: stringParams(ctx.params.elements) }
-        : {}),
+      ...(stringParams(ctx.params.elements) ? { elements: stringParams(ctx.params.elements) } : {}),
       ...(joinSourceParams(ctx.params.enrichFrom)
         ? { enrichFrom: joinSourceParams(ctx.params.enrichFrom) }
         : {}),
@@ -507,11 +463,7 @@ async function enrichHandOffResult(
   ctx: JobStepContext,
   descriptorSuffix: string,
 ): Promise<JobStepResult> {
-  const inputArtifact = await resolveEnrichHandOffInput(
-    deps.datasetStore!,
-    def,
-    result,
-  );
+  const inputArtifact = await resolveEnrichHandOffInput(deps.datasetStore!, def, result);
   const quotes = symbols
     ? inputArtifact.quotes.filter((q) => {
         const symbol = (q as { symbol?: unknown }).symbol;
@@ -543,10 +495,7 @@ async function enrichHandOffResult(
   };
 }
 
-export function registerEnrichStep(
-  registry: JobStepRegistry,
-  deps: EnrichStepDeps,
-): void {
+export function registerEnrichStep(registry: JobStepRegistry, deps: EnrichStepDeps): void {
   registry.register(ENRICH_APPLY_STEP, async (ctx: JobStepContext) => {
     // Issue #5886 (6d): the market chain refuses a goalScreen
     // param by name — a goal run belongs on the goalScreen
@@ -585,11 +534,7 @@ export function registerEnrichStep(
     // param by name — a goal run belongs on the goalScreen
     // definition, never on this step.
     refuseGoalScreenParam(ctx.params, ENRICH_SCREENER_STEP);
-    const { def, result, symbols } = await runEnrichStepJob(
-      deps,
-      ENRICH_SCREENER_STEP,
-      ctx,
-    );
+    const { def, result, symbols } = await runEnrichStepJob(deps, ENRICH_SCREENER_STEP, ctx);
     return enrichHandOffResult(deps, def, result, symbols, ctx, " (screener hand-off)");
   });
 }
@@ -665,9 +610,7 @@ export function createPipelineStepRegistry(
       analyzedStore: generateDeps.analyzedStore,
       generatedStore: generateDeps.generatedStore,
       shardsFor: generateDeps.shardsFor,
-      ...(generateDeps.supraDocWriter
-        ? { writer: generateDeps.supraDocWriter }
-        : {}),
+      ...(generateDeps.supraDocWriter ? { writer: generateDeps.supraDocWriter } : {}),
     });
   registerStoreStep(
     registry,
@@ -725,26 +668,20 @@ export async function buildEnrichJobSurfaceView(args: {
 }): Promise<EnrichJobSurfaceView> {
   const def = args.registry.get(args.entry.jobId);
   const enrich =
-    args.enrichedStore && def
-      ? await buildEnrichStatus(args.enrichedStore, def, args.nowMs)
-      : null;
+    args.enrichedStore && def ? await buildEnrichStatus(args.enrichedStore, def, args.nowMs) : null;
   const pipeline = args.pipeline
     ? {
         state: args.pipeline.instance?.state ?? "idle",
         currentRunId: args.pipeline.instance?.currentRunId ?? null,
         lastRunStatus: args.pipeline.latestRun?.outcome ?? null,
-        lastRunAt:
-          args.pipeline.latestRun?.finished ??
-          args.pipeline.latestRun?.started ??
-          null,
+        lastRunAt: args.pipeline.latestRun?.finished ?? args.pipeline.latestRun?.started ?? null,
         stages: args.pipeline.stages,
       }
     : null;
   let nextScheduledRun: string | null = null;
   const schedule = args.pipeline?.definition.config.schedule;
   if (schedule?.enabled) {
-    const anchor =
-      args.pipeline?.instance?.runStartedAt ?? enrich?.lastRun?.startedAt ?? null;
+    const anchor = args.pipeline?.instance?.runStartedAt ?? enrich?.lastRun?.startedAt ?? null;
     const cadence = def?.cadenceMinutes ?? null;
     if (anchor && cadence) {
       const at = Date.parse(anchor);

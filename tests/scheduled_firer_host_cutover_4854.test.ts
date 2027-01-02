@@ -192,9 +192,19 @@ function recordingJournal() {
   return {
     names,
     step: {
-      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
+      do: async <T>(
+        name: string,
+        configOrFn: unknown,
+        maybeFn?: (ctx: never) => Promise<T>,
+      ): Promise<T> => {
         names.push(name);
-        return (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
+        return typeof configOrFn === "function"
+          ? (configOrFn as () => Promise<T>)()
+          : (maybeFn as (ctx: never) => Promise<T>)({
+              step: { name, count: 1 },
+              attempt: 1,
+              config: configOrFn,
+            } as never);
       },
     },
   };
@@ -393,7 +403,11 @@ describe("scheduled firer dispatch gate (#4854)", () => {
 
   it("refuses a broker whose catalogue declares no option chains (#5184)", async () => {
     await expect(
-      resolveScheduledFirerHostDispatch(boundEnv({ TENANT_BROKER_ID: "tastytrade" }), "TEST", undefined),
+      resolveScheduledFirerHostDispatch(
+        boundEnv({ TENANT_BROKER_ID: "tastytrade" }),
+        "TEST",
+        undefined,
+      ),
     ).rejects.toThrow(/FAILURE_BROKER_UNAVAILABLE/);
   });
 
@@ -681,7 +695,7 @@ describe("scheduled firer wiring (#4854)", () => {
     expect(result.success).toBe(true);
     expect(result.data?.status).toBe("completed");
     expect(created).toHaveLength(1);
-    expect(created[0].jobId).toMatch(/^strategy-screen:run:/);  // #5175 slice 3: scheduled panel run id mints run:
+    expect(created[0].jobId).toMatch(/^strategy-screen:run:/); // #5175 slice 3: scheduled panel run id mints run:
     expect(created[0].trigger).toBe("scheduled");
     expect(universeCalls).toHaveLength(OPTIONS_PIPELINE_STAGES.length);
     for (const call of universeCalls) {

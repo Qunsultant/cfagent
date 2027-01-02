@@ -79,8 +79,7 @@ vi.mock("../src/data/d1CredentialAdapter", () => ({
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -96,11 +95,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { DataProvider, DataProviderCapability } from "@supra/tap";
-import {
-  DataProviderRegistry,
-  DataProviderNotFoundError,
-  DataProviderTierError,
-} from "@supra/tap";
+import { DataProviderRegistry, DataProviderNotFoundError, DataProviderTierError } from "@supra/tap";
 import {
   bootstrapDataProviders,
   ensureProviderRoutingTable,
@@ -126,10 +121,7 @@ import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsServ
 import { InMemoryScanRunStore } from "../src/trading/options/scanRunStore";
 import { DataProvidersPanel } from "../src/client/DataProvidersPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
-import type {
-  CapabilityRouteView,
-  DataProviderView,
-} from "../src/client/dataProvidersApi";
+import type { CapabilityRouteView, DataProviderView } from "../src/client/dataProvidersApi";
 import type { Env } from "../src/types";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -156,10 +148,7 @@ function storeWithEnabled(ids: string[]) {
   return sql;
 }
 
-function stubProvider(
-  id: string,
-  capabilities: DataProviderCapability[]
-): DataProvider {
+function stubProvider(id: string, capabilities: DataProviderCapability[]): DataProvider {
   return {
     id,
     name: `${id} (stub)`,
@@ -182,7 +171,7 @@ function registryWithStubs() {
 function setRouteTier(
   sql: any,
   capability: DataProviderCapability,
-  minTier: "freemium" | "premium"
+  minTier: "freemium" | "premium",
 ) {
   const route = getCapabilityRoute(sql, capability)!;
   upsertCapabilityRoute(sql, {
@@ -207,9 +196,7 @@ describe("route minTier persistence (issue #1202)", () => {
       expect(route.minTier).toBe("freemium");
     }
     expect(getCapabilityRoute(sql, "quotes")!.minTier).toBe("freemium");
-    expect(getCapabilityRoute(sql, "optionsChains")!.minTier).toBe(
-      "freemium"
-    );
+    expect(getCapabilityRoute(sql, "optionsChains")!.minTier).toBe("freemium");
   });
 
   it("persists an upserted premium tier; an omitted tier preserves the stored one; an explicit tier overwrites", () => {
@@ -255,7 +242,7 @@ describe("route minTier persistence (issue #1202)", () => {
       "quotes",
       "etrade",
       "yahoo",
-      "2026-10-22T00:00:00.000Z"
+      "2026-10-22T00:00:00.000Z",
     );
     const route = getCapabilityRoute(sql, "quotes")!;
     expect(route.primaryProviderId).toBe("etrade");
@@ -298,7 +285,7 @@ describe("tier-aware route resolution (issue #1202)", () => {
       "optionsChains",
       listProviderConfigs(sql),
       listCapabilityRoutes(sql),
-      "premium"
+      "premium",
     );
     expect(assignment.primary.id).toBe("alpaca");
     // #7743: seeded optionsChains gap-fill is etrade (enabled here).
@@ -316,7 +303,7 @@ describe("tier-aware route resolution (issue #1202)", () => {
         "optionsChains",
         listProviderConfigs(sql),
         listCapabilityRoutes(sql),
-        "freemium"
+        "freemium",
       );
     } catch (err) {
       caught = err;
@@ -367,7 +354,7 @@ describe("tier-aware route resolution (issue #1202)", () => {
     const assignment = registry.resolveRoute(
       "optionsChains",
       listProviderConfigs(sql),
-      listCapabilityRoutes(sql)
+      listCapabilityRoutes(sql),
     );
     expect(assignment.primary.id).toBe("alpaca");
   });
@@ -427,9 +414,7 @@ describe("configure routeTiers (issue #1202)", () => {
     // Routes the call did not name keep their tier.
     expect(getCapabilityRoute(sql, "optionsChains")!.minTier).toBe("freemium");
 
-    const accepted = events.filter(
-      (e) => e.action === "configure" && e.outcome === "accepted"
-    );
+    const accepted = events.filter((e) => e.action === "configure" && e.outcome === "accepted");
     expect(accepted).toHaveLength(1);
     expect(accepted[0].routeTiers).toEqual({ quotes: "premium" });
   });
@@ -476,9 +461,9 @@ describe("configure routeTiers (issue #1202)", () => {
     expect((caught as ProviderLifecycleError).code).toBe("invalid_route_tier");
     expect(getCapabilityRoute(sql, "quotes")!.minTier).toBe("freemium");
     expect(getProviderConfig(sql, "etrade")).toEqual(before);
-    expect(
-      events.filter((e) => e.action === "configure" && e.outcome === "accepted")
-    ).toHaveLength(0);
+    expect(events.filter((e) => e.action === "configure" && e.outcome === "accepted")).toHaveLength(
+      0,
+    );
   });
 
   it("rejects an unknown capability with nothing stored", async () => {
@@ -490,7 +475,7 @@ describe("configure routeTiers (issue #1202)", () => {
       transitionProvider(sql, "etrade", "configure", ACTOR, {
         audit: sink,
         configure: { routeTiers: { bogus: "premium" } as any },
-      })
+      }),
     ).rejects.toMatchObject({ code: "invalid_route_tier" });
     expect(getCapabilityRoute(sql, "quotes")!.minTier).toBe("freemium");
   });
@@ -505,20 +490,15 @@ describe("configure routeTiers (issue #1202)", () => {
       transitionProvider(sql, "yahoo", "configure", ACTOR, {
         audit: sink,
         configure: { routeTiers: { optionsChains: "premium" } },
-      })
+      }),
     ).rejects.toMatchObject({ code: "invalid_route_tier" });
-    expect(getCapabilityRoute(sql, "optionsChains")!.minTier).toBe(
-      "freemium"
-    );
+    expect(getCapabilityRoute(sql, "optionsChains")!.minTier).toBe("freemium");
   });
 });
 
 const okVerifier = async () => ({ ok: true, summary: "stub verifier ok" });
 
-function makeRouteCtx(
-  sql: any,
-  overrides: Partial<DataProviderRoutesDeps> = {}
-) {
+function makeRouteCtx(sql: any, overrides: Partial<DataProviderRoutesDeps> = {}) {
   const auditRows: Array<{
     type: string;
     agent: string;
@@ -549,7 +529,7 @@ function callRoute(
   ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
-  body?: unknown
+  body?: unknown,
 ): Promise<Response> {
   const url = new URL(`https://agent.internal${path}`);
   const request = new Request(url, {
@@ -557,7 +537,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    path,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("data-provider routes: tier surface (issue #1202)", () => {
@@ -575,15 +563,11 @@ describe("data-provider routes: tier surface (issue #1202)", () => {
     expect(get.status).toBe(200);
     const body = (await get.json()) as any;
     const quotes = body.routes.find((r: any) => r.capability === "quotes");
-    const chains = body.routes.find(
-      (r: any) => r.capability === "optionsChains"
-    );
+    const chains = body.routes.find((r: any) => r.capability === "optionsChains");
     expect(quotes.minTier).toBe("premium");
     expect(chains.minTier).toBe("freemium");
 
-    const configureAudits = auditRows.filter(
-      (row) => (row.payload as any).action === "configure"
-    );
+    const configureAudits = auditRows.filter((row) => (row.payload as any).action === "configure");
     expect(configureAudits).toHaveLength(1);
     expect((configureAudits[0].payload as any).routeTiers).toEqual({
       quotes: "premium",
@@ -698,18 +682,16 @@ describe("UnifiedOptionsService tier enforcement (issue #1202)", () => {
     const expirePayload = {
       OptionExpireDateResponse: { ExpirationDate: [expiryParts] },
     };
-    return vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input: any) => {
-        const url = String(input);
-        if (url.includes("optionexpiredate")) {
-          return new Response(JSON.stringify(expirePayload), { status: 200 });
-        }
-        if (url.includes("optionchains")) {
-          return new Response(JSON.stringify(chainPayload), { status: 200 });
-        }
-        return new Response("{}", { status: 404 });
-      });
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (input: any) => {
+      const url = String(input);
+      if (url.includes("optionexpiredate")) {
+        return new Response(JSON.stringify(expirePayload), { status: 200 });
+      }
+      if (url.includes("optionchains")) {
+        return new Response(JSON.stringify(chainPayload), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    });
   }
 
   function fakeBlobStorage() {
@@ -728,7 +710,11 @@ describe("UnifiedOptionsService tier enforcement (issue #1202)", () => {
   function premiumChainsSql() {
     const sql = freshSql();
     bootstrapDataProviders(sql);
-    upsertCapabilityRoute(sql, { capability: "optionsChains", primaryProviderId: "etrade", gapFillProviderId: "alpaca" });
+    upsertCapabilityRoute(sql, {
+      capability: "optionsChains",
+      primaryProviderId: "etrade",
+      gapFillProviderId: "alpaca",
+    });
     const etradeRec = getProviderConfig(sql, "etrade")!;
     upsertProviderConfig(sql, { ...etradeRec, enabled: true, lifecycleState: "enabled" });
     setRouteTier(sql, "optionsChains", "premium");
@@ -750,7 +736,7 @@ describe("UnifiedOptionsService tier enforcement (issue #1202)", () => {
       new InMemoryScanRunStore(),
       undefined,
       undefined,
-      { sql, blobStorage: fakeBlobStorage() as any, env: {} }
+      { sql, blobStorage: fakeBlobStorage() as any, env: {} },
     );
 
     let caught: unknown;
@@ -770,9 +756,9 @@ describe("UnifiedOptionsService tier enforcement (issue #1202)", () => {
     expect(err.requiredTier).toBe("premium");
     expect(err.callerTier).toBe("freemium");
 
-    const countRows = [
-      ...sql.exec("SELECT COUNT(*) AS count FROM mas_data_captures"),
-    ] as Array<{ count: number }>;
+    const countRows = [...sql.exec("SELECT COUNT(*) AS count FROM mas_data_captures")] as Array<{
+      count: number;
+    }>;
     expect(countRows[0].count).toBe(0);
   });
 
@@ -793,7 +779,7 @@ describe("UnifiedOptionsService tier enforcement (issue #1202)", () => {
       undefined,
       undefined,
       { sql, blobStorage: fakeBlobStorage() as any, env: {} },
-      "premium"
+      "premium",
     );
     const result = await service.execute({
       action: "opportunities",
@@ -868,11 +854,11 @@ describe("panel route tier badge (issue #1202)", () => {
         if (url.endsWith("/api/data-providers")) {
           return Response.json(
             { providers: [PANEL_PROVIDER], routes: PANEL_ROUTES },
-            { status: 200 }
+            { status: 200 },
           );
         }
         throw new Error(`unstubbed fetch: ${url}`);
-      })
+      }),
     );
   });
 
@@ -899,7 +885,7 @@ describe("panel route tier badge (issue #1202)", () => {
       await flush(50);
     }
     throw new Error(
-      `Timed out waiting for "${text}". Panel text: ${container.textContent?.slice(0, 800)}`
+      `Timed out waiting for "${text}". Panel text: ${container.textContent?.slice(0, 800)}`,
     );
   }
 
@@ -908,7 +894,9 @@ describe("panel route tier badge (issue #1202)", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     await act(async () => {
-      root.render(React.createElement(ToastProvider, null, React.createElement(DataProvidersPanel)));
+      root.render(
+        React.createElement(ToastProvider, null, React.createElement(DataProvidersPanel)),
+      );
     });
     // #3978: the capability routes live on the provider tab now; the
     // overview shows the summary columns only.

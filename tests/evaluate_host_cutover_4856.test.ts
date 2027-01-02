@@ -187,9 +187,19 @@ function recordingJournal() {
   return {
     names,
     step: {
-      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
+      do: async <T>(
+        name: string,
+        configOrFn: unknown,
+        maybeFn?: (ctx: never) => Promise<T>,
+      ): Promise<T> => {
         names.push(name);
-        return (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
+        return typeof configOrFn === "function"
+          ? (configOrFn as () => Promise<T>)()
+          : (maybeFn as (ctx: never) => Promise<T>)({
+              step: { name, count: 1 },
+              attempt: 1,
+              config: configOrFn,
+            } as never);
       },
     },
   };
@@ -669,9 +679,7 @@ describe("evaluate wiring (#4856)", () => {
     const etrade = { client: chainSource, getUniverseDeps };
     const startWorkflow = vi.fn(async () => ({ instanceId: "wf-4856-never" }));
 
-    const response = await executeLlmIdeasEvaluation(
-      routeArgs(env, etrade, { startWorkflow }),
-    );
+    const response = await executeLlmIdeasEvaluation(routeArgs(env, etrade, { startWorkflow }));
 
     expect(startWorkflow).not.toHaveBeenCalled();
     // The sync path binds its universe deps exactly as today.

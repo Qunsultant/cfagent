@@ -50,22 +50,11 @@ import {
   mergeFeedOptionsChainRows,
   optionsChainsShardKeys,
 } from "@supra/tap";
-import {
-  feedJobOptionsChainsShardsKey,
-  resolveFeedJobConfig,
-} from "@supra/tap";
-import type {
-  FeedDatasetArtifact,
-  FeedOptionsChainRow,
-} from "@supra/tap";
+import { feedJobOptionsChainsShardsKey, resolveFeedJobConfig } from "@supra/tap";
+import type { FeedDatasetArtifact, FeedOptionsChainRow } from "@supra/tap";
 import type { DataProvider, DataResult } from "@supra/tap";
-import type {
-  JobStepContext,
-} from "../src/supra/supraflo/core/jobPipelineSteps";
-import type {
-  BrokerOptionChain,
-  ETradeOptionExpireDate,
-} from "../src/types";
+import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
+import type { BrokerOptionChain, ETradeOptionExpireDate } from "../src/types";
 
 const SYMBOLS_12 = [
   "AAPL",
@@ -241,10 +230,7 @@ async function makeHarness(args: {
   return { control, stores, runStore, datasetStore };
 }
 
-function chainsDef(
-  defs: unknown[],
-  jobId: string,
-): Record<string, any> {
+function chainsDef(defs: unknown[], jobId: string): Record<string, any> {
   const found = (defs as Array<Record<string, any>>).find((d) => d.jobId === jobId);
   expect(found).toBeDefined();
   return found!;
@@ -270,9 +256,9 @@ describe("options-chains shard-count config (#7245)", () => {
       updatedAtMs: Date.now(),
     };
     expect(resolveFeedJobConfig({}, [row]).optionsChainsShards("alpaca-options-chains")).toBe(4);
-    expect(
-      resolveFeedJobConfig({}, [row]).optionsChainsShardsSource("alpaca-options-chains"),
-    ).toBe("d1");
+    expect(resolveFeedJobConfig({}, [row]).optionsChainsShardsSource("alpaca-options-chains")).toBe(
+      "d1",
+    );
     const withEnv = resolveFeedJobConfig({ [knob]: "3" }, [row]);
     expect(withEnv.optionsChainsShards("alpaca-options-chains")).toBe(3);
     expect(withEnv.optionsChainsShardsSource("alpaca-options-chains")).toBe("env");
@@ -292,16 +278,10 @@ describe("options-chains shard-count config (#7245)", () => {
 
   it("an invalid D1 row fails closed by name", () => {
     expect(() =>
-      resolveFeedJobConfig(
-        {},
-        [{ key, valueJson: "0", updatedAtMs: Date.now() }],
-      ),
+      resolveFeedJobConfig({}, [{ key, valueJson: "0", updatedAtMs: Date.now() }]),
     ).toThrow(/FEED_JOB_CONFIG_INVALID/);
     expect(() =>
-      resolveFeedJobConfig(
-        {},
-        [{ key, valueJson: "\"four\"", updatedAtMs: Date.now() }],
-      ),
+      resolveFeedJobConfig({}, [{ key, valueJson: '"four"', updatedAtMs: Date.now() }]),
     ).toThrow(/FEED_JOB_CONFIG_INVALID/);
   });
 
@@ -321,7 +301,11 @@ describe("options-chains shard-count config (#7245)", () => {
 describe("options-chains definitions (#7245)", () => {
   it("all three options-chains jobs shard (100 by default) with a collate child; the schedule stays on the root", () => {
     const defs = buildAllFeedPipelineJobDefinitions({});
-    for (const jobId of ["etrade-options-chains", "alpaca-options-chains", "public-options-chains"]) {
+    for (const jobId of [
+      "etrade-options-chains",
+      "alpaca-options-chains",
+      "public-options-chains",
+    ]) {
       const raw = chainsDef(defs, jobId);
       const resolved = resolveJobDefinition(raw);
       expect(resolved.root.kind).toBe("feed");
@@ -366,26 +350,35 @@ describe("options-chains definitions (#7245)", () => {
     const config = resolveFeedJobConfig(env, []);
     const defs = buildAllFeedPipelineJobDefinitions(env, config);
     expect(
-      ((chainsDef(defs, "alpaca-options-chains").root as Record<string, any>).processing as { shards: string[] }).shards,
+      (
+        (chainsDef(defs, "alpaca-options-chains").root as Record<string, any>).processing as {
+          shards: string[];
+        }
+      ).shards,
     ).toEqual(["s0", "s1", "s2"]);
     // The other chains jobs keep the default: the knob is per job.
     expect(
-      ((chainsDef(defs, "etrade-options-chains").root as Record<string, any>).processing as { shards: string[] }).shards,
+      (
+        (chainsDef(defs, "etrade-options-chains").root as Record<string, any>).processing as {
+          shards: string[];
+        }
+      ).shards,
     ).toHaveLength(100);
     // A D1 row sets the count too.
-    const rowConfig = resolveFeedJobConfig(
-      {},
-      [
-        {
-          key: feedJobOptionsChainsShardsKey("public-options-chains"),
-          valueJson: "2",
-          updatedAtMs: Date.now(),
-        },
-      ],
-    );
+    const rowConfig = resolveFeedJobConfig({}, [
+      {
+        key: feedJobOptionsChainsShardsKey("public-options-chains"),
+        valueJson: "2",
+        updatedAtMs: Date.now(),
+      },
+    ]);
     const rowDefs = buildAllFeedPipelineJobDefinitions({}, rowConfig);
     expect(
-      ((chainsDef(rowDefs, "public-options-chains").root as Record<string, any>).processing as { shards: string[] }).shards,
+      (
+        (chainsDef(rowDefs, "public-options-chains").root as Record<string, any>).processing as {
+          shards: string[];
+        }
+      ).shards,
     ).toEqual(["s0", "s1"]);
   });
 
@@ -442,7 +435,9 @@ describe("feed.pull step: sharded units (#7245)", () => {
     let expiriesCalls = 0;
     const counting = {
       ...provider,
-      getOptionExpiryDates: async (...a: Parameters<NonNullable<DataProvider["getOptionExpiryDates"]>>) => {
+      getOptionExpiryDates: async (
+        ...a: Parameters<NonNullable<DataProvider["getOptionExpiryDates"]>>
+      ) => {
         expiriesCalls += 1;
         return provider.getOptionExpiryDates!(...a);
       },
@@ -485,7 +480,9 @@ describe("feed.pull step: sharded units (#7245)", () => {
     const provider = stubChainsProvider();
     const counting = {
       ...provider,
-      getOptionExpiryDates: async (...a: Parameters<NonNullable<DataProvider["getOptionExpiryDates"]>>) => {
+      getOptionExpiryDates: async (
+        ...a: Parameters<NonNullable<DataProvider["getOptionExpiryDates"]>>
+      ) => {
         expiriesCalls += 1;
         return provider.getOptionExpiryDates!(...a);
       },
@@ -531,9 +528,7 @@ describe("feed.pull step: sharded units (#7245)", () => {
   it("a monolith failed unit still throws, exactly as before", async () => {
     const h = await stepHarness(["NVDA"], { throwExpiriesFor: new Set(["NVDA"]) });
     const handler = h.registry.resolve(FEED_PULL_STEP);
-    await expect(handler(stepCtx({ shardKey: null }))).rejects.toThrow(
-      /FEED_NO_CHAINS_RETURNED/,
-    );
+    await expect(handler(stepCtx({ shardKey: null }))).rejects.toThrow(/FEED_NO_CHAINS_RETURNED/);
   });
 
   it("a successful pull output carries startedAt for the collation", async () => {
@@ -582,10 +577,7 @@ describe("feed.collate step (#7245)", () => {
     return { datasetStore, handler: registry.resolve(FEED_COLLATE_STEP) };
   }
 
-  function chainRow(
-    symbol: string,
-    expiries: ETradeOptionExpireDate[],
-  ): FeedOptionsChainRow {
+  function chainRow(symbol: string, expiries: ETradeOptionExpireDate[]): FeedOptionsChainRow {
     return {
       symbol,
       expiries,
@@ -666,9 +658,7 @@ describe("feed.collate step (#7245)", () => {
       requested: 1,
       received: 1,
     });
-    const result = await h.handler(
-      collateCtx({ s0: unitOutput(a), s1: unitOutput(b) }),
-    );
+    const result = await h.handler(collateCtx({ s0: unitOutput(a), s1: unitOutput(b) }));
     const output = result.output as Record<string, unknown>;
     expect(output.status).toBe("completed");
     expect(output.requested).toBe(2);
@@ -685,9 +675,7 @@ describe("feed.collate step (#7245)", () => {
     expect(merged?.run.requested).toBe(2);
     expect(merged?.run.received).toBe(2);
     // latestUsable is the complete dataset, not a partial unit.
-    expect((await h.datasetStore.latestUsable("alpaca", "options-chains"))?.id).toBe(
-      merged?.id,
-    );
+    expect((await h.datasetStore.latestUsable("alpaca", "options-chains"))?.id).toBe(merged?.id);
   });
 
   it("dedupes a symbol produced by two units, merging its chains by expiry", () => {
@@ -699,10 +687,7 @@ describe("feed.collate step (#7245)", () => {
     expect(merged).toHaveLength(1);
     expect(merged[0]?.expiries).toHaveLength(2);
     expect(merged[0]?.chains).toHaveLength(2);
-    expect(merged[0]?.chains.map((c) => c.selectedExpiry?.day)).toEqual([
-      e30.day,
-      e90.day,
-    ]);
+    expect(merged[0]?.chains.map((c) => c.selectedExpiry?.day)).toEqual([e30.day, e90.day]);
   });
 
   it("one failed unit among good ones still completes, with the merged failed count", async () => {
@@ -721,9 +706,7 @@ describe("feed.collate step (#7245)", () => {
       codedError: FEED_JOB_CODES.noChainsReturned,
       errorMessage: "no chains",
     });
-    const result = await h.handler(
-      collateCtx({ s0: unitOutput(good), s1: unitOutput(bad) }),
-    );
+    const result = await h.handler(collateCtx({ s0: unitOutput(good), s1: unitOutput(bad) }));
     const output = result.output as Record<string, unknown>;
     expect(output.status).toBe("completed");
     expect(output.requested).toBe(2);
