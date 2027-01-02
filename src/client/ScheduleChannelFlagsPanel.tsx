@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, CardHeader, Flex, Notice, Spinner, Stack } from "./components/ui";
-import type { ScheduleChannelFlagsView } from "../features/scheduleChannelFlags";
+import type { ScheduleChannelFlagsView } from "@supra/tik";
 import { platformApiClient } from "./v2/apiClient";
 
 export type ScheduleChannelFlagsManagedBy = "flagship" | "environment" | "in-memory";

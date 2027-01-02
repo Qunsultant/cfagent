@@ -32,7 +32,7 @@ import {
   type EnrichmentRunStore,
   type EnrichmentSymbolResult,
 } from "./enrichmentPorts";
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
