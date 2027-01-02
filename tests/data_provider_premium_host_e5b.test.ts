@@ -44,8 +44,7 @@ import { MockSqlStorage } from "./mock-sql";
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -63,8 +62,7 @@ import { seedD1LoginAlias } from "./d1-session-seed";
 // the catalogue resolves from the approved in-memory fixture —
 // the real port semantics, with the binding stubbed, never the price.
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
+  const actual = await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
   const { approvedPremiumCatalogue } = await import("./premiumPriceCatalogueFixture");
   return {
     ...actual,
@@ -73,17 +71,10 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
   };
 });
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
-import {
-  handlePremiumRoutes,
-  type PremiumRouteDeps,
-} from "../src/server/routes/handlers/premium";
+import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import * as premiumModule from "../src/server/routes/handlers/premium";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
-import {
-  bootstrapDataProviders,
-  getCapabilityRoute,
-  upsertCapabilityRoute,
-} from "@supra/tap";
+import { bootstrapDataProviders, getCapabilityRoute, upsertCapabilityRoute } from "@supra/tap";
 import { listCapturesByProvider } from "@supra/tap";
 import { listScheduledReports } from "../src/services/scheduledReports";
 import { createProviderCaptureAdapter } from "@supra/tap";
@@ -178,18 +169,16 @@ function stubOptionsFetch() {
   const expirePayload = {
     OptionExpireDateResponse: { ExpirationDate: [expiryParts] },
   };
-  return vi
-    .spyOn(globalThis, "fetch")
-    .mockImplementation(async (input: any) => {
-      const url = String(input);
-      if (url.includes("optionexpiredate")) {
-        return new Response(JSON.stringify(expirePayload), { status: 200 });
-      }
-      if (url.includes("optionchains")) {
-        return new Response(JSON.stringify(chainPayload), { status: 200 });
-      }
-      return new Response("{}", { status: 404 });
-    });
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input: any) => {
+    const url = String(input);
+    if (url.includes("optionexpiredate")) {
+      return new Response(JSON.stringify(expirePayload), { status: 200 });
+    }
+    if (url.includes("optionchains")) {
+      return new Response(JSON.stringify(chainPayload), { status: 200 });
+    }
+    return new Response("{}", { status: 404 });
+  });
 }
 
 function fakeBlobStorage() {
@@ -206,23 +195,20 @@ function fakeBlobStorage() {
 /** Drive the gated endpoint straight to fulfillment (the #982
  *  idiom — payment gating itself is pinned elsewhere). */
 function mockPaidGate() {
-  vi.spyOn(
-    ETradeAgenticPaymentService.prototype,
-    "handleGatedEndpoint"
-  ).mockImplementation(
+  vi.spyOn(ETradeAgenticPaymentService.prototype, "handleGatedEndpoint").mockImplementation(
     async (
       _req: unknown,
       _resource: unknown,
       _price: unknown,
       _desc: unknown,
-      fulfill: unknown
+      fulfill: unknown,
     ) => {
       const out = await (fulfill as (receipt: unknown) => Promise<unknown>)({
         payer: "0xSYNTHETIC_PAYER",
         receiptId: "synthetic-receipt",
       });
       return Response.json(out as Record<string, unknown>);
-    }
+    },
   );
 }
 
@@ -230,7 +216,7 @@ function makeCtx(
   sql: MockSqlStorage,
   orm: DatabaseORM,
   env: Env,
-  blobStorage: ReturnType<typeof fakeBlobStorage>
+  blobStorage: ReturnType<typeof fakeBlobStorage>,
 ): PremiumRouteDeps {
   return {
     env,
@@ -255,7 +241,15 @@ async function runPaidScan(ctx: PremiumRouteDeps, login: string = LOGIN) {
   const d1 = (ctx.env as Env).AGENT_DB;
   if (d1) await seedD1LoginAlias(d1, login);
   const request = paidScanRequest(login);
-  const response = await handlePremiumRoutes(undefined, undefined, ctx, request, new URL(request.url), PATH, "session-1");
+  const response = await handlePremiumRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    new URL(request.url),
+    PATH,
+    "session-1",
+  );
   expect(response).not.toBeNull();
   return response!;
 }
@@ -324,9 +318,7 @@ describe("premium options-scan on-platform (issue #1206)", () => {
     expect(typeof runId).toBe("string");
     expect(runId.length).toBeGreaterThan(0);
     // The capture store's run read returns exactly the scan's rows.
-    expect(await d1CapturesByRun(env, runId)).toHaveLength(
-      captures.length
-    );
+    expect(await d1CapturesByRun(env, runId)).toHaveLength(captures.length);
 
     // Canonical persistence still happens in the route, as before.
     const reports = await listScheduledReports(env as never, {
@@ -352,9 +344,7 @@ describe("premium options-scan on-platform (issue #1206)", () => {
       gapFillProviderId: route.gapFillProviderId,
       minTier: "premium",
     });
-    expect(getCapabilityRoute(sql as any, "optionsChains")!.minTier).toBe(
-      "premium"
-    );
+    expect(getCapabilityRoute(sql as any, "optionsChains")!.minTier).toBe("premium");
 
     const ctx = makeCtx(sql, orm, env, fakeBlobStorage());
     const response = await runPaidScan(ctx, tierLogin);
@@ -392,14 +382,20 @@ describe("premium options-scan unpaid preservation (issue #1206)", () => {
     const request = new Request(`https://agent.internal${PATH}?symbol=NVDA`, {
       method: "GET",
     });
-    const response = await handlePremiumRoutes(undefined, undefined, ctx, request, new URL(request.url), PATH, "session-1");
+    const response = await handlePremiumRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      new URL(request.url),
+      PATH,
+      "session-1",
+    );
     expect(response).not.toBeNull();
     expect(response!.status).toBe(402);
-    expect(listCapturesByProvider(sql as any, "primary", "etrade")).toHaveLength(
-      0
-    );
+    expect(listCapturesByProvider(sql as any, "primary", "etrade")).toHaveLength(0);
     expect(
-      await listScheduledReports(env as never, { sourceFilter: "options_scanner" })
+      await listScheduledReports(env as never, { sourceFilter: "options_scanner" }),
     ).toHaveLength(0);
   });
 });
@@ -410,9 +406,8 @@ describe("premium options-scan unpaid preservation (issue #1206)", () => {
 
 describe("makePremiumRouteContext (issue #1206)", () => {
   it("(d) binds exactly the host's handles and delegates the host methods", async () => {
-    const make = (premiumModule as Record<string, unknown>)[
-      "makePremiumRouteContext"
-    ] as ((host: unknown) => PremiumRouteDeps) | undefined;
+    const make = (premiumModule as Record<string, unknown>)["makePremiumRouteContext"] as
+      ((host: unknown) => PremiumRouteDeps) | undefined;
     expect(typeof make).toBe("function");
 
     const env = optionsEnv();

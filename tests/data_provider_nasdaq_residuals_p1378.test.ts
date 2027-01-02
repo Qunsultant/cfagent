@@ -45,11 +45,7 @@ import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { createLiveStockScreener } from "../src/services/screeningRuntime";
 import { resolveDynamicFlowSymbols } from "../src/trading/options/flows/flowService";
 import { createNasdaqDataProvider, verifyNasdaqDataProvider } from "@supra/tap";
-import {
-  ensureCaptureTable,
-  listCapturesByRun,
-  listCaptureFailures,
-} from "@supra/tap";
+import { ensureCaptureTable, listCapturesByRun, listCaptureFailures } from "@supra/tap";
 import {
   bootstrapDataProviders,
   getProviderConfig,
@@ -70,9 +66,18 @@ function listing(
   exchange: string,
   lastPrice: number,
   marketCap = 0,
-  sector = "Technology"
+  sector = "Technology",
 ): NasdaqStockListing {
-  return { symbol, companyName, exchange, lastPrice, change: 1, changePercent: 0.5, sector, marketCap } as NasdaqStockListing;
+  return {
+    symbol,
+    companyName,
+    exchange,
+    lastPrice,
+    change: 1,
+    changePercent: 0.5,
+    sector,
+    marketCap,
+  } as NasdaqStockListing;
 }
 
 function stubListings(): NasdaqStockListing[] {
@@ -109,13 +114,16 @@ function fakeBlobStorage() {
 
 function quoteDepsStub() {
   return {
-    fetchQuote: async (symbol: string) => ({ symbol, lastPrice: 10, companyName: "", sector: "" }) as never,
+    fetchQuote: async (symbol: string) =>
+      ({ symbol, lastPrice: 10, companyName: "", sector: "" }) as never,
     fetchQuotes: async (symbols: string[]) =>
       symbols.map((s) => ({ symbol: s, lastPrice: 10, companyName: "", sector: "" }) as never),
   };
 }
 
-async function enabledNasdaqSql(stub: () => Promise<NasdaqStockListing[]>): Promise<MockSqlStorage> {
+async function enabledNasdaqSql(
+  stub: () => Promise<NasdaqStockListing[]>,
+): Promise<MockSqlStorage> {
   const sql = new MockSqlStorage();
   bootstrapDataProviders(sql as never);
   await transitionProvider(sql as never, "nasdaq", "verify", "tester", {
@@ -144,9 +152,8 @@ describe("(a) all-listings routing", () => {
   it("routes via universeRoute bundle: same quotes plus a capture row under the run id (D2)", async () => {
     const sql = await enabledNasdaqSql(async () => stubListings());
     ensureCaptureTable(sql as never);
-    const { nasdaqUniverseRouteBundle } = (await import(
-      "../src/trading/screenerPipeline"
-    )) as typeof import("../src/trading/screenerPipeline");
+    const { nasdaqUniverseRouteBundle } =
+      (await import("../src/trading/screenerPipeline")) as typeof import("../src/trading/screenerPipeline");
     const bundle = await nasdaqUniverseRouteBundle({
       sql: sql as never,
       storage: fakeBlobStorage() as never,
@@ -156,10 +163,15 @@ describe("(a) all-listings routing", () => {
       tenantId: "test-tenant",
       fetchListings: (async () => stubListings()) as never,
     });
-    const acquired = await acquireUniverse({ mode: "all-listings", universeRoute: bundle as never });
+    const acquired = await acquireUniverse({
+      mode: "all-listings",
+      universeRoute: bundle as never,
+    });
     expect(acquired.error).toBeUndefined();
     expect(acquired.quotes.map((q) => q.symbol).sort()).toEqual(
-      stubListings().map((l) => l.symbol).sort()
+      stubListings()
+        .map((l) => l.symbol)
+        .sort(),
     );
     const byRun = listCapturesByRun(sql as never, "test-tenant", RUN.runId);
     expect(byRun.length).toBe(1);
@@ -182,11 +194,19 @@ describe("(a) all-listings routing", () => {
       registry,
       configs: listProviderConfigs(sql as never),
       routes: [
-        { capability: "screenUniverse", primaryProviderId: "yahoo", gapFillProviderId: null, minTier: "freemium" },
+        {
+          capability: "screenUniverse",
+          primaryProviderId: "yahoo",
+          gapFillProviderId: null,
+          minTier: "freemium",
+        },
       ],
       runContext: RUN,
     };
-    const acquired = await acquireUniverse({ mode: "all-listings", universeRoute: bundle as never });
+    const acquired = await acquireUniverse({
+      mode: "all-listings",
+      universeRoute: bundle as never,
+    });
     expect(acquired.quotes).toEqual([]);
     expect(acquired.error).toMatch(/does not name nasdaq as primary/);
   });
@@ -203,7 +223,10 @@ describe("(a) all-listings routing", () => {
       routes: listCapabilityRoutes(sql as never),
       runContext: RUN,
     };
-    const acquired = await acquireUniverse({ mode: "all-listings", universeRoute: bundle as never });
+    const acquired = await acquireUniverse({
+      mode: "all-listings",
+      universeRoute: bundle as never,
+    });
     expect(acquired.quotes).toEqual([]);
     expect(acquired.error).toMatch(/not enabled/);
   });
@@ -211,10 +234,9 @@ describe("(a) all-listings routing", () => {
   it("screenLive forwards the seam; without one it reports the missing seam (consumer pin)", async () => {
     const stub = stubListings();
     const adapter = createNasdaqDataProvider(async () => stub);
-    const routed = await new DynamicMarketScreener().screenLive(
-      {},
-      { universeDeps: bindNasdaqUniverseDeps(adapter, RUN) } as never
-    );
+    const routed = await new DynamicMarketScreener().screenLive({}, {
+      universeDeps: bindNasdaqUniverseDeps(adapter, RUN),
+    } as never);
     expect(routed.discovery.error).toBeUndefined();
     expect(routed.stocks.map((s) => s.symbol).sort()).toEqual(stub.map((l) => l.symbol).sort());
     const unrouted = await new DynamicMarketScreener().screenLive({});
@@ -225,9 +247,8 @@ describe("(a) all-listings routing", () => {
 
 describe("(c2) symbol legs require the universe seam", () => {
   it("filterTechnologySymbols keeps exactly the name-heuristic matches", async () => {
-    const { filterTechnologySymbols } = (await import("../src/trading/liveScreener")) as typeof import(
-      "../src/trading/liveScreener"
-    );
+    const { filterTechnologySymbols } =
+      (await import("../src/trading/liveScreener")) as typeof import("../src/trading/liveScreener");
     expect(filterTechnologySymbols(techListings()).map((l) => l.symbol)).toEqual([
       "TECH1",
       "DATA1",
@@ -239,7 +260,7 @@ describe("(c2) symbol legs require the universe seam", () => {
 
   it("live-quotes with symbols absent and no seam throws naming the seam (quoteDeps-throw mirror)", async () => {
     await expect(
-      acquireUniverse({ mode: "live-quotes", quoteDeps: quoteDepsStub() as never })
+      acquireUniverse({ mode: "live-quotes", quoteDeps: quoteDepsStub() as never }),
     ).rejects.toThrow(/requires universeDeps or universeRoute when symbols are absent/);
   });
 
@@ -261,7 +282,7 @@ describe("(c2) symbol legs require the universe seam", () => {
 
   it("etrade-only with symbols absent and no seam throws naming the seam", async () => {
     await expect(
-      acquireUniverse({ mode: "etrade-only", quoteDeps: quoteDepsStub() as never })
+      acquireUniverse({ mode: "etrade-only", quoteDeps: quoteDepsStub() as never }),
     ).rejects.toThrow(/requires universeDeps or universeRoute when symbols are absent/);
   });
 
@@ -286,7 +307,7 @@ describe("(c3) options discovery routing", () => {
   it("explicit underlyings pass through deduped and uppercased (unchanged)", async () => {
     const screener = new DynamicOptionsScreener();
     await expect(
-      screener.resolveUnderlyings({ underlyingSymbols: ["aapl", "AAPL", " msft "] } as never)
+      screener.resolveUnderlyings({ underlyingSymbols: ["aapl", "AAPL", " msft "] } as never),
     ).resolves.toEqual(["AAPL", "MSFT"]);
   });
 
@@ -294,9 +315,13 @@ describe("(c3) options discovery routing", () => {
     const screener = new DynamicOptionsScreener();
     try {
       DynamicOptionsScreener.setTestListingsFixture(stubListings());
-      await expect(screener.resolveUnderlyings({} as never)).resolves.toEqual(
-        ["AAPL", "F", "IBM", "MSFT", "XLF"]
-      );
+      await expect(screener.resolveUnderlyings({} as never)).resolves.toEqual([
+        "AAPL",
+        "F",
+        "IBM",
+        "MSFT",
+        "XLF",
+      ]);
     } finally {
       DynamicOptionsScreener.setTestListingsFixture(null);
     }
@@ -307,23 +332,27 @@ describe("(c3) options discovery routing", () => {
     const screener = new DynamicOptionsScreener(
       undefined,
       undefined,
-      bindNasdaqUniverseDeps(adapter, RUN) as never
+      bindNasdaqUniverseDeps(adapter, RUN) as never,
     );
     await expect(screener.resolveUnderlyings({ maxUnderlyings: 3 } as never)).resolves.toEqual([
       "ACME",
       "COMP1",
       "DATA1",
     ]);
-    await expect(screener.resolveUnderlyings({} as never)).resolves.toEqual(
-      ["ACME", "COMP1", "DATA1", "FORD", "NET1", "SEMI1", "TECH1"]
-    );
+    await expect(screener.resolveUnderlyings({} as never)).resolves.toEqual([
+      "ACME",
+      "COMP1",
+      "DATA1",
+      "FORD",
+      "NET1",
+      "SEMI1",
+      "TECH1",
+    ]);
   });
 
   it("neither fixture nor deps → throw naming the missing seam (never a direct fetch)", async () => {
     const screener = new DynamicOptionsScreener();
-    await expect(screener.resolveUnderlyings({} as never)).rejects.toThrow(
-      /requires universeDeps/
-    );
+    await expect(screener.resolveUnderlyings({} as never)).rejects.toThrow(/requires universeDeps/);
   });
 
   it("fetchChains discovers through bound universe deps with no symbols and no cap (#6074)", async () => {
@@ -339,18 +368,10 @@ describe("(c3) options discovery routing", () => {
     const screener = new DynamicOptionsScreener(
       undefined,
       undefined,
-      bindNasdaqUniverseDeps(adapter, RUN) as never
+      bindNasdaqUniverseDeps(adapter, RUN) as never,
     );
     const fetched = await screener.fetchChains({} as never);
-    expect(fetched.symbols).toEqual([
-      "ACME",
-      "COMP1",
-      "DATA1",
-      "FORD",
-      "NET1",
-      "SEMI1",
-      "TECH1",
-    ]);
+    expect(fetched.symbols).toEqual(["ACME", "COMP1", "DATA1", "FORD", "NET1", "SEMI1", "TECH1"]);
     expect(fetched.chains).toEqual([]);
     expect(fetched.fetchErrors).toHaveLength(7);
   });
@@ -366,7 +387,10 @@ describe("(c1) research provider routing", () => {
     // stub needs NASDAQ-exchange listings for a non-vacuous
     // comparison. (#6683: TECH was a universe whose selector was
     // keyword discovery; TECH is a sector, not a universe.)
-    const stub = [...techListings(), listing("XLF", "Financial Select ETF", "AMEX", 40, 1e10, "Financial")];
+    const stub = [
+      ...techListings(),
+      listing("XLF", "Financial Select ETF", "AMEX", 40, 1e10, "Financial"),
+    ];
     const adapter = createNasdaqDataProvider(async () => {
       calls += 1;
       return stub;
@@ -375,12 +399,14 @@ describe("(c1) research provider routing", () => {
       {} as Env,
       "tester",
       undefined,
-      bindNasdaqUniverseDeps(adapter, RUN) as never
+      bindNasdaqUniverseDeps(adapter, RUN) as never,
     );
     const { resolveUniverse } = await import("../src/trading/universes");
     const symbols = await provider.getUniverseSymbols("NASDAQ100");
     expect(symbols.sort()).toEqual(
-      resolveUniverse("NASDAQ100", stub).map((l) => l.symbol).sort()
+      resolveUniverse("NASDAQ100", stub)
+        .map((l) => l.symbol)
+        .sort(),
     );
     expect(symbols.sort()).toEqual(["ACME", "DATA1", "NET1", "TECH1"]);
     const etfs = await provider.etfMap();
@@ -400,7 +426,8 @@ describe("(c1) research provider routing", () => {
       const provider = new PlatformResearchDataProvider({} as Env, "tester");
       await expect(provider.getUniverseSymbols("NASDAQ100")).resolves.toEqual([]);
       await expect(provider.etfMap()).resolves.toEqual(new Map());
-      const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> = [];
+      const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> =
+        [];
       for (const call of infoSpy.mock.calls) {
         try {
           const parsed = JSON.parse(String(call[0])) as {
@@ -436,9 +463,8 @@ describe("(b)/(c4) route bundle helper", () => {
   it("full capture with storage: bound fetch returns the stub and writes a capture row under the run id", async () => {
     const sql = new MockSqlStorage();
     ensureCaptureTable(sql as never);
-    const { nasdaqUniverseRouteBundle } = (await import(
-      "../src/trading/screenerPipeline"
-    )) as typeof import("../src/trading/screenerPipeline");
+    const { nasdaqUniverseRouteBundle } =
+      (await import("../src/trading/screenerPipeline")) as typeof import("../src/trading/screenerPipeline");
     const bundle = await nasdaqUniverseRouteBundle({
       sql: sql as never,
       storage: fakeBlobStorage() as never,
@@ -451,7 +477,7 @@ describe("(b)/(c4) route bundle helper", () => {
     const provider = nasdaqUniverseProviderFromRoute(
       bundle.registry,
       bundle.configs,
-      bundle.routes
+      bundle.routes,
     );
     const deps = bindNasdaqUniverseDeps(provider, bundle.runContext);
     expect(await deps.fetchListings()).toEqual(stubListings());
@@ -463,9 +489,8 @@ describe("(b)/(c4) route bundle helper", () => {
   it("outcome-only without storage: bound fetch returns the stub with zero capture rows and zero capture_failed pollution", async () => {
     const sql = new MockSqlStorage();
     ensureCaptureTable(sql as never);
-    const { nasdaqUniverseRouteBundle } = (await import(
-      "../src/trading/screenerPipeline"
-    )) as typeof import("../src/trading/screenerPipeline");
+    const { nasdaqUniverseRouteBundle } =
+      (await import("../src/trading/screenerPipeline")) as typeof import("../src/trading/screenerPipeline");
     const bundle = await nasdaqUniverseRouteBundle({
       sql: sql as never,
       env: {} as never,
@@ -477,7 +502,7 @@ describe("(b)/(c4) route bundle helper", () => {
     const provider = nasdaqUniverseProviderFromRoute(
       bundle.registry,
       bundle.configs,
-      bundle.routes
+      bundle.routes,
     );
     const deps = bindNasdaqUniverseDeps(provider, bundle.runContext);
     expect(await deps.fetchListings()).toEqual(stubListings());
@@ -491,10 +516,9 @@ describe("consumer forwarding: the seam reaches screenLive", () => {
     const stub = stubListings();
     const adapter = createNasdaqDataProvider(async () => stub);
     const service = new ETradeService({} as Env, undefined, "tester");
-    const res = await service.screenMarketsAsync(
-      {},
-      { universeDeps: bindNasdaqUniverseDeps(adapter, RUN) } as never
-    );
+    const res = await service.screenMarketsAsync({}, {
+      universeDeps: bindNasdaqUniverseDeps(adapter, RUN),
+    } as never);
     expect(res.stocks.map((s) => s.symbol).sort()).toEqual(stub.map((l) => l.symbol).sort());
   });
 
@@ -502,10 +526,9 @@ describe("consumer forwarding: the seam reaches screenLive", () => {
     const stub = stubListings();
     const adapter = createNasdaqDataProvider(async () => stub);
     const platform = new ETradeTradingPlatform({} as Env, undefined, "tester");
-    const res = await platform.screenMarkets(
-      {},
-      { universeDeps: bindNasdaqUniverseDeps(adapter, RUN) } as never
-    );
+    const res = await platform.screenMarkets({}, {
+      universeDeps: bindNasdaqUniverseDeps(adapter, RUN),
+    } as never);
     expect(res.stocks.map((s) => s.symbol).sort()).toEqual(stub.map((l) => l.symbol).sort());
   });
 
@@ -517,7 +540,10 @@ describe("consumer forwarding: the seam reaches screenLive", () => {
         return { stocks: [], discovery: {} } as never;
       },
     };
-    const screener = createLiveStockScreener(inner as never, { universeDeps: { fetchListings: async () => [] } } as never);
+    const screener = createLiveStockScreener(
+      inner as never,
+      { universeDeps: { fetchListings: async () => [] } } as never,
+    );
     await screener.screenMarkets({});
     expect(seen).toEqual({ universeDeps: { fetchListings: expect.any(Function) } });
   });
@@ -527,7 +553,7 @@ describe("consumer forwarding: the seam reaches screenLive", () => {
     const adapter = createNasdaqDataProvider(async () => [big]);
     const symbols = await resolveDynamicFlowSymbols(
       { marketCaps: ["large"] } as never,
-      { universeDeps: bindNasdaqUniverseDeps(adapter, RUN) } as never
+      { universeDeps: bindNasdaqUniverseDeps(adapter, RUN) } as never,
     );
     expect(symbols).toContain("BGTCH");
   });

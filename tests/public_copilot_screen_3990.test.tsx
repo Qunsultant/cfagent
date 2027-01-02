@@ -67,7 +67,8 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 vi.mock("../src/supra/suprasec/core/identity/publicOAuth", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/supra/suprasec/core/identity/publicOAuth")>();
+  const actual =
+    await importOriginal<typeof import("../src/supra/suprasec/core/identity/publicOAuth")>();
   return { ...actual, getPublicAccessToken: async () => "fake-public-token" };
 });
 
@@ -116,7 +117,11 @@ const TOOL_SCHEMAS: Record<string, { properties: Record<string, unknown>; requir
     required: ["symbol", "instrument_type", "order_side", "order_type", "quantity"],
   },
   preflight_multileg_order: {
-    properties: { legs: { type: "array" }, quantity: { type: "number" }, limit_price: { type: "number" } },
+    properties: {
+      legs: { type: "array" },
+      quantity: { type: "number" },
+      limit_price: { type: "number" },
+    },
     required: ["legs", "quantity"],
   },
   preflight_short_order: { properties: { symbol: { type: "string" } }, required: ["symbol"] },
@@ -140,7 +145,11 @@ const TOOL_SCHEMAS: Record<string, { properties: Record<string, unknown>; requir
     required: ["symbol", "instrument_type", "order_side", "order_type", "quantity"],
   },
   place_multileg_order: {
-    properties: { legs: { type: "array" }, quantity: { type: "number" }, limit_price: { type: "number" } },
+    properties: {
+      legs: { type: "array" },
+      quantity: { type: "number" },
+      limit_price: { type: "number" },
+    },
     required: ["legs", "quantity"],
   },
   place_short_order: { properties: { symbol: { type: "string" } }, required: ["symbol"] },
@@ -149,23 +158,46 @@ const TOOL_SCHEMAS: Record<string, { properties: Record<string, unknown>; requir
   place_put_credit_spread: { properties: {}, required: [] },
   place_put_debit_spread: { properties: {}, required: [] },
   cancel_order: { properties: { order_id: { type: "string" } }, required: ["order_id"] },
-  cancel_and_replace_order: { properties: { order_id: { type: "string" } }, required: ["order_id"] },
+  cancel_and_replace_order: {
+    properties: { order_id: { type: "string" } },
+    required: ["order_id"],
+  },
 };
 
 const TOOL_RESULTS: Record<string, unknown> = {
-  get_accounts: { accounts: [{ account_id: "acc-1", account_number: "P-1234", account_type: "individual" }] },
+  get_accounts: {
+    accounts: [{ account_id: "acc-1", account_number: "P-1234", account_type: "individual" }],
+  },
   get_portfolio: {
     positions: [{ symbol: "AAPL", quantity: 10, market_value: 3423.7, average_cost: 300 }],
     buying_power: 5000,
   },
   get_orders: {
     orders: [
-      { order_id: "ord-1", symbol: "AAPL", side: "BUY", quantity: 1, status: "FILLED", filled_quantity: 1, average_price: 342.37 },
+      {
+        order_id: "ord-1",
+        symbol: "AAPL",
+        side: "BUY",
+        quantity: 1,
+        status: "FILLED",
+        filled_quantity: 1,
+        average_price: 342.37,
+      },
     ],
   },
   get_order: { order_id: "ord-99", symbol: "AAPL", side: "BUY", quantity: 1, status: "NEW" },
-  preflight_order: { valid: true, estimated_total: 342.37, estimated_fees: 0, buying_power_after: 4657.63 },
-  preflight_multileg_order: { valid: true, estimated_total: 100, estimated_fees: 0, buying_power_after: 4900 },
+  preflight_order: {
+    valid: true,
+    estimated_total: 342.37,
+    estimated_fees: 0,
+    buying_power_after: 4657.63,
+  },
+  preflight_multileg_order: {
+    valid: true,
+    estimated_total: 100,
+    estimated_fees: 0,
+    buying_power_after: 4900,
+  },
   place_order: { order_id: "ord-99", status: "NEW" },
   place_multileg_order: { order_id: "ord-100", status: "NEW" },
   cancel_order: { order_id: "ord-1", status: "CANCELLED" },
@@ -177,33 +209,32 @@ const TOOL_RESULTS: Record<string, unknown> = {
 };
 
 function installFakeMcp(calls: RpcCall[]) {
-  vi.stubGlobal(
-    "fetch",
-    async (url: string, init?: { body?: string }): Promise<Response> => {
-      const body = JSON.parse(String(init?.body ?? "{}")) as {
-        method: string;
-        params?: { name?: string; arguments?: Record<string, unknown> };
-      };
-      if (body.method === "tools/list") {
-        calls.push({ method: "tools/list" });
-        return Response.json({
-          result: {
-            tools: Object.entries(TOOL_SCHEMAS).map(([name, schema]) => ({
-              name,
-              inputSchema: { type: "object", ...schema },
-            })),
-          },
-        });
-      }
-      if (body.method === "tools/call") {
-        const name = body.params?.name ?? "";
-        calls.push({ method: "tools/call", tool: name, args: body.params?.arguments });
-        const result = TOOL_RESULTS[name] ?? {};
-        return Response.json({ result: { content: [{ type: "text", text: JSON.stringify(result) }] } });
-      }
-      return Response.json({}, { status: 404 });
-    },
-  );
+  vi.stubGlobal("fetch", async (url: string, init?: { body?: string }): Promise<Response> => {
+    const body = JSON.parse(String(init?.body ?? "{}")) as {
+      method: string;
+      params?: { name?: string; arguments?: Record<string, unknown> };
+    };
+    if (body.method === "tools/list") {
+      calls.push({ method: "tools/list" });
+      return Response.json({
+        result: {
+          tools: Object.entries(TOOL_SCHEMAS).map(([name, schema]) => ({
+            name,
+            inputSchema: { type: "object", ...schema },
+          })),
+        },
+      });
+    }
+    if (body.method === "tools/call") {
+      const name = body.params?.name ?? "";
+      calls.push({ method: "tools/call", tool: name, args: body.params?.arguments });
+      const result = TOOL_RESULTS[name] ?? {};
+      return Response.json({
+        result: { content: [{ type: "text", text: JSON.stringify(result) }] },
+      });
+    }
+    return Response.json({}, { status: 404 });
+  });
 }
 
 // #7126 (#6803 Credentials family): the Public token store lives
@@ -278,7 +309,10 @@ describe("public_get_quote (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_get_quote")!.execute({ symbol: "AAPL" }, ctx(orm));
+    const result = await McpToolFactory.getTool("public_get_quote")!.execute(
+      { symbol: "AAPL" },
+      ctx(orm),
+    );
     expect(result.provider).toBe("public");
     expect(result.provenance).toBe("live");
     expect(result.price).toBe(342.37);
@@ -366,7 +400,10 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_orders")!.execute({ status: "all" }, ctx(orm));
+    const result = await McpToolFactory.getTool("public_orders")!.execute(
+      { status: "all" },
+      ctx(orm),
+    );
     expect(result.success).toBe(true);
     expect(result.orders).toHaveLength(1);
     expect(result.orders[0].status).toBe("EXECUTED");
@@ -381,7 +418,10 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_cancel_order")!.execute({ order_id: "ord-1" }, ctx(orm));
+    const result = await McpToolFactory.getTool("public_cancel_order")!.execute(
+      { order_id: "ord-1" },
+      ctx(orm),
+    );
     expect(result.success).toBe(false);
     expect(String(result.message ?? "")).toContain("FAILURE_PUBLIC_NO_PAPER_MODE");
     expect(calls.some((c) => c.tool === "cancel_order")).toBe(false);
@@ -410,7 +450,10 @@ describe("public-mode screening (#3990 Slice D)", () => {
     const deps = bindPublicQuoteDeps(provider, { runId: "run-1", userLogin: LOGIN });
     const quote = await deps.fetchQuote!("AAPL");
     expect(quote.symbol).toBe("AAPL");
-    expect(provider.getQuote).toHaveBeenCalledWith("AAPL", expect.objectContaining({ runId: "run-1" }));
+    expect(provider.getQuote).toHaveBeenCalledWith(
+      "AAPL",
+      expect.objectContaining({ runId: "run-1" }),
+    );
     const batch = await deps.fetchQuotes!(["AAPL"]);
     expect(batch).toHaveLength(1);
   });
@@ -420,7 +463,9 @@ describe("public-mode screening (#3990 Slice D)", () => {
     const adapter = createPublicDataProviderFromEnv(ENV, LOGIN);
     registry.register(adapter);
     const configs = [{ id: "public", lifecycleState: "registered", enabled: false } as any];
-    const routes = [{ capability: "quotes", primaryProviderId: "public", gapFillProviderId: null } as any];
+    const routes = [
+      { capability: "quotes", primaryProviderId: "public", gapFillProviderId: null } as any,
+    ];
     expect(() => publicQuoteProviderFromRoute(registry, configs, routes)).toThrow(/not enabled/);
     const enabled = [{ id: "public", lifecycleState: "enabled", enabled: true } as any];
     expect(publicQuoteProviderFromRoute(registry, enabled, routes)).toBe(adapter);
@@ -430,7 +475,9 @@ describe("public-mode screening (#3990 Slice D)", () => {
     const listings = [{ symbol: "AAPL", companyName: "Apple Inc.", exchange: "NASDAQ" } as any];
     const deps = bindPublicQuoteDeps(
       {
-        getQuote: async () => ({ result: { symbol: "AAPL", lastPrice: 342.37, companyName: "Apple Inc." } }),
+        getQuote: async () => ({
+          result: { symbol: "AAPL", lastPrice: 342.37, companyName: "Apple Inc." },
+        }),
       } as any,
       { runId: "run-1", userLogin: LOGIN },
     );
@@ -472,7 +519,14 @@ describe("broker panel is broker-neutral for public (#3990 Slice D)", () => {
   it("broker=public renders no Alpaca sign-in card and no cancel-all control", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ ok: false, status: 404, json: async () => ({ code: "not_found" }) }) as unknown as Response),
+      vi.fn(
+        async () =>
+          ({
+            ok: false,
+            status: 404,
+            json: async () => ({ code: "not_found" }),
+          }) as unknown as Response,
+      ),
     );
     await act(async () => {
       root.render(<BrokerPanel broker="public" activeEnv="TEST" />);

@@ -31,18 +31,14 @@ import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatase
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  ensureFeedPipelineJobs,
-  buildFeedJobSurfaceView,
-  FEED_PIPELINE_CATALOG,
-} from "@supra/tap";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
+import { ensureFeedPipelineJobs, buildFeedJobSurfaceView, FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
@@ -63,7 +59,13 @@ import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
 } from "../src/supra/supraflo/adapters/generatePipelineJobs";
-import { buildDeliverJobRegistry, DELIVER_PIPELINE_CATALOG, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, type DeliverJobSurfaceView } from "@supra/pub/jobs";
+import {
+  buildDeliverJobRegistry,
+  DELIVER_PIPELINE_CATALOG,
+  buildDeliverJobSurfaceView,
+  ensureDeliverPipelineJobs,
+  type DeliverJobSurfaceView,
+} from "@supra/pub/jobs";
 import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
@@ -171,7 +173,10 @@ async function makeHarness() {
   await ensureAnalyzePipelineJobs(control, stores, {});
   await ensureGeneratePipelineJobs(control, stores, {});
   await ensureDeliverPipelineJobs(control, stores, {});
-  const settle = async (jobId: string, dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> }) => {
+  const settle = async (
+    jobId: string,
+    dispatch: { runId: string; completion?: Promise<{ state: string; error?: string }> },
+  ) => {
     const outcome = await dispatch.completion;
     return { jobId, runId: dispatch.runId, state: outcome.state, error: outcome.error };
   };
@@ -329,7 +334,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("pipeline deliver-jobs routes (#3539)", () => {
@@ -339,12 +352,12 @@ describe("pipeline deliver-jobs routes (#3539)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { jobs: DeliverJobSurfaceView[] };
     // #7523 — 16 → 1: only the parameterized Yahoo deliver job remains.
-    expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "yahoo-quotes-enrich-analyze-generate-deliver",
-    ]);
+    expect(body.jobs.map((j) => j.jobId)).toEqual(["yahoo-quotes-enrich-analyze-generate-deliver"]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/deliver-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: DeliverJobSurfaceView[] };
-    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-quotes-enrich-analyze-generate-deliver"]);
+    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual([
+      "alpaca-quotes-enrich-analyze-generate-deliver",
+    ]);
   });
 
   it("the provider list view carries the deliverJobs array", async () => {
@@ -355,7 +368,10 @@ describe("pipeline deliver-jobs routes (#3539)", () => {
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
     expect(Array.isArray(yahoo.deliverJobs)).toBe(true);
     expect(yahoo.deliverJobs).toHaveLength(1); // #7523: 16 → 1.
-    expect(yahoo.deliverJobs[0]).toMatchObject({ jobId: DELIVER_ID, deliver: { state: "never-run" } });
+    expect(yahoo.deliverJobs[0]).toMatchObject({
+      jobId: DELIVER_ID,
+      deliver: { state: "never-run" },
+    });
   });
 
   it("POST run delivers the persisted generated copy through the door and audits", async () => {

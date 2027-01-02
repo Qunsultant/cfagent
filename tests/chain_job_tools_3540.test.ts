@@ -67,12 +67,7 @@ import {
   ensureChainPipelineJobs,
   refreshChainDefinitionFromStoredStages,
 } from "../src/supra/supraflo/adapters/chainPipelineJobs";
-import type {
-  DataProvider,
-  DataResult,
-  NewsResult,
-  QuoteResult,
-} from "@supra/tap";
+import type { DataProvider, DataResult, NewsResult, QuoteResult } from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,

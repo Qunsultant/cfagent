@@ -163,23 +163,35 @@ export function resolveAlpacaTradingBase(
   env: Env,
   overrideEnv?: TradingMode,
 ): { baseUrl: string; isLive: boolean; source: "pin" | "selection" | "inference" } {
-  const rawSelection = String(overrideEnv ?? "").trim().toLowerCase();
+  const rawSelection = String(overrideEnv ?? "")
+    .trim()
+    .toLowerCase();
   const selection =
-    rawSelection === "test" ? "paper" :
-    rawSelection === "sandbox" ? "paper" :
-    rawSelection === "prod" ? "live" :
-    rawSelection;
-  const rawExplicit = String(env.ALPACA_TRADING_TYPE ?? "").trim().toLowerCase();
-  const explicit =
-    rawExplicit === "test" ? "paper" :
-    rawExplicit === "prod" ? "live" :
-    rawExplicit;
+    rawSelection === "test"
+      ? "paper"
+      : rawSelection === "sandbox"
+        ? "paper"
+        : rawSelection === "prod"
+          ? "live"
+          : rawSelection;
+  const rawExplicit = String(env.ALPACA_TRADING_TYPE ?? "")
+    .trim()
+    .toLowerCase();
+  const explicit = rawExplicit === "test" ? "paper" : rawExplicit === "prod" ? "live" : rawExplicit;
   const configured = configuredAlpacaBase(env);
   if (explicit === "paper") {
-    return { baseUrl: configured.includes("paper-api") ? configured : ALPACA_PAPER_HOST, isLive: false, source: "pin" };
+    return {
+      baseUrl: configured.includes("paper-api") ? configured : ALPACA_PAPER_HOST,
+      isLive: false,
+      source: "pin",
+    };
   }
   if (explicit === "live") {
-    return { baseUrl: configured.includes("paper-api") ? ALPACA_LIVE_HOST : configured, isLive: true, source: "pin" };
+    return {
+      baseUrl: configured.includes("paper-api") ? ALPACA_LIVE_HOST : configured,
+      isLive: true,
+      source: "pin",
+    };
   }
   // Issue #3277 — an explicit OODA paper run is a per-run safety downshift
   // when no deployment pin overrides it.
@@ -193,7 +205,11 @@ export function resolveAlpacaTradingBase(
   // Issue #3272: a persisted live selection is authoritative when the
   // deployment has not pinned a trading type.
   if (selection === "live") {
-    return { baseUrl: configured.includes("paper-api") ? ALPACA_LIVE_HOST : configured, isLive: true, source: "selection" };
+    return {
+      baseUrl: configured.includes("paper-api") ? ALPACA_LIVE_HOST : configured,
+      isLive: true,
+      source: "selection",
+    };
   }
   return { baseUrl: configured, isLive: !configured.includes("paper-api"), source: "inference" };
 }
@@ -261,7 +277,8 @@ export function buildAlpacaOptionsConfig(
     dataUrl: resolvedEnv.ALPACA_DATA_URL || "https://data.alpaca.markets",
     headers: {
       "APCA-API-KEY-ID": resolvedEnv.ALPACA_API_KEY || resolvedEnv.ALPACA_API_KEY_ID || "",
-      "APCA-API-SECRET-KEY": resolvedEnv.ALPACA_SECRET_KEY || resolvedEnv.ALPACA_API_SECRET_KEY || "",
+      "APCA-API-SECRET-KEY":
+        resolvedEnv.ALPACA_SECRET_KEY || resolvedEnv.ALPACA_API_SECRET_KEY || "",
     },
     // Issue 6498 (#6237): the documented default, implemented here once so
     // every consumer of this config gets the same feed. An empty env value is
@@ -350,7 +367,11 @@ export async function fetchAlpacaOptionContracts(
   const rows: AlpacaOptionContractRow[] = [];
   let pageToken: string | undefined;
 
-  for (let page = 0; page < (cfg.contractPageCap ?? FEED_JOB_DEFAULTS.optionsChainsContractPageCap); page++) {
+  for (
+    let page = 0;
+    page < (cfg.contractPageCap ?? FEED_JOB_DEFAULTS.optionsChainsContractPageCap);
+    page++
+  ) {
     const query = new URLSearchParams();
     query.set("underlying_symbols", params.symbol.trim().toUpperCase());
     query.set("limit", String(cfg.contractLimit ?? FEED_JOB_DEFAULTS.optionsChainsContractLimit));

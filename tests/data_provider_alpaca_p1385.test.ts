@@ -69,11 +69,7 @@ import {
   listCaptureFailures,
   listFetchFailures,
 } from "@supra/tap";
-import {
-  getProviderConfig,
-  listCapabilityRoutes,
-  seedProviderConfigs,
-} from "@supra/tap";
+import { getProviderConfig, listCapabilityRoutes, seedProviderConfigs } from "@supra/tap";
 import { transitionProvider } from "@supra/tap";
 import { runDataProviderConformance } from "@supra/tap";
 import { buildDataProviderVerifier } from "../src/server/routes/handlers/dataProviders";
@@ -216,7 +212,7 @@ function failingBlobStorage() {
 
 function captureDeps(
   sql: MockSqlStorage,
-  storage: unknown = fakeBlobStorage()
+  storage: unknown = fakeBlobStorage(),
 ): MarketDataProviderOptions["capture"] {
   ensureCaptureTable(sql as never);
   return { sql: sql as never, blobStorage: storage as never, env: {} as never };
@@ -229,7 +225,8 @@ function makeRouteCtx(sql: MockSqlStorage, overrides: Partial<DataProviderRoutes
     env: {} as Env,
     sql: sql as never,
     userLogin: LOGIN,
-    recordAudit: () => ({ id: "audit-1", type: "t", agent: "a", payload: {}, created_at: "" }) as never,
+    recordAudit: () =>
+      ({ id: "audit-1", type: "t", agent: "a", payload: {}, created_at: "" }) as never,
     ...overrides,
   };
   return { ctx };
@@ -239,7 +236,7 @@ function callRoute(
   ctx: DataProviderRoutesDeps,
   method: string,
   path: string,
-  body?: unknown
+  body?: unknown,
 ): Promise<Response> {
   const url = new URL(`https://agent.internal${path}`);
   const request = new Request(url, {
@@ -247,7 +244,15 @@ function callRoute(
     headers: body !== undefined ? { "Content-Type": "application/json" } : {},
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  return handleDataProviderRoutes(undefined, undefined, ctx, request, url, path, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    path,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("adapter: alpaca declares quotes/bars/optionsChains; batch rides the wrapped provider's getQuotes", () => {
@@ -255,7 +260,12 @@ describe("adapter: alpaca declares quotes/bars/optionsChains; batch rides the wr
     const adapter = createAlpacaDataProvider(fixtureMarketData());
     expect(adapter.id).toBe("alpaca");
     expect(adapter.name).toBe("Alpaca Markets");
-    expect([...adapter.capabilities]).toEqual(["quotes", "historicalBars", "news", "optionsChains"]);
+    expect([...adapter.capabilities]).toEqual([
+      "quotes",
+      "historicalBars",
+      "news",
+      "optionsChains",
+    ]);
     const out = await adapter.getQuote!("AAPL", RUN);
     expect(out.providerId).toBe("alpaca");
     expect(out.capability).toBe("quotes");
@@ -283,18 +293,14 @@ describe("adapter: alpaca declares quotes/bars/optionsChains; batch rides the wr
     // the key/secret fixtures ride on the adapter env here.
     const empty = createAlpacaDataProvider(new AlpacaMarketDataProvider(), {} as Env);
     expect(empty.isConfigured()).toBe(false);
-    const keyOnly = createAlpacaDataProvider(
-      new AlpacaMarketDataProvider(),
-      { ALPACA_API_KEY: ["test", "key"].join("-") } as unknown as Env
-    );
+    const keyOnly = createAlpacaDataProvider(new AlpacaMarketDataProvider(), {
+      ALPACA_API_KEY: ["test", "key"].join("-"),
+    } as unknown as Env);
     expect(keyOnly.isConfigured()).toBe(false);
-    const configured = createAlpacaDataProvider(
-      new AlpacaMarketDataProvider(),
-      {
-        ALPACA_API_KEY: ["test", "key"].join("-"),
-        ALPACA_SECRET_KEY: ["test", "secret"].join("-"),
-      } as unknown as Env
-    );
+    const configured = createAlpacaDataProvider(new AlpacaMarketDataProvider(), {
+      ALPACA_API_KEY: ["test", "key"].join("-"),
+      ALPACA_SECRET_KEY: ["test", "secret"].join("-"),
+    } as unknown as Env);
     expect(configured.isConfigured()).toBe(true);
   });
 });
@@ -316,7 +322,9 @@ describe("capture: capture-wired alpaca constructions write rows per capability"
       "optionsChains",
       "quotes",
     ]);
-    expect(byRun.every((r) => r.providerId === "alpaca" && r.rawKind === "provider-result")).toBe(true);
+    expect(byRun.every((r) => r.providerId === "alpaca" && r.rawKind === "provider-result")).toBe(
+      true,
+    );
     const byProvider = listCapturesByProvider(sql as never, "test-tenant", "alpaca");
     expect(byProvider.length).toBe(3);
   });
@@ -337,9 +345,17 @@ describe("capture: capture-wired alpaca constructions write rows per capability"
   it("a throwing quote fetch writes fetch_failed and rethrows the identical error", async () => {
     const sql = new MockSqlStorage();
     const boom = new Error("alpaca feed down");
-    const adapter = createAlpacaDataProvider(fixtureMarketData({ getQuote: async () => { throw boom; } }), undefined, {
-      capture: captureDeps(sql),
-    });
+    const adapter = createAlpacaDataProvider(
+      fixtureMarketData({
+        getQuote: async () => {
+          throw boom;
+        },
+      }),
+      undefined,
+      {
+        capture: captureDeps(sql),
+      },
+    );
     let caught: unknown;
     try {
       await adapter.getQuote!("AAPL", RUN);
@@ -358,9 +374,13 @@ describe("capture: capture-wired alpaca constructions write rows per capability"
     const sql = new MockSqlStorage();
     const boom = new Error("alpaca feed down");
     const adapter = createAlpacaDataProvider(
-      fixtureMarketData({ getHistoricalBars: async () => { throw boom; } }),
+      fixtureMarketData({
+        getHistoricalBars: async () => {
+          throw boom;
+        },
+      }),
       undefined,
-      { capture: captureDeps(sql) }
+      { capture: captureDeps(sql) },
     );
     let caught: unknown;
     try {
@@ -397,7 +417,9 @@ describe("verifier: verifyAlpacaDataProvider shapes", () => {
       news: (async () => []) as never,
     });
     expect(result.ok).toBe(true);
-    expect(result.summary).toMatch(/conformance passed for quotes, historicalBars, news, optionsChains/);
+    expect(result.summary).toMatch(
+      /conformance passed for quotes, historicalBars, news, optionsChains/,
+    );
   });
 
   it("kit failure → ok:false with the failure list, never a silent pass", async () => {
