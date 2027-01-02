@@ -334,18 +334,31 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
             }}
           >
             <summary
-              style={{ cursor: "pointer", fontWeight: 700, color: "var(--color-text-primary)" }}
+              style={{
+                cursor: "pointer",
+                fontWeight: 700,
+                color: "var(--color-text-primary)",
+              }}
             >
               🔍 Quote Pipeline: {result.quoteTrace.quotesReceived} of{" "}
               {result.quoteTrace.symbolCount} quoted
               {result.quoteTrace.quotesFailed > 0 && (
-                <span style={{ color: "var(--color-warning)", marginLeft: "0.5rem" }}>
+                <span
+                  style={{
+                    color: "var(--color-warning)",
+                    marginLeft: "0.5rem",
+                  }}
+                >
                   ({result.quoteTrace.quotesFailed} failed)
                 </span>
               )}
               {result.quoteTrace.quotesReceived === 0 && (
                 <span
-                  style={{ color: "var(--color-warning)", marginLeft: "0.5rem", fontWeight: 500 }}
+                  style={{
+                    color: "var(--color-warning)",
+                    marginLeft: "0.5rem",
+                    fontWeight: 500,
+                  }}
                 >
                   • Off-market hours (live feed closed)
                 </span>
@@ -359,7 +372,12 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
               }}
             >
               {result.quoteTrace.quotesReceived === 0 && (
-                <div style={{ marginBottom: "0.4rem", color: "var(--color-warning)" }}>
+                <div
+                  style={{
+                    marginBottom: "0.4rem",
+                    color: "var(--color-warning)",
+                  }}
+                >
                   ℹ️ 0 quotes received — Live quotes are unavailable outside market hours or when
                   the exchange feed is closed.
                 </div>
@@ -409,8 +427,15 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
                 emptyText="No standout opportunities in this run."
               />
             ) : (
-              <div style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)" }}>
-                No standout opportunities in this run.
+              <div
+                style={{
+                  fontSize: "var(--font-size-body)",
+                  color: "var(--color-text-muted)",
+                }}
+              >
+                {result.matchedCount > 0
+                  ? `[FAILURE_SCREEN_RESULT_INCOMPLETE] ${result.matchedCount} matched of ${result.totalScanned} scanned, but no evaluated symbol rows were returned.`
+                  : "No standout opportunities in this run."}
               </div>
             )}
 
