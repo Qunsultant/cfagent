@@ -27,7 +27,8 @@
  * analyze.apply (#3537) plus generate.apply (#3538)
  * (createPipelineStepRegistry) — no second engine entry.
  */
-import type { DataProviderId, IndexId } from "../../../trading";
+import type { IndexId } from "../../../trading";
+import { DataProviderId } from "@supra/tap";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,

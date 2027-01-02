@@ -43,27 +43,18 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import {
-  DATA_PROVIDER_IDS,
-  DATA_PROVIDER_CAPABILITIES,
-} from "../src/trading/dataProviders/contract";
-import type { DataProvider, DataProviderCapability } from "../src/trading/dataProviders/contract";
-import {
-  DataProviderRegistry,
-  DataProviderNotFoundError,
-} from "../src/trading/dataProviders/registry";
-import {
-  createD1ProviderConfigDb,
-  D1ProviderConfigAdapter,
-} from "../src/data/d1ProviderConfigAdapter";
-import type { ProviderConfigRecord, ProviderConfigStore } from "../src/data/providerConfigPorts";
+import { DATA_PROVIDER_IDS, DATA_PROVIDER_CAPABILITIES } from "@supra/tap";
+import type { DataProvider, DataProviderCapability } from "@supra/tap";
+import { DataProviderRegistry, DataProviderNotFoundError } from "@supra/tap";
+import { createD1ProviderConfigDb, D1ProviderConfigAdapter } from "@supra/tap";
+import type { ProviderConfigRecord, ProviderConfigStore } from "@supra/tap";
 import {
   createETradeDataProvider,
   createYahooDataProvider,
   createAlpacaDataProvider,
   createNasdaqDataProvider,
-} from "../src/trading/dataProviders/adapters";
-import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
+} from "@supra/tap";
+import { runDataProviderConformance } from "@supra/tap";
 import type {
   ETradeQuote,
   ETradeOptionChain,

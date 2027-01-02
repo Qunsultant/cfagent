@@ -61,9 +61,7 @@ import {
   resolveFeedJob,
 } from "@supra/tap";
 import { buildPipelineChainRegistry } from "../src/supra/supraflo/core/pipelineChains";
-import {
-  buildAllChainPipelineJobDefinitions,
-} from "../src/supra/supraflo/adapters/chainPipelineJobs";
+import { buildAllChainPipelineJobDefinitions } from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
@@ -86,15 +84,8 @@ import {
   type YahooDailyBar,
   type YahooHistoryDeps,
 } from "../src/trading";
-import type {
-  FeedDatasetStoreInput,
-} from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  HistoricalBarsResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
+import type { FeedDatasetStoreInput } from "@supra/tap";
+import type { DataProvider, DataResult, HistoricalBarsResult, QuoteResult } from "@supra/tap";
 import type { IndexId } from "../src/trading";
 import type { MarketDataResearchHistoricalBar } from "../src/types";
 
@@ -375,9 +366,7 @@ function yahooProvider(opts: { generatedFor?: string[] } = {}): DataProvider {
         providerId: "yahoo",
         capability: "historicalBars",
         result: risingBars(symbol).map((b) =>
-          opts.generatedFor?.includes(symbol)
-            ? { ...b, provenance: "generated" as const }
-            : b,
+          opts.generatedFor?.includes(symbol) ? { ...b, provenance: "generated" as const } : b,
         ),
       }) as DataResult<HistoricalBarsResult>,
     getFundamentals: async (symbol: string) =>
@@ -407,9 +396,7 @@ describe("the parameterized technicals job (#3931)", () => {
     expect(def?.parameterizedUniverse).toBe(true);
     expect(def?.universe.index).toBe("nasdaq100");
     // One job per data type — no per-universe technicals jobs.
-    expect(
-      registry.list().filter((j) => j.dataset === "technicals"),
-    ).toHaveLength(1);
+    expect(registry.list().filter((j) => j.dataset === "technicals")).toHaveLength(1);
     expect(resolveFeedJob("technicals")?.jobId).toBe(TECH_ID);
     expect(resolveFeedJob("yahoo technicals")?.jobId).toBe(TECH_ID);
   });
@@ -443,15 +430,19 @@ describe("the parameterized technicals job (#3931)", () => {
     expect(history).toHaveLength(2);
     expect(history.map((a) => a.jobId)).toEqual([TECH_ID, TECH_ID]);
     const byUniverse = new Map(history.map((a) => [a.universe.index, a]));
-    expect(byUniverse.get("nasdaq100")?.bars?.map((r) => r.symbol).sort()).toEqual([
-      "AAPL",
-      "MSFT",
-    ]);
+    expect(
+      byUniverse
+        .get("nasdaq100")
+        ?.bars?.map((r) => r.symbol)
+        .sort(),
+    ).toEqual(["AAPL", "MSFT"]);
     expect(byUniverse.get("nasdaq100")?.bars?.[0].bars).toHaveLength(30);
-    expect(byUniverse.get("sp100")?.bars?.map((r) => r.symbol).sort()).toEqual([
-      "AAPL",
-      "XOM",
-    ]);
+    expect(
+      byUniverse
+        .get("sp100")
+        ?.bars?.map((r) => r.symbol)
+        .sort(),
+    ).toEqual(["AAPL", "XOM"]);
     // A bars artifact is usable (row count counts bars, not quotes).
     expect(await datasetStore.latestUsable("yahoo", "technicals")).toBeDefined();
   });
@@ -655,9 +646,7 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
     expect(aapl.unavailable).not.toContain("rsi");
     expect(aapl.unavailable).not.toContain("macd");
     expect(aapl.unavailable).not.toContain("atr");
-    expect(artifact?.gaps.filter((g) => ["rsi", "macd", "atr"].includes(g.element))).toEqual(
-      [],
-    );
+    expect(artifact?.gaps.filter((g) => ["rsi", "macd", "atr"].includes(g.element))).toEqual([]);
   });
 
   it("a symbol missing from the technicals copy is partial with a named gap", async () => {
@@ -677,9 +666,7 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
       ]),
     );
     await datasetStore.store(
-      technicalsArtifact("feed-t", T0, "nasdaq100", [
-        { symbol: "AAPL", bars: risingBars("AAPL") },
-      ]),
+      technicalsArtifact("feed-t", T0, "nasdaq100", [{ symbol: "AAPL", bars: risingBars("AAPL") }]),
     );
     const enrichedStore = new InMemoryEnrichedDatasetStore();
     const registry = buildEnrichJobRegistry({});
@@ -713,9 +700,7 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
       }),
     );
     await datasetStore.store(
-      fundamentalsArtifact("feed-f", T0, "nasdaq100", [
-        { symbol: "AAPL", peTrailing: 28.5 },
-      ]),
+      fundamentalsArtifact("feed-f", T0, "nasdaq100", [{ symbol: "AAPL", peTrailing: 28.5 }]),
     );
     await datasetStore.store(
       technicalsArtifact("feed-t", T0, "nasdaq100", [
@@ -724,12 +709,10 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
     );
     const enrichedStore = new InMemoryEnrichedDatasetStore();
     const registry = buildEnrichJobRegistry({});
-    await runEnrichJob(
-      registry,
-      { datasetStore, enrichedStore },
-      "alpaca-quotes-enrich",
-      { runId: "enrich-alpaca-tech-3", nowMs: T0 },
-    );
+    await runEnrichJob(registry, { datasetStore, enrichedStore }, "alpaca-quotes-enrich", {
+      runId: "enrich-alpaca-tech-3",
+      nowMs: T0,
+    });
     const artifact = await enrichedStore.latestUsable("alpaca-quotes-enrich");
     const aapl = artifact?.rows.find((r) => r.symbol === "AAPL")!;
     expect(aapl.features.rsi).toBeUndefined();
@@ -890,17 +873,13 @@ describe("every chain folds the technicals node in (#3931)", () => {
     }
     const byId = new Map(raws.map((r) => [r.jobId, r]));
     expect(
-      walk(byId.get("pipe:alpaca-quotes")!).find(
-        (n) => n.params?.feedJobId === TECH_ID,
-      )?.params,
+      walk(byId.get("pipe:alpaca-quotes")!).find((n) => n.params?.feedJobId === TECH_ID)?.params,
     ).toMatchObject({ feedJobId: TECH_ID, universe: "nasdaq100" });
     // #7523: the per-universe sp100 chain is retired; the one
     // parameterized Yahoo chain carries the default universe and
     // takes the run's universe as input.
     expect(
-      walk(byId.get("pipe:yahoo-quotes")!).find(
-        (n) => n.params?.feedJobId === TECH_ID,
-      )?.params,
+      walk(byId.get("pipe:yahoo-quotes")!).find((n) => n.params?.feedJobId === TECH_ID)?.params,
     ).toMatchObject({ feedJobId: TECH_ID, universe: "nasdaq100" });
     // The alpaca chain now carries eight nodes (fundamentals,
     // technicals, and sentiment fold in, #3932).
@@ -999,13 +978,9 @@ describe("the feed step passes the universe input through (#3931)", () => {
 describe("the UX reads persisted technicals first, live as fallback (#3931)", () => {
   it("readPersistedTechnicalsBars serves the stored bars with provenance, or missing", async () => {
     const store = new InMemoryFeedDatasetStore();
-    expect(
-      await readPersistedTechnicalsBars(store, { nowMs: T0 }),
-    ).toBeUndefined();
+    expect(await readPersistedTechnicalsBars(store, { nowMs: T0 })).toBeUndefined();
     await store.store(
-      technicalsArtifact("feed-t", T0, "nasdaq100", [
-        { symbol: "AAPL", bars: risingBars("AAPL") },
-      ]),
+      technicalsArtifact("feed-t", T0, "nasdaq100", [{ symbol: "AAPL", bars: risingBars("AAPL") }]),
     );
     const read = await readPersistedTechnicalsBars(store, { nowMs: T0 + 60_000 });
     expect(read).toBeDefined();
@@ -1018,9 +993,7 @@ describe("the UX reads persisted technicals first, live as fallback (#3931)", ()
   it("a stale persisted copy is reported stale so the caller falls back to live", async () => {
     const store = new InMemoryFeedDatasetStore();
     await store.store(
-      technicalsArtifact("feed-t", T0, "nasdaq100", [
-        { symbol: "AAPL", bars: risingBars("AAPL") },
-      ]),
+      technicalsArtifact("feed-t", T0, "nasdaq100", [{ symbol: "AAPL", bars: risingBars("AAPL") }]),
     );
     const read = await readPersistedTechnicalsBars(store, {
       nowMs: T0 + 4 * 3600_000,
@@ -1031,8 +1004,7 @@ describe("the UX reads persisted technicals first, live as fallback (#3931)", ()
 
   it("persisted bars win over the live fetch and are labelled persisted; missing symbols fall back live", async () => {
     const live: YahooHistoryDeps = {
-      fetchBars: async (symbol) =>
-        symbol === "MSFT" ? risingDailyBars() : null,
+      fetchBars: async (symbol) => (symbol === "MSFT" ? risingDailyBars() : null),
     };
     const persisted = {
       barsBySymbol: new Map([["AAPL", risingDailyBars()]]),

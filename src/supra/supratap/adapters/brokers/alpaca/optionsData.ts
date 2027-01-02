@@ -32,7 +32,7 @@ import type {
 import type {
   OptionsChainRequest,
   OptionsChainSource,
-} from "../../../../../trading/dataProviders/contract";
+} from "../../../core/providers/providerContract";
 import type { OptionRequestBudget } from "../../../../../trading/interfaces";
 import type { TradingMode } from "../../../../../config/modeSwitch";
 import { normalizeAlpacaBaseUrl, withAlpacaCredentials } from "../../../../../trading";
