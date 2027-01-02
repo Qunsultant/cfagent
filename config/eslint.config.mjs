@@ -330,7 +330,6 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/pay/core/*",
       "@supra/pay/ports/*",
       "@supra/pay/adapters/*",
-      "@supra/pay/doors/*",
       "@supra/pay/config/*",
       "@supra/pay/modes",
       "@supra/pay/x402-verifier",
@@ -347,7 +346,6 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/rev/core/*",
       "@supra/rev/ports/*",
       "@supra/rev/adapters/*",
-      "@supra/rev/doors/*",
       "@supra/rev/config/*",
       // @supra/sub/tier-plans is a named light entry (#9125,
       // @supra/exe/scheduled precedent): tier-plan seed definitions
