@@ -57,7 +57,10 @@ import {
   runComparisonViaHost,
   type ComparisonHostSeams,
 } from "./comparisonHostDispatch";
-import { runComparisonViaEngine, type OptionsEngineStores } from "../workflows/optionsScreenEngine";
+import {
+  runComparisonViaEngine,
+  type OptionsEngineStores,
+} from "../supra/supraflo/workflows/optionsScreenEngine";
 import type { Env } from "../types";
 
 export interface ComparisonNlqOutcome {

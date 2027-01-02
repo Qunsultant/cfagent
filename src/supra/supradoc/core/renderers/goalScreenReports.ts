@@ -26,7 +26,7 @@ import {
 import type { GoalDrivenScreenResult } from "../../../../services/goalDrivenScreen";
 import type { Env } from "../../../../types";
 import type { JobRunTrigger } from "../../../../data/jobRunRecordPorts";
-import { yahooDataModeLabel } from "../../../../workflows/stockScreenPlanner";
+import { yahooDataModeLabel } from "@supra/flo/workflows/stock-screen-planner";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 

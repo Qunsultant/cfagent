@@ -308,7 +308,7 @@ export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
     "projectLegOutcomes",
     "recordAuditEventBestEffort",
   ],
-  "src/workflows/screenerCollation.ts": ["projectLegOutcomes"],
+  "src/supra/supraflo/workflows/screenerCollation.ts": ["projectLegOutcomes"],
   "src/supra/suprares/core/researchExecutor.ts": ["projectEvaluationRealizations"],
   "src/telemetry/telemetryProjection.ts": ["recordRealizations"],
   "src/telemetry/telemetryRoute.ts": ["recordRealizations"],

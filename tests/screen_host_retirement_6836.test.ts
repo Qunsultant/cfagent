@@ -31,10 +31,8 @@ import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelin
 import {
   prepareScreenDispatch,
   type ScreenerEngineDispatchDeps,
-} from "../src/workflows/screenDispatch";
-import {
-  SCREENER_COMMAND_ARTIFACT_KEY,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenDispatch";
+import { SCREENER_COMMAND_ARTIFACT_KEY } from "../src/supra/supraflo/workflows/screenerCollation";
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,

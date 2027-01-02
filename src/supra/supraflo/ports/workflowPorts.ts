@@ -102,7 +102,7 @@ import type { StageName } from "@supra/que";
 import type { ScenarioDefinition } from "../../../services/scenarioTypes";
 import type { OptionScreenerFilter, StageChainConfig, StockScreenerFilter } from "../../../types";
 import type { BrokerId } from "../../../trading/brokerCatalog";
-import { type StockScreenDelivery } from "../../../workflows/stockScreenSpecTypes";
+import { type StockScreenDelivery } from "../workflows/stockScreenSpecTypes";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { isYahooDataMode } from "@supra/tap";
 export {

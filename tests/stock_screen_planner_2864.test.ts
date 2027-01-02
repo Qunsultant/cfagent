@@ -9,8 +9,8 @@ import { describe, expect, it } from "vitest";
 import {
   planFromSpec,
   planStockScreenRun,
-} from "../src/workflows/stockScreenPlanner";
-import type { StockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
+} from "../src/supra/supraflo/workflows/stockScreenPlanner";
+import type { StockScreenRunSpec } from "../src/supra/supraflo/workflows/stockScreenRunSpec";
 
 const TS = "2026-11-02T13:00:00.000Z";
 

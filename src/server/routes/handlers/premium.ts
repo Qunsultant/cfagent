@@ -56,8 +56,8 @@ import {
   manualWorkflowJobId,
   tryStartScreenerWorkflow,
   workflowTenantId,
-} from "../../../workflows/screenerWorkflowRoutes";
-import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
+} from "../../../supra/supraflo/workflows/screenerWorkflowRoutes";
+import { runStockScreenViaEngine } from "../../../supra/supraflo/workflows/runStockScreenViaEngine";
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
@@ -126,7 +126,7 @@ export interface PremiumRouteDeps {
    * only so a test can substitute the seam — it never selects
    * a different engine.
    */
-  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../../supra/supraflo/workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent.persistScreenerReportCanonical) — optional in Worker mode. */
   persistScreenerReportCanonical?: (result: {
     timestamp: string;

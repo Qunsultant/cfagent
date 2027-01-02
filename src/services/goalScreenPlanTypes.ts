@@ -6,7 +6,7 @@ import type { OptionScreenerFilter, StockScreenerFilter } from "../types";
 import type { GoalKind } from "../data/goalScenarioPorts";
 import type { Outlook } from "./researchTypes";
 import type { ScreeningProviderAssetClass } from "../trading/screeningDescriptors";
-import type { StockScreenRunSpec } from "../workflows/stockScreenSpecTypes";
+import type { StockScreenRunSpec } from "../supra/supraflo/workflows/stockScreenSpecTypes";
 
 export interface GoalScreenPlan {
   goalKind: GoalKind;
@@ -54,7 +54,7 @@ export interface GoalDrivenScreenResult {
    *  read surface name the mode (delayed quotes, stocks only,
    *  testing framing for full-dataset), never a broker's live run.
    *  Replaces the #1571 E*TRADE-named fallback marker. */
-  yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("../supra/supraflo/workflows/stockScreenPlanner").YahooDataMode;
   /** Issue #1998: persisted-gather summary for the stock leg, when
    *  the leg ran through the gather hook. Absent = no gather (the
    *  leg refused technical filters or did not need them). */

@@ -246,7 +246,7 @@ export interface McpToolContext {
    * cannot execute never answers success. Test harnesses set it to drive the
    * command without a Durable Object binding (the executor-shaped test-seam discipline).
    */
-  researchDispatch?: import("../workflows/researchScreenEngine").ResearchDispatchTarget;
+  researchDispatch?: import("../supra/supraflo/workflows/researchScreenEngine").ResearchDispatchTarget;
   audit: (type: string, agent: any, payload: Record<string, unknown>) => void;
   facade?: IMcpSystemFacade;
   submitJob?: (job: AsyncJobSubmission) => Promise<{

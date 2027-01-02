@@ -76,8 +76,8 @@ import {
   optionsStageStorageFromArtifacts,
   resolveOptionsStageId,
   runOptionsScreenStep,
-} from "../../../workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../../../workflows/optionsArtifactKey";
+} from "../workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../workflows/optionsArtifactKey";
 import {
   assertOptionsStageRebuildable,
   decodeBrokerStageInput,
@@ -86,9 +86,9 @@ import {
   rebuildOptionsStepDeps,
   OptionsStepPortsError,
   type UniverseDepsStageInput,
-} from "../../../workflows/optionsStepPorts";
-import { createManualOptionsResidencyDelivery } from "../../../workflows/manualOptionsResidency";
-import type { OptionsScreenWorkflowDeps } from "../../../workflows/optionsScreenWorkflow";
+} from "../workflows/optionsStepPorts";
+import { createManualOptionsResidencyDelivery } from "../workflows/manualOptionsResidency";
+import type { OptionsScreenWorkflowDeps } from "../workflows/optionsScreenWorkflow";
 import type { JobStepRegistry } from "../core/jobPipelineSteps";
 
 /**

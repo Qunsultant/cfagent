@@ -29,17 +29,20 @@ import {
   optionsStageStorageFromArtifactsDeferred,
   runOptionsPlainScreenViaEngine,
   runOptionsScreenViaEngine,
-} from "../src/workflows/optionsScreenEngine";
-import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import {
+  memoryStageClaims,
+  memoryStageStorage,
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import {
   createOptionsScreenPorts,
   type OptionsStageStorage,
-} from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   createScannerScreenPorts,
   createStrategyScreenAgents,
   createStrategyScreenPorts,
-} from "../src/workflows/strategyScreenPorts";
+} from "../src/supra/supraflo/workflows/strategyScreenPorts";
 import {
   controlOptionsStage,
   OptionsStageControlError,

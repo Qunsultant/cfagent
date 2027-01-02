@@ -20,7 +20,8 @@ function stepIdsIn(sourcePath: string): string[] {
   // boundary after each stage; saga calls it doStage. The scan follows the
   // code, so it accepts any of the three shapes and still requires every id
   // to be declared.
-  for (const match of src.matchAll(/(?:step\.do|doStep|doStage)\(\s*"([a-z0-9-]+)"/g)) found.add(match[1]!);
+  for (const match of src.matchAll(/(?:step\.do|doStep|doStage)\(\s*"([a-z0-9-]+)"/g))
+    found.add(match[1]!);
   return [...found].sort();
 }
 
@@ -29,7 +30,9 @@ const declaredIds = (id: string): string[] =>
 
 describe("payment stage ids (#3191)", () => {
   it("the exported constant matches the flow's real step.do ids", () => {
-    expect([...PAYMENT_STEP_IDS].sort()).toEqual(stepIdsIn("src/workflows/paymentWorkflowFlow.ts"));
+    expect([...PAYMENT_STEP_IDS].sort()).toEqual(
+      stepIdsIn("src/supra/supraflo/workflows/paymentWorkflowFlow.ts"),
+    );
   });
 
   it("the catalog declares an exact partition of them", () => {
@@ -41,7 +44,9 @@ describe("payment stage ids (#3191)", () => {
 
 describe("saga stage ids (#3191)", () => {
   it("the exported constant matches the flow's real step.do ids", () => {
-    expect([...SAGA_STEP_IDS].sort()).toEqual(stepIdsIn("src/workflows/sagaWorkflowFlow.ts"));
+    expect([...SAGA_STEP_IDS].sort()).toEqual(
+      stepIdsIn("src/supra/supraflo/workflows/sagaWorkflowFlow.ts"),
+    );
   });
 
   it("the catalog declares an exact partition of them", () => {

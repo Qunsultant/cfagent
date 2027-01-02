@@ -33,7 +33,7 @@ import type { StrategyRequest } from "../src/trading/options/strategyEngine";
 import {
   optionsEngineStoresFromD1,
   runOptionsPanelViaEngineWithAgents,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 
 const USER = "firer_tester";
 

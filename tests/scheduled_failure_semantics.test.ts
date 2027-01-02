@@ -4,8 +4,7 @@ import { randomBytes } from "node:crypto";
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -33,8 +32,11 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 const seamAgentStub = vi.hoisted(() => ({
   current: null as { runScreen: (req: any) => Promise<any> } | null,
 }));
-vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
-  const orig = await importOriginal<typeof import("../src/workflows/runStockScreenViaEngine")>();
+vi.mock("../src/supra/supraflo/workflows/runStockScreenViaEngine", async (importOriginal) => {
+  const orig =
+    await importOriginal<
+      typeof import("../src/supra/supraflo/workflows/runStockScreenViaEngine")
+    >();
   return {
     ...orig,
     runStockScreenViaEngine: async (input: any) => {
@@ -68,7 +70,6 @@ vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
     },
   };
 });
-
 
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 

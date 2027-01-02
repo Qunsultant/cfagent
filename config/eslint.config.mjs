@@ -142,8 +142,8 @@ const DO_BOUNDARY_FILES = [
   "src/services/**/*.tsx",
   "src/mcps/**/*.ts",
   "src/mcps/**/*.tsx",
-  "src/workflows/**/*.ts",
-  "src/workflows/**/*.tsx",
+  "src/supra/supraflo/workflows/**/*.ts",
+  "src/supra/supraflo/workflows/**/*.tsx",
   "src/server/routes/**/*.ts",
   "src/server/routes/**/*.tsx",
 ];

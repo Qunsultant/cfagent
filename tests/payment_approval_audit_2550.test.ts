@@ -19,7 +19,7 @@ import {
   type PaymentWorkflowEvent,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import {
   CfPayMonetizationGate,
   type CfPayCheckoutClient,

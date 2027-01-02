@@ -13,7 +13,10 @@
 import { describe, it, expect } from "vitest";
 import { runResearchPipeline, type ResearchDataProvider } from "../src/services/researchPipeline";
 import { RESEARCH_CONFIG_DEFAULTS, type ResearchConfig } from "../src/services/researchConfig";
-import { researchEngineJobId, researchArtifactKey } from "../src/workflows/researchDataPorts";
+import {
+  researchEngineJobId,
+  researchArtifactKey,
+} from "../src/supra/supraflo/workflows/researchDataPorts";
 
 const config: ResearchConfig = {
   ...RESEARCH_CONFIG_DEFAULTS,
@@ -34,11 +37,10 @@ const provider = {
 
 describe("5911-P01 a direct run mints a canonical id", () => {
   it("uses the platform minter, never a private rsr_ id", async () => {
-    const report = await runResearchPipeline(
-      { provider },
-      config,
-      { trigger: "manual", userLogin: "trader@example.com" },
-    );
+    const report = await runResearchPipeline({ provider }, config, {
+      trigger: "manual",
+      userLogin: "trader@example.com",
+    });
     expect(report.runId).toMatch(/^run:[0-9a-z]+-[0-9a-z]+$/);
     expect(report.runId.startsWith("rsr_")).toBe(false);
   });
@@ -47,11 +49,11 @@ describe("5911-P01 a direct run mints a canonical id", () => {
 describe("5911-P02 a run told which id to use adopts it verbatim", () => {
   it("keeps the engine's id end to end", async () => {
     const engineRunId = "run:abc123-1";
-    const report = await runResearchPipeline(
-      { provider },
-      config,
-      { trigger: "manual", userLogin: "trader@example.com", runId: engineRunId },
-    );
+    const report = await runResearchPipeline({ provider }, config, {
+      trigger: "manual",
+      userLogin: "trader@example.com",
+      runId: engineRunId,
+    });
     expect(report.runId).toBe(engineRunId);
     // the canonical report id derives from the same run id — no second id
     expect(report.generationId).toBe(`options_research:${engineRunId}`);

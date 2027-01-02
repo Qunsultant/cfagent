@@ -43,8 +43,8 @@ import {
   checkEtradeExecuteImmutability,
   etradeGateErrorResponse,
 } from "../../../services/etradeExecutionGate";
-import { admitScreenModeSelection } from "../../../workflows/screenerWorkflowRoutes";
-import { buildStockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
+import { admitScreenModeSelection } from "../../../supra/supraflo/workflows/screenerWorkflowRoutes";
+import { buildStockScreenRunSpec } from "../../../supra/supraflo/workflows/stockScreenRunSpec";
 import type { AgentName, Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
@@ -136,7 +136,7 @@ export interface EtradeBrokerRouteDeps {
    * tests inject a fake. The field exists only so a test can
    * substitute the seam — it never selects a different engine.
    */
-  runStockScreenViaEngine?: import("../../../workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
+  runStockScreenViaEngine?: import("../../../supra/supraflo/workflows/runStockScreenViaEngine").RunStockScreenViaEngine;
   /** Canonical-copy screener persistence (owner: OrchestratorAgent - was `this.persistScreenerReportCanonical`). */
   persistScreenerReportCanonical(result: {
     timestamp: string;

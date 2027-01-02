@@ -34,7 +34,10 @@ import {
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
+import type {
+  ScreenerWorkflowDeps,
+  ShardScreenResult,
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import {
   runPaymentWorkflowFlow,
@@ -42,14 +45,14 @@ import {
   type PaymentWorkflowEvent,
   type PaymentWorkflowOutcome,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import { NativeMonetizationGate } from "../src/services/nativeMonetization";
 import type { CheckoutPort, CheckoutPorts } from "../src/services/checkoutPorts";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { PaidScreenStorePorts } from "../src/services/paidScreenSubmission";
-import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
+import { workflowTenantId } from "../src/supra/supraflo/workflows/screenerWorkflowRoutes";
 import type { Env } from "../src/types";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";

@@ -21,7 +21,7 @@ import {
   validateSagaEntryBody,
   type SagaEntryBinding,
 } from "../src/server/routes/handlers/sagaEntry";
-import { sagaWorkflowInstanceId } from "../src/workflows/sagaJourneyGate";
+import { sagaWorkflowInstanceId } from "../src/supra/supraflo/workflows/sagaJourneyGate";
 
 function validBody(over: Record<string, unknown> = {}) {
   return {
