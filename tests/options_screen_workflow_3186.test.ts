@@ -25,15 +25,15 @@ import {
 import {
   OPTIONS_BLOCKS,
   OPTIONS_SCREEN_COMPOSITION,
-} from "../src/workflows/blocks/optionsBlocks";
+} from "../src/supra/supraflo/workflows/blocks/optionsBlocks";
 import {
   runOptionsScreenWorkflow,
   type OptionsScreenWorkflowDeps,
   type OptionsStagePort,
-} from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageClaimStore } from "../src/supra/supraflo/adapters/stageReportConsumer";
-import { SAGA_BLOCKS } from "../src/workflows/blocks/sagaBlocks";
+import { SAGA_BLOCKS } from "../src/supra/supraflo/workflows/blocks/sagaBlocks";
 
 const resolves = (code: string) => resolveOutcome(code).resolved;
 

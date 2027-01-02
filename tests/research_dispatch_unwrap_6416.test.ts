@@ -30,7 +30,7 @@ import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineE
 import {
   dispatchResearchEngineRun,
   readResearchStages,
-} from "../src/workflows/researchScreenEngine";
+} from "../src/supra/supraflo/workflows/researchScreenEngine";
 import { readResearchRunStages } from "../src/server/routes/handlers/workflowRuns";
 import { runResearchAndPublish } from "@supra/res/research-publish";
 

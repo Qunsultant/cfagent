@@ -10,7 +10,7 @@ import {
   RISK_INVENTORY,
   RISK_MODULE_SEAT,
   RISK_PORT_SHAPE,
-} from "../src/workflows/blocks/riskInventory";
+} from "../src/supra/supraflo/workflows/blocks/riskInventory";
 
 describe("risk inventory #2991", () => {
   it("covers all six asset classes, none silently omitted", () => {

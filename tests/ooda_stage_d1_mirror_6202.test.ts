@@ -30,7 +30,7 @@ import {
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { readResearchStages } from "../src/workflows/researchScreenEngine";
+import { readResearchStages } from "../src/supra/supraflo/workflows/researchScreenEngine";
 import type { JobExecutionMode } from "../src/data/jobPipelinePorts";
 import { MockD1Database } from "./mock-d1";
 

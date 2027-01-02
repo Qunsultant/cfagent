@@ -10,7 +10,7 @@
  *  - 5917-P03 an idle instance reads idle (no fabricated "running").
  */
 import { describe, it, expect } from "vitest";
-import { readResearchStages } from "../src/workflows/researchScreenEngine";
+import { readResearchStages } from "../src/supra/supraflo/workflows/researchScreenEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";

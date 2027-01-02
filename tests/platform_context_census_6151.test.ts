@@ -103,7 +103,12 @@ const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/services/upgradeOffers.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
   ["src/trading/channelBroker.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/trading/options/unifiedOptionsService.ts", "resolveTenantBroker", 1, "INTEGRATION"],
-  ["src/workflows/runStockScreenViaEngine.ts", "resolveScreenProviderForRun", 1, "INTEGRATION"],
+  [
+    "src/supra/supraflo/workflows/runStockScreenViaEngine.ts",
+    "resolveScreenProviderForRun",
+    1,
+    "INTEGRATION",
+  ],
 ];
 
 function stripComments(text: string): string {

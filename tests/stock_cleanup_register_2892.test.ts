@@ -3,7 +3,7 @@ import {
   STOCK_CLEANUP_DEPRECATIONS,
   STOCK_CLEANUP_RETENTIONS,
   stockCleanupRetentionBySurface,
-} from "../src/workflows/stockCleanupRegister";
+} from "../src/supra/supraflo/workflows/stockCleanupRegister";
 
 describe("cleanup-last retention register #2892", () => {
   it("audits the replaced-in-place surfaces with named successors", () => {
@@ -15,7 +15,7 @@ describe("cleanup-last retention register #2892", () => {
       "Deliver-then-persist ordering on E*TRADE ALL sharded runs",
     ]);
     for (const entry of replaced) {
-      expect(entry.successorOrReason).toMatch(/src\/workflows\//);
+      expect(entry.successorOrReason).toMatch(/src\/supra\/supraflo\/workflows\//);
     }
   });
 

@@ -30,7 +30,7 @@ import {
   type PaymentWorkflowEvent,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 
 // #6968: ONE frozen clock for seed and flow. The quota period is the

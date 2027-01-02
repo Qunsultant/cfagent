@@ -36,7 +36,7 @@ import {
   postSlackJourneyPrompt,
   sagaWorkflowInstanceId,
   readSagaAuditRowsFromD1,
-} from "../src/workflows/sagaJourneyGate";
+} from "../src/supra/supraflo/workflows/sagaJourneyGate";
 
 afterEach(() => {
   vi.unstubAllGlobals();

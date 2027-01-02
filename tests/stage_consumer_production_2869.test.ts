@@ -266,7 +266,7 @@ describe("production wiring pins (#2869)", () => {
   });
 
   it("the capability inventory names the consumer as the production PDF leg", () => {
-    const inv = readFileSync("src/workflows/stockScreenCapability.ts", "utf8");
+    const inv = readFileSync("src/supra/supraflo/workflows/stockScreenCapability.ts", "utf8");
     expect(inv).toContain("consumeAnalysisDone (production PDF leg)");
   });
 });
