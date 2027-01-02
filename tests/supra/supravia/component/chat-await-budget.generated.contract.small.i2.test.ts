@@ -104,8 +104,8 @@ describe("chat await budget (#4202 — DO duration)", () => {
     }
     // No other live consumer keeps the old constant alive.
     for (const file of [
-      "src/workflows/runStockScreenViaEngine.ts",
-      "src/workflows/runGoalScreenViaEngine.ts",
+      "src/supra/supraflo/workflows/runStockScreenViaEngine.ts",
+      "src/supra/supraflo/workflows/runGoalScreenViaEngine.ts",
     ]) {
       expect(read(file)).toContain("resolveChatAwaitPollMs");
       expect(read(file)).not.toContain("CHAT_AWAIT_POLL_INTERVAL_MS");

@@ -47,13 +47,16 @@ import {
   runStrategyScreenViaEngine,
   strategyScreenJobDefinition,
   strategyScreenJobId,
-} from "../src/workflows/optionsScreenEngine";
-import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
-import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import {
+  memoryStageClaims,
+  memoryStageStorage,
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
+import type { OptionsStageStorage } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   createStrategyScreenAgents,
   createStrategyScreenPorts,
-} from "../src/workflows/strategyScreenPorts";
+} from "../src/supra/supraflo/workflows/strategyScreenPorts";
 import {
   controlOptionsStage,
   OptionsStageControlError,

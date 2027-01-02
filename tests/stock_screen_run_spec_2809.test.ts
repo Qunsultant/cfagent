@@ -6,7 +6,7 @@
  * single pinned divergence as data (deliver true vs false).
  */
 import { describe, expect, it } from "vitest";
-import { buildStockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
+import { buildStockScreenRunSpec } from "../src/supra/supraflo/workflows/stockScreenRunSpec";
 
 function query() {
   return new URLSearchParams();

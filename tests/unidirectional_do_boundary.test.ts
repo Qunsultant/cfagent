@@ -45,7 +45,15 @@ import { TEST_TIMEOUTS } from "../config/timeouts";
  */
 
 const ROOT = process.cwd();
-const SCOPE_ROOTS = ["src/services", "src/mcps", "src/workflows", "src/server/routes", "src/supra/suprapub/doors", "src/supra/suprasec/doors", "src/supra/supraflo/adapters"];
+const SCOPE_ROOTS = [
+  "src/services",
+  "src/mcps",
+  "src/supra/supraflo/workflows",
+  "src/server/routes",
+  "src/supra/suprapub/doors",
+  "src/supra/suprasec/doors",
+  "src/supra/supraflo/adapters",
+];
 const GATEWAY_MODULE = "src/services/cloudflareActorGateway.ts";
 
 const BANNED_CALL_NAMES = new Set(["actorGateway", "idFromName", "idFromString", "getAgentByName"]);

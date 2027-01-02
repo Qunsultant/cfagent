@@ -38,7 +38,7 @@ const mockRunWorkflow = vi.hoisted(() =>
 // Issue #4068: the route now dispatches through the engine
 // (runOptionsScreenViaEngine), so the stub rides the engine module —
 // the composer stub this mocked is no longer called by the route.
-vi.mock("../src/workflows/optionsScreenEngine", async (importOriginal) => ({
+vi.mock("../src/supra/supraflo/workflows/optionsScreenEngine", async (importOriginal) => ({
   ...(await importOriginal()),
   runOptionsScreenViaEngine: mockRunWorkflow,
 }));

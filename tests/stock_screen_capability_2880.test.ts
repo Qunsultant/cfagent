@@ -4,7 +4,7 @@ import {
   STOCK_SCREEN_EXTENSION_POINTS,
   stockScreenCapabilityById,
   unbuiltStockScreenCapabilities,
-} from "../src/workflows/stockScreenCapability";
+} from "../src/supra/supraflo/workflows/stockScreenCapability";
 
 describe("stock screen capability inventory #2880", () => {
   it("covers every entry surface: REST x2, NLQ, mesh, scheduled x2, workflow child, goal leg, research subtab, replay, report generation, delivery, preset, pattern", () => {
