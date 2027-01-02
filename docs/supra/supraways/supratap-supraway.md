@@ -83,3 +83,16 @@ order of improvement lives in the plan.
 |---|---|---|
 | 1.1.0 | 2026-12-31 | Professional structure and protocol-only cross-hub operating rule. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
+
+## Way: one parameterized acquisition job
+
+Never add a per-source or per-dataset acquisition runner. Declare
+universe, dataset, primary source, gap-fill source, freshness
+budget, shard size, and concurrency with its parallel cap as run
+parameters; add a dataset as a strategy row and a source as an
+adapter behind the acquisition ports. Gap-fill requests only
+missing symbols and fields, completed values carry source and
+live/delayed provenance, and a missing or stale universe refuses
+by name or dispatches hydration as its own job.
+
+Consume the job through the `feed.acquire` step on the composed pipeline registry; never call the runner through a parallel dispatch or embed universe hydration in a data run. A dataset without a bound adapter leg refuses by name — bind the leg, never substitute another dataset or source.
