@@ -57,7 +57,7 @@ import {
   resolvePaymentsSwitchByKey,
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
-} from "@supra/pay/modes";
+} from "@supra/pay";
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "../../agents/did";
 import { executeNaturalLanguageQuery } from "../../agents/nlq";
 import { registerDraftOwner } from "@supra/pay";

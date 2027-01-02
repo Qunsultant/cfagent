@@ -67,7 +67,7 @@ import {
   type PaymentsModeValues,
   type PaymentsScopedModes,
   type ResolvedPaymentsSwitch,
-} from "@supra/pay/modes";
+} from "@supra/pay";
 import {
   levelsForApiIngressModeFromScoped,
   resolveApiIngressMode,
@@ -190,7 +190,7 @@ import {
   resolvePaymentsFlowModeScoped,
   type PaymentsFlowScopedModes,
   type ResolvedPaymentsFlowModeScoped,
-} from "@supra/pay/modes";
+} from "@supra/pay";
 import {
   PRIVACY_DSAR_MODE_SWITCH,
   resolvePrivacyModeScoped,

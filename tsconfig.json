@@ -85,7 +85,6 @@
       "@supra/mkt/seeds": ["./src/supra/supramkt/seeds/index.ts"],
       "@supra/mkt": ["./src/supra/supramkt/index.ts"],
       "@supra/pay/seeds": ["./src/supra/suprapay/seeds/index.ts"],
-      "@supra/pay/modes": ["./src/supra/suprapay/modes.ts"],
       "@supra/pay/x402-verifier": ["./src/supra/suprapay/x402Verifier.ts"],
       "@supra/pay/client": ["./src/supra/suprapay/client.ts"],
       "@supra/pay": ["./src/supra/suprapay/index.ts"],

@@ -74,7 +74,7 @@ import {
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
   type ResolvedPaymentsSwitch,
-} from "@supra/pay/modes";
+} from "@supra/pay";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { createCanonicalReportStorePorts } from "@supra/doc/storage";

@@ -31,7 +31,7 @@ import {
   resolvePaymentsSwitchByKey,
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
-} from "@supra/pay/modes";
+} from "@supra/pay";
 import {
   applyMemoryReadCap,
   levelsForMemory,

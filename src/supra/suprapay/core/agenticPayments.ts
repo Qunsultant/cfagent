@@ -65,7 +65,7 @@ function loadMppxRoot(): Promise<MppxRoot> {
 }
 import { DatabaseORM } from "../../../orm";
 import { AGENT_DIDS } from "../../../agents/did";
-import { verifyOnChainClaim, type X402ClaimVerifier } from "@supra/pay/x402-verifier";
+import { verifyOnChainClaim, type X402ClaimVerifier } from "../x402Verifier";
 import { describeX402PaymentPath } from "../adapters/x402PaymentPath";
 import {
   buildCoveredCallEvent,

@@ -363,10 +363,6 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprapay/seeds/index.ts"),
       },
       {
-        find: "@supra/pay/modes",
-        replacement: configPath("./src/supra/suprapay/modes.ts"),
-      },
-      {
         find: "@supra/pay/x402-verifier",
         replacement: configPath("./src/supra/suprapay/x402Verifier.ts"),
       },
@@ -955,10 +951,6 @@ export default defineConfig({
         replacement: configPath("./src/supra/suprapay/seeds/index.ts"),
       },
       {
-        find: "@supra/pay/modes",
-        replacement: configPath("./src/supra/suprapay/modes.ts"),
-      },
-      {
         find: "@supra/pay/x402-verifier",
         replacement: configPath("./src/supra/suprapay/x402Verifier.ts"),
       },
@@ -1203,7 +1195,6 @@ export default defineConfig({
       "@supra/soc/seeds": configPath("./src/supra/suprasoc/seeds/index.ts"),
       "@supra/soc": configPath("./src/supra/suprasoc/index.ts"),
       "@supra/pay/seeds": configPath("./src/supra/suprapay/seeds/index.ts"),
-      "@supra/pay/modes": configPath("./src/supra/suprapay/modes.ts"),
       "@supra/pay/x402-verifier": configPath("./src/supra/suprapay/x402Verifier.ts"),
       "@supra/pay/client": configPath("./src/supra/suprapay/client.ts"),
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),
@@ -1531,7 +1522,6 @@ export default defineConfig({
       "@supra/sec": configPath("./src/supra/suprasec/index.ts"),
       "@supra/pod": configPath("./src/supra/suprapod/index.ts"),
       "@supra/pay/seeds": configPath("./src/supra/suprapay/seeds/index.ts"),
-      "@supra/pay/modes": configPath("./src/supra/suprapay/modes.ts"),
       "@supra/pay/x402-verifier": configPath("./src/supra/suprapay/x402Verifier.ts"),
       "@supra/pay/client": configPath("./src/supra/suprapay/client.ts"),
       "@supra/pay": configPath("./src/supra/suprapay/index.ts"),

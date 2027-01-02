@@ -109,8 +109,8 @@ import {
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
   type ResolvedPaymentsSwitch,
-} from "@supra/pay/modes";
-import { resolvePaymentsFlowModeScoped } from "@supra/pay/modes";
+} from "@supra/pay";
+import { resolvePaymentsFlowModeScoped } from "@supra/pay";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { readReceipts, type ReceiptKind } from "../../../services/receiptSurface";

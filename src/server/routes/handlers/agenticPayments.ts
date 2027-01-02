@@ -98,7 +98,7 @@ import {
   type PaymentsModeScopeLevels,
   type PaymentsModeValues,
   type PaymentsSurfaceMode,
-  type ResolvedPaymentsSwitch } from "@supra/pay/modes";
+  type ResolvedPaymentsSwitch } from "@supra/pay";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import {

@@ -81,7 +81,7 @@ import {
   levelsForPaymentsFlowMode,
   resolvePaymentsFlowModeScoped,
   type PaymentsFlowScopedModes,
-} from "@supra/pay/modes";
+} from "@supra/pay";
 import type { Env } from "../src/types";
 
 const makeEnv = (overrides: Record<string, unknown> = {}): Env =>

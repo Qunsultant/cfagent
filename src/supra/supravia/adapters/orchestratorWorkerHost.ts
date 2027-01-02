@@ -107,7 +107,7 @@ import {
   type HttpDeliveryScopedModes,
   type JobListScopedModes,
 } from "../../supraflo/core/asyncJobModes";
-import type { PaymentsFlowScopedModes } from "@supra/pay/modes";
+import type { PaymentsFlowScopedModes } from "@supra/pay";
 import { type AccountBindingTuple } from "../../../trading";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../../../data/createReportConfirmationPorts";
