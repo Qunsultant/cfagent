@@ -38,7 +38,7 @@
  * the SAME run id from the persisted checkpoint with completed
  * stages read back from their hand-offs, never re-executed.
  */
-import type { DataProviderId } from "../../../trading/dataProviders/contract";
+import type { DataProviderId } from "@supra/tap";
 import type {
   JobDefinition,
   JobNodeConfig,

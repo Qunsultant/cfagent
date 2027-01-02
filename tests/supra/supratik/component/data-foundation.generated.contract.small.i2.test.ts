@@ -666,3 +666,13 @@ describe("port purity (#1688, R1/R9)", () => {
     }
   });
 });
+
+describe("SupraTik feed schedule declaration (#7665 slice A)", () => {
+  it("declares the monthly default and resolves env override, invalid falls back", async () => {
+    const tik = await import("../../../../src/supra/supratik/config/feedScheduleDeclaration");
+    expect(tik.SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES).toBe(43200);
+    expect(tik.resolveFeedScheduleIntervalMinutes({}, "yahoo-quotes")).toBe(43200);
+    expect(tik.resolveFeedScheduleIntervalMinutes({ FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "1440" }, "yahoo-quotes")).toBe(1440);
+    expect(tik.resolveFeedScheduleIntervalMinutes({ FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "bogus" }, "yahoo-quotes")).toBe(43200);
+  });
+});

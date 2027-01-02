@@ -48,16 +48,9 @@ import {
   FeedJobError,
   FEED_JOB_CODES,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "../src/trading/dataProviders/contract";
-import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
-import {
-  ensureCaptureTable,
-  listCapturesByRun,
-} from "../src/trading/dataProviders/captureStore";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
+import { createYahooDataProvider } from "@supra/tap";
+import { ensureCaptureTable, listCapturesByRun } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
 // ---------------------------------------------------------------------------

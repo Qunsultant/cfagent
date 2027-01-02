@@ -72,7 +72,7 @@ import type {
   DataResult,
   NewsResult,
   QuoteResult,
-} from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,

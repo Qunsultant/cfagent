@@ -391,3 +391,9 @@ definition (Zod + JSON Schema, fail-closed at load) carrying
 hub/product/feature/capability on every route, complete for menus,
 sub-menus, tabs, sub-tabs, and deep links. Generated catalogs derive
 from it; no second navigation configuration copy exists.
+
+SupraTap slice A (#7665) declares its feed-job parameters in its
+capability home and resolves values through SupraSet: stored
+setting wins over env knob over declared default, invalid values
+refuse by name. SupraSet remains the one values/resolution owner;
+no SupraTap-private configuration system was added.

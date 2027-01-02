@@ -83,12 +83,10 @@ import {
   bootstrapDataProviders,
   getCapabilityRoute,
   upsertCapabilityRoute,
-} from "../src/trading/dataProviders/providerConfigStore";
-import {
-  listCapturesByProvider,
-} from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
+import { listCapturesByProvider } from "@supra/tap";
 import { listScheduledReports } from "../src/services/scheduledReports";
-import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
+import { createProviderCaptureAdapter } from "@supra/tap";
 import type { Env } from "../src/types";
 
 const LOGIN = "e5b_premium_trader";

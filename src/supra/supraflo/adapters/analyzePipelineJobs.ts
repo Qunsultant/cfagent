@@ -30,7 +30,7 @@
  * residency builds; no second engine entry, no parallel
  * registry.
  */
-import type { DataProviderId } from "../../../trading";
+import { DataProviderId } from "@supra/tap";
 import type { EnrichedDatasetStore } from "../../../data/enrichedDatasetPorts";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
 import {

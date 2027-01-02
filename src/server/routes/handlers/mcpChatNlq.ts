@@ -73,7 +73,7 @@ import {
 } from "../../../services/scheduleControls";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { createETradeService } from "../../../services/etrade";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";

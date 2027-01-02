@@ -39,14 +39,8 @@ import type { Env } from "../src/types";
 import { createResearchStorePortsFromD1 } from "../src/data/createResearchStoreD1Ports";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
 import { applyMigrations } from "../src/data/migrationRunner";
-import {
-  createProviderConfigAdapter,
-  ensureProviderConfigTables,
-} from "../src/data/createProviderConfigPorts";
-import {
-  createProviderCaptureAdapter,
-  ensureProviderCaptureTables,
-} from "../src/data/createProviderCapturePorts";
+import { createProviderConfigAdapter, ensureProviderConfigTables } from "@supra/tap";
+import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "@supra/tap";
 import { RESEARCH_SETTING_PREFIX } from "../src/services/researchConfig";
 import { createWorkflowResearchStageServices } from "../src/services/researchWorkflowStageServices";
 import { createResearchTaskLedgerFromD1 } from "../src/data/createResearchTaskLedger";

@@ -33,24 +33,26 @@
 
 import type { ETradeQuote } from "../types";
 import {
-  canonicalJson,
   fetchPlatformTechnicalsBatch,
+  type QuoteScreenerDeps,
+  type ScreenLiveEnrichment,
+  type ScreenLiveEnrichmentResult,
+  type YahooHistoryDeps,
+} from "../trading";
+import {
+  canonicalJson,
   sha256Hex,
   type CapabilityRouteRecord,
   type CaptureBlobDeps,
   type CaptureBlobStorage,
   type DataProviderId,
-  type QuoteScreenerDeps,
   type RecordCaptureInput,
-  type ScreenLiveEnrichment,
-  type ScreenLiveEnrichmentResult,
-  type YahooHistoryDeps,
-} from "../trading";
+} from "@supra/tap";
 import type { ObservabilitySink } from "../observability/observabilityPorts";
 import { timestampIsoFor } from "../observability/observabilityPorts";
 import { gatherMissText } from "../observability/alertingList";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../data/providerCapturePorts";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { ProviderCaptureStore } from "@supra/tap";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 export const GATHER_REQUEST_MARKER = "goal-gather-1998";

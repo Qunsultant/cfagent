@@ -61,21 +61,21 @@ import {
   createAlpacaDataProvider,
   verifyAlpacaDataProvider,
   type MarketDataProviderOptions,
-} from "../src/trading/dataProviders/adapters";
+} from "@supra/tap";
 import {
   ensureCaptureTable,
   listCapturesByRun,
   listCapturesByProvider,
   listCaptureFailures,
   listFetchFailures,
-} from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
 import {
   getProviderConfig,
   listCapabilityRoutes,
   seedProviderConfigs,
-} from "../src/trading/dataProviders/providerConfigStore";
-import { transitionProvider } from "../src/trading/dataProviders/lifecycle";
-import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
+} from "@supra/tap";
+import { transitionProvider } from "@supra/tap";
+import { runDataProviderConformance } from "@supra/tap";
 import { buildDataProviderVerifier } from "../src/server/routes/handlers/dataProviders";
 import {
   handleDataProviderRoutes,
@@ -379,9 +379,7 @@ describe("verifier: verifyAlpacaDataProvider shapes", () => {
   it("unconfigured provider → honest ok:false, and nothing was fetched (zero outcome rows)", async () => {
     const sql = new MockSqlStorage();
     ensureCaptureTable(sql as never);
-    const { createCaptureFetchOutcomeRecorder } = await import(
-      "../src/trading/dataProviders/captureStore"
-    );
+    const { createCaptureFetchOutcomeRecorder } = await import("@supra/tap");
     const result = await verifyAlpacaDataProvider(undefined, {
       provider: fixtureMarketData({ isConfigured: () => false }),
       outcomeRecorder: createCaptureFetchOutcomeRecorder(sql as never),
@@ -424,9 +422,7 @@ describe("verifier: verifyAlpacaDataProvider shapes", () => {
   it("throwing provider + sql-derived recorder → ok:false and one fetch_failed row per capability", async () => {
     const sql = new MockSqlStorage();
     ensureCaptureTable(sql as never);
-    const { createCaptureFetchOutcomeRecorder } = await import(
-      "../src/trading/dataProviders/captureStore"
-    );
+    const { createCaptureFetchOutcomeRecorder } = await import("@supra/tap");
     const result = await verifyAlpacaDataProvider(undefined, {
       provider: throwingMarketData(),
       outcomeRecorder: createCaptureFetchOutcomeRecorder(sql as never),

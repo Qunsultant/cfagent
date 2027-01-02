@@ -58,7 +58,7 @@ import {
   upsertCapabilityRoute,
   deleteCapabilityRoutesForProvider,
   type ProviderConfigRecord,
-} from "../src/trading/dataProviders/providerConfigStore";
+} from "@supra/tap";
 import {
   recordCapture,
   recordFetchFailure,
@@ -71,15 +71,15 @@ import {
   canonicalJson,
   sha256Hex,
   type CaptureBlobDeps,
-} from "../src/trading/dataProviders/captureStore";
-import { aggregateProviderHealth } from "../src/trading/dataProviders/providerHealth";
+} from "@supra/tap";
+import { aggregateProviderHealth } from "@supra/tap";
 import {
   transitionProvider,
   ProviderLifecycleError,
   type ProviderLifecycleAuditEvent,
-} from "../src/trading/dataProviders/lifecycle";
-import { DataProviderRegistry } from "../src/trading/dataProviders/registry";
-import type { DataProvider } from "../src/trading/dataProviders/contract";
+} from "@supra/tap";
+import { DataProviderRegistry } from "@supra/tap";
+import type { DataProvider } from "@supra/tap";
 
 function freshSql(): any {
   return new MockSqlStorage() as any;
