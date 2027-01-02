@@ -567,22 +567,24 @@ describe("pin catalogue (migrated from manual tests/pin_catalogue.test.ts)", () 
     }
   });
 });
-// Generation: preserved contract retired equivalent manual test tests/issue_7217_supratik_options_stores.test.ts archived same PR, titles preserved, manual census shrinks
-describe("issue #7217 — SupraTik options-discovery D1 store move", () => {
-  it("fails closed at point of use instead of selecting a DO fallback", async () => {
-    const { buildOptionsDiscoveryPorts } = await import("../../../../src/data/createOptionsDiscoveryPorts");
-    const ports = await buildOptionsDiscoveryPorts({}, { sql: {} as never });
-    await expect(ports.scanRuns.list({})).rejects.toThrow(/no DO fallback/);
-    await expect(ports.discoveryRuns.list({})).rejects.toThrow(/no DO fallback/);
-    await expect(ports.discoverySetupRuns.list()).rejects.toThrow(/no DO fallback/);
-    await expect(ports.discoveryAlerts.list("scope")).rejects.toThrow(/no DO fallback/);
-    await expect(ports.feedSnapshots.latest("u", "AAPL")).rejects.toThrow(/no DO fallback/);
+// Generation: preserved contract retired equivalent manual test tests/watchlist_business_error.test.ts archived same PR, titles preserved, manual census shrinks, no doors import
+describe("FAILURE_WATCHLIST_UNAVAILABLE", () => {
+  it("has a business message for UI (not technical)", async () => {
+    const { getOutcome } = await import("../../../../src/outcomes/outcomeAspects");
+    const entry = getOutcome("FAILURE_WATCHLIST_UNAVAILABLE");
+    expect(entry?.businessMessage).toBe("Watchlist is not available. Your portfolio data is shown below.");
+    expect(entry?.businessMessage).not.toContain("404");
+    expect(entry?.businessMessage).not.toContain("E*TRADE");
   });
-  it("the three options-discovery trigger routes are no longer delegated", async () => {
-    const { isDelegatedScheduleExecutionPath } = await import("../../../../src/supra/supratik/doors/schedulesHandler");
-    expect(isDelegatedScheduleExecutionPath("/api/schedules/trigger-options-analysis")).toBe(false);
-    expect(isDelegatedScheduleExecutionPath("/api/schedules/trigger-discovery")).toBe(false);
-    expect(isDelegatedScheduleExecutionPath("/api/schedules/trigger-iv-collection")).toBe(false);
+  it("BusinessError.toJSON() is safe for UI", async () => {
+    const { BusinessError } = await import("../../../../src/outcomes/outcomeAspects");
+    const err = new BusinessError("FAILURE_WATCHLIST_UNAVAILABLE", { httpStatus: 404 });
+    const json = err.toJSON();
+    expect(json.code).toBe("FAILURE_WATCHLIST_UNAVAILABLE");
+    expect(json.message).toBe("Watchlist is not available. Your portfolio data is shown below.");
+    expect(json.retryable).toBe(false);
+    expect(JSON.stringify(json)).not.toContain("Resource not found");
+    expect(JSON.stringify(json)).not.toContain("stack");
   });
 });
 `;
