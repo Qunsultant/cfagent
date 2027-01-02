@@ -53,14 +53,8 @@ import {
   type AnalyzedDatasetStore,
   type AnalyzedRuleGap,
 } from "../data/analyzedDatasetPorts";
-import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../data/jobRunRecordPorts";
-import {
-  normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "../data/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import { buildEnrichJobRegistry } from "./enrichJobs";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -118,7 +112,14 @@ export class AnalyzeJobError extends Error {
  *   universe, so this rule set is a second, cross-row pass over
  *   the rows the per-row pass built.
  */
-export const ANALYZE_RULE_SETS = ["momentum", "range", "volume", "value", "screen", "factors"] as const;
+export const ANALYZE_RULE_SETS = [
+  "momentum",
+  "range",
+  "volume",
+  "value",
+  "screen",
+  "factors",
+] as const;
 export type AnalyzeRuleSet = (typeof ANALYZE_RULE_SETS)[number];
 
 export const ANALYZE_ALL_RULE_SETS: readonly string[] = [...ANALYZE_RULE_SETS];
@@ -370,7 +371,10 @@ function resolveRuleSetsKnob(
   const raw = env[knobKey(jobId, "RULE_SETS")];
   if (typeof raw !== "string" || !raw.trim()) return [...fallback];
   return validateAnalyzeRuleSets(
-    raw.split(",").map((s) => s.trim()).filter(Boolean),
+    raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
   );
 }
 
@@ -581,10 +585,7 @@ export function computeAnalysis(input: AnalyzeComputationInput): AnalyzeComputat
             coverage.value.evaluated++;
             break;
           }
-          markUnavailable(
-            ruleSet,
-            missingReason(row, ["analystUpsidePercent", "valueZone"]),
-          );
+          markUnavailable(ruleSet, missingReason(row, ["analystUpsidePercent", "valueZone"]));
           break;
         }
         case "screen": {
@@ -671,11 +672,7 @@ export function computeAnalysis(input: AnalyzeComputationInput): AnalyzeComputat
       if (momentum === null || screenScore === null) {
         coverage.factors.unavailable++;
         rows[i].unavailable.push("factors");
-        noteGap(
-          "factors",
-          missingReason(inputRow, ["momentum", "screenScore"]),
-          inputRow.symbol,
-        );
+        noteGap("factors", missingReason(inputRow, ["momentum", "screenScore"]), inputRow.symbol);
         return;
       }
       gradeable.push({
@@ -732,8 +729,7 @@ export function computeAnalysis(input: AnalyzeComputationInput): AnalyzeComputat
           (r) =>
             r.signals.screen === "OVERSOLD_BOUNCE" ||
             r.signals.screen === "BULLISH_MOMENTUM" ||
-            (r.scores.screen !== undefined &&
-              r.scores.screen >= t.standoutMinMomentumScore),
+            (r.scores.screen !== undefined && r.scores.screen >= t.standoutMinMomentumScore),
         )
         .slice(0, t.standoutMaxItems)
         .map((r) => ({
@@ -836,8 +832,7 @@ export function resolveScreenerHandOff(input: unknown): ScreenerHandOffInput {
   const rows: EnrichedDatasetRow[] = [];
   for (const quote of acquired.quotes as unknown[]) {
     if (!isHandOffRecord(quote)) continue;
-    const symbol =
-      typeof quote.symbol === "string" ? quote.symbol.toUpperCase().trim() : "";
+    const symbol = typeof quote.symbol === "string" ? quote.symbol.toUpperCase().trim() : "";
     if (!symbol) continue;
     const lastPrice = handOffNum(quote.lastPrice) ?? 0;
     const changePercent = handOffNum(quote.changePercent) ?? 0;
@@ -885,8 +880,7 @@ export function resolveScreenerHandOff(input: unknown): ScreenerHandOffInput {
   }
   return {
     rows,
-    inputArtifactId:
-      typeof input.platformRunId === "string" ? input.platformRunId : "",
+    inputArtifactId: typeof input.platformRunId === "string" ? input.platformRunId : "",
     inputRunId: typeof input.taskId === "string" ? input.taskId : "",
     inputAsOf: typeof input.timestamp === "string" ? input.timestamp : "",
   };
@@ -1111,9 +1105,7 @@ export async function runAnalyzeJob(
       rows: [],
       gaps: [],
       summary: EMPTY_SUMMARY,
-      ruleCoverage: Object.fromEntries(
-        ruleSets.map((r) => [r, { evaluated: 0, unavailable: 0 }]),
-      ),
+      ruleCoverage: Object.fromEntries(ruleSets.map((r) => [r, { evaluated: 0, unavailable: 0 }])),
       inputLineage: undefined,
     });
   }
@@ -1136,9 +1128,7 @@ export async function runAnalyzeJob(
 
   const requested = effectiveRows.length;
   const received = computation.rows.length;
-  const anyUnavailable = Object.values(computation.ruleCoverage).some(
-    (c) => c.unavailable > 0,
-  );
+  const anyUnavailable = Object.values(computation.ruleCoverage).some((c) => c.unavailable > 0);
   return finish({
     status: anyUnavailable ? "partial" : "completed",
     requested,
@@ -1221,9 +1211,7 @@ export async function buildAnalyzeStatus(
   };
   if (!usable) return base;
   const asOfMs = Date.parse(usable.createdAt);
-  const ageSeconds = Number.isNaN(asOfMs)
-    ? 0
-    : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
+  const ageSeconds = Number.isNaN(asOfMs) ? 0 : Math.max(0, Math.floor((nowMs - asOfMs) / 1000));
   return {
     ...base,
     snapshot: {

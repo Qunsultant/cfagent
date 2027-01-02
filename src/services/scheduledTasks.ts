@@ -2588,7 +2588,8 @@ export class ScheduledTasksService {
               ...(yahooDataMode ? { provider: "yahoo" as const, yahooDataMode } : {}),
             }),
           paymentBinding: paymentWorkflowBinding(this.env) as
-            import("../supra/supraflo/ports/paymentWorkflowSubmission").PaymentWorkflowBinding | undefined,
+            | import("../supra/supraflo/ports/paymentWorkflowSubmission").PaymentWorkflowBinding
+            | undefined,
           awaitOutcome: { kind: "none" },
         });
         if (outcome.kind === "refused") throw new BusinessError(outcome.message);

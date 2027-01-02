@@ -61,7 +61,7 @@
  * verified/enabled into servability.
  */
 
-import { SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES } from "../../../supra/supratik/config/feedScheduleDeclaration";
+import { SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES } from "@supra/tik";
 import { createETradeDataProviderFromEnv, verifyETradeDataProvider } from "@supra/tap";
 import { createETradeService } from "../../../services/etrade";
 import type { Env } from "../../../types";

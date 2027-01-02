@@ -47,11 +47,7 @@ import {
   listFetchFailures,
   type DataCaptureRecord,
 } from "@supra/tap";
-import {
-  aggregateProviderHealth,
-  deriveProviderHealth,
-  type CaptureAggregates,
-} from "@supra/tap";
+import { aggregateProviderHealth, deriveProviderHealth, type CaptureAggregates } from "@supra/tap";
 import {
   createETradeDataProvider,
   createPublicDataProvider,
