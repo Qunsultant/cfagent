@@ -30,11 +30,7 @@ import {
   FEED_JOB_CODES,
   YAHOO_TECHNICALS_JOB_ID,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  HistoricalBarsResult,
-} from "@supra/tap";
+import type { DataProvider, DataResult, HistoricalBarsResult } from "@supra/tap";
 import type { IndexListFetchService } from "../src/services/indexListProducer";
 import type { MarketDataResearchHistoricalBar } from "../src/types";
 
@@ -133,11 +129,7 @@ describe("Issue #3982 — technicals runner universe auto-hydrate (follow-up to 
     const artifact = await datasetStore.latest("yahoo", "technicals");
     expect(artifact?.run.status).toBe("completed");
     expect(artifact?.run.received).toBe(3);
-    expect(artifact?.bars?.map((r) => r.symbol).sort()).toEqual([
-      "AAPL",
-      "MSFT",
-      "NVDA",
-    ]);
+    expect(artifact?.bars?.map((r) => r.symbol).sort()).toEqual(["AAPL", "MSFT", "NVDA"]);
     expect(artifact?.bars?.[0].bars).toHaveLength(30);
   });
 
@@ -167,9 +159,7 @@ describe("Issue #3982 — technicals runner universe auto-hydrate (follow-up to 
     const artifact = await datasetStore.latest("yahoo", "technicals");
     expect(artifact?.run.codedError).toBe("FEED_UNIVERSE_REFRESH_FAILED");
     expect(artifact?.run.errorMessage).toContain("wikipedia fetch exploded");
-    expect(artifact?.run.errorMessage).toContain(
-      "The feed job has no universe to pull.",
-    );
+    expect(artifact?.run.errorMessage).toContain("The feed job has no universe to pull.");
   });
 
   it("unwired regression: no indexRefresh dep ⇒ bare FEED_UNIVERSE_MISSING, exactly as before", async () => {
@@ -187,8 +177,6 @@ describe("Issue #3982 — technicals runner universe auto-hydrate (follow-up to 
     expect(result.status).toBe("failed");
     expect(result.codedError).toBe(FEED_JOB_CODES.universeMissing);
     const artifact = await datasetStore.latest("yahoo", "technicals");
-    expect(artifact?.run.errorMessage).toContain(
-      "Refresh the index list first.",
-    );
+    expect(artifact?.run.errorMessage).toContain("Refresh the index list first.");
   });
 });

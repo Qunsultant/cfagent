@@ -24,7 +24,7 @@ import type { ProviderCaptureStore } from "../ports/providerCapturePorts";
 export function tag<T>(
   providerId: DataProvider["id"],
   capability: DataProvider["capabilities"][number],
-  result: T
+  result: T,
 ): DataResult<T> {
   return { providerId, capability, result };
 }
@@ -40,7 +40,7 @@ export function tag<T>(
 export async function trackedFetch<T>(
   recorder: FetchOutcomeRecorder | undefined,
   meta: FetchOutcomeMeta,
-  fetchFn: () => Promise<T>
+  fetchFn: () => Promise<T>,
 ): Promise<T> {
   return recorder ? trackFetchOutcome(recorder, meta, fetchFn) : fetchFn();
 }
@@ -81,7 +81,7 @@ export class FeedCaptureUnwiredError extends Error {
 export async function recordCaptureViaDeps(
   capture: AdapterCaptureDeps,
   blobDeps: { storage: CaptureBlobStorage; env: CaptureBlobEnv },
-  input: RecordCaptureInput
+  input: RecordCaptureInput,
 ): Promise<DataCaptureRecord | null> {
   if (!capture.capturePort) {
     throw new FeedCaptureUnwiredError();

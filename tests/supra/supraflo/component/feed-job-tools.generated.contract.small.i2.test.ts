@@ -38,11 +38,7 @@ import {
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
 } from "@supra/tap";
-import type {
-  DataProvider,
-  DataResult,
-  QuoteResult,
-} from "@supra/tap";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../../../../src/types";
 import type { Env } from "../../../../src/types";
 

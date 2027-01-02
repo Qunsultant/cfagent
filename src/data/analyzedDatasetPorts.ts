@@ -173,10 +173,7 @@ export interface AnalyzedDatasetStoreOptions {
   keepPerJob?: number;
 }
 
-export type AnalyzedDatasetStoreInput = Omit<
-  AnalyzedDatasetArtifact,
-  "id" | "createdAt"
-> & {
+export type AnalyzedDatasetStoreInput = Omit<AnalyzedDatasetArtifact, "id" | "createdAt"> & {
   /** Injectable clock (tests); defaults to now. */
   nowIso?: string;
 };
@@ -210,8 +207,6 @@ export function compareAnalyzedArtifactsNewestFirst(
 }
 
 /** Whether a stored artifact may be served to readers. */
-export function isUsableAnalyzedArtifact(
-  artifact: AnalyzedDatasetArtifact,
-): boolean {
+export function isUsableAnalyzedArtifact(artifact: AnalyzedDatasetArtifact): boolean {
   return artifact.run.status !== "failed" && artifact.rows.length > 0;
 }

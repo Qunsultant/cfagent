@@ -9,14 +9,24 @@ import { DataProviderRegistry, DataProviderNotFoundError } from "@supra/tap";
 const root = process.cwd();
 const dirs = (p: string) =>
   existsSync(join(root, p))
-    ? readdirSync(join(root, p), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+    ? readdirSync(join(root, p), { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => d.name)
     : [];
 
 describe("#8059 complete provider + broker seed rows", () => {
   it("nine provider rows, existing five unchanged, precedence unique", () => {
-    expect(ALL_PROVIDER_SEEDS.map((s) => s.id).sort()).toEqual(
-      ["alpaca", "etrade", "ibkr", "ishares", "nasdaq", "public", "tastytrade", "wikipedia", "yahoo"],
-    );
+    expect(ALL_PROVIDER_SEEDS.map((s) => s.id).sort()).toEqual([
+      "alpaca",
+      "etrade",
+      "ibkr",
+      "ishares",
+      "nasdaq",
+      "public",
+      "tastytrade",
+      "wikipedia",
+      "yahoo",
+    ]);
     expect(new Set(ALL_PROVIDER_SEEDS.map((s) => s.precedence)).size).toBe(9);
     for (const s of DEFAULT_PROVIDER_SEEDS) {
       expect(ALL_PROVIDER_SEEDS.find((a) => a.id === s.id)).toEqual(s);
@@ -36,9 +46,13 @@ describe("#8059 complete provider + broker seed rows", () => {
   });
 
   it("five broker rows, human approval, modes evidenced", () => {
-    expect(BROKER_SEEDS.map((s) => s.id).sort()).toEqual(
-      ["alpaca", "etrade", "ibkr", "public", "tastytrade"],
-    );
+    expect(BROKER_SEEDS.map((s) => s.id).sort()).toEqual([
+      "alpaca",
+      "etrade",
+      "ibkr",
+      "public",
+      "tastytrade",
+    ]);
     expect(BROKER_SEEDS.every((s) => s.humanApprovalBeforeTrade === true)).toBe(true);
     expect(BROKER_SEEDS.find((s) => s.id === "public")?.modes).toEqual(["live"]);
     expect(BROKER_SEEDS.find((s) => s.id === "alpaca")?.modes).toEqual(["paper", "live"]);
@@ -48,11 +62,15 @@ describe("#8059 complete provider + broker seed rows", () => {
     const providerIds = new Set(ALL_PROVIDER_SEEDS.map((s) => s.id));
     const brokerIds = new Set(BROKER_SEEDS.map((s) => s.id));
     for (const cap of ["supratap", "suprares", "supraexe"]) {
-      for (const d of dirs(`src/supra/${cap}/adapters/providers`)) expect(providerIds.has(d), `${cap}/${d}`).toBe(true);
-      for (const d of dirs(`src/supra/${cap}/adapters/brokers`)) expect(brokerIds.has(d), `${cap}/${d}`).toBe(true);
+      for (const d of dirs(`src/supra/${cap}/adapters/providers`))
+        expect(providerIds.has(d), `${cap}/${d}`).toBe(true);
+      for (const d of dirs(`src/supra/${cap}/adapters/brokers`))
+        expect(brokerIds.has(d), `${cap}/${d}`).toBe(true);
     }
-    for (const id of providerIds) expect(existsSync(join(root, `src/supra/supratap/adapters/providers/${id}`)), id).toBe(true);
-    for (const id of brokerIds) expect(existsSync(join(root, `src/supra/supraexe/adapters/brokers/${id}`)), id).toBe(true);
+    for (const id of providerIds)
+      expect(existsSync(join(root, `src/supra/supratap/adapters/providers/${id}`)), id).toBe(true);
+    for (const id of brokerIds)
+      expect(existsSync(join(root, `src/supra/supraexe/adapters/brokers/${id}`)), id).toBe(true);
   });
 
   it("#8547 fresh-DB seed configs resolve in the registry; descriptors never do", () => {

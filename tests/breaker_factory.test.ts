@@ -37,13 +37,13 @@ describe("factory breaker opt-in", () => {
     // surfaces, and the failures still count toward the trip.
     for (let i = 0; i < 3; i++) {
       await expect(adapter.getQuote("AAPL")).rejects.toThrow(
-        /yahoo fallback unavailable: no cached Yahoo quote/
+        /yahoo fallback unavailable: no cached Yahoo quote/,
       );
     }
     expect(registry.breakerFor("yahoo").getState()).toBe("open");
     const callsBefore = inner.getQuote.mock.calls.length;
     await expect(adapter.getQuote("AAPL")).rejects.toThrow(
-      /yahoo fallback unavailable: no cached Yahoo quote/
+      /yahoo fallback unavailable: no cached Yahoo quote/,
     );
     expect(inner.getQuote.mock.calls.length).toBe(callsBefore);
   });

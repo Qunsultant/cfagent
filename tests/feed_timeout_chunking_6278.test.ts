@@ -35,10 +35,7 @@ import {
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildFeedJobRegistry } from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  ensureFeedPipelineJobs,
-} from "@supra/tap";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 
@@ -78,9 +75,7 @@ describe("Alpaca batch quotes chunking + per-request timeout (#6278)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
-        const symbols = (new URL(url).searchParams.get("symbols") ?? "")
-          .split(",")
-          .filter(Boolean);
+        const symbols = (new URL(url).searchParams.get("symbols") ?? "").split(",").filter(Boolean);
         seen.push(symbols);
         const snapshots: Record<string, unknown> = {};
         for (const s of symbols) snapshots[s] = snapshotRow();

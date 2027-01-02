@@ -48,9 +48,7 @@ import {
  * exported — inferred from storeReportAtGeneration's parameter
  * instead of re-declaring it or touching that file).
  */
-type SupraDocWriterEnv = NonNullable<
-  Parameters<typeof storeReportAtGeneration>[1]
->;
+type SupraDocWriterEnv = NonNullable<Parameters<typeof storeReportAtGeneration>[1]>;
 
 export interface SupraDocWriterDeps {
   /**
@@ -86,9 +84,9 @@ export async function writeSupraDocReport(
   const putFormat =
     deps.putFormat !== undefined
       ? deps.putFormat
-      : (deps.env
-          ? createFormatAssetStore(deps.env)?.put ?? null
-          : null);
+      : deps.env
+        ? (createFormatAssetStore(deps.env)?.put ?? null)
+        : null;
   const storeReport = deps.storeReport ?? storeReportAtGeneration;
 
   const outcomes: SupraDocFormatOutcome[] = [];
@@ -115,7 +113,10 @@ export async function writeSupraDocReport(
       // carry bytes inline in the canonical row so generate/get work
       // identically; previously key was cleared and generate failed.
       const bytes = bodyBytes(outcome.body);
-      let binary = ""; bytes.forEach((b) => { binary += String.fromCharCode(b); });
+      let binary = "";
+      bytes.forEach((b) => {
+        binary += String.fromCharCode(b);
+      });
       outcomes.push({ ...outcome, inlineBase64: btoa(binary) } as never);
       continue;
     }
@@ -129,9 +130,7 @@ export async function writeSupraDocReport(
       outcomes.push({
         ...outcome,
         status: "failed",
-        error: scrubFailureMessage(
-          err instanceof Error ? err.message : String(err),
-        ),
+        error: scrubFailureMessage(err instanceof Error ? err.message : String(err)),
         key: undefined,
       });
     }
@@ -149,7 +148,9 @@ export async function writeSupraDocReport(
       ...(o.fileName ? { fileName: o.fileName } : {}),
       ...(o.sha256 ? { sha256: o.sha256 } : {}),
       ...(o.error ? { error: o.error } : {}),
-      ...((o as {inlineBase64?:string}).inlineBase64 ? { inlineBase64: (o as {inlineBase64?:string}).inlineBase64 } : {}),
+      ...((o as { inlineBase64?: string }).inlineBase64
+        ? { inlineBase64: (o as { inlineBase64?: string }).inlineBase64 }
+        : {}),
       ...(o.chat ? { chat: o.chat } : {}),
       ...(o.verified !== undefined ? { verified: o.verified } : {}),
     })),
@@ -162,9 +163,7 @@ export async function writeSupraDocReport(
     source: request.type,
     summary: result.summary,
     body,
-    ...(request.config?.finishedAtIso
-      ? { createdAt: request.config.finishedAtIso }
-      : {}),
+    ...(request.config?.finishedAtIso ? { createdAt: request.config.finishedAtIso } : {}),
   };
   const canonical = await storeReport(storeInput, deps.env);
   return { canonical, outcomes };
@@ -204,9 +203,9 @@ export async function storeSupraDocArtifact(
   const putFormat =
     deps.putFormat !== undefined
       ? deps.putFormat
-      : (deps.env
-          ? createFormatAssetStore(deps.env)?.put ?? null
-          : null);
+      : deps.env
+        ? (createFormatAssetStore(deps.env)?.put ?? null)
+        : null;
   if (putFormat === null) {
     throw new SupraDocError(
       SUPRADOC_NOT_CONFIGURED,

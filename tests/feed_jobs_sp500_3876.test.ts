@@ -70,9 +70,7 @@ function quote(symbol: string, price = 100): MarketDataResearchQuote {
 
 const SYMBOLS = ["AAPL", "MSFT", "NVDA"];
 
-async function sp500UniverseStore(
-  symbols: string[] = SYMBOLS,
-): Promise<IndexListStore> {
+async function sp500UniverseStore(symbols: string[] = SYMBOLS): Promise<IndexListStore> {
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "sp500",
@@ -164,9 +162,7 @@ describe("yahoo-sp500-quotes feed job (#3876)", () => {
       universe: "sp100",
     });
     expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-quotes");
-    expect(resolveFeedJob("yahoo quotes")?.jobId).toBe(
-      "yahoo-quotes",
-    );
+    expect(resolveFeedJob("yahoo quotes")?.jobId).toBe("yahoo-quotes");
   });
 });
 
@@ -194,9 +190,7 @@ describe("runFeedJob yahoo-sp500-quotes (#3876)", () => {
     expect(calls[0].symbols).toEqual(SYMBOLS);
     const artifact = await datasetStore.latest("yahoo", "quotes");
     expect(artifact?.jobId).toBe("yahoo-quotes");
-    expect(
-      artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol),
-    ).toEqual(SYMBOLS);
+    expect(artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol)).toEqual(SYMBOLS);
     expect(artifact?.universe).toMatchObject({
       index: "sp500",
       label: "S&P 500",
@@ -222,8 +216,6 @@ describe("runFeedJob yahoo-sp500-quotes (#3876)", () => {
     expect(calls).toHaveLength(0);
     const artifact = await datasetStore.latest("yahoo", "quotes");
     expect(artifact?.run.codedError).toBe(FEED_JOB_CODES.universeMissing);
-    expect(artifact?.run.errorMessage ?? "").toContain(
-      "No stored S&P 500 index list exists",
-    );
+    expect(artifact?.run.errorMessage ?? "").toContain("No stored S&P 500 index list exists");
   });
 });

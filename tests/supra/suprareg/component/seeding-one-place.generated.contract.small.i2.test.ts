@@ -10,7 +10,10 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { runSeedAreas, SeedVerificationError } from "../../../../src/supra/suprareg/core/seedMechanism";
+import {
+  runSeedAreas,
+  SeedVerificationError,
+} from "../../../../src/supra/suprareg/core/seedMechanism";
 import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
 import {
   withVerificationAspect,
@@ -20,14 +23,20 @@ import {
   LOGICAL_JOB_SEQUENCE,
   sortByLogicalSequence,
 } from "../../../../src/supra/supraflo/core/jobSequence";
-import { FEED_JOB_SEEDS, RETIRED_FEED_JOB_ALIASES } from "../../../../src/supra/supratap/seeds/feedJobs";
+import {
+  FEED_JOB_SEEDS,
+  RETIRED_FEED_JOB_ALIASES,
+} from "../../../../src/supra/supratap/seeds/feedJobs";
 import { universeValues } from "../../../../src/supra/supraflo/seeds/vocabulary";
 import { universeOptions } from "../../../../src/client/vocabularyOptions";
 import { runSeedingJob } from "../../../../src/supra/supraflo/core/seeding/seedingJob";
 import { InMemoryProviderConfigAdapter } from "@supra/tap";
 import { createInMemoryJobPipelineStores } from "../../../../src/data/inMemoryJobPipelineAdapter";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import { dedupeWorkflowRuns, type WorkflowRun } from "../../../../src/supra/supraflo/core/workflowRuns";
+import {
+  dedupeWorkflowRuns,
+  type WorkflowRun,
+} from "../../../../src/supra/supraflo/core/workflowRuns";
 
 describe("#7654 migration DDL-only", () => {
   it("no INSERT/UPDATE/DELETE in any migration", () => {

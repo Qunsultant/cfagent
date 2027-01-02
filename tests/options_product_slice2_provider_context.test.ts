@@ -41,7 +41,13 @@ describe("options product slice 2 provider context", () => {
   it("reuses slice 1's canonical ids and defaults, never a second copy", () => {
     expect(DEFAULT_DATA_PROVIDER_ID).toBe(DEFAULT_TENANT_PROVIDERS.dataProviderId);
     expect(DEFAULT_BROKER_ID).toBe(DEFAULT_TENANT_PROVIDERS.brokerId);
-    expect([...DATA_PROVIDER_IDS].sort()).toEqual(["alpaca", "etrade", "nasdaq", "public", "yahoo"]);
+    expect([...DATA_PROVIDER_IDS].sort()).toEqual([
+      "alpaca",
+      "etrade",
+      "nasdaq",
+      "public",
+      "yahoo",
+    ]);
     // Issue #3990, #4675: Public and Tastytrade join the broker list.
     expect([...BROKER_IDS].sort()).toEqual(["alpaca", "etrade", "public", "tastytrade"]);
   });
@@ -71,7 +77,10 @@ describe("options product slice 2 provider context", () => {
   });
 
   it("falls back per field, not wholesale, on unknown values", () => {
-    const ctx = resolveTenantProviderContext({ dataProviderId: "bogus-provider", brokerId: "alpaca" });
+    const ctx = resolveTenantProviderContext({
+      dataProviderId: "bogus-provider",
+      brokerId: "alpaca",
+    });
     expect(ctx.dataProviderId).toBe("alpaca");
     expect(ctx.dataProviderFellBack).toBe(true);
     expect(ctx.brokerId).toBe("alpaca");
@@ -79,15 +88,29 @@ describe("options product slice 2 provider context", () => {
   });
 
   it("shows E*TRADE broker surfaces only for broker=etrade", () => {
-    expect(showEtradeBrokerSurface(resolveTenantProviderContext({ brokerId: "etrade" }))).toBe(true);
-    expect(showEtradeBrokerSurface(resolveTenantProviderContext({ brokerId: "alpaca" }))).toBe(false);
+    expect(showEtradeBrokerSurface(resolveTenantProviderContext({ brokerId: "etrade" }))).toBe(
+      true,
+    );
+    expect(showEtradeBrokerSurface(resolveTenantProviderContext({ brokerId: "alpaca" }))).toBe(
+      false,
+    );
     // A broker change never silently re-enables E*TRADE surfaces.
-    expect(brokerSurfaceUnavailable(resolveTenantProviderContext({ brokerId: "alpaca" }), "AccountPanels")).toEqual({
+    expect(
+      brokerSurfaceUnavailable(
+        resolveTenantProviderContext({ brokerId: "alpaca" }),
+        "AccountPanels",
+      ),
+    ).toEqual({
       code: "FAILURE_BROKER_UNAVAILABLE",
       brokerId: "alpaca",
       surface: "AccountPanels",
     });
-    expect(brokerSurfaceUnavailable(resolveTenantProviderContext({ brokerId: "etrade" }), "AccountPanels")).toBeNull();
+    expect(
+      brokerSurfaceUnavailable(
+        resolveTenantProviderContext({ brokerId: "etrade" }),
+        "AccountPanels",
+      ),
+    ).toBeNull();
   });
 
   it("names a broker code the single catalog actually resolves", () => {

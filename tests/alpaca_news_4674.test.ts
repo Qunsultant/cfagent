@@ -8,18 +8,13 @@ describe("Alpaca news & Gap 20 data gaps (#4674)", () => {
   it("declares news capability on Alpaca in DATA_PROVIDER_CAPABILITIES and adapter", () => {
     expect(dataProviderSupportsCapability("alpaca", "news")).toBe(true);
     expect(dataProviderSupportsCapability("alpaca", "fundamentals")).toBe(false);
-    const provider = createAlpacaDataProvider(
-      new AlpacaMarketDataProvider({} as Env),
-      {} as Env,
-    );
+    const provider = createAlpacaDataProvider(new AlpacaMarketDataProvider({} as Env), {} as Env);
     expect(provider.capabilities).toContain("news");
     expect(typeof provider.getNews).toBe("function");
   });
 
   it("fetchAlpacaNewsArticles fails closed when credentials are missing", async () => {
-    await expect(fetchAlpacaNewsArticles("AAPL", {} as Env)).rejects.toThrow(
-      /credentials/i,
-    );
+    await expect(fetchAlpacaNewsArticles("AAPL", {} as Env)).rejects.toThrow(/credentials/i);
   });
 
   it("fetchAlpacaNewsArticles maps /v1beta1/news articles and tags provenance as alpaca", async () => {
@@ -51,10 +46,7 @@ describe("Alpaca news & Gap 20 data gaps (#4674)", () => {
         ALPACA_API_KEY: "alpaca-key",
         ALPACA_SECRET_KEY: "alpaca-secret",
       } as unknown as Env;
-      const provider = createAlpacaDataProvider(
-        new AlpacaMarketDataProvider(env),
-        env,
-      );
+      const provider = createAlpacaDataProvider(new AlpacaMarketDataProvider(env), env);
       const envelope = await provider.getNews!("aapl");
       expect(envelope.providerId).toBe("alpaca");
       expect(envelope.capability).toBe("news");

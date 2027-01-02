@@ -1,9 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolveCaptureUserLogin } from "@supra/tap";
-import {
-  createD1ProviderCaptureDb,
-  D1ProviderCaptureAdapter,
-} from "@supra/tap";
+import { createD1ProviderCaptureDb, D1ProviderCaptureAdapter } from "@supra/tap";
 import { FakeD1Database } from "./helpers/fakeD1";
 
 describe("Require userLogin on mas_data_captures (#4617)", () => {
@@ -18,9 +15,7 @@ describe("Require userLogin on mas_data_captures (#4617)", () => {
 
   it("writes non-null user_login on every new capture INSERT (D1, #7530)", async () => {
     const db = new FakeD1Database();
-    const store = new D1ProviderCaptureAdapter(
-      createD1ProviderCaptureDb(db as never),
-    );
+    const store = new D1ProviderCaptureAdapter(createD1ProviderCaptureDb(db as never));
     const record = await store.recordFetchFailure({
       providerId: "fmp" as never,
       capability: "quotes" as never,

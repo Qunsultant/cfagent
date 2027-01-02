@@ -7,28 +7,17 @@
 import type { Env } from "../../types";
 import { buildDataProviderPorts } from "@supra/tap";
 import { createD1McpStore, MCP_GLOBAL_SCOPE_ID } from "../../data/d1McpStore";
-import {
-  authenticateWorkerApiRequest,
-  createWorkerAuditFn,
-} from "./workerApiDispatch";
+import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
 import { handleBrokerLimitRoutes } from "./handlers/brokerLimits";
 import { handleDataProviderRoutes } from "./handlers/dataProviders";
 
-const OPS_DATA_PREFIXES = [
-  "/api/broker/limits",
-  "/api/data-providers",
-] as const;
+const OPS_DATA_PREFIXES = ["/api/broker/limits", "/api/data-providers"] as const;
 
 export function isOpsDataWorkerApiPath(path: string): boolean {
-  return OPS_DATA_PREFIXES.some(
-    (prefix) => path === prefix || path.startsWith(prefix),
-  );
+  return OPS_DATA_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix));
 }
 
-async function loadWorkerSettingsMap(
-  env: Env,
-  userLogin: string,
-): Promise<Map<string, string>> {
+async function loadWorkerSettingsMap(env: Env, userLogin: string): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (!env.AGENT_DB) return map;
   try {
@@ -61,20 +50,29 @@ export async function handleOpsDataWorkerRoutes(
   const audit = createWorkerAuditFn(env, userLogin, executionWaiter);
   const subUrl = new URL(normalizedRequest.url);
 
-
   if (path === "/api/broker/limits") {
     const settingsMap = await loadWorkerSettingsMap(env, userLogin);
-    const res = await handleBrokerLimitRoutes(undefined, undefined, {
+    const res = await handleBrokerLimitRoutes(
+      undefined,
+      undefined,
+      {
         env,
         readSettingRaw: (key) => settingsMap.get(key) ?? null,
         audit,
-      }, normalizedRequest, subUrl, subPath);
+      },
+      normalizedRequest,
+      subUrl,
+      subPath,
+    );
     if (res) return res;
   }
 
   if (path === "/api/data-providers" || path.startsWith("/api/data-providers/")) {
     const ports = await buildDataProviderPorts(env);
-    const res = await handleDataProviderRoutes(undefined, undefined, {
+    const res = await handleDataProviderRoutes(
+      undefined,
+      undefined,
+      {
         env,
         configPort: ports.config,
         capturePort: ports.captures,
@@ -82,7 +80,12 @@ export async function handleOpsDataWorkerRoutes(
         recordAudit: async (type, agent, payload) => {
           audit(type, agent, payload);
         },
-      }, normalizedRequest, subUrl, subPath, userLogin);
+      },
+      normalizedRequest,
+      subUrl,
+      subPath,
+      userLogin,
+    );
     if (res) return res;
   }
 
