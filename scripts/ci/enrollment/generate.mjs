@@ -71,7 +71,6 @@ jobs:
     steps:
       - name: Create short-lived GitHub App token (queue API scope)
         id: app-token
-        continue-on-error: true
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: \${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
@@ -80,9 +79,11 @@ jobs:
           repositories: cfagent
           permission-contents: write
           permission-pull-requests: write
+      - name: Log enrollment actor (App identity, never token)
+        run: echo "enrollment actor app-slug=\${{ steps.app-token.outputs.app-slug }} installation-id=\${{ steps.app-token.outputs.installation-id }}"
       - name: Enroll via the one mechanism (version-matched bootstrap, #8619)
         env:
-          GH_TOKEN: \${{ steps.app-token.outputs.token || github.token }}
+          GH_TOKEN: \${{ steps.app-token.outputs.token }}
           EVENT_NAME: \${{ github.event_name }}
           PR_NUMBER: \${{ github.event.pull_request.number }}
           HEAD_BRANCH: \${{ github.event.workflow_run.head_branch || github.event.check_run.check_suite.head_branch }}

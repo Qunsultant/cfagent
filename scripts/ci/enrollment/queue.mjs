@@ -62,8 +62,18 @@ export function isRetryableEnqueueError(text) {
   return /UNPROCESSABLE/i.test(s) && /in progress/i.test(s);
 }
 
+export function formatGhError(e) {
+  const parts = [e?.stderr, e?.stdout, e?.message]
+    .map((p) => String(p ?? "").trim())
+    .filter(Boolean);
+  return [...new Set(parts)].join("\n") || "unknown gh failure";
+}
 function gh(args, input) {
-  return execFileSync("gh", args, { encoding: "utf-8", input });
+  try {
+    return execFileSync("gh", args, { encoding: "utf-8", input, stdio: ["pipe", "pipe", "pipe"] });
+  } catch (e) {
+    throw new Error(formatGhError(e));
+  }
 }
 export function buildGraphqlArgs(query, vars = {}) {
   // -f string fields only: -F typed conversion mangles node IDs (#8619).
@@ -461,7 +471,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch((e) => {
-    console.error(`::error::${e.message}`);
+    console.error(`::error::${formatGhError(e)}`);
     process.exit(1);
   });
 }
