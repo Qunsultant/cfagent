@@ -56,8 +56,8 @@ import {
   etradeIdentityFromLogin,
 } from "@supra/sec/identity/etradeOAuth";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
-import { createMessagingPorts } from "../messaging/createMessagingPorts";
-import { toScreenerEnvelope } from "../messaging/screenerEventEnvelope";
+import { createMessagingPorts } from "@supra/que";
+import { toScreenerEnvelope  } from "@supra/que/consumers";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { writeEnvelopeToSink } from "../observability/observabilityPorts";
@@ -1730,7 +1730,7 @@ export class ScheduledTasksService {
       const effectiveTrigger = options.trigger || "scheduled";
       if (effectiveTrigger === "scheduled") {
         const monetizationOn = await (
-          await import("../features/createFeatureFlagPort")
+          await import("@supra/set")
         )
           .createFeatureFlagPort(this.env)
           .isEnabled("monetization");
@@ -2472,7 +2472,7 @@ export class ScheduledTasksService {
       // before it; it does not change the free-path workflow start,
       // audit, or direct fall-through below.
       const monetizationOn = await (
-        await import("../features/createFeatureFlagPort")
+        await import("@supra/set")
       )
         .createFeatureFlagPort(this.env)
         .isEnabled("monetization");

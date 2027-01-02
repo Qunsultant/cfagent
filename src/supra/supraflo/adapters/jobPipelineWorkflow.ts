@@ -44,7 +44,7 @@ import {
 } from "../../../data/createJobPipelinePorts";
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
-import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
+import { createJobPipelineMessaging } from "@supra/que";
 import {
   buildDataProviderPorts,
   type DataProviderPorts,

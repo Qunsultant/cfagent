@@ -8,7 +8,7 @@
  * both persist. A non-stage envelope, or a stage envelope missing its
  * identity, returns null: nothing is invented into the store.
  */
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
 
 const STAGE_EVENT_PREFIX = "job.stage.";
