@@ -10,7 +10,7 @@ import {
   buildAppliedPatternParams,
   parseAppliedPatternParams,
   patternQualificationLines,
-} from "../src/client/patternApplyHandoff";
+} from "../src/supra/supraexp/hubs/equityhub/patternApplyHandoff";
 import { stockFilterToCriteria } from "../src/client/StockCriteriaPanel";
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
 import {

@@ -1,4 +1,4 @@
-// superseded-by: tests/supra/supraexp/component/paid-screen-submit.generated.contract.small.i2.test.ts (titles preserved, manual census -1, #9096)
+// superseded-by: tests/supra/supraexp/component/paid-screen-submit.generated.contract.small.i2.test.ts (preserved assertions generated from this archive copy by scripts/generate/generate-preserved-contract-tests.mjs, #9096)
 /**
  * Issue #3239: client side of the #2373 paid seam for manual stock screens.
  *
@@ -31,7 +31,7 @@ import {
   mapScreenErrorFromBody,
   readMonetizationState,
   readScreenErrorText,
-} from "../src/client/paidScreenSubmit";
+} from "../../src/supra/supraexp/hubs/equityhub/paidScreenSubmit";
 
 describe("paidScreenBody (#3239)", () => {
   it("adds async + email when monetization is ON and an email is present", () => {
