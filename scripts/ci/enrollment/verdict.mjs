@@ -345,13 +345,19 @@ export function decisionSummaryLine(prNumber, decision) {
         ? `predecessor(s) not merged: ${(decision.sequence?.blocking ?? []).map((n) => `#${n}`).join(", ") || decision.sequence?.reason || "unknown"}`
         : action === "enroll"
           ? "required-green + PASS exact head; native Merge when ready under protectmain"
-          : action === "add-label"
-            ? "PASS exact head; auto-merge label added"
-            : action === "native-queue"
-              ? "merge entry is GitHub native Merge when ready under protectmain (approval + required green + merge queue); custom enqueue retired, no-op"
-              : action === "strip-label"
-                ? `no PASS exact head (${decision.reviewGate?.reason ?? "no-pass"}); auto-merge label stripped`
-                : (decision?.verdict ?? "");
+          : action === "enable-native-auto-merge"
+            ? "PASS exact head; native Merge when ready enabled and read back (auto-merge request present)"
+            : action === "already-queued"
+              ? "PASS exact head; already in merge queue, read back"
+              : action === "disable-native-auto-merge"
+                ? `no PASS exact head (${decision.reviewGate?.reason ?? "no-pass"}); native auto-merge disabled and read back`
+                : action === "add-label"
+                  ? "PASS exact head; auto-merge label added"
+                  : action === "native-queue"
+                    ? "merge entry is GitHub native Merge when ready under protectmain (approval + required green + merge queue); custom enqueue retired, no-op"
+                    : action === "strip-label"
+                      ? `no PASS exact head (${decision.reviewGate?.reason ?? "no-pass"}); auto-merge label stripped`
+                      : (decision?.verdict ?? "");
   return `PR #${prNumber}: **${action}**${detail ? ` — ${detail}` : ""}`;
 }
 
