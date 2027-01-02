@@ -1,15 +1,12 @@
+/** @generated from src/client/pollingConfig.ts by scripts/generate/generate-auto-refresh-config-test.mjs */
 /**
  * Issue #2513 — auto-refresh interval options are externalized in
  * pollingConfig, not hardcoded in the dynamic panel menu.
- *
- * Guards: the menu reads its pill options from getPollingConfig(),
- * the menu source no longer contains the literal options array, and
- * the autoRefresh default interval is the polling config default.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { POLLING_CONFIG_DEFAULTS } from "../src/client/pollingConfig";
-import { AUTO_REFRESH_DEFAULT_INTERVAL_S } from "../src/client/autoRefresh";
+import { POLLING_CONFIG_DEFAULTS } from "../../../../src/client/pollingConfig";
+import { AUTO_REFRESH_DEFAULT_INTERVAL_S } from "../../../../src/client/autoRefresh";
 
 describe("auto-refresh config externalization (#2513)", () => {
   it("derives the auto-refresh default from the polling config default", () => {
