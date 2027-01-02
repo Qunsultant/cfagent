@@ -71,7 +71,10 @@ export function deriveSupraOneProof(
   prior: Record<string, number> | null,
 ): SupraOneProof {
   const { detail, ...counts } = census;
-  const fullCounts = { ...counts, evidenceRecordGaps: evidenceRecordGaps.length };
+  const fullCounts = {
+    ...counts,
+    evidenceRecordGaps: evidenceRecordGaps.length,
+  };
   const failures: string[] = [];
   if (counts.successorLess > 0)
     failures.push(
@@ -82,7 +85,9 @@ export function deriveSupraOneProof(
   if (counts.duplicateExtra > 0)
     failures.push(`duplicate archive copies: ${counts.duplicateExtra} extra`);
   if (counts.archiveEqualsLive > 0)
-    failures.push(`archive copy identical to live file: ${counts.archiveEqualsLive}`);
+    failures.push(
+      `archive copy identical to live file: ${counts.archiveEqualsLive}`,
+    );
   if (evidenceRecordGaps.length > 0)
     failures.push(`evidence-record gaps: ${evidenceRecordGaps.length}`);
   const deltaVsPrior: Record<string, number> | null = prior
@@ -96,10 +101,14 @@ export function deriveSupraOneProof(
   if (deltaVsPrior) {
     for (const k of RATCHET) {
       if (deltaVsPrior[k] > 0)
-        failures.push(`gap count rose vs census baseline: ${k} +${deltaVsPrior[k]}`);
+        failures.push(
+          `gap count rose vs census baseline: ${k} +${deltaVsPrior[k]}`,
+        );
     }
   }
-  const rose = deltaVsPrior ? RATCHET.some((k) => (deltaVsPrior[k] ?? 0) > 0) : false;
+  const rose = deltaVsPrior
+    ? RATCHET.some((k) => (deltaVsPrior[k] ?? 0) > 0)
+    : false;
   return {
     generator: "supraone-proof",
     // PASS = mechanically generated proof is intact and no gap
@@ -123,6 +132,7 @@ export function deriveSupraOneProof(
 export function supraOneProofRatchetFailures(proof: SupraOneProof): string[] {
   if (!proof.deltaVsPrior) return [];
   return RATCHET.filter((k) => (proof.deltaVsPrior?.[k] ?? 0) > 0).map(
-    (k) => `SUPRAONE_PROOF_FAIL ${k} rose +${proof.deltaVsPrior?.[k]} vs census baseline (#8719)`,
+    (k) =>
+      `SUPRAONE_PROOF_FAIL ${k} rose +${proof.deltaVsPrior?.[k]} vs census baseline (#8719)`,
   );
 }

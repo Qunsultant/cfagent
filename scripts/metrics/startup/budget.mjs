@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseFlagArgs } from "../../supraops/shared/parse-args.mjs";
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 export const DEFAULT_OUT = "startup-measurement.json";
 export const DEFAULT_RUNS = 5;
@@ -97,35 +98,19 @@ export function assessBudget(bytes, config) {
 
 /** Parse CLI args. Throws on unknown flags or invalid values. */
 export function parseArgs(argv) {
-  const args = {
-    out: DEFAULT_OUT,
-    esbuildOnly: false,
-    runs: DEFAULT_RUNS,
-    config: DEFAULT_CONFIG,
-  };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--esbuild-only") {
-      args.esbuildOnly = true;
-    } else if (arg === "--out" || arg === "--config" || arg === "--runs") {
-      const value = argv[++i];
-      if (value === undefined || value.startsWith("--")) {
-        throw new Error(`${arg} requires a value`);
-      }
-      if (arg === "--out") args.out = value;
-      else if (arg === "--config") args.config = value;
-      else {
-        const runs = Number(value);
-        if (!Number.isInteger(runs) || runs < 1) {
-          throw new Error("--runs must be a positive integer");
-        }
-        args.runs = runs;
-      }
-    } else {
-      throw new Error(`unknown argument: ${arg}`);
-    }
-  }
-  return args;
+  return parseFlagArgs(argv, {
+    flags: {
+      out: { default: DEFAULT_OUT },
+      "esbuild-only": { key: "esbuildOnly", type: "boolean", default: false },
+      runs: { type: "integer", default: DEFAULT_RUNS },
+      config: { default: DEFAULT_CONFIG },
+    },
+    messages: {
+      unknown: (flag) => `unknown argument: ${flag}`,
+      unexpected: (flag) => `unknown argument: ${flag}`,
+      missingValue: (flag) => `${flag} requires a value`,
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------

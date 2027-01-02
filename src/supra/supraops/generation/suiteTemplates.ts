@@ -9,7 +9,8 @@ export interface GeneratedSuiteTemplate {
 export const GENERATED_SUITES: readonly GeneratedSuiteTemplate[] = [
   {
     path: "tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts",
-    templatePath: "tests/supra/supraops/component/suite-templates/supraone-proof.template",
+    templatePath:
+      "tests/supra/supraops/component/suite-templates/supraone-proof.template",
   },
   {
     path: "tests/supra/supraops/component/auto-merge-excluded-paths.generated.contract.small.i2.test.ts",
@@ -18,6 +19,7 @@ export const GENERATED_SUITES: readonly GeneratedSuiteTemplate[] = [
   },
   {
     path: "tests/supra/supraops/component/dead-agent-classes.generated.contract.small.i2.test.ts",
-    templatePath: "tests/supra/supraops/component/suite-templates/dead-agent-classes.template",
+    templatePath:
+      "tests/supra/supraops/component/suite-templates/dead-agent-classes.template",
   },
 ];

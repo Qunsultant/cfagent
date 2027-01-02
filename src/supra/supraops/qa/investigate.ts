@@ -76,11 +76,17 @@ export async function investigateQAFailure(
 
     const parsed = parseJson(text);
     return {
-      diagnosis: String(parsed.diagnosis || "Investigation completed; see detail."),
+      diagnosis: String(
+        parsed.diagnosis || "Investigation completed; see detail.",
+      ),
       likelyCause: String(parsed.likelyCause || "Unknown — see detail."),
-      proposedFix: String(parsed.proposedFix || "Review the failure detail and run link."),
+      proposedFix: String(
+        parsed.proposedFix || "Review the failure detail and run link.",
+      ),
       confidence:
-        typeof parsed.confidence === "number" ? Math.max(0, Math.min(1, parsed.confidence)) : 0.5,
+        typeof parsed.confidence === "number"
+          ? Math.max(0, Math.min(1, parsed.confidence))
+          : 0.5,
       model,
     };
   } catch {

@@ -10,16 +10,21 @@ import { isPathExcluded } from "../../../../scripts/ci/enrollment/check-paths.mj
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (relative: string) =>
-  readFileSync(join(here, "../../../..", relative), "utf8").replace(/\r\n/g, "\n");
+  readFileSync(join(here, "../../../..", relative), "utf8").replace(
+    /\r\n/g,
+    "\n",
+  );
 const config = JSON.parse(read("config/ci/enrollment.json")) as {
   excludedAuthors: string[];
   excludedPaths?: Array<{ type: string; path: string }>;
   gatingWorkflows: string[];
 };
 const enrollment =
-  read(".github/workflows/auto-merge-trusted.yml") + read("scripts/ci/enrollment/queue.mjs");
+  read(".github/workflows/auto-merge-trusted.yml") +
+  read("scripts/ci/enrollment/queue.mjs");
 const autoReady =
-  read(".github/workflows/auto-ready-drafts.yml") + read("scripts/ci/enrollment/auto-ready.mjs");
+  read(".github/workflows/auto-ready-drafts.yml") +
+  read("scripts/ci/enrollment/auto-ready.mjs");
 
 describe("6941 auto-merge eligibility", () => {
   it("allows sensitive policy, CI, deployment and pin-test paths through automation", () => {
@@ -33,7 +38,9 @@ describe("6941 auto-merge eligibility", () => {
       "tests/flaky-quarantine.json",
       "tests/dependency_pinning.test.ts",
     ]) {
-      expect(isPathExcluded(file, config.excludedPaths ?? []), file).toBe(false);
+      expect(isPathExcluded(file, config.excludedPaths ?? []), file).toBe(
+        false,
+      );
     }
     for (const workflow of [enrollment, autoReady]) {
       expect(workflow).not.toContain("check-auto-merge-paths.mjs");
@@ -42,7 +49,10 @@ describe("6941 auto-merge eligibility", () => {
   });
 
   it("retains Dependabot's owner-directed exemption and checks for all other authors", () => {
-    expect(config.excludedAuthors).toEqual(["app/dependabot", "dependabot[bot]"]);
+    expect(config.excludedAuthors).toEqual([
+      "app/dependabot",
+      "dependabot[bot]",
+    ]);
     expect(config.gatingWorkflows).toEqual(
       expect.arrayContaining([
         "Continuous Integration & Test Verification",
@@ -102,7 +112,9 @@ function* tsFiles(dir: string): Generator<string> {
 
 describe("#606 KV bindings removed", () => {
   it("wrangler.jsonc declares no kv_namespaces and no SESSIONS_KV_FALLBACK var", () => {
-    const cfg = JSON.parse(stripJsonc(readFileSyncKv("wrangler.jsonc", "utf8"))) as Record<string, any>;
+    const cfg = JSON.parse(
+      stripJsonc(readFileSyncKv("wrangler.jsonc", "utf8")),
+    ) as Record<string, any>;
     expect(cfg.kv_namespaces).toBeUndefined();
     expect(cfg.vars?.SESSIONS_KV_FALLBACK).toBeUndefined();
     // The R2 replacement stays declared; the SessionQuota DO is
@@ -115,7 +127,11 @@ describe("#606 KV bindings removed", () => {
     const offenders: string[] = [];
     for (const file of tsFiles("src")) {
       const text = readFileSyncKv(file, "utf8");
-      if (/env\.SESSIONS\b|env\.ETRADE_KV\b|\benv\[["']SESSIONS["']\]|\benv\[["']ETRADE_KV["']\]/.test(text)) {
+      if (
+        /env\.SESSIONS\b|env\.ETRADE_KV\b|\benv\[["']SESSIONS["']\]|\benv\[["']ETRADE_KV["']\]/.test(
+          text,
+        )
+      ) {
         offenders.push(file);
       }
     }
@@ -153,7 +169,9 @@ describe("deprecated dependency census", () => {
     const found = new Set<string>();
     for (const [pkgPath, meta] of Object.entries<any>(lock.packages ?? {})) {
       if (meta?.deprecated && pkgPath.startsWith("node_modules/")) {
-        found.add(pkgPath.slice("node_modules/".length).split("/node_modules/").pop()!);
+        found.add(
+          pkgPath.slice("node_modules/".length).split("/node_modules/").pop()!,
+        );
       }
     }
     expect([...found].sort()).toEqual([...ALLOWED_DEPRECATED].sort());

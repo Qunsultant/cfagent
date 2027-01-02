@@ -46,7 +46,15 @@ describe("removed standalone agent classes (F5)", () => {
     // #5828: ScreenerAgent export retired with the DO class.
     expect(server).not.toMatch(/export \{[^}]*ScreenerAgent/);
     // #8143: five DO exports retired with their classes (Worker executors).
-    for (const retired of ["BrowserAgent", "SlackAgent", "PaymentsAgent", "AiSearchAgent", "SandboxAgent", "ScheduledAgent", "OrchestratorAgent"]) {
+    for (const retired of [
+      "BrowserAgent",
+      "SlackAgent",
+      "PaymentsAgent",
+      "AiSearchAgent",
+      "SandboxAgent",
+      "ScheduledAgent",
+      "OrchestratorAgent",
+    ]) {
       expect(server).not.toMatch(new RegExp(`export \\{[^}]*${retired}`));
     }
     for (const name of [
@@ -73,4 +81,3 @@ describe("removed standalone agent classes (F5)", () => {
     expect(offenders).toEqual([]);
   });
 });
-
