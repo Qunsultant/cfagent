@@ -7,3 +7,4 @@
 - Retrigger checks on settled body census truth.
 - Retrigger SupraOps QA; all legs pass locally on this tree.
 - Census regenerated on latest main: nonResident 1756->1755, manualTest 2540->2538; Generation line corrected to tests actually retired in this diff (pr-preflight root cause).
+- Retrigger Policy Gate and SupraOps QA on corrected body claims.
