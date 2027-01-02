@@ -3,7 +3,7 @@ import {
   RESEARCH_SUBTABS,
   researchSubtabById,
   screeningResearchSubtabs,
-} from "../src/workflows/researchSubtabDisposition";
+} from "../src/supra/supraflo/workflows/researchSubtabDisposition";
 
 describe("research subtab dispositions #2890", () => {
   it("covers all 7 subtabs, each with a data path and a note", () => {

@@ -5,7 +5,7 @@
  * the New Screen criteria (audit F1).
  */
 import { describe, it, expect } from "vitest";
-import { listStockPatterns, stockPatternById } from "../src/workflows/stockPatternCatalog";
+import { listStockPatterns, stockPatternById } from "../src/supra/supraflo/workflows/stockPatterns";
 import {
   buildAppliedPatternParams,
   parseAppliedPatternParams,
@@ -16,8 +16,8 @@ import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
 import {
   buildStockScreenRunSpec,
   specCanonicalFields,
-} from "../src/workflows/stockScreenRunSpec";
-import { buildReplayFromRecord } from "../src/workflows/reportReplay";
+} from "../src/supra/supraflo/workflows/stockScreenRunSpec";
+import { buildReplayFromRecord } from "../src/supra/supraflo/workflows/reportReplay";
 
 const REPLAY_BASE = {
   timestamp: "2026-11-02T09:30:00.000Z",

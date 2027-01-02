@@ -6,14 +6,14 @@ import {
   RESEARCH_CANONICAL_LEG_REASONS,
   recordResearchRunThroughLeg,
   researchReportToStoreInput,
-} from "../src/workflows/researchCanonicalLeg";
+} from "../src/supra/supraflo/workflows/researchCanonicalLeg";
 import {
   createResearchEvaluationStore,
   reconcileResearchTaskWithRunRecord,
   researchArtifactKey,
   researchEngineJobId,
   resolveResearchDatasets,
-} from "../src/workflows/researchDataPorts";
+} from "../src/supra/supraflo/workflows/researchDataPorts";
 
 function makeSampleReport(runId = "res-5121-1"): ResearchReport {
   return {

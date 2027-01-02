@@ -50,8 +50,8 @@ describe("trading leg runtime ids (#3191)", () => {
 
 describe("options screen phases (#3191, retired by #3186 step 3d)", () => {
   const handler = read("src/server/routes/handlers/etradeOptionsScreen.ts");
-  const ports = read("src/workflows/optionsScreenPorts.ts");
-  const manual = read("src/workflows/manualOptionsScreen.ts");
+  const ports = read("src/supra/supraflo/workflows/optionsScreenPorts.ts");
+  const manual = read("src/supra/supraflo/workflows/manualOptionsScreen.ts");
 
   it("the manual handler is no longer the runtime - the pipeline is", () => {
     // executeUnifiedOptions (the unmigrated second handler in the same

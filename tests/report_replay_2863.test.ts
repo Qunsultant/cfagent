@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
-import { buildReplayFromRecord } from "../src/workflows/reportReplay";
+import { buildReplayFromRecord } from "../src/supra/supraflo/workflows/reportReplay";
 import { getScheduledReportByRunId } from "../src/services/scheduledReports";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -110,7 +110,7 @@ describe("report replay #2863", () => {
   });
 
   it("zero-live-fetch pin: the replay module imports nothing it could call live through", () => {
-    const src = fs.readFileSync("src/workflows/reportReplay.ts", "utf8");
+    const src = fs.readFileSync("src/supra/supraflo/workflows/reportReplay.ts", "utf8");
     expect(src).not.toMatch(/^import /m);
     expect(src).not.toMatch(/fetch\(/);
     expect(src).not.toMatch(/getQuote|liveScreener|providerRegistry/);

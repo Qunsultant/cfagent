@@ -41,14 +41,14 @@ import {
   validateScreenCriteriaArtifact,
   type ScreenIntentInterpreter,
   type ScreenInterpretationAuditRecord,
-} from "../src/workflows/screenCriteriaArtifact";
+} from "../src/supra/supraflo/workflows/screenCriteriaArtifact";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   type ScreenerWorkflowDeps,
   type ShardScreenRequest,
   type ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import {
   assertWorkflowJobCommand,
   WorkflowError,
@@ -511,7 +511,7 @@ describe("adapter: runParentFlow dual-mode (#2530)", () => {
 import {
   screenModeSelectionFromFields,
   tryStartScreenerWorkflow,
-} from "../src/workflows/screenerWorkflowRoutes";
+} from "../src/supra/supraflo/workflows/screenerWorkflowRoutes";
 
 /* #7838: mesh-door mode-selection block retired with the door; ND
    admission is pinned at the spec builder / REST admission and the

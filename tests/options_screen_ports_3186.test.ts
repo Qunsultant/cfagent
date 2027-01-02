@@ -17,12 +17,12 @@
 import { describe, expect, it, afterEach } from "vitest";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
-import { runOptionsScreenWorkflow } from "../src/workflows/optionsScreenWorkflow";
+import { runOptionsScreenWorkflow } from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import {
   createOptionsScreenPorts,
   optionsArtifactKey,
   type OptionsStageStorage,
-} from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import type { PlannerInput } from "../src/supra/supraflo/ports/plannerPort";
 
 function expiryAtDte(dte: number): ETradeOptionExpireDate {

@@ -127,8 +127,9 @@ const workflowFake = vi.hoisted(() => ({
   lastCommand: null as unknown,
 }));
 
-vi.mock("../src/workflows/screenerWorkflowRoutes", async (importOriginal) => {
-  const orig = await importOriginal<typeof import("../src/workflows/screenerWorkflowRoutes")>();
+vi.mock("../src/supra/supraflo/workflows/screenerWorkflowRoutes", async (importOriginal) => {
+  const orig =
+    await importOriginal<typeof import("../src/supra/supraflo/workflows/screenerWorkflowRoutes")>();
   return {
     ...orig,
     tryStartScreenerWorkflow: async (...args: unknown[]) => {
@@ -165,7 +166,14 @@ class CapturingMeter implements UsageEventPort {
     return this.rows
       .filter((r) => r.userLogin === userLogin)
       .slice(-limit)
-      .map(({ id, userLogin: u, runId, category, createdAt, tenantId }) => ({ id, userLogin: u, runId, category, createdAt, tenantId }));
+      .map(({ id, userLogin: u, runId, category, createdAt, tenantId }) => ({
+        id,
+        userLogin: u,
+        runId,
+        category,
+        createdAt,
+        tenantId,
+      }));
   }
   listByTenant(tenantId: string, limit: number) {
     return this.rows

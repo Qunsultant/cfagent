@@ -22,7 +22,7 @@ import { join } from "node:path";
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
-} from "../src/workflows/researchScreenEngine";
+} from "../src/supra/supraflo/workflows/researchScreenEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";

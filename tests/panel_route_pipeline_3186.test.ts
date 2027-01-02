@@ -30,7 +30,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import type { ETradeOptionChain } from "../src/trading/etrade/client";
-import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
+import type { OptionsStageStorage } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 
 const expiryDateObj = new Date(Date.now() + 30 * 86_400_000);
 const expiryObj = {

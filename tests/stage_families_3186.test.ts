@@ -169,19 +169,47 @@ describe("options pipeline stage ids pin to real calls (#3186 step 1)", () => {
     // store, the panel pipeline, the route's Slack call) - the
     // stages never called them.
     const pins: Array<{ stageId: string; file: string; call: string }> = [
-      { stageId: "plan", file: "src/trading/screeningSchemas.ts", call: "parseOptionsScreenRequest" },
-      { stageId: "chainFetch", file: "src/trading/optionsScreener.ts", call: "fetchChainsForSymbol" },
+      {
+        stageId: "plan",
+        file: "src/trading/screeningSchemas.ts",
+        call: "parseOptionsScreenRequest",
+      },
+      {
+        stageId: "chainFetch",
+        file: "src/trading/optionsScreener.ts",
+        call: "fetchChainsForSymbol",
+      },
       // Enrichment is inline in the screen path today (no own function yet);
       // step 2 wraps the enrichment block as its own function and this pin
       // tightens to that function name.
       { stageId: "enrich", file: "src/trading/optionsScreener.ts", call: "enrich" },
       { stageId: "screen", file: "src/trading/optionsScreener.ts", call: "screenOptions" },
       { stageId: "screen", file: "src/trading/optionsScreener.ts", call: "evaluateChains" },
-      { stageId: "risk", file: "src/workflows/sagaRiskStage.ts", call: "assessSagaTradeRisk" },
-      { stageId: "persistCanonicalResults", file: "src/workflows/optionsScreenPorts.ts", call: "recordUnifiedOptionsRun" },
-      { stageId: "shapeReport", file: "src/workflows/manualOptionsScreen.ts", call: "generateAndStoreOptionsXlsx" },
-      { stageId: "shapeReport", file: "src/workflows/manualOptionsScreen.ts", call: "generateAndStoreOptionsCsv" },
-      { stageId: "deliver", file: "src/workflows/manualOptionsScreen.ts", call: "deliverGatedSlack" },
+      {
+        stageId: "risk",
+        file: "src/supra/supraflo/workflows/sagaRiskStage.ts",
+        call: "assessSagaTradeRisk",
+      },
+      {
+        stageId: "persistCanonicalResults",
+        file: "src/supra/supraflo/workflows/optionsScreenPorts.ts",
+        call: "recordUnifiedOptionsRun",
+      },
+      {
+        stageId: "shapeReport",
+        file: "src/supra/supraflo/workflows/manualOptionsScreen.ts",
+        call: "generateAndStoreOptionsXlsx",
+      },
+      {
+        stageId: "shapeReport",
+        file: "src/supra/supraflo/workflows/manualOptionsScreen.ts",
+        call: "generateAndStoreOptionsCsv",
+      },
+      {
+        stageId: "deliver",
+        file: "src/supra/supraflo/workflows/manualOptionsScreen.ts",
+        call: "deliverGatedSlack",
+      },
     ];
     for (const pin of pins) {
       expect(OPTIONS_PIPELINE_STAGES).toContain(pin.stageId);
