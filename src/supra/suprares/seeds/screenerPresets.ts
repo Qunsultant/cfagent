@@ -16,6 +16,7 @@
  * coded error at load — never a silent empty preset list.
  */
 import raw from "../../../../config/screener-presets.json";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 
 export interface DefaultScreenerPreset {
   id: string;
@@ -27,7 +28,7 @@ export interface DefaultScreenerPreset {
 function loadDefaultScreenerPresets(config: unknown): readonly DefaultScreenerPreset[] {
   const presets = (config as { presets?: unknown } | null)?.presets;
   if (!Array.isArray(presets) || presets.length === 0) {
-    throw new Error(
+    throw new BusinessError(
       "[FAILURE_SCREENER_PRESETS_CONFIG] config/screener-presets.json must declare a non-empty presets array.",
     );
   }
@@ -46,12 +47,12 @@ function loadDefaultScreenerPresets(config: unknown): readonly DefaultScreenerPr
       Array.isArray(preset.criteria) ||
       Object.keys(preset.criteria).length === 0
     ) {
-      throw new Error(
+      throw new BusinessError(
         `[FAILURE_SCREENER_PRESETS_CONFIG] config/screener-presets.json presets[${index}] must declare id, name, assetClass (stocks|options) and non-empty criteria.`,
       );
     }
     if (ids.has(preset.id)) {
-      throw new Error(
+      throw new BusinessError(
         `[FAILURE_SCREENER_PRESETS_CONFIG] config/screener-presets.json duplicate preset id ${preset.id}.`,
       );
     }

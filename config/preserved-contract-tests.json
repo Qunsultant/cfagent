@@ -42,7 +42,8 @@
         "archive/tests/research_tab_wiring_2027.test.deprecated.ts",
         "archive/tests/segmented_navigation.test.deprecated.ts"
       ],
-      "transform": "navSurfaces"
+      "transform": "navSurfaces",
+      "appendix": "patternsOperation"
     },
     {
       "path": "tests/supra/suprares/component/screener-collation-e2e.generated.contract.small.i2.test.ts",
@@ -75,6 +76,11 @@
           "to": ""
         }
       ]
+    },
+    {
+      "path": "tests/supra/suprakit/component/generator-extraction.generated.contract.small.i2.test.ts",
+      "sources": [],
+      "appendixExisting": "patternsOperation"
     }
   ]
 }
