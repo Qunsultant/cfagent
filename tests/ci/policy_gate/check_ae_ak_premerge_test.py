@@ -124,25 +124,23 @@ class IdentityTest(RepoCase):
 
 
 class CensusClaimTest(RepoCase):
-    def test_planted_baseline_raise_fails(self):
+    def test_planted_hand_edited_baseline_fails(self):
         self.write("config/archive-census-baseline.json",
-                   json.dumps({"handDoor": 140, "manualTest": 100}))
+                   json.dumps({"manualTest": 1}))
         self.commit()
-        failures = af.check(self.ctx(body=BODY + "Census: handDoor 134->140\n"))
-        self.assertTrue(any("raised" in f for f in failures))
+        failures = af.check(self.ctx(body=BODY))
+        self.assertTrue(any("gate-computed" in f for f in failures))
 
-    def test_planted_false_census_claim_fails(self):
+    def test_planted_false_body_claim_is_ignored_gate_authoritative(self):
         self.write("src/supra/supraops/core.ts", "export const x = 2;\n")
         self.commit()
-        failures = af.check(self.ctx(body=BODY + "Census: handDoor 134->0\n"))
-        self.assertTrue(any("recomputed" in f for f in failures))
-
-    def test_true_shrink_claim_passes(self):
-        self.write("config/archive-census-baseline.json",
-                   json.dumps({"handDoor": 130, "manualTest": 100}))
-        self.commit()
         self.assertEqual(
-            af.check(self.ctx(body=BODY + "Census: handDoor 134->130\n")), [])
+            af.check(self.ctx(body=BODY + "Census: manualTest 2553->0\n")), [])
+
+    def test_no_census_claim_required(self):
+        self.write("src/supra/supraops/core.ts", "export const x = 2;\n")
+        self.commit()
+        self.assertEqual(af.check(self.ctx(body=BODY)), [])
 
 
 class DoorsBanTest(RepoCase):

@@ -1,3 +1,4 @@
+// superseded-by: tests/supra/supraops/component/broker-named-identifier-census.generated.contract.small.i2.test.ts
 // @vitest-environment node
 /**
  * Issue #6508 — broker-neutral names for generic code.

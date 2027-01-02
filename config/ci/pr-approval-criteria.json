@@ -366,7 +366,7 @@
     },
     {
       "id": 38,
-      "criterion": "(af) census claim recomputed",
+      "criterion": "(af) census gate-computed, no hand baseline or body claim",
       "mechanism": "scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json",
       "kind": "mechanical",
       "reviewer": null,
@@ -374,7 +374,7 @@
     },
     {
       "id": 39,
-      "criterion": "(af) census shrink-only",
+      "criterion": "(af) census shrink-only gate-computed vs base ref",
       "mechanism": "scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json",
       "kind": "mechanical",
       "reviewer": null,
@@ -551,7 +551,7 @@
     {
       "id": 61,
       "criterion": "successorLess",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -559,7 +559,7 @@
     {
       "id": 62,
       "criterion": "unmarked",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -567,7 +567,7 @@
     {
       "id": 63,
       "criterion": "missingSuccessor",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -575,7 +575,7 @@
     {
       "id": 64,
       "criterion": "deprecatedSuccessor",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -583,7 +583,7 @@
     {
       "id": 65,
       "criterion": "duplicateExtra",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -591,7 +591,7 @@
     {
       "id": 66,
       "criterion": "archiveEqualsLive",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -599,7 +599,7 @@
     {
       "id": 67,
       "criterion": "doubleArchive",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -615,7 +615,7 @@
     {
       "id": 69,
       "criterion": "duplicateHome",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -623,7 +623,7 @@
     {
       "id": 70,
       "criterion": "nonResident",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -631,15 +631,15 @@
     {
       "id": 71,
       "criterion": "manualTest",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
     },
     {
       "id": 72,
-      "criterion": "baseline regenerated same PR",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "criterion": "census delta gate-computed vs base ref, no hand baseline",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -647,7 +647,7 @@
     {
       "id": 73,
       "criterion": "counts only fall target zero",
-      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json",
+      "mechanism": "scripts/ci/archive-census.mjs + config/ci/conformance-census.json",
       "kind": "mechanical",
       "reviewer": null,
       "blocking": true
@@ -1566,7 +1566,7 @@
     },
     {
       "id": 188,
-      "criterion": "PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase",
+      "criterion": "PASS-ready census delta gate-computed vs base ref, no hand baseline or body claim, no census increase",
       "mechanism": "archive-census.mjs + check_af_census.py + pr-preflight.mjs check (r)",
       "kind": "mechanical",
       "reviewer": null,

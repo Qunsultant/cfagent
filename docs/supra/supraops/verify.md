@@ -484,8 +484,8 @@ Subtotal: 47 criteria.
 | 35 | (ad) PR scope boundary | `scripts/supraops/verify/policy_gate/checks/check_ad_pr_scope.py + registry.py + config/ci/policy-gate.json` |
 | 36 | (ae) identity/title | `scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py + config/ci/policy-gate.json` |
 | 37 | (ae) lane/owning capability | `scripts/supraops/verify/policy_gate/checks/check_ae_identity.py + registry.py + config/ci/policy-gate.json` |
-| 38 | (af) census claim recomputed | `scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json` |
-| 39 | (af) census shrink-only | `scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json` |
+| 38 | (af) census gate-computed, no hand baseline or body claim | `scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json` |
+| 39 | (af) census shrink-only gate-computed vs base ref | `scripts/supraops/verify/policy_gate/checks/check_af_census_claim.py + registry.py + config/ci/policy-gate.json` |
 | 40 | (ag) doors ban | `scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json` |
 | 41 | (ah) near-duplicate diff | `scripts/supraops/verify/policy_gate/checks/check_ah_duplicate_diff.py + registry.py + config/ci/policy-gate.json` |
 | 42 | (ai) generated generator proof | `scripts/supraops/verify/policy_gate/checks/check_ai_generated_proof.py + registry.py + config/ci/policy-gate.json` |
@@ -521,19 +521,19 @@ Subtotal: 13 criteria.
 
 | # | Criterion | Implementing code / config |
 |---:|---|---|
-| 61 | successorLess | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 62 | unmarked | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 63 | missingSuccessor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 64 | deprecatedSuccessor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 65 | duplicateExtra | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 66 | archiveEqualsLive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 67 | doubleArchive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
+| 61 | successorLess | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 62 | unmarked | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 63 | missingSuccessor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 64 | deprecatedSuccessor | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 65 | duplicateExtra | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 66 | archiveEqualsLive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 67 | doubleArchive | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
 | 68 | doors residue ban, no handDoor category | `scripts/supraops/verify/policy_gate/checks/check_ag_doors_ban.py + registry.py + config/ci/policy-gate.json` |
-| 69 | duplicateHome | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 70 | nonResident | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 71 | manualTest | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 72 | baseline regenerated same PR | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
-| 73 | counts only fall target zero | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json + config/archive-census-baseline.json` |
+| 69 | duplicateHome | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 70 | nonResident | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 71 | manualTest | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 72 | census delta gate-computed vs base ref, no hand baseline | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
+| 73 | counts only fall target zero | `scripts/ci/archive-census.mjs + config/ci/conformance-census.json` |
 
 ## 4. Enrollment — Automated
 
@@ -697,7 +697,7 @@ Subtotal: 8 criteria. Submitter declares PASS-ready only after self-checking eve
 | 185 | submitter self-checked every checklist criterion before PASS-ready, with evidence for each item or named not-applicable reason | `config/ci/pr-approval-criteria.json + docs/supra/supraops/verify.md; self-check evidence reviewer judgment` |
 | 186 | PASS-ready only when required checks are green by name on exact head, no failing/cancelled/in-progress required check, and PR is mergeable | `protectmain required checks + scripts/ci/enrollment/verdict.mjs required-green evaluation` |
 | 187 | PASS-ready only after relevant documentation updated first: capability definition/design/plan tracker reflect enablement/evolution, code in sync, issues only in plan | `check_o_doc_sync.py + check_e_docs_scope.py; documentation-first reviewer judgment` |
-| 188 | PASS-ready census shrink proven by baseline in diff and truthful recomputed census claims, no census increase | `archive-census.mjs + check_af_census.py + pr-preflight.mjs check (r)` |
+| 188 | PASS-ready census delta gate-computed vs base ref, no hand baseline or body claim, no census increase | `archive-census.mjs + check_af_census.py + pr-preflight.mjs check (r)` |
 | 189 | PASS-ready consumer wired and acceptance proven, blast-radius tests and Docker/branch journey evidence supplied by submitter | `check_aj_consumer.py + SupraOps QA related-tests/journeys-docker; consumer reviewer judgment` |
 | 190 | PASS-ready proof plan supplied: post-merge live proof before issue closure, rollback/recovery, and remaining tracked items named | `docs/agents/roles-and-review.md PASS-ready declaration; proof-plan reviewer judgment` |
 | 191 | reviewer verifies PASS-ready declaration and evidence and does not do submitter work beyond helpful simple fixes; missing or false PASS-ready declaration is DEFECTS returned to submitter, no PASS | `docs/agents/roles-and-review.md reviewer boundary; false-declaration reviewer judgment` |
@@ -752,7 +752,7 @@ or archived path-mirrored with successor named, never deleted outright.
 | Required checks      | ci.yml, policy-gate.yml, supraops-qa.yml, codeql.yml, gitleaks.yml, each pull_request+merge_group                                      | Ruleset required status checks by name                                             | Keep; one workflow per check name, no duplicate job definitions across workflows                                                                                                                                                                |
 | QA composition       | `full-verification.mjs` + `config/full-verification.json` 13 steps re-running policy/format/typecheck/tests/gen-check/census/preflight | None (composition is ours)                                                         | Keep as single composition; steps must call the one owner script each, never reimplement                                                                                                                                                        |
 | Preflight            | `pr-preflight.mjs` 769 lines + `preflight.mjs`/`preflight-runner.mjs`/`preflight-verdict.mjs`                                          | None                                                                               | Modularize: one entry, runner/verdict modules only; audit overlap with Policy Gate checks (r) census shrink — census owned by `archive-census.mjs` + check (af), preflight must call, not recount                                               |
-| Census               | `archive-census.mjs` + `conformance-census.json` + baseline + Policy (af)/(r)                                                          | None                                                                               | Keep one counter; handDoor category removed, doors ban (ag) retained                                                                                                                                                                            |
+| Census               | `archive-census.mjs` gate-computed vs base ref + `conformance-census.json` + Policy (af)/(r); baseline frozen local fallback, successor is gate-computed delta, hand-edited baseline fails (af), no body claim                                                          | None                                                                               | Keep one counter; handDoor category removed, doors ban (ag) retained                                                                                                                                                                            |
 | Closure              | `pr-closed.yml` + `scripts/ci/pr_closure/` ~35 modules + `verify-superseded.sh` wrapper + watchdog sweep                               | Native: closing keywords, branch deletion                                          | Keep proof engine (no native proof); wrapper is thin alias, keep; consolidate classify__/bundle__ module families behind one cli, no parallel verdict                                                                                           |
 | Watchdog             | `watchdog.yml` push+15-min cron+workflow_run, `scripts/ci/watchdog/`                                                                   | None exact                                                                         | Keep; triggers overlap closure sweep — one sweep owner, watchdog calls closure verdict core                                                                                                                                                     |
 | Conflict label       | `conflict-label-workflow.yml` + `enrollment/conflict-label.mjs`                                                                        | Native mergeable state in UI only, no label                                        | Keep small; candidate fold into label logic in queue.mjs remainder                                                                                                                                                                              |

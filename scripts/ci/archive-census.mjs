@@ -34,7 +34,9 @@
  *        [--baseline <file>] [--write-baseline] [--json]
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -319,6 +321,29 @@ function main(argv) {
   };
   const root = resolve(arg("--root", process.cwd()));
   const baselinePath = resolve(root, arg("--baseline", "config/archive-census-baseline.json"));
+  // Gate-computed delta (owner 2027-01-01): census is computed from
+  // source at the base ref and at head; no hand-edited baseline file
+  // in the PR diff and no body claim is required or trusted. In CI
+  // BASE_REF is the PR base sha, and in the merge group it is the
+  // merge-group base sha, so queued PRs are re-judged serially
+  // against current main and the same shrink cannot count twice.
+  const baseRef = arg("--base-ref", process.env.BASE_REF || "");
+  if (baseRef && !argv.includes("--write-baseline")) {
+    const tmp = mkdtempSync(join(tmpdir(), "census-base-"));
+    try {
+      execFileSync("sh", ["-c", `git -C "$1" archive "$2" | tar -x -C "$3"`, "sh", root, baseRef, tmp], { stdio: "pipe" });
+      const baseCounts = { ...census(tmp), ...conformanceCensus(tmp) };
+      const headCounts = { ...census(root), ...conformanceCensus(root) };
+      const { failures, shrunk } = compare(headCounts, baseCounts);
+      console.log(`ARCHIVE_CENSUS_DELTA gate-computed base=${baseRef} ` +
+        RATCHET.map((k) => `${k} ${baseCounts[k]}->${headCounts[k]}`).join(", "));
+      for (const f of failures) console.error(f);
+      if (failures.length > 0) return 1;
+      if (shrunk.length > 0) console.log(`ARCHIVE_CENSUS_SHRUNK ${shrunk.join(", ")}`);
+      console.log("ARCHIVE_CENSUS_PASS");
+      return 0;
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  }
   const current = { ...census(root), ...conformanceCensus(root) };
   const { detail, ...counts } = current;
   console.log(
@@ -369,7 +394,7 @@ function main(argv) {
   }
   if (shrunk.length > 0)
     console.log(
-      `ARCHIVE_CENSUS_SHRUNK ${shrunk.join(", ")} — regenerate baseline in this PR: node scripts/ci/archive-census.mjs --write-baseline`,
+      `ARCHIVE_CENSUS_SHRUNK ${shrunk.join(", ")} — baseline file is no longer hand-maintained; delta is gate-computed vs base ref`,
     );
   console.log("ARCHIVE_CENSUS_PASS");
   return 0;
