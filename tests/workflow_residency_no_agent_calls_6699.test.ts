@@ -36,8 +36,8 @@ import { createWorkflowResearchStepDeps } from "../src/supra/supraflo/adapters/r
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
 import { applyMigrations } from "../src/data/migrationRunner";
-import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
-import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
+import { createProviderConfigAdapter, ensureProviderConfigTables } from "@supra/tap";
+import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "@supra/tap";
 import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { registerResearchSteps } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";

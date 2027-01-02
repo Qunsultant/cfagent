@@ -4,7 +4,7 @@
  * newest-first per (source, dataset), keep-per-dataset prune on
  * store, latestUsable skipping failed/empty runs.
  */
-import type { DataProviderId } from "../../../../trading";
+import { DataProviderId } from "../../core/providers/providerContract";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,

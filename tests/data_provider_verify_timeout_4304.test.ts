@@ -35,15 +35,12 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
-import {
-  getProviderConfig,
-  seedProviderConfigs,
-} from "../src/trading/dataProviders/providerConfigStore";
+import { getProviderConfig, seedProviderConfigs } from "@supra/tap";
 import {
   transitionProvider,
   ProviderLifecycleError,
   type ProviderVerifier,
-} from "../src/trading/dataProviders/lifecycle";
+} from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,

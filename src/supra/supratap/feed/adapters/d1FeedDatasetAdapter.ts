@@ -21,7 +21,7 @@
 import { eq } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "../../../../data/d1QueryLogger";
-import type { DataProviderId } from "../../../../trading";
+import { DataProviderId } from "../../core/providers/providerContract";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,

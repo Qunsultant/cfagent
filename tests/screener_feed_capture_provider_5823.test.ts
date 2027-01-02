@@ -43,10 +43,7 @@ import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchQuote,
 } from "../src/types";
-import type {
-  DataProvider,
-  DataRunContext,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataRunContext } from "@supra/tap";
 
 const RUN_ID = "run-5823";
 const T0 = Date.parse("2026-11-19T12:00:00.000Z");

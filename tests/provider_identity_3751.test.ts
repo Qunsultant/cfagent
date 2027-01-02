@@ -42,7 +42,7 @@ import {
   DATA_PROVIDER_IDENTITIES,
 } from "../src/services/tenantProviders";
 import { resolveTenantProviderContext } from "../src/services/optionsProviderContext";
-import { DATA_PROVIDER_IDS } from "../src/trading/dataProviders/contract";
+import { DATA_PROVIDER_IDS } from "@supra/tap";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 import {
   handleReportsRoutes,

@@ -21,6 +21,13 @@
  * never change. No new subpath aliases without cycle/build
  * evidence of the registry kind.
  */
+/**
+ * Provider contract first (slice A): vocabulary consumers
+ * (optionsProviderContext) read DATA_PROVIDER_IDS at module
+ * scope; initializing the contract before the feed/adapter
+ * graph keeps the barrel cycle-safe.
+ */
+export * from "./core/providers/providerContract";
 /** Cycle-safe: SupraExe extends this class; initialize before feed graph reaches trading -> SupraExe -> @supra/tap. */
 export { TastytradeDataPlatform } from "./adapters/brokers/tastytrade/platform";
 /** Seed definitions (#7827): SupraReg consumes through the barrel only. */
@@ -61,4 +68,33 @@ export {
   type ETradeDataSurface,
 } from "./adapters/brokers/etrade/etradeDataProvider";
 export { QuoteTrace } from "./adapters/brokers/etrade/quoteTrace";
+/**
+ * Provider contract, routing, lifecycle, conformance, health and
+ * adapters (slice A residency, #7665): moved from
+ * src/trading/dataProviders into meaningful SupraTap folders —
+ * core/providers (contract/lifecycle/conformance/health/fetch
+ * outcome), core/routing (registry: primary + gap-fill routing),
+ * adapters/providers (source adapters). Provider identity is
+ * SupraReg catalogue data; this barrel is the one consumer entry.
+ */
+export * from "./core/routing/providerRouting";
+export * from "./core/providers/providerLifecycle";
+export * from "./core/providers/providerConformance";
+export * from "./core/providers/fetchOutcome";
+export * from "./core/providers/providerHealth";
+export * from "./adapters/providers/providerAdapters";
+/** Provider capture/config ports + adapters (data delegate stubs archived, slice A). */
+export * from "./ports/providerCapturePorts";
+export * from "./ports/providerConfigPorts";
+export * from "./ports/dataProviderPortsProvider";
+export * from "./adapters/buildDataProviderPorts";
+export * from "./adapters/createProviderCapturePorts";
+export * from "./adapters/createProviderConfigPorts";
+export * from "./adapters/d1ProviderCaptureAdapter";
+export * from "./adapters/d1ProviderConfigAdapter";
+export * from "./adapters/inMemoryProviderCaptureAdapter";
+export * from "./adapters/inMemoryProviderConfigAdapter";
 export type { ETradePortfolioResult } from "./adapters/brokers/etrade/types";
+
+/** One configuration declaration (SupraSet resolution, slice A). */
+export * from "./config/feedJobConfiguration";

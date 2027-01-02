@@ -24,10 +24,7 @@ import {
   DEPLOYMENT_DEFAULT_WORKSPACE_ID,
 } from "../src/config/tenantDefaults";
 import { IAAA_DEFAULT_TENANT_ID, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import {
-  resolveCaptureUserLogin,
-  resolveRunContext,
-} from "../src/data/providerCapturePorts";
+import { resolveCaptureUserLogin, resolveRunContext } from "@supra/tap";
 
 function readSource(relPath: string): string {
   return readFileSync(resolve(process.cwd(), relPath), "utf8");

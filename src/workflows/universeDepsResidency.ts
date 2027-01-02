@@ -34,12 +34,9 @@
  * client bundle must not hold (the #4066 discipline, same as
  * `./manualOptionsResidency`).
  */
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type {
-  CaptureBlobStorage,
-  ProviderCaptureStore,
-} from "../data/providerCapturePorts";
+import { buildDataProviderPorts } from "@supra/tap";
+import type { ProviderConfigStore } from "@supra/tap";
+import type { CaptureBlobStorage, ProviderCaptureStore } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
 import type { NasdaqStockListing } from "@supra/tap";
 import type { Env } from "../types";

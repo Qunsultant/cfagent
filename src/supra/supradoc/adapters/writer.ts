@@ -25,7 +25,7 @@
  * - The store itself never throws (storeReportAtGeneration returns
  *   null on bad input / unbound AGENT_DB / store error).
  */
-import { scrubFailureMessage } from "../../../trading";
+import { scrubFailureMessage } from "@supra/tap";
 import { createFormatAssetStore } from "./reportBlobStore";
 import {
   storeReportAtGeneration,

@@ -11,7 +11,7 @@
  * honours the same unit-of-work contract the D1 adapter gets
  * from the transaction aspect's batch leg.
  */
-import type { DataProviderCapability, DataProviderId } from "../../../trading";
+import { DataProviderCapability, DataProviderId } from "../core/providers/providerContract";
 import type { ProviderDefinitionId } from "../seeds/providers";
 import {
   DEFAULT_PROVIDER_SEEDS,

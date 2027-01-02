@@ -86,7 +86,7 @@ export * from "./stockQuoteSource";
 export * from "./neutralMarketScreener";
 export * from "./portfolioRiskSource";
 export * from "./screeningProvider";
-export * from "./dataProviders";
+// Data-provider contract/registry/routing/adapters: SupraTap home (@supra/tap), slice A #7665.
 export * from "./screener";
 export * from "./agent";
 export * from "./etrade/client";

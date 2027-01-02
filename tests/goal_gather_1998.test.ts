@@ -6,8 +6,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
-import { createProviderConfigAdapter } from "../src/data/createProviderConfigPorts";
+import { createProviderCaptureAdapter } from "@supra/tap";
+import { createProviderConfigAdapter } from "@supra/tap";
 import { createGoalGatherEnrichment } from "../src/services/goalGather";
 import {
   canonicalJson,

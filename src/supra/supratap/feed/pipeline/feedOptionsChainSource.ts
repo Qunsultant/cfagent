@@ -44,7 +44,7 @@ import type {
   FeedDatasetStore,
   FeedOptionsChainRow,
 } from "../ports/feedDatasetPorts";
-import type { DataProviderId } from "../../../../trading";
+import { DataProviderId } from "../../core/providers/providerContract";
 
 function expiryKey(expiry: {
   year: number;

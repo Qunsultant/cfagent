@@ -21,7 +21,7 @@ export * from "./brokerCatalog";
 export * from "./brokerPanels";
 export * from "./brokerPresentation";
 export * from "./accountBindings";
-export * from "./dataProviders/contract";
+export * from "@supra/tap/client"; // provider contract home: SupraTap
 export * from "./screeningDescriptors";
 export * from "./indexMembershipConfig";
 export * from "../supra/suprares/seeds/setups"; // #7955 setups derive from SupraRes pattern seeds

@@ -7,8 +7,8 @@
  * semantics. It is NOT a production store and NOT a second
  * source of truth.
  */
-import type { DataProviderCapability, DataProviderId } from "../../../trading";
-import type { FetchOutcomeRecorder } from "../../../trading";
+import { DataProviderCapability, DataProviderId } from "../core/providers/providerContract";
+import { FetchOutcomeRecorder } from "../core/providers/fetchOutcome";
 import {
   createFetchOutcomeRecorderWithStore,
   getCaptureBlob,

@@ -24,7 +24,7 @@ import {
   vocabularyDefaults,
   type Vocabulary,
 } from "../src/supra/supraflo/seeds/vocabulary";
-import { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } from "../src/trading/dataProviders/contract";
+import { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } from "@supra/tap";
 import { SECTOR_GICS_NAME, SECTOR_IDS } from "../src/supra/suprareg/catalogue/sectors";
 
 afterEach(() => setVocabulary(null));

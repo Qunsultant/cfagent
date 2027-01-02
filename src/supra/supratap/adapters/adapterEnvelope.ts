@@ -5,20 +5,20 @@
  * src/trading/dataProviders/adapters.ts; every data adapter (E*TRADE broker
  * adapter here, siblings in their slices) consumes this one copy.
  */
-import type { DataProvider, DataResult } from "../../../trading/dataProviders/contract";
+import type { DataProvider, DataResult } from "../core/providers/providerContract";
 import {
   trackFetchOutcome,
   type FetchOutcomeMeta,
   type FetchOutcomeRecorder,
-} from "../../../trading/dataProviders/fetchOutcome";
+} from "../core/providers/fetchOutcome";
 import type {
   CaptureBlobEnv,
   CaptureBlobStorage,
   DataCaptureRecord,
   DataCaptureRetentionClass,
   RecordCaptureInput,
-} from "../../../trading/dataProviders/captureStore";
-import type { ProviderCaptureStore } from "../../../data/providerCapturePorts";
+} from "../ports/providerCapturePorts";
+import type { ProviderCaptureStore } from "../ports/providerCapturePorts";
 
 /** Tag a wrapped result with its provenance envelope (payload by reference). */
 export function tag<T>(

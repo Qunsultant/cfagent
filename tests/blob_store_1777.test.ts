@@ -4,10 +4,7 @@ import type { BlobStore } from "../src/services/blobStorePorts";
 import { makeFakeR2Bucket } from "./helpers/fakeR2";
 import { putReportPdf, getReportPdf } from "@supra/doc/storage";
 import { putKnowledgeDoc, getKnowledgeDoc } from "../src/services/knowledgeCorpus";
-import {
-  putCaptureBlob,
-  getCaptureBlob,
-} from "../src/data/providerCapturePorts";
+import { putCaptureBlob, getCaptureBlob } from "@supra/tap";
 import { resolveCanonicalReportBody } from "../src/services/scheduledReports";
 import { runCorpusIntegrityCheck } from "../src/supra/suprakno/corpusSync";
 

@@ -35,14 +35,8 @@ import {
   etradeQuoteProviderFromRoute,
   quotesProvidersFromRoute,
 } from "../src/trading/screenerPipeline";
-import {
-  DataProviderRegistry,
-  DataProviderNotFoundError,
-} from "../src/trading/dataProviders/registry";
-import type {
-  DataProvider,
-  DataRunContext,
-} from "../src/trading/dataProviders/contract";
+import { DataProviderRegistry, DataProviderNotFoundError } from "@supra/tap";
+import type { DataProvider, DataRunContext } from "@supra/tap";
 import type { ETradeQuote, MarketDataResearchQuote } from "../src/types";
 
 const RUN: DataRunContext = { runId: "run-p1356", userLogin: "trader1" };

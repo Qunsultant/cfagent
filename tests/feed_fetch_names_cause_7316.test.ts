@@ -40,7 +40,7 @@ import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
 } from "@supra/tap";
-import type { DataProvider } from "../src/trading/dataProviders/contract";
+import type { DataProvider } from "@supra/tap";
 
 // Dynamic dates (no fixed dates): freshness compares against the
 // wall clock, so T0 is today noon UTC and the snapshot yesterday.

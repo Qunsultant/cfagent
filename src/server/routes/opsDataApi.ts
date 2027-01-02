@@ -5,7 +5,7 @@
  * and `D1McpStore`.
  */
 import type { Env } from "../../types";
-import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap";
 import { createD1McpStore, MCP_GLOBAL_SCOPE_ID } from "../../data/d1McpStore";
 import {
   authenticateWorkerApiRequest,

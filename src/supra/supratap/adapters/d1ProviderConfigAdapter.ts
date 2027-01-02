@@ -34,7 +34,7 @@ import {
 import type {
   DataProviderCapability,
   DataProviderId,
-} from "../../../trading/dataProviders/contract";
+} from "../core/providers/providerContract";
 import type { ProviderDefinitionId } from "../seeds/providers";
 import {
   DEFAULT_PROVIDER_SEEDS,

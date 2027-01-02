@@ -27,7 +27,7 @@ const unboundListings = {
     throw new Error("listings adapter not bound — this test serves no listings-derived index");
   },
 };
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import {
   resolveCopilotUniversePreset,
   parseUniverseInput,

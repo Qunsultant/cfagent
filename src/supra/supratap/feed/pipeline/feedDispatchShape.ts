@@ -12,7 +12,7 @@
 import { buildFeedJobRegistry } from "./feedJobs";
 import { FEED_PIPELINE_CATALOG, resolveFeedJob } from "../catalog/feedPipelineJobs";
 import { envStrings } from "../../../supraflo/core/envStrings";
-import type { DataProviderId } from "../../../../trading";
+import { DataProviderId } from "../../core/providers/providerContract";
 import type { Env } from "../../../../types";
 
 /** Issue #4002: parse a row's stored payload, or null when it is
