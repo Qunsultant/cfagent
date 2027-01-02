@@ -20,7 +20,7 @@
  * Malformed or foreign envelopes return false and change
  * nothing; ingestion never throws.
  */
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 export interface RetrievalStatsSnapshot {
   totalRetrievals: number;

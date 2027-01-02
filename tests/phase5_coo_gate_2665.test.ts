@@ -21,12 +21,12 @@
  * verdict text.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { maybeAlertDlqDepth } from "../src/messaging/dlqDepthAlert";
+import { maybeAlertDlqDepth } from "@supra/que";
 import {
   DEFAULT_DLQ_DEPTH_ALERT_THRESHOLD,
   resolveDlqDepthAlertThreshold,
 } from "../src/config/dlqDepthAlert";
-import { replayDeadLetter } from "../src/messaging/deadLetterReplay";
+import { replayDeadLetter } from "@supra/que";
 import { createDeadLetterStoreAdapter } from "../src/data/createDeadLetterStorePorts";
 import { DurableCircuitBreaker } from "../src/supra/suprabrk/adapters/durableBreakerAdapter";
 import { D1BreakerStateStoreAdapter } from "../src/data/d1BreakerStateStoreAdapter";
@@ -34,7 +34,7 @@ import { createBreakerTripSubscriber } from "../src/supra/suprabrk/core/breakerT
 import {
   SCREENER_EVENTS_CONSUMER_CONFIG,
   createScreenerEventsWorkHandler,
-} from "../src/messaging/screenerEventsConsumer";
+} from "@supra/que/consumers";
 import {
   DEFAULT_STUCK_RUN_ALERT_THRESHOLD_MS,
   resolveStuckRunAlertThresholdMs,
@@ -44,7 +44,7 @@ import { foldEnvelopeToEvent } from "../src/supra/supraobs/ports/observabilityPo
 import { TRACE_ID_SHAPE, handleMeshTraceRoute } from "../src/data/meshTraceRoute";
 import { POLLING_CONFIG_DEFAULTS } from "../src/client/pollingConfig";
 import { apiFetch } from "../src/client/apiFetch";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {
   return {
@@ -216,7 +216,11 @@ describe("Poll-202 lens — apiFetch backoff bound (#2665)", () => {
       }
       statusFetches += 1;
       return new Response(
-        JSON.stringify({ jobId: "job-1", status: "running", statusUrl: "/api/jobs/job-1" }),
+        JSON.stringify({
+          jobId: "job-1",
+          status: "running",
+          statusUrl: "/api/jobs/job-1",
+        }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     });

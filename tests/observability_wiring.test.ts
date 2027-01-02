@@ -21,7 +21,7 @@ import {
   type TelemetryRouteSession,
 } from "../src/supra/supraobs/adapters/telemetryRoute";
 import { projectEvaluationRealizations } from "../src/supra/supraobs/core/telemetryProjection";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 const ADMIN: TelemetryRouteSession = {
   githubLogin: "owner:alice",

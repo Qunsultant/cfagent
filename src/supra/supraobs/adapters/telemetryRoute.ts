@@ -34,7 +34,7 @@
  *    names the deferred remainder.
  */
 import type { BreakerSnapshot } from "@supra/brk";
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import {
   CalibrationError,
   TelemetryCalibrationEngine,

@@ -38,7 +38,7 @@ import {
   BreakerOpenError,
   type CircuitBreaker,
 } from "../supra/suprabrk/ports/breakerPorts";
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import { isRetryable } from "../models/router";
 import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";

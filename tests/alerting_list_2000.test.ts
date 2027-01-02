@@ -37,7 +37,7 @@ import {
   type ServeFailureJob,
 } from "../src/supra/supraobs/core/alertingList";
 import { foldEnvelopeToEvent } from "../src/supra/supraobs/ports/observabilityPorts";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import { createGoalGatherEnrichment } from "../src/services/goalGather";
 import type { ETradeQuote } from "../src/types";
 

@@ -24,22 +24,22 @@
  *   ANALYZE_JOB_NOT_CONFIGURED.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../../../../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../../../../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores } from "../../../src/data/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore } from "../../../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
-import { InMemoryEnrichedDatasetStore } from "../../../../src/data/inMemoryEnrichedDatasetAdapter";
-import { InMemoryAnalyzedDatasetStore } from "../../../../src/data/inMemoryAnalyzedDatasetAdapter";
-import { InMemoryIndexListStore } from "../../../../src/data/inMemoryIndexListAdapter";
-import type { JobPipelineStores } from "../../../../src/data/jobPipelinePorts";
+import { InMemoryEnrichedDatasetStore } from "../../../src/data/inMemoryEnrichedDatasetAdapter";
+import { InMemoryAnalyzedDatasetStore } from "../../../src/data/inMemoryAnalyzedDatasetAdapter";
+import { InMemoryIndexListStore } from "../../../src/data/inMemoryIndexListAdapter";
+import type { JobPipelineStores } from "../../../src/data/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../../../../src/supra/supraflo/core/jobPipelineEngine";
-import { resolveJobDefinition } from "../../../../src/supra/supraflo/core/jobPipelineConfig";
-import { InMemoryMessagingAdapter } from "../../../../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../../../../src/messaging/messagingPorts";
-import { buildEnrichJobRegistry } from "../../../../src/services/enrichJobs";
-import { buildAnalyzeJobRegistry } from "../../../../src/services/analyzeJobs";
+} from "../../../src/supra/supraflo/core/jobPipelineEngine";
+import { resolveJobDefinition } from "../../../src/supra/supraflo/core/jobPipelineConfig";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
+import { buildEnrichJobRegistry } from "../../../src/services/enrichJobs";
+import { buildAnalyzeJobRegistry } from "../../../src/services/analyzeJobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
   type FeedJobDefinition,
@@ -52,7 +52,7 @@ import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
   type EnrichStepDeps,
-} from "../../../../src/supra/supraflo/adapters/enrichPipelineJobs";
+} from "../../../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   ANALYZE_APPLY_STEP,
   ANALYZE_PIPELINE_CATALOG,
@@ -61,16 +61,16 @@ import {
   ensureAnalyzePipelineJobs,
   resolveAnalyzeJob,
   type AnalyzeStepDeps,
-} from "../../../../src/supra/supraflo/adapters/analyzePipelineJobs";
+} from "../../../src/supra/supraflo/adapters/analyzePipelineJobs";
 import type {
   DataProvider,
   DataResult,
   QuoteResult,
-} from "../../../../src/trading/dataProviders/contract";
+} from "../../../src/trading/dataProviders/contract";
 import type {
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchQuote,
-} from "../../../../src/types";
+} from "../../../src/types";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();

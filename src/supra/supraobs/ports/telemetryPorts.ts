@@ -69,7 +69,7 @@
  * the evaluateRun hook); the port itself is a plain store and
  * makes no availability promise to callers.
  */
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import { createStructuredLogger } from "../core/structuredLogger";
 import { createObservabilitySink } from "./createObservabilityPorts";
 

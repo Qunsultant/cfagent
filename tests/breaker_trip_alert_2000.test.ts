@@ -9,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { createBreakerTripSubscriber } from "../src/supra/suprabrk/core/breakerTripAlert";
 import { toBreakerStateChangeEnvelope } from "../src/supra/suprabrk/ports/breakerPorts";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 function openEnvelope(seq = 1, providerId = "yahoo", trips = 1): MessageEnvelope {
   return toBreakerStateChangeEnvelope({

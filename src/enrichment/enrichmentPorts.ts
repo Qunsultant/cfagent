@@ -14,7 +14,7 @@
  * service layer owns that; this module owns the pure rules).
  */
 
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 

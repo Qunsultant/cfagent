@@ -29,9 +29,9 @@ import type {
   TelemetryStore,
   ThesisDirection,
   ThesisRealizationInput,
-} from "../ports/telemetryPorts";
-import { toRealizationRecordedEnvelope } from "../ports/telemetryPorts";
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+} from "./telemetryPorts";
+import { toRealizationRecordedEnvelope } from "./telemetryPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 export interface ReportIdeaLike {
   symbol: string;

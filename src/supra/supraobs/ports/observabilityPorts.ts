@@ -39,8 +39,8 @@
  * ingress/aspect paths, and does not fake a producer.
  */
 
-import type { MessageEnvelope } from "./messageEnvelope";
-import { guardResourceEvent } from "../core/resourceEventGuard";
+import type { MessageEnvelope } from "@supra/que";
+import { guardResourceEvent } from "./resourceEventGuard";
 
 /** W3C trace context for one trace span. */
 export interface TraceContext {

@@ -30,7 +30,7 @@ import {
   guardResourceEvent,
 } from "../src/supra/supraobs/core/resourceEventGuard";
 import { bucketTotals } from "../src/supra/supraobs/ports/resourceUsagePorts";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 
 function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {
   return {
