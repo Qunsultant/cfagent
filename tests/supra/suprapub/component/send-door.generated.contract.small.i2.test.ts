@@ -6,6 +6,7 @@
  * authenticated caller, and refuses webhook/social explicitly
  * as not_configured instead of faking a delivery.
  */
+import { screenerReportUrl } from "../../../../src/supra/suprares/core/screenerReportUrl";
 import { describe, expect, it, vi } from "vitest";
 import { SUPRAPUB_CHANNELS } from "../../../../src/supra/suprapub/core/channels";
 import { SUPRAPUB_SEND_CHANNEL_STRATEGIES } from "../../../../src/supra/suprapub/doors/sendDoors";
@@ -253,5 +254,13 @@ describe("suprapub send door (#7858)", () => {
     expect(() =>
       createSendChannelDispatch(SUPRAPUB_SEND_CHANNEL_STRATEGIES.slice(1)),
     ).toThrow(/no strategy registered for channel "slack"/);
+  });
+});
+
+describe("screener report URL residency (#9096)", () => {
+  it("builds absolute v2 report URL from suprares home", () => {
+    expect(screenerReportUrl("https://example.com/", "k 1")).toBe(
+      "https://example.com/api/v2/screener/reports.pdf?key=k%201",
+    );
   });
 });

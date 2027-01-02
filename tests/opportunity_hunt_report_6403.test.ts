@@ -18,7 +18,7 @@ import {
   generateReportPdf,
   getReportFileName,
 } from "@supra/doc";
-import { opportunityHuntReportUrl } from "../src/services/screenerReportUrl";
+import { opportunityHuntReportUrl } from "../src/supra/suprares/core/screenerReportUrl";
 import type { OpportunityHuntResult } from "../src/services/opportunityHunt";
 
 function huntResult(overrides: Partial<OpportunityHuntResult> = {}): OpportunityHuntResult {

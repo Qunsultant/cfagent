@@ -47,6 +47,34 @@
     {
       "path": "tests/supra/suprares/component/screener-collation-e2e.generated.contract.small.i2.test.ts",
       "sources": ["archive/tests/stockscr_e2e_contract_7131.test.deprecated.ts"]
+    },
+    {
+      "path": "tests/supra/suprares/component/report-serving-provider.generated.contract.small.i2.test.ts",
+      "sources": ["archive/tests/report_serving_provider_4616.test.deprecated.ts"],
+      "replacements": [
+        {
+          "from": "/**\n * Deprecated archive record. Assertions preserved in the generated\n * mirrored suite named in the superseded-by marker above. This copy\n * is retained for archive evidence only and is never executed.\n * Retirement reason: manual census shrink on generated equivalence,\n * same PR as the lossless report-body fix. Successor proof: the\n * generated suite passes with titles preserved. Do not restore\n * without naming a gap the generated suite does not cover.\n */\n",
+          "to": ""
+        },
+        {
+          "from": "../src/services/scheduledReports",
+          "to": "../../../../src/services/scheduledReports"
+        },
+        {
+          "from": "./mock-d1",
+          "to": "../../../mock-d1"
+        }
+      ]
+    },
+    {
+      "path": "tests/supra/suprares/component/followup-report-url.generated.contract.small.i2.test.ts",
+      "sources": ["archive/tests/followup_report_url_1943.test.deprecated.ts"],
+      "replacements": [
+        {
+          "from": "/**\n * Deprecated archive record. Assertions preserved in the generated\n * mirrored suite named in the superseded-by marker above. This copy\n * is retained for archive evidence only and is never executed.\n * Retirement reason: manual census shrink on generated equivalence,\n * same PR as the lossless report-body fix. Successor proof: the\n * generated suite passes with titles preserved. Do not restore\n * without naming a gap the generated suite does not cover.\n */\n",
+          "to": ""
+        }
+      ]
     }
   ]
 }

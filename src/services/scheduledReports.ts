@@ -120,6 +120,7 @@ import type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { withProvenanceTuple } from "../observability/provenanceTuple";
 import { canonicalJson, sha256HexSync } from "../data/providerCapturePorts";
+import reportStorageConfig from "../../config/report-storage.json";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -127,8 +128,18 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 export const SCHEDULED_REPORTS_TABLE = "mas_reports";
-/** Body payload cap — keeps every row far under the SQLite row limit. */
-export const SCHEDULED_REPORT_MAX_BODY_CHARS = 200_000;
+/**
+ * Owner direction 2027-01-01: no artificial limits; any limit is
+ * configurable and externalized (config/report-storage.json).
+ * This threshold is a routing bound only — bodies above it are
+ * offloaded to R2 (pointer row); it never truncates a body.
+ * Slicing a JSON body at a char cap destroyed 101-row screener
+ * results (scanned 101 / matched 5, zero evaluated rows,
+ * FAILURE_SCREEN_RESULT_INCOMPLETE). Oversize without R2 stores
+ * the full body inline (onOversizeWithoutR2: store-inline-full).
+ */
+export const REPORT_BODY_R2_OFFLOAD_THRESHOLD_CHARS =
+  reportStorageConfig.bodyStorage.r2OffloadThresholdChars;
 export const SCHEDULED_REPORT_DEFAULT_LIMIT = 5;
 
 export interface ScheduledReportInput {
@@ -438,9 +449,9 @@ export function toScheduledReportRecord(
   } catch {
     body = "{}";
   }
-  if (body.length > SCHEDULED_REPORT_MAX_BODY_CHARS) {
-    body = body.slice(0, SCHEDULED_REPORT_MAX_BODY_CHARS);
-  }
+  // Never truncate: a sliced JSON body is unparseable and the
+  // read path silently drops every row it carried. Oversize
+  // routing (R2 offload) happens in storeReportAtGenerationD1.
   return {
     id: crypto.randomUUID(),
     runId: input.runId,
@@ -1155,7 +1166,8 @@ async function storeReportAtGenerationD1(
     const statuses = initialIndexStatuses(env, rec.source);
     let bodyR2Key: string | null = null;
     let bodyStatus: FanoutBodyStatus = "inline";
-    if (withR2Body) {
+    const oversize = rec.body.length > REPORT_BODY_R2_OFFLOAD_THRESHOLD_CHARS;
+    if (withR2Body || oversize) {
       // Issue #3527 S2: the body put is the publish stage's r2-body
       // target now (src/supra/supradoc/adapters/documentPublish.ts). The seam requests
       // that target alone and AWAITS its settle pre-insert — the row's
@@ -1212,6 +1224,17 @@ async function storeReportAtGenerationD1(
             },
           ),
         );
+      } else if (oversize) {
+        // Oversize body, R2 not configured: store the FULL body
+        // inline (config onOversizeWithoutR2), declared degraded
+        // with a coded log — never truncated, never silent.
+        bodyStatus = "inline_fallback";
+        structuredLog.error("storeReportAtGeneration.oversize_body_inline_full", {
+          message: `[FAILURE_REPORT_BODY_R2_UNAVAILABLE] Report ${rec.id} body ${rec.body.length} chars exceeds externalized R2 offload threshold ${REPORT_BODY_R2_OFFLOAD_THRESHOLD_CHARS} (config/report-storage.json) and R2 is not configured; storing full body inline, untruncated.`,
+          reportId: rec.id,
+          bodyChars: rec.body.length,
+          thresholdChars: REPORT_BODY_R2_OFFLOAD_THRESHOLD_CHARS,
+        });
       }
     }
     const fanout = makeFanoutOutcome(

@@ -586,7 +586,7 @@ src/services/scheduleSystems.ts: findScheduleSystem
 src/services/scheduleWatchdog.ts: INVALID_CRON_CODE, expectedDurableScheduleTickMs
 src/services/scheduledBrokerGuard.ts: brokerDisplayName
 src/services/scheduledEffectiveMode.ts: isEffectiveModeSource
-src/services/screenerReportUrl.ts: FALLBACK_APP_BASE_URL
+src/supra/suprares/core/screenerReportUrl.ts: FALLBACK_APP_BASE_URL
 src/services/screenerTaskLedger.ts: DEFAULT_RETENTION_MS, DEFAULT_ESCALATED_RETENTION_MS
 src/services/screeningActivity.ts: SCREENING_ACTIVITY_TABLE
 src/services/screeningFlags.ts: SCREENING_ROLLOUT_STAGES

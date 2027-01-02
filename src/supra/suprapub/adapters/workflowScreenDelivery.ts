@@ -181,9 +181,9 @@ function goalDispatchContext(env: Env) {
       ({
         // SupraDoc (#7152): the one writer (storeReportAtGeneration)
         // replaces the retired R2-body spelling — both delegate to
-        // the same D1 store; the row now carries the body inline
-        // (≤200k chars, the shared cap) instead of an R2 pointer,
-        // and reads resolve both shapes.
+        // the same D1 store; oversize bodies offload to R2 past the
+        // externalized threshold (config/report-storage.json),
+        // never truncated, and reads resolve both shapes.
         storeCanonicalReport: async (input: never) =>
           storeReportAtGeneration(input, env),
       }) as never,

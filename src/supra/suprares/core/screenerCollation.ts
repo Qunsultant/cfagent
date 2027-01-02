@@ -22,6 +22,12 @@ import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { resolveStockReportFormatStatus, type StockReportFormatStatus } from "@supra/doc/client";
 import { readOptionsRuns } from "./optionsRunHistory";
 import { getScreenerConfig } from "../../../trading";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+
+const structuredLog = createStructuredLogger(createObservabilitySink({}), {
+  component: "suprares/screenerCollation",
+});
 
 /**
  * Issue #7131 — the Equity Hub's run shape, as the D1 canonical rows
@@ -279,7 +285,16 @@ async function childOpportunitiesForParent(
       if (!child) continue;
       const body = await screenerRowBody(env, child);
       const result = screenerRunResultFromReportBody(body);
-      if (!result) continue;
+      if (!result) {
+        // Never silent: an unparseable child body (e.g. legacy
+        // truncated JSON) drops every evaluated row it carried.
+        structuredLog.error("screenerCollation.child_body_unparseable", {
+          message: `[FAILURE_SCREEN_CHILD_BODY_UNPARSEABLE] Child report ${reportId} body (${body.length} chars) did not parse as a screener run result; its evaluated rows cannot render.`,
+          reportId,
+          bodyChars: body.length,
+        });
+        continue;
+      }
       // Lossless (#9096 live defect): every evaluated symbol with
       // ranking/scoring/criteria/patterns/signals/indicators/
       // strategies rides through verbatim; only the typed core
@@ -309,8 +324,14 @@ async function childOpportunitiesForParent(
           source: typeof st.source === "string" ? st.source : "",
         });
       }
-    } catch {
-      // One unreadable child never hides the parent run.
+    } catch (err) {
+      // One unreadable child never hides the parent run, and
+      // never silently: name the exact failure.
+      structuredLog.error("screenerCollation.child_read_failed", {
+        message: `[FAILURE_SCREEN_CHILD_READ] Child report ${reportId} could not be read: ${err instanceof Error ? err.message : String(err)}`,
+        reportId,
+        error: err instanceof Error ? err.message : String(err),
+      });
       continue;
     }
   }

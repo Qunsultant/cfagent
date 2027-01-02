@@ -29,7 +29,7 @@ import {
   absoluteReportUrl,
   optionsReportUrl,
   screenerReportUrl,
-} from "../../../services/screenerReportUrl";
+} from "../../suprares/core/screenerReportUrl";
 
 /** Consolidation C4 (#1329): discovery + goal runs join the bridge, so
  *  the outcome kind covers them too. kindLabel (below) names each. */

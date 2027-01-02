@@ -17,7 +17,9 @@ import {
   storeReportAtGeneration,
   searchScheduledReports,
   toScheduledReportRecord,
-  SCHEDULED_REPORT_MAX_BODY_CHARS,
+  REPORT_BODY_R2_OFFLOAD_THRESHOLD_CHARS,
+  getScheduledReportById,
+  readReportServingProvider,
 } from "../src/services/scheduledReports";
 import type { SqlStorage } from "../src/orm";
 
@@ -51,9 +53,24 @@ describe("toScheduledReportRecord", () => {
     expect(rec.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
-  it("caps the body to stay far under the SQLite row limit", () => {
-    const rec = toScheduledReportRecord(report({ body: { x: "y".repeat(1_000_000) } }));
-    expect(rec.body.length).toBeLessThanOrEqual(SCHEDULED_REPORT_MAX_BODY_CHARS);
+  it("never truncates an oversize JSON body (101 evaluated rows, 5 matched)", () => {
+    // Regression 2027-01-01: scanned 101 / matched 5 rendered zero
+    // evaluated rows — the body was sliced at a hardcoded 200k cap,
+    // stored as invalid JSON, and silently dropped on read.
+    const allStocks = Array.from({ length: 101 }, (_, i) => ({
+      symbol: `SYM${i}`,
+      matched: i < 5,
+      detail: "x".repeat(2_500),
+    }));
+    const rec = toScheduledReportRecord(
+      report({ body: { totalScanned: 101, matchedCount: 5, allStocks } }),
+    );
+    expect(rec.body.length).toBeGreaterThan(REPORT_BODY_R2_OFFLOAD_THRESHOLD_CHARS);
+    const parsed = JSON.parse(rec.body) as {
+      allStocks: Array<{ symbol: string; matched: boolean }>;
+    };
+    expect(parsed.allStocks).toHaveLength(101);
+    expect(parsed.allStocks.filter((r) => r.matched)).toHaveLength(5);
   });
 
   it("survives a non-serializable body", () => {
@@ -78,6 +95,30 @@ describe("persist + search round trip (D1)", () => {
     expect(hits).toHaveLength(1);
     expect(hits[0].id).toBe(stored!.reportId);
     expect(hits[0].title).toContain("Technology");
+  });
+
+  it("stores and reads back an oversize screener body losslessly, no R2 bound", async () => {
+    const allStocks = Array.from({ length: 101 }, (_, i) => ({
+      symbol: `SYM${i}`,
+      matched: i < 5,
+      detail: "x".repeat(2_500),
+    }));
+    const stored = await storeReportAtGeneration(
+      report({
+        title: "NASDAQ100 oversize lossless screen",
+        body: { totalScanned: 101, matchedCount: 5, allStocks },
+      }),
+      env,
+    );
+    expect(stored?.reportId).toBeTruthy();
+    expect(stored?.fanout.body).toBe("inline_fallback");
+    const hits = await searchScheduledReports(env, "oversize lossless");
+    expect(hits).toHaveLength(1);
+    const parsed = JSON.parse(hits[0].body) as {
+      allStocks: Array<{ symbol: string; matched: boolean }>;
+    };
+    expect(parsed.allStocks).toHaveLength(101);
+    expect(parsed.allStocks.filter((r) => r.matched)).toHaveLength(5);
   });
 
   it("matches summary and body tokens, not only titles", async () => {
@@ -116,9 +157,7 @@ describe("persist + search round trip (D1)", () => {
     // (The frozen DO ensure keeps this contract.)
     // #7530: ensure is a D1 no-op seam now (schema pre-deploy);
     // it never throws, even on a broken store.
-    await expect(
-      ensureScheduledReportsTable(broken.AGENT_DB),
-    ).resolves.toBeUndefined();
+    await expect(ensureScheduledReportsTable(broken.AGENT_DB)).resolves.toBeUndefined();
   });
 
   it("ensureAuditReportSchema is idempotent", async () => {
@@ -144,5 +183,29 @@ describe("ORM integration (frozen DO table still in schema; D1 round-trips via t
     const hits = await searchScheduledReports(env, "technology");
     expect(hits.length).toBeGreaterThanOrEqual(1);
     expect(hits[0].title).toContain("Technology");
+  });
+});
+
+describe("serving provider provenance (harvested from report_serving_provider_4616)", () => {
+  it("stamps explicit servingProviderId or extracts it from body, source unchanged", () => {
+    const explicit = toScheduledReportRecord(report({ servingProviderId: "fmp" }));
+    expect(explicit.source).toBe("screener");
+    expect(explicit.servingProviderId).toBe("fmp");
+    const fromBody = toScheduledReportRecord(
+      report({ source: "iv_collection", body: { providerId: "polygon" } }),
+    );
+    expect(fromBody.servingProviderId).toBe("polygon");
+  });
+
+  it("stamps servingProviderId on the D1 row body; absent reads null", async () => {
+    const { env } = d1();
+    const res = await storeReportAtGeneration(
+      report({ generationId: "gen-4616", servingProviderId: "alpaca" }),
+      env,
+    );
+    const hit = await getScheduledReportById(env, res!.reportId);
+    expect(readReportServingProvider(hit!.body)).toBe("alpaca");
+    expect(readReportServingProvider("{}")).toBeNull();
+    expect(readReportServingProvider(null)).toBeNull();
   });
 });

@@ -12,7 +12,7 @@ import {
   absoluteReportUrl,
   optionsReportUrl,
   screenerReportUrl,
-} from "../../../services/screenerReportUrl";
+} from "../../suprares/core/screenerReportUrl";
 
 export function screenerOutcomeFromEvent(
   event: import("../../../events/screenerEvents").ScreenerEvent,

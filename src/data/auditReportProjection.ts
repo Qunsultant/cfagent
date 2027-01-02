@@ -27,7 +27,8 @@
  * Privacy: detailJson carries counts and statuses only, never
  * payloads; the audit detail is capped at 8000 chars (capText)
  * — report bodies are NOT capped here, the D1 writer stores
- * the full body (bound 200k by toScheduledReportRecord); no row
+ * the full body, untruncated (oversize bodies offload to R2
+ * past the externalized threshold in config/report-storage.json); no row
  * here carries auth material.
  */
 import type {
