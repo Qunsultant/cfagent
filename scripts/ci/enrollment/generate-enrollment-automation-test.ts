@@ -26,6 +26,7 @@ import {
   ENABLE_NATIVE_AUTO_MERGE_MUTATION,
   nativeAutoMergeAction,
   nativeQueueNotice,
+  formatGhError,
   nextPendingAction,
   // @ts-expect-error script module has no types
 } from "../../../../scripts/ci/enrollment/queue.mjs";
@@ -213,6 +214,10 @@ describe("enrollment automation (#8618)", () => {
     ).toBe("disable");
     expect(nativeAutoMergeAction(noPass, idle, policy)).toBe("none");
     expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("enablePullRequestAutoMerge");
+    // Planted regression run 53208660884: MergePullRequestMethod is not a
+    // defined GraphQL input type; correct type is PullRequestMergeMethod.
+    expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("$method: PullRequestMergeMethod!");
+    expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).not.toContain("MergePullRequestMethod");
     expect(ENABLE_NATIVE_AUTO_MERGE_MUTATION).not.toContain("enqueuePullRequest");
     expect(DISABLE_NATIVE_AUTO_MERGE_MUTATION).toContain("disablePullRequestAutoMerge");
     expect(decisionSummaryLine(9196, { action: "enable-native-auto-merge" })).toContain(
@@ -225,8 +230,20 @@ describe("enrollment automation (#8618)", () => {
     expect(isRetryableEnqueueError("FORBIDDEN")).toBe(false);
   });
 
+  it("gh failure names coded GraphQL error from stderr, never exit-1 only (#9150)", () => {
+    const e = Object.assign(new Error("Command failed: gh api graphql"), {
+      stderr: "GraphQL: Resource not accessible by integration (enablePullRequestAutoMerge)",
+      stdout: "",
+    });
+    expect(formatGhError(e)).toContain("Resource not accessible by integration");
+  });
+
   it("workflow is generated from declaration, thin caller, no duplicated shell logic", () => {
     expect(workflow).toBe(generateAutoMergeWorkflow(config));
+    expect(workflow).not.toContain("continue-on-error");
+    expect(workflow).not.toContain("|| github.token");
+    expect(workflow).toContain("steps.app-token.outputs.app-slug");
+    expect(workflow).toContain("steps.app-token.outputs.installation-id");
     expect(workflow).toContain("scripts/ci/enrollment/queue.mjs");
     expect(workflow).not.toContain("head_age");
     expect(workflow).not.toContain("900");
@@ -548,6 +565,26 @@ describe("pin catalogue (migrated from manual tests/pin_catalogue.test.ts)", () 
       expect(existsSync(new URL("../../../../" + e.test, import.meta.url)), e.test).toBe(true);
       expect(Array.isArray(e.triggers), e.test).toBe(true);
     }
+  });
+});
+// Generation: preserved contract retired equivalent manual test tests/watchlist_business_error.test.ts archived same PR, titles preserved, manual census shrinks, no doors import
+describe("FAILURE_WATCHLIST_UNAVAILABLE", () => {
+  it("has a business message for UI (not technical)", async () => {
+    const { getOutcome } = await import("../../../../src/outcomes/outcomeAspects");
+    const entry = getOutcome("FAILURE_WATCHLIST_UNAVAILABLE");
+    expect(entry?.businessMessage).toBe("Watchlist is not available. Your portfolio data is shown below.");
+    expect(entry?.businessMessage).not.toContain("404");
+    expect(entry?.businessMessage).not.toContain("E*TRADE");
+  });
+  it("BusinessError.toJSON() is safe for UI", async () => {
+    const { BusinessError } = await import("../../../../src/outcomes/outcomeAspects");
+    const err = new BusinessError("FAILURE_WATCHLIST_UNAVAILABLE", { httpStatus: 404 });
+    const json = err.toJSON();
+    expect(json.code).toBe("FAILURE_WATCHLIST_UNAVAILABLE");
+    expect(json.message).toBe("Watchlist is not available. Your portfolio data is shown below.");
+    expect(json.retryable).toBe(false);
+    expect(JSON.stringify(json)).not.toContain("Resource not found");
+    expect(JSON.stringify(json)).not.toContain("stack");
   });
 });
 `;
