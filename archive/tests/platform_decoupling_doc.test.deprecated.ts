@@ -1,3 +1,8 @@
+/* superseded-by: tests/ci/pr_closure/pr_closure_8843_acceptance_test.py
+   Harvested: platform decoupling document section assertions preserved
+   in the planted acceptance suite PlatformDecouplingDocHarvestedTest,
+   run in SupraOps QA ci-planted; Residue: none — manual flat test
+   retired on planted equivalence (#9185, manual census shrink). */
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -5,7 +10,7 @@ import * as path from "node:path";
 describe("Platform Decoupling & Agnosticism Assessment Document", () => {
   const docPath = path.join(
     process.cwd(),
-    "docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md"
+    "docs/architecture/enterprise/assessment/platform-decoupling-and-native-roadmap.md",
   );
 
   it("should exist in the docs/architecture/enterprise/assessment directory", () => {
