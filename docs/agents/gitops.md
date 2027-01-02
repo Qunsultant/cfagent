@@ -1135,7 +1135,7 @@ If a merge queue is required, enqueue the PR. Ensure GitHub Actions workflows ha
 
 **Merge entry is GitHub native (owner 2026-12-31, #8116) — pointer only.**
 Ruleset `protectmain` (1 approving review, stale approvals dismissed
-+ required checks green + merge queue) plus native **Merge when ready** (auto-merge, enabled on the PASS verdict) is the successor
++ required checks green + merge queue) plus native **Merge when ready** (auto-merge, enabled by the enrollment mechanism on the PASS verdict with read-back verification and loud failure when neither an auto-merge request nor a queue entry took) is the successor
 to custom enqueue; the retired `enqueuePullRequest` polling/retry/
 read-back is commented out in `scripts/ci/enrollment/queue.mjs` and
 archived at `archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs`,

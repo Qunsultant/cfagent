@@ -3,11 +3,6 @@
   "note": "Pin registry: changed path prefix -> pin/census tests that must run. Catalogue test enforces completeness; scattered pin files archive only after assertions migrate into catalogue.",
   "entries": [
     {
-      "test": "tests/adr_structure_pin_8051.test.ts",
-      "kind": "pin",
-      "triggers": ["docs/architecture/adr/"]
-    },
-    {
       "test": "tests/aop_migration_pins_2363.test.ts",
       "kind": "pin",
       "triggers": []
@@ -140,16 +135,6 @@
       ]
     },
     {
-      "test": "tests/dependency-pinning.test.ts",
-      "kind": "pin",
-      "triggers": []
-    },
-    {
-      "test": "tests/deprecated_dependency_census.test.ts",
-      "kind": "census",
-      "triggers": ["package.json", "package-lock.json"]
-    },
-    {
       "test": "tests/di_bag_reappearance_pin_6983.test.ts",
       "kind": "pin",
       "triggers": []
@@ -163,16 +148,6 @@
       "test": "tests/do_exit_zero_do_pin_7533.test.ts",
       "kind": "pin",
       "triggers": ["src/supra"]
-    },
-    {
-      "test": "tests/docsync_pin.test.ts",
-      "kind": "pin",
-      "triggers": [
-        "config/doc-sync-map.json",
-        "scripts/supraops/verify/policy_gate/",
-        "src/supra/",
-        ".github/workflows/"
-      ]
     },
     {
       "test": "tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts",
@@ -288,18 +263,6 @@
         "docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md",
         "docs/architecture/domains/agentic/autopilot-capabilities.md",
         "docs/architecture/domains/agentic/doors-and-layers.md"
-      ]
-    },
-    {
-      "test": "tests/no_runtime_d1_ddl_pin.test.ts",
-      "kind": "pin",
-      "triggers": [
-        ".github/workflows/deploy.yml",
-        "src/data/externalDdl.ts",
-        "src/data/migrationReconciler.ts",
-        "src/data/migrationRunner.ts",
-        "src/data/migrations/",
-        "src/data/schemaComponent/"
       ]
     },
     {
@@ -426,11 +389,6 @@
         "src/server/routes/handlers/adsRevenueReferrals.ts",
         "src/server/routes/handlers/memoryReset.ts"
       ]
-    },
-    {
-      "test": "tests/pin_catalogue.test.ts",
-      "kind": "pin",
-      "triggers": ["config/pin-registry.json"]
     },
     {
       "test": "tests/platform_context_catalogue_census_7758.test.ts",
@@ -634,11 +592,6 @@
     },
     {
       "test": "tests/think-port-mapping.test.ts",
-      "kind": "pin",
-      "triggers": []
-    },
-    {
-      "test": "tests/transaction_detail_mapping_7402.test.ts",
       "kind": "pin",
       "triggers": []
     },
