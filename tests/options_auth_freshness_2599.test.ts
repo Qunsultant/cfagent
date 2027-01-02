@@ -29,7 +29,7 @@ import {
   panelAuthResponse,
 } from "../src/services/optionsAuthFreshness";
 import type { ETradeAuthPreflightDeps } from "../src/services/etradeAuthPreflight";
-import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
+import { createYahooDataProvider } from "@supra/tap";
 import { recordStrategyScreenRun } from "../src/services/optionsServeRecord";
 
 function deps(over: Partial<ETradeAuthPreflightDeps>): ETradeAuthPreflightDeps {

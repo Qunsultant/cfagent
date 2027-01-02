@@ -255,3 +255,11 @@ describe("suprapub send door (#7858)", () => {
     ).toThrow(/no strategy registered for channel "slack"/);
   });
 });
+
+describe("SupraPub consumes provider failure scrubbing from the SupraTap barrel (#7665 slice A)", () => {
+  it("scrubs credential-shaped substrings through @supra/tap", async () => {
+    const tap = await import("@supra/tap");
+    expect(tap.scrubFailureMessage("failed api_key=supersecretvalue")).not.toContain("supersecretvalue");
+    expect(tap.scrubFailureMessage("plain failure")).toBe("plain failure");
+  });
+});

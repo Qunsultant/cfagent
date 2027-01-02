@@ -26,7 +26,7 @@ import {
 } from "../src/mcps/public/publicTradingMcp";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { BROKER_CATALOG } from "../src/trading";
-import { createPublicDataProvider } from "../src/trading/dataProviders/adapters";
+import { createPublicDataProvider } from "@supra/tap";
 import { parsePublicActivity, parsePublicTaxLots } from "../src/services/publicTrading";
 import { parsePublicPriceHistory } from "@supra/tap";
 import { publicActivityPageSize, resolvePublicBarsRequest } from "../src/config/publicData";

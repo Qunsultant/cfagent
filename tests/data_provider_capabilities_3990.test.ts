@@ -26,10 +26,10 @@ import {
   createNasdaqDataProvider,
   createPublicDataProviderFromEnv,
   createYahooDataProvider,
-} from "../src/trading/dataProviders/adapters";
-import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
+} from "@supra/tap";
+import { runDataProviderConformance } from "@supra/tap";
 import { createETradeService } from "../src/services/etrade";
-import { DATA_PROVIDER_CAPABILITIES } from "../src/trading/dataProviders/contract";
+import { DATA_PROVIDER_CAPABILITIES } from "@supra/tap";
 import {
   dataCapabilityUnavailable,
   dataProviderSupportsCapability,
@@ -286,7 +286,7 @@ describe("taxonomy: the kind map splits brokers from pure data providers", () =>
       DATA_PROVIDER_KINDS,
       BROKER_DATA_PROVIDER_IDS,
       PURE_DATA_PROVIDER_IDS,
-    } = await import("../src/trading/dataProviders/contract");
+    } = await import("@supra/tap");
     expect(Object.keys(DATA_PROVIDER_KINDS).sort()).toEqual([...DATA_PROVIDER_IDS].sort());
     expect(DATA_PROVIDER_KINDS.etrade).toBe("broker");
     expect(DATA_PROVIDER_KINDS.public).toBe("broker");
@@ -303,7 +303,7 @@ describe("taxonomy: the kind map splits brokers from pure data providers", () =>
   it("the client data-provider options are derived from the same kind map, one entry per id", async () => {
     const { DATA_PROVIDER_OPTIONS } = await import("../src/client/tenantProviders");
     const { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } =
-      await import("../src/trading/dataProviders/contract");
+      await import("@supra/tap");
     expect(DATA_PROVIDER_OPTIONS.map((o) => o.id).sort()).toEqual([...DATA_PROVIDER_IDS].sort());
     for (const opt of DATA_PROVIDER_OPTIONS) {
       expect(opt.kind).toBe(DATA_PROVIDER_KINDS[opt.id as keyof typeof DATA_PROVIDER_KINDS]);

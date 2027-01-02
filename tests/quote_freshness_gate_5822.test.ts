@@ -36,10 +36,7 @@ import {
 } from "../src/services/quoteCache";
 import type { NasdaqStockListing } from "@supra/tap";
 import type { ETradeQuote, MarketDataResearchQuote } from "../src/types";
-import type {
-  DataProvider,
-  DataRunContext,
-} from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataRunContext } from "@supra/tap";
 
 const RUN_CTX: DataRunContext = { runId: "pin-run", userLogin: "pin-user" };
 

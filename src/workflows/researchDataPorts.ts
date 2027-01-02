@@ -7,7 +7,7 @@
  *      `ResearchExecutor` SQLite owner (`research_runs` / `research_evaluations`).
  *   4. Task-ledger reconciliation re-export (`reconcileResearchTaskWithRunRecord`).
  */
-import type { DataProviderId } from "../trading/dataProviders/contract";
+import type { DataProviderId } from "@supra/tap";
 import type { IndexId } from "../trading/indexMembershipConfig";
 import type { FeedDatasetArtifact, FeedDatasetStore } from "@supra/tap";
 import type { ResearchEvaluation } from "../services/researchTypes";

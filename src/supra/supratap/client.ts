@@ -5,3 +5,5 @@
  * (seeds/feed) graph into the browser bundle.
  */
 export { UNIVERSE_DEFINITIONS, type UniverseDefinition } from "./seeds/universes";
+/** Provider contract vocabulary (SupraReg identity, browser-safe data only). */
+export * from "./core/providers/providerContract";

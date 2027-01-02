@@ -195,3 +195,27 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+
+## Slice A technical realization (#7665)
+
+Moved whole-file, imports only: `contract.ts` →
+`core/providers/providerContract.ts`, `registry.ts` →
+`core/routing/providerRouting.ts` (routing: primary plus
+declared gap-fill, explicit failure, no silent fallback),
+`lifecycle.ts`/`conformance.ts`/`fetchOutcome.ts`/
+`providerHealth.ts` → `core/providers/`, `adapters.ts` →
+`adapters/providers/providerAdapters.ts`. The capture/config
+store stubs' surface was already resident in `ports/` +
+`adapters/`; all originals plus the ten `src/data` delegate
+stubs are archived `.deprecated.ts` path-mirrored with
+superseded-by markers after import census showed zero callers
+both ways. `SUPRATAP_CONFIGURATION` is the one declaration
+(setting key, env knob, declared default, parser per parameter);
+`resolveSupraTapParameter` resolves stored SupraSet setting >
+env knob > declared default through the SupraSet settings-store
+port, refusing invalid values by name. `FEED_JOB_DEFAULTS`
+derives from the declaration. Cadence left the seed, catalogue,
+and feed-job definitions; `SUPRATIK_FEED_SCHEDULE_DEFAULT_INTERVAL_MINUTES`
+(monthly) and `resolveFeedScheduleIntervalMinutes` in
+`src/supra/supratik/config/feedScheduleDeclaration.ts` are the
+schedule declaration definition builders consume.

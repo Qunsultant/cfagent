@@ -45,7 +45,7 @@
  * module carries the record types and the port interface
  * ONLY (ADR 0002 R1/R2).
  */
-import type { DataProviderId } from "../trading";
+import { DataProviderId } from "@supra/tap";
 import type {
   FeedDatasetRunStatus,
   FeedDatasetRunTrigger,

@@ -44,23 +44,23 @@ import {
   createYahooDataProvider,
   verifyYahooDataProvider,
   type YahooCaptureDeps,
-} from "../src/trading/dataProviders/adapters";
+} from "@supra/tap";
 import {
   ensureCaptureTable,
   listCapturesByProvider,
   listCapturesByRun,
   listCaptureFailures,
   listFetchFailures,
-} from "../src/trading/dataProviders/captureStore";
+} from "@supra/tap";
 import {
   getProviderConfig,
   listCapabilityRoutes,
   listProviderConfigs,
   seedProviderConfigs,
-} from "../src/trading/dataProviders/providerConfigStore";
-import { transitionProvider } from "../src/trading/dataProviders/lifecycle";
-import { DataProviderRegistry } from "../src/trading/dataProviders/registry";
-import { runDataProviderConformance } from "../src/trading/dataProviders/conformance";
+} from "@supra/tap";
+import { transitionProvider } from "@supra/tap";
+import { DataProviderRegistry } from "@supra/tap";
+import { runDataProviderConformance } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,

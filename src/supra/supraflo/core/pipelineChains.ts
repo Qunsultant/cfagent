@@ -25,6 +25,7 @@
  * every chain the same way (#3931). There is no provider
  * special case here.
  */
+import { resolveFeedScheduleIntervalMinutes } from "../../supratik/config/feedScheduleDeclaration";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { pipeId } from "../../../services/executionTreeIds";
 import type { IndexId } from "../../../trading/indexMembershipConfig";
@@ -293,7 +294,7 @@ export function buildPipelineChainRegistry(
       dataset: feed.dataset,
       universe: feed.universe.label,
       universeIndex: feed.universe.index,
-      cadenceMinutes: resolveMinutesKnob(env, id, "CADENCE_MINUTES", feed.cadenceMinutes),
+      cadenceMinutes: resolveFeedScheduleIntervalMinutes(env, feed.id),
       stages,
       nodes,
     });

@@ -33,7 +33,7 @@ import type {
   DataProviderCapability,
   DataProviderId,
   Tier,
-} from "../../../trading/dataProviders/contract";
+} from "../core/providers/providerContract";
 
 // Issue #7654 — provider seeds live in SupraTap seed files, capability
 // routes are SupraReg registry bindings; this module

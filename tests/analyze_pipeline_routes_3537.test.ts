@@ -18,8 +18,8 @@
  * in-memory adapters. No live network.
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
-import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
+import { InMemoryProviderConfigAdapter } from "@supra/tap";
+import { InMemoryProviderCaptureAdapter } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -55,7 +55,7 @@ import {
   ensureAnalyzePipelineJobs,
   type AnalyzeJobSurfaceView,
 } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
-import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
+import type { DataProvider, DataResult, QuoteResult } from "@supra/tap";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
 
