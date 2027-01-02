@@ -70,7 +70,7 @@
       "@supra/reg/client": ["./src/supra/suprareg/client/index.ts"],
       "@supra/reg/seeding": ["./src/supra/suprareg/seeding/index.ts"],
       "@supra/reg/operations": ["./src/supra/suprareg/catalogue/operationCatalogue.ts"],
-      "@supra/reg/catalogue": ["./src/supra/suprareg/catalogue/providerCatalogue.ts"],
+      "@supra/reg/catalogue": ["./src/supra/suprareg/catalogue/vocabulary.ts"],
       "@supra/reg/providers": ["./src/supra/suprareg/client/stockScreenProviders.ts"],
       "@supra/reg": ["./src/supra/suprareg/index.ts"],
       "@supra/rec/ports": ["./src/supra/suprarec/ports/index.ts"],

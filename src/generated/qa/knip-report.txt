@@ -157,7 +157,7 @@ src/supra/suprawho/ports/index.ts: src/supra/suprawho/ports/index.ts
 src/trading/dataSources.ts: src/trading/dataSources.ts
 src/trading/sectorIds.ts: src/trading/sectorIds.ts
 Unused dependencies (1)
-package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator
+package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator, echarts
 Unused devDependencies (1)
 package.json: @axe-core/playwright, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, dependency-cruiser, eslint-plugin-boundaries, eslint-plugin-drizzle, eslint-plugin-import-x
 Unlisted dependencies (3)

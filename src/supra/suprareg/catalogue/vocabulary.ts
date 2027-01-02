@@ -177,3 +177,17 @@ export const CATALOGUE_AXES = {
  * to — never silently resolved.
  */
 export const CATALOGUE_CONFLATIONS: CatalogueConflation[] = vocabularySeed.conflations;
+
+/**
+ * Narrow provider-catalogue surface (@supra/reg/catalogue, #7665
+ * slice A): pure picker data + capability-route bindings for
+ * consumers that must not pull the @supra/reg server barrel
+ * (seeding/D1/route modules) into their graph — the SupraTap
+ * provider contract is client-reachable, and the server barrel
+ * dragged the server graph into the client bundle.
+ */
+export { BROKERS } from "./brokers";
+export { DATASETS, type DatasetId } from "./capabilities";
+export { PROVIDERS } from "./providers";
+export { SECTOR_IDS } from "./sectors";
+export { DEFAULT_CAPABILITY_ROUTES } from "../core/capabilityRoutes";
