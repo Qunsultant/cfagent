@@ -35,7 +35,7 @@ class PlantedSuitesWiredTest(unittest.TestCase):
         self.assertTrue(step[0]["required"])
         command = " ".join(step[0]["command"])
         for suite in [
-            "pr_closure_8843_test.py",
+            "pr_closure_generated_test.py",
             "pr_closure_8843_differential_test.py",
             "pr_closure_8843_completion_test.py",
             "pr_closure_8843_discovery_test.py",

@@ -1,3 +1,4 @@
+# @deprecated superseded-by: tests/ci/pr_closure/pr_closure_generated_test.py (generated from config/ci/pr-closure.json test_definition, #8843)
 """Planted regression tests for #8843 closure determinism defects.
 
 Census on origin/main 982cc805b:

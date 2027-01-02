@@ -128,5 +128,38 @@
         "generator": "src/supra/suprakit/generators/operations/generate-operations.mjs"
       }
     }
+  },
+  "test_definition": {
+    "generated_test": "tests/ci/pr_closure/pr_closure_generated_test.py",
+    "generator": "scripts/ci/pr_closure/generate-closure-test.mjs",
+    "exception_policy": "alert_hold_never_reopen",
+    "exception_sources": ["successor_discovery", "successor_proof", "harvest", "disposition"],
+    "duplicate_cases": [
+      {
+        "field": "absorption",
+        "test_name": "test_conflicting_duplicate_absorption_fails_named",
+        "append": {
+          "path": "src/a.ts",
+          "kind": "deleted",
+          "evidence": "absent in successor merge tree"
+        }
+      },
+      {
+        "field": "old_delta",
+        "test_name": "test_conflicting_duplicate_old_delta_fails_named",
+        "set": [
+          { "path": "src/a.ts", "hunks_total": 1, "delta_lines_total": 2 },
+          { "path": "src/a.ts", "hunks_total": 9, "delta_lines_total": 2 }
+        ]
+      },
+      {
+        "field": "generated_obsolete",
+        "test_name": "test_conflicting_duplicate_generated_record_fails_named",
+        "set": [
+          { "path": "src/a.ts", "reason": "stale output" },
+          { "path": "src/a.ts", "reason": "different record" }
+        ]
+      }
+    ]
   }
 }

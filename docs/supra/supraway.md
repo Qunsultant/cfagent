@@ -1443,6 +1443,7 @@ judged only by its generator/source proof (mapped) or header-generator
 blob proof (unmapped), never by allowance or artifact evolution;
 mechanism home [verify.md](supraops/verify.md), pointer only here.
 
+Generated planted tests: closure test from config/ci/pr-closure.json test_definition, flaky-quarantine test from tests/flaky-quarantine.json; generators wired gen/gen:check, manual equivalents retired (#8843).
 **Addition 2026-12-31 (#9182):** a moved generator proves closure
 through its config-declared predecessor only when absent at the old
 head, with source/generator presence required; mechanism home

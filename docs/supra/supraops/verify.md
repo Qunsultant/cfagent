@@ -23,15 +23,15 @@
 8. Pre-merge review gate (owner direction 2026-12-30)
 9. Executive summary
 10. How to read this document
-1. Policy Gate — Automated
-2. SupraOps QA — Automated
-3. Conformance Census — Automated Ratchet
-4. Enrollment — Automated
-5. Branch Ruleset — Automated
-6. Superseded Closure — Automated/Partial
-7. Reviewer Judgment — Not Automated
-8. Target State — Future Architecture
-9. Duty Review — Shared Standard, Daily Rotation
+11. Policy Gate — Automated
+12. SupraOps QA — Automated
+13. Conformance Census — Automated Ratchet
+14. Enrollment — Automated
+15. Branch Ruleset — Automated
+16. Superseded Closure — Automated/Partial
+17. Reviewer Judgment — Not Automated
+18. Target State — Future Architecture
+19. Duty Review — Shared Standard, Daily Rotation
 20. Drift control
 21. Approval workflow
 22. GitOps modularization audit (owner 2026-12-31)
@@ -416,18 +416,22 @@ Stages:
 
 Risks and mitigations:
 
-| Risk             | Mitigation                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Reviewer bottleneck | Checklist only here; shared standard, daily rotation, and routing are defined in `docs/agents/roles-and-review.md` with roster in `docs/supra/supraone.md` section 5 — not duplicated here. No tier waives PASS. |
-| Head churn       | Exact head frozen under review; any new commit voids PASS and triggers re-review of the new head.                                                                                                                                                                                                                                                                                                      |
-| Review timeout   | No reviewer verdict within `premerge.process.reviewTimeoutMinutes` (owner-set, at most `premerge.process.reviewTimeoutMaxMinutes`) of ready exact head routes review lead -> co-lead1 -> co-lead2 (`premerge.process.reviewRoute`, existing duty roster, author excluded, existing agents, one mechanism). PASS is reviewer agreement on exact head; timeout never auto-PASSes; proposer is never approver. |
-| Duplicate checks | One conformance mechanism: existing Policy Gate + SupraOps QA, CEO single owner; every recurring mechanical defect class becomes one automatic check with a planted bypass fixture.                                                                                                                                                                                                                    |
+| Risk                | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reviewer bottleneck | Checklist only here; shared standard, daily rotation, and routing are defined in `docs/agents/roles-and-review.md` with roster in `docs/supra/supraone.md` section 5 — not duplicated here. No tier waives PASS.                                                                                                                                                                                            |
+| Head churn          | Exact head frozen under review; any new commit voids PASS and triggers re-review of the new head.                                                                                                                                                                                                                                                                                                           |
+| Review timeout      | No reviewer verdict within `premerge.process.reviewTimeoutMinutes` (owner-set, at most `premerge.process.reviewTimeoutMaxMinutes`) of ready exact head routes review lead -> co-lead1 -> co-lead2 (`premerge.process.reviewRoute`, existing duty roster, author excluded, existing agents, one mechanism). PASS is reviewer agreement on exact head; timeout never auto-PASSes; proposer is never approver. |
+| Duplicate checks    | One conformance mechanism: existing Policy Gate + SupraOps QA, CEO single owner; every recurring mechanical defect class becomes one automatic check with a planted bypass fixture.                                                                                                                                                                                                                         |
 
 Review cadence is `premerge.process.reviewCadenceMinutes` in
 `config/ci/policy-gate.json`; thresholds and lists for checks
 (ae)-(ak) are externalized in the same `premerge` block. The
 trusted-base evaluator reads that config from main, so a PR
 cannot weaken its own gate.
+
+Watchdog mechanism defect: verifier exception alert/hold, never reopen (#8843).
+
+Closure planted test is generated from config/ci/pr-closure.json test_definition; flaky-quarantine test is generated from tests/flaky-quarantine.json; manual equivalents retired (#8843).
 
 ### 8.1 Approval criteria — full inventory, automation, no drift
 
@@ -774,9 +778,9 @@ census shrink same PR, docs updated here only.
 
 ## 23. Changelog
 
-| Date       | Change                                                                        |
-| ---------- | ----------------------------------------------------------------------------- |
-| 2026-12-31 | Professional structure and numbered headings; issue references moved to plan. |
+| Date       | Change                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-31 | Professional structure and numbered headings; issue references moved to plan.                                                                                                                                                                                                                                                                                                                   |
 | 2026-12-31 | Criteria 163-167: every issue/PR updates owning capability docs same PR; plan tracker/evolution; zero issue/PR refs outside plan; docs/code sync gen:check. Phase stubs retained as generated-index placeholders, content home supraops.md/verify.md, archive only with generated-index successor. gitops.md issue refs are process provenance, removal tracked in plan, not capability design. |
-| 2026-12-31 | Criteria 176-183 checklist only; review process home roles-and-review, duty roster home supraone section 5, pointer only here. |
-| 2026-12-31 | Criteria 184-191 submitter PASS-ready declaration: self-checked checklist, required green exact head, documentation first, census shrink, consumer, proof plan; reviewer verifies, false PASS-ready is DEFECTS. |
+| 2026-12-31 | Criteria 176-183 checklist only; review process home roles-and-review, duty roster home supraone section 5, pointer only here.                                                                                                                                                                                                                                                                  |
+| 2026-12-31 | Criteria 184-191 submitter PASS-ready declaration: self-checked checklist, required green exact head, documentation first, census shrink, consumer, proof plan; reviewer verifies, false PASS-ready is DEFECTS.                                                                                                                                                                                 |

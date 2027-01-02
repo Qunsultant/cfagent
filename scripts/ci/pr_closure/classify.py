@@ -91,6 +91,8 @@ def is_comment(line):
 
 def parse_hunks(patch):
     hunks, current = [], None
+    if patch is not None and not isinstance(patch, str):
+        raise TypeError(f"patch must be str, got {type(patch).__name__}")
     for raw in (patch or "").splitlines():
         if raw.startswith("@@"):
             if current and (current["added"] or current["removed"]):

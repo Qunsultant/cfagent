@@ -927,7 +927,6 @@ Scope-Acceptance: <measurable proof Verify will check>
 
 The same definition is declared in the issue at creation (task template Scope definition block — Plan: product/feature/capability; Design: paths; Build: generated/tests/docs; Verify: acceptance), validated before build by `scripts/supraops/verify/validate_issue_definition.py` against `config/ci/pr-scope.json` (requiredFields/fieldPhases/placeholderValues externalized there), and carried unchanged into the PR body. Policy Gate check (ad) measures the generated changed-file census against this definition (owning capability home + declared paths + `config/ci/pr-scope.json` always-allowed): any changed file outside the declared scope fails by name with the in/out census and conformance %. Census credit (manual-test retirement, residency) only counts inside declared scope — never absorb unrelated files to move a count (owner direction 2026-12-29, issue #9080).
 
-
 Automatic pre-merge gate checks (ae)-(ak) (owner direction 2026-12-30, CEO-aimp sole owner) run in this same Policy Gate before merge: identity/scope recomputed with no pure-docs skip, census claims recomputed shrink-only, doors ban, near-duplicate diff, generated-generator proof, wired consumer plus Fixes proof, architecture homes. CEO reviews every PR before merge first on top of the automation; PASS is reviewer agreement on exact head, process and 30-minute duty-roster routing in `docs/supra/supraops/verify.md`. Mechanism and thresholds: `docs/supra/supraops.md`, `config/ci/policy-gate.json` `premerge`.
 Enrollment judges required checks by name only (`config/ci/enrollment.json` `requiredChecks`): advisory checks never block enrollment, and the status-check rollup is paginated to exhaustion (`enrollment.contextsPageSize`, one mechanism in `scripts/ci/enrollment/verdict.mjs` consumed by queue and auto-ready) so a required check past the first page is seen, never read as missing forever. The format check is line-scoped: a touch fails only when a changed line is itself unformatted, pre-existing whole-file debt on untouched lines is named as baseline debt and does not block. Full verification emits one named annotation per failing sub-step, and the planted CI suites run as its `ci-planted` step (issue #9080).
 
@@ -1135,20 +1134,21 @@ If a merge queue is required, enqueue the PR. Ensure GitHub Actions workflows ha
 
 **Merge entry is GitHub native (owner 2026-12-31, #8116) — pointer only.**
 Ruleset `protectmain` (1 approving review, stale approvals dismissed
-+ required checks green + merge queue) plus native **Merge when ready** (auto-merge, enabled by the enrollment mechanism on the PASS verdict with read-back verification and loud failure when neither an auto-merge request nor a queue entry took) is the successor
-to custom enqueue; the retired `enqueuePullRequest` polling/retry/
-read-back is commented out in `scripts/ci/enrollment/queue.mjs` and
-archived at `archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs`,
-nothing deleted. Root cause and full process: one home
-[`docs/supra/supraops/verify.md`](../supra/supraops/verify.md)
-"Pre-merge review gate" stage 4 — do not restate it here. What
-stays custom is only the PASS-only auto-merge label + explicit
-decision summary (`queue.mjs` label mode; `pr`/`branch`/`sweep`
-are a native-queue notice/no-op so `auto-merge-trusted.yml` does
-not break; simplifying that workflow to label-only is the named
-follow-up). `node scripts/ci/enrollment/delivery-state-cli.mjs`
-still reads one PR's payload and names the state; a dead
-auto-merge method outside `allowedMergeMethods` still never merges.
+
+- required checks green + merge queue) plus native **Merge when ready** (auto-merge, enabled by the enrollment mechanism on the PASS verdict with read-back verification and loud failure when neither an auto-merge request nor a queue entry took) is the successor
+  to custom enqueue; the retired `enqueuePullRequest` polling/retry/
+  read-back is commented out in `scripts/ci/enrollment/queue.mjs` and
+  archived at `archive/scripts/ci/enrollment/queue-enqueue.deprecated.mjs`,
+  nothing deleted. Root cause and full process: one home
+  [`docs/supra/supraops/verify.md`](../supra/supraops/verify.md)
+  "Pre-merge review gate" stage 4 — do not restate it here. What
+  stays custom is only the PASS-only auto-merge label + explicit
+  decision summary (`queue.mjs` label mode; `pr`/`branch`/`sweep`
+  are a native-queue notice/no-op so `auto-merge-trusted.yml` does
+  not break; simplifying that workflow to label-only is the named
+  follow-up). `node scripts/ci/enrollment/delivery-state-cli.mjs`
+  still reads one PR's payload and names the state; a dead
+  auto-merge method outside `allowedMergeMethods` still never merges.
 
 Queue grouping (issue #4088): the queue groups at most 5 entries per group with ALLGREEN. The grouping value is an owner setting, recorded here when changed; a larger group size is tried and observed on a busy window, and reverted if a red entry blocks groups more than it helps. ALLGREEN and the required checks are unchanged by grouping. **Live settings (verified 2026-12-02 from ruleset 25543527, #7096):** min entries to merge 1, max entries to merge 5, **wait 0 min**, **check-response timeout 15 min**, merge method REBASE then; **2026-12-15 owner flip: queue SQUASH, allowed Rebase+Squash (#7712)**. (Earlier text recorded wait 5 min / timeout 60 min from a 2026-10-30 user report; the live values are 0 / 15 — either the settings changed with no record, or the report was a misreport. Owner to confirm.)
 
@@ -1998,3 +1998,7 @@ Architecture QA: a capability barrel re-exporting its own generated definition h
 ## Baseline idempotence (#8399)
 
 Delivery rule: a PR touching schema regenerates the baseline in the same PR; mechanism and gate codes live in `docs/supra/supraops.md` (Baseline idempotence).
+
+Watchdog verifier exception: alert and hold, never reopen; reopen only on proven FAIL (#8843).
+
+Batched-rename guard counts deletions the PR would land; a path restored identical to merge-base before submission is net-zero, not a deletion (#8843).
