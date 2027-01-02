@@ -20,7 +20,7 @@ src/data/evaluations/v1/manifest.json
 src/data/evaluations/v2/cases.json
 src/data/evaluations/v2/manifest.json
 src/services/researchEvaluationDatasets.ts
-tests/docker_miniflare_container.test.ts
+tests/supra/supraops/component/docker-miniflare-container.generated.contract.small.i2.test.ts
 tests/evaluations/injection/v1/cases.json
 tests/evaluations/injection/v1/manifest.json
 tests/evaluations/injection/v2/cases.json

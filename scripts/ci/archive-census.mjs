@@ -260,7 +260,7 @@ export function census(root) {
   };
 }
 
-/** Conformance census (#8116/#8163): hand doors, duplicate homes,
+/** Conformance census (#8116/#8163): duplicate homes,
  * non-resident code, manual tests — same generated baseline, same
  * ratchet, parameters externalized in config/ci/conformance-census.json. */
 export function conformanceCensus(root) {
