@@ -4,6 +4,8 @@ Double-archive retirement on #8936: 20 `archive/archive/**` copies deleted, sing
 
 SupraOps QA format step: `scripts/supraops/format-check.mjs` runs Prettier `--check` on changed code/config files, applying `config/prettierignore` mechanically. A pre-existing unformatted file touched only for a small defect fix is listed in `config/prettierignore` with its reason (#8682, #8698, #8954) instead of forcing a whole-file reformat that buries the fix and re-adds legacy lines as added lines for trusted Policy Gate checks; the entry is removed in the slice that reformats that file.
 
+Policy Gate merge_group aggregate runs diff-only with no PR body; body-dependent check legs (e.g. check (ai) renamed-generated-file Generation: leg) are enforced in per-PR evaluation only, never in the aggregate, so queued PRs are not ejected on declarations the aggregate cannot read.
+
 Client-graph gate (#8912): required `client-graph` full-verification step runs `tests/client_graph_no_node_8328.test.ts`, reading client import allow/block lists from `clientImports` in `config/full-verification.json` (block wins, `@supra/*` default-deny; add/remove entries config-only, no code change).
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
@@ -81,22 +83,6 @@ Consolidated away by #7712 (functions preserved, files removed):
 
 CI machinery layout (#8758 slice 3): see the sole home,
 [docs/supra/supraops.md](../../../supra/supraops.md).
-
-## Composite setup action (#9205)
-
-`.github/actions/setup-node-workspace` is the one in-job setup sequence
-after checkout: Node from `.nvmrc`, npm/`node_modules` caches, `npm ci`
-only on an exact `node_modules` cache miss (lockfile-keyed, the same cache
-`ci.yml` uses), and generated outputs (`run`/`artifact`/`none`), with
-optional Vitest/Playwright caches and a deliberate re-checkout mode.
-Checkout itself stays in each calling job, because a local composite
-action is read from the workspace and cannot perform the first checkout.
-Callers keep triggers, permissions, job names, checkouts, exact
-`npm ci` arguments, and every post-setup step unchanged; action pins bump
-in this one file. Migrated callers: SupraOps QA
-(`.github/workflows/supraops-qa.yml`) and the Deploy and Post-deploy QA
-jobs in `.github/workflows/deploy.yml`. `ci.yml` migration is held for its
-own slice under #9200.
 
 ## Definition validator step (#9162)
 
