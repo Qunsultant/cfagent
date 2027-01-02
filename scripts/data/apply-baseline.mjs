@@ -28,8 +28,11 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -150,6 +153,154 @@ export function restore(backupFile, dbFile) {
   } catch (e) {
     throw new DbEvolutionError(C.restoreFailed, `${backupFile} -> ${dbFile}: ${e.message}`);
   }
+}
+
+/**
+ * Effective retention: every value and env name comes from
+ * config/db-evolution.json backupRetention; missing/invalid config or
+ * env override fails closed with the coded backup error (#9153).
+ */
+export function backupRetention(env = process.env) {
+  const cfg = CONFIG.backupRetention;
+  const required = [
+    "maxBackups",
+    "maxBackupsEnv",
+    "maxAgeDays",
+    "maxAgeDaysEnv",
+    "externalDirEnv",
+    "statusFile",
+    "scheduleIntervalSeconds",
+    "scheduleIntervalEnv",
+  ];
+  if (!cfg || required.some((k) => cfg[k] === undefined || cfg[k] === ""))
+    throw new DbEvolutionError(
+      C.backupFailed,
+      `config/db-evolution.json backupRetention missing field(s): ${required
+        .filter((k) => !cfg || cfg[k] === undefined || cfg[k] === "")
+        .join(",")}`,
+    );
+  const num = (raw, fallback, envName) => {
+    if (raw === undefined || raw === "") return fallback;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0)
+      throw new DbEvolutionError(C.backupFailed, `${envName}=${raw} is not a positive number`);
+    return Math.floor(n);
+  };
+  const maxBackups = num(env[cfg.maxBackupsEnv], cfg.maxBackups, cfg.maxBackupsEnv);
+  const maxAgeDays = num(env[cfg.maxAgeDaysEnv], cfg.maxAgeDays, cfg.maxAgeDaysEnv);
+  const scheduleIntervalSeconds = num(
+    env[cfg.scheduleIntervalEnv],
+    cfg.scheduleIntervalSeconds,
+    cfg.scheduleIntervalEnv,
+  );
+  if (!(maxBackups > 0) || !(maxAgeDays > 0))
+    throw new DbEvolutionError(
+      C.backupFailed,
+      `backupRetention maxBackups=${cfg.maxBackups} maxAgeDays=${cfg.maxAgeDays} must be positive`,
+    );
+  return {
+    maxBackups,
+    maxAgeDays,
+    externalDir: env[cfg.externalDirEnv] || null,
+    statusFile: cfg.statusFile,
+    scheduleIntervalSeconds,
+  };
+}
+
+function listBackups(backupDir) {
+  if (!existsSync(backupDir)) return [];
+  return readdirSync(backupDir)
+    .filter((n) => n.startsWith("backup-") && n.endsWith(".sqlite"))
+    .map((name) => {
+      const file = path.join(backupDir, name);
+      const st = statSync(file);
+      return { name, file, bytes: st.size, mtimeMs: st.mtimeMs };
+    })
+    .sort((a, b) => b.mtimeMs - a.mtimeMs);
+}
+
+/** Rotation: prune beyond count/age; the newest backup is never pruned. */
+export function pruneBackups(backupDir = CONFIG.backupDir, opts = {}) {
+  const { maxBackups, maxAgeDays } = { ...backupRetention(opts.env), ...opts };
+  const now = opts.now ?? Date.now();
+  const pruned = [];
+  listBackups(backupDir).forEach((b, i) => {
+    const tooMany = i >= maxBackups;
+    const tooOld = now - b.mtimeMs > maxAgeDays * 86400000;
+    if (i > 0 && (tooMany || tooOld)) {
+      rmSync(b.file, { force: true });
+      pruned.push(b.name);
+    }
+  });
+  return pruned;
+}
+
+/** Operator status: count, bytes, latest/oldest, effective retention. */
+export function backupStatus(backupDir = CONFIG.backupDir, env = process.env) {
+  const backups = listBackups(backupDir);
+  const retention = backupRetention(env);
+  return {
+    code: C.ok,
+    backupDir,
+    count: backups.length,
+    totalBytes: backups.reduce((s, b) => s + b.bytes, 0),
+    latest: backups[0]?.name ?? null,
+    oldest: backups.at(-1)?.name ?? null,
+    externalDir: retention.externalDir,
+    retention: {
+      maxBackups: retention.maxBackups,
+      maxAgeDays: retention.maxAgeDays,
+      scheduleIntervalSeconds: retention.scheduleIntervalSeconds,
+    },
+  };
+}
+
+export function writeBackupStatus(backupDir = CONFIG.backupDir, env = process.env) {
+  mkdirSync(backupDir, { recursive: true });
+  const status = backupStatus(backupDir, env);
+  writeFileSync(
+    path.join(backupDir, backupRetention(env).statusFile),
+    JSON.stringify(status, null, 2) + "\n",
+  );
+  return status;
+}
+
+/** Standalone restore verification: restore to temp, integrity + fingerprint. */
+export function verifyRestore(backupFile) {
+  const dir = mkdtempSync(path.join(tmpdir(), "db-backup-verify-"));
+  try {
+    const restored = path.join(dir, "restored.sqlite");
+    restore(backupFile, restored);
+    const equal = fingerprint(restored).hash === fingerprint(backupFile).hash;
+    if (!equal) throw new DbEvolutionError(C.restoreFailed, `${backupFile} fingerprint mismatch`);
+    return { code: C.ok, backupFile, fingerprintEqual: true };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Scheduled backup entrypoint for existing SupraTik/SupraFlo/Docker
+ * scheduling: backup, verify-restore, external copy when configured,
+ * rotation, status manifest. No second scheduler or snapshot mechanism.
+ */
+export function scheduledBackup(dbFile, opts = {}) {
+  const backupDir = opts.backupDir ?? CONFIG.backupDir;
+  const env = opts.env ?? process.env;
+  const backupFile = backup(dbFile, backupDir);
+  const verified = verifyRestore(backupFile);
+  const externalDir = opts.externalDir ?? backupRetention(env).externalDir;
+  let externalFile = null;
+  if (externalDir) {
+    mkdirSync(externalDir, { recursive: true });
+    externalFile = path.join(externalDir, path.basename(backupFile));
+    copyFileSync(backupFile, externalFile);
+    integrity(externalFile);
+    pruneBackups(externalDir, { env });
+  }
+  const pruned = pruneBackups(backupDir, { env });
+  const status = writeBackupStatus(backupDir, env);
+  return { code: C.ok, backupFile, externalFile, verified, pruned, status };
 }
 
 function drizzleKitBin() {
@@ -328,7 +479,9 @@ export function evolve(dbFile, { backupDir } = {}) {
     const recovered = recover(dbFile);
     migrate(dbFile);
     const verified = verify(dbFile);
-    return { ...verified, recovered: recovered.action, backupFile };
+    const pruned = backupFile ? pruneBackups(backupDir ?? CONFIG.backupDir) : [];
+    const status = backupFile ? writeBackupStatus(backupDir ?? CONFIG.backupDir) : null;
+    return { ...verified, recovered: recovered.action, backupFile, pruned, status };
   } catch (e) {
     if (backupFile) restore(backupFile, dbFile);
     throw e;
@@ -530,22 +683,55 @@ export function proof() {
     out.push(
       `backup-restore ${fingerprint(restored).hash === fingerprint(clean).hash ? C.ok : "MISMATCH"}`,
     );
+
+    // Retention/external/status/verify: scheduled backup completes the
+    // pre-migrate-only mechanism; planted old backups prune, newest kept.
+    const schedDir = path.join(dir, "scheduled");
+    const externalDir = path.join(dir, "external");
+    mkdirSync(schedDir, { recursive: true });
+    const old = new Date(Date.now() - 90 * 86400000);
+    for (const n of ["backup-old-1.sqlite", "backup-old-2.sqlite"]) {
+      const f = path.join(schedDir, n);
+      copyFileSync(clean, f);
+      utimesSync(f, old, old);
+    }
+    const sched = scheduledBackup(clean, { backupDir: schedDir, externalDir });
+    out.push(
+      `scheduled-backup ${sched.code} external=${existsSync(sched.externalFile)} verified=${sched.verified.fingerprintEqual} pruned=${sched.pruned.length} statusCount=${sched.status.count}`,
+    );
+    out.push(
+      `backup-status ${backupStatus(schedDir).latest === path.basename(sched.backupFile) ? C.ok : "MISMATCH"} retention=${sched.status.retention.maxBackups}/${sched.status.retention.maxAgeDays}`,
+    );
+    out.push(`verify-restore ${verifyRestore(sched.backupFile).code}`);
     return out;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
+/** One CLI for every entrypoint: proof, evolve, scheduled backup, status, verify. */
+export function runCli(argv = process.argv.slice(2)) {
+  if (argv.includes("--proof")) {
+    for (const l of proof()) console.log(`DB_EVOLUTION_PROOF ${l}`);
+    console.log("DB_EVOLUTION_PASS");
+  } else if (argv[0] === "--backup" && argv[1])
+    console.log(JSON.stringify(scheduledBackup(argv[1])));
+  else if (argv[0] === "--status")
+    console.log(JSON.stringify(backupStatus(argv[1] ?? CONFIG.backupDir)));
+  else if (argv[0] === "--verify-restore" && argv[1])
+    console.log(JSON.stringify(verifyRestore(argv[1])));
+  else if (argv[0]) console.log(JSON.stringify(evolve(argv[0])));
+  else {
+    console.error(
+      "usage: db-evolution.mjs --proof | --backup <dbFile> | --status [backupDir] | --verify-restore <backupFile> | <dbFile>",
+    );
+    process.exit(2);
+  }
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
-    if (process.argv.includes("--proof")) {
-      for (const l of proof()) console.log(`DB_EVOLUTION_PROOF ${l}`);
-      console.log("DB_EVOLUTION_PASS");
-    } else if (process.argv[2]) console.log(JSON.stringify(evolve(process.argv[2])));
-    else {
-      console.error("usage: db-evolution.mjs --proof | <dbFile>");
-      process.exit(2);
-    }
+    runCli();
   } catch (e) {
     console.error(e.message);
     process.exit(1);
