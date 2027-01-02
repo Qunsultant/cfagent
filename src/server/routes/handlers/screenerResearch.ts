@@ -59,7 +59,7 @@ import {
   scheduledJobOutcomeStoreFromAuditEvents,
   type ScheduledJobId,
   type ScheduledJobOutcomeInput,
-} from "../../../observability/scheduledJobOutcomes";
+} from "../../../supra/supraobs/core/scheduledJobOutcomes";
 import { resourceSlackPost } from "../../../agents/resourceGoals";
 import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
@@ -68,8 +68,8 @@ import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors"
 import type { ResearchExecutor } from "../../../supra/suprares/core/researchExecutor";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
@@ -1653,7 +1653,7 @@ export async function handleScreenerResearchRoutes(
       const { workflowAcceptedResponse, workflowTenantId } =
         await import("../../../workflows/screenerWorkflowRoutes");
       const { createObservabilitySink } =
-        await import("../../../observability/createObservabilityPorts");
+        await import("../../../supra/supraobs/ports/createObservabilityPorts");
       const { WorkflowError } = await import("../../../supra/supraflo/ports/workflowPorts");
       const idempotencyKey = `goal-screen:manual:${userLogin}:${scenario.goalKind}:${new Date().toISOString()}`;
       // Issue #2186 (slice 10): monetization ON routes the workflow

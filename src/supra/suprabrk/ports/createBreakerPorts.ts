@@ -33,7 +33,7 @@ import {
   type BreakerStateChangeEvent,
   type CircuitBreaker,
 } from "./breakerPorts";
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type { BreakerStateStore } from "./breakerStateStorePorts";
 import { DurableCircuitBreaker } from "../adapters/durableBreakerAdapter";
 import { InMemoryCircuitBreaker } from "../adapters/inMemoryBreakerAdapter";

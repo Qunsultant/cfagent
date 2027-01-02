@@ -33,7 +33,7 @@
  * failing the breaker operation (the #1740 emitter pattern).
  */
 
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type { RetryPolicy } from "@supra/set";
 import { createStructuredLogger } from "@supra/obs";
 import { createObservabilitySink } from "@supra/obs";

@@ -63,7 +63,7 @@
 
 import { ETradeAgenticPaymentService } from "../../../services/agenticPayments";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
-import { deterministicSpanId } from "../../../observability/meshTrace";
+import { deterministicSpanId } from "../../../supra/supraobs/core/meshTrace";
 import {
   aggregateCfpayRevenue,
   buildCfpayChargeTransaction,
@@ -368,8 +368,8 @@ import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/a
 import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
 import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

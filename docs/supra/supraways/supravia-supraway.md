@@ -200,7 +200,7 @@ at typecheck. Reference implementation: the stock screener
 **Intent:** predictable paths a consumer can guess and a machine
 can generate; one definition, every spelling derived.
 **Determinism:** deterministic generation + census pin.
-**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
+**Evidence:** `tests/supra/supravia/component/supravia-path-grammar.generated.contract.small.i2.test.ts` — screener
 paths conform and equal their resource generation; platform
 violations on slug-mounted paths are grandfathered by name as a
 ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
