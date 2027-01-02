@@ -77,7 +77,7 @@ describe("defineOperation generated contract (#7800/#8621)", () => {
  * from the one definition registry (SCREENER_DOOR_DEFINITIONS).
  * #8578 slice 1 — one operation definition: defineOperation carries
  * schema + permission + named service + immutable generated
- * operationId; the 13 screener operations are declared through
+ * operationId; the 14 screener operations are declared through
  * it (no parallel ScreenerOperation definition shape, no second
  * hand-written MCP input except the screen_run tool envelope
  * declared inside the same definition).
@@ -171,8 +171,8 @@ describe("one definition (#8578)", () => {
   });
 
   it("screener 13 are defineOperation definitions; operations view derives from them", () => {
-    expect(SCREENER_DOOR_DEFINITIONS).toHaveLength(13);
-    expect(SCREENER_OPERATIONS).toHaveLength(13);
+    expect(SCREENER_DOOR_DEFINITIONS).toHaveLength(14);
+    expect(SCREENER_OPERATIONS).toHaveLength(14);
     for (const [i, def] of SCREENER_DOOR_DEFINITIONS.entries()) {
       const name = SCREENER_OPERATION_NAMES[i];
       expect(def.operationId).toBe(`api_${name}`);
