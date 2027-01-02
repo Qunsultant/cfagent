@@ -334,7 +334,13 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/pay/modes",
       "@supra/pay/x402-verifier",
       "@supra/sku/*",
-      "@supra/que/*",
+      // @supra/que/consumers is a named composition entry (#7665
+      // slice 1, @supra/rec/ports precedent): event consumers
+      // compose SupraFlo/SupraPub, so barrel export cycles through
+      // SupraFlo barrel consumers. Deep paths stay banned.
+      "@supra/que/core/*",
+      "@supra/que/ports/*",
+      "@supra/que/adapters/*",
       "@supra/cap/*",
       "@supra/sim/*",
       "@supra/box/*",

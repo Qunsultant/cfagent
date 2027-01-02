@@ -2,7 +2,7 @@
  * SupraQue failed-delivery retry envelope (#7890 slice C,
  * refs #7859, parent #7579) — the claim-check message a
  * failed SupraPub send publishes through the existing
- * MessageProducer port (src/messaging/messagingPorts.ts).
+ * MessageProducer port (src/supra/supraque/ports/messagingPorts.ts).
  *
  * Claim-check discipline (messagingPorts.ts header): the
  * envelope carries references only — the SupraRec outcome
@@ -18,7 +18,7 @@
  * config, pinned in screenerEventsConsumer.ts). No new queue
  * is invented for this slice.
  */
-import type { MessageEnvelope } from "../../../messaging/messagingPorts";
+import type { MessageEnvelope } from "../ports/messagingPorts";
 
 /** The one envelope type for a failed-delivery retry. */
 export const DELIVERY_RETRY_EVENT_TYPE = "suprapub.delivery_retry";

@@ -132,7 +132,7 @@ export interface Env {
   // Issue #3534 (Pipeline J1): the job-pipeline pub/sub queue.
   // Optional so code is safe before the binding propagates;
   // absence is the named state job_pipeline_queue_not_configured
-  // (see src/messaging/createJobPipelineMessaging.ts).
+  // (see src/supra/supraque/adapters/createJobPipelineMessaging.ts).
   JOB_PIPELINE_EVENTS?: Queue<unknown>;
   /** Owner override for the idle window in ms (default 30 min; production 8h). */
   SESSION_IDLE_TIMEOUT_MS?: string;

@@ -50,7 +50,7 @@
  * invoked from OrchestratorAgent.routeRequest in sequence.
  */
 
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 import { buildScenario } from "../../../services/goalScenarioEngine";
 import { buildGoalScreenCommand } from "../../../services/goalScreenWorkflowSubmission";
 import type { CardSessionEvidence, CheckoutPorts } from "@supra/pay";

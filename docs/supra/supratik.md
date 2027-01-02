@@ -24,6 +24,16 @@ dispatcher/door into SupraFlo — it executes nothing. SupraFlo
 - Failure looks like a missed or late tick, visible in schedule state — never
   silent.
 
+## Schedule-channel flag residency (#7665 slice 1, #9187)
+
+Schedule-channel flag values are SupraTik-owned configuration, resident
+in `src/supra/supratik/core/scheduleChannelFlags.ts` behind the
+`@supra/tik` barrel: they gate schedule channels, so they live with the
+capability they gate, not with SupraSet flag resolution (which owns the
+flag port/adapters only). The former `src/features/scheduleChannelFlags.ts`
+is archived path-mirrored with a superseded-by marker; consumers import
+`@supra/tik`. No scheduling behaviour changes in this residency move.
+
 ## Ownership (owner decision 2026-12-22)
 
 | Owns | Does not own |

@@ -12,7 +12,7 @@
  * This module is the ingress core only: it names no Worker route and
  * no store client. The route (src/supra/suprapub/doors/managedWebhooks.ts)
  * supplies the ports; the queue consumer
- * (src/messaging/jobPipelineEventsConsumer.ts) owns delivery.
+ * (src/supra/supraque/core/jobPipelineEventsConsumer.ts) owns delivery.
  */
 import {
   type WebhookEndpointConfig,
@@ -20,7 +20,7 @@ import {
   type WebhookDelivery,
 } from "@supra/pub";
 import { pickWebhookSignature } from "../../api/ingress";
-import type { MessageProducer } from "../../messaging/messagingPorts";
+import type { MessageProducer } from "@supra/que";
 import { verifyHmacSha256Signature } from "@supra/sec/throttle/webhookSecurity";
 import type { ReplayStore } from "@supra/sec/throttle/webhookReplay";
 

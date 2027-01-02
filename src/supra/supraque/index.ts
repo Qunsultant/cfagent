@@ -5,7 +5,7 @@
  *
  * Owner: TekHub (CTO). Structure created 2026-12-15 so every
  * capability has its folder defined (owner directive);
- * implementation lands with the owning lane's slices.
+ * queue transport implementation resident here since #7665 slice 1 (messaging home exit).
  * Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
@@ -19,3 +19,18 @@ export {
   extractDeliveryRetryClaimCheck,
   type DeliveryRetryClaimCheck,
 } from "./core/deliveryRetryEnvelope";
+
+// Queue transport resident in SupraQue (#7665 slice 1): ports,
+// adapters (Adapter pattern over CF Queues / in-memory), DLQ core
+// Event consumers live on @supra/que/consumers (they compose SupraFlo/SupraPub
+// bodies; keeping them off this barrel breaks the import cycle).
+export * from "./ports/messagingPorts";
+export * from "./ports/deadLetterStorePorts";
+export * from "./adapters/cfQueueMessagingAdapter";
+export * from "./adapters/inMemoryMessagingAdapter";
+export * from "./adapters/createMessagingPorts";
+export * from "./adapters/createJobPipelineMessaging";
+export * from "./core/deadLetter";
+export * from "./core/deadLetterPersist";
+export * from "./core/deadLetterReplay";
+export * from "./core/dlqDepthAlert";

@@ -3,7 +3,7 @@
  * what each stage is, and what the declaration refuses to be.
  */
 import { describe, expect, it } from "vitest";
-import { STAGE_NAMES } from "../src/messaging/messagingPorts";
+import { STAGE_NAMES } from "@supra/que";
 import {
   WORKFLOW_CATALOG,
   assertWorkflowCatalog,

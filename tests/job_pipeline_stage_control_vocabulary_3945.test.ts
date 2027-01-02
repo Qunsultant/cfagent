@@ -26,8 +26,8 @@ import {
   type JobScheduleHost,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessageEnvelope, MessagingPorts } from "@supra/que";
 
 interface Harness {
   control: JobPipelineControl;

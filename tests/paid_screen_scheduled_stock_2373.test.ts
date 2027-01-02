@@ -54,7 +54,7 @@ const storeState = vi.hoisted(() => ({
   subscriptions: null as any,
 }));
 
-vi.mock("../src/features/createFeatureFlagPort", () => ({
+vi.mock("@supra/set", () => ({
   createFeatureFlagPort: () => ({
     isEnabled: async (name: string) => (name === "monetization" ? flagState.on : false),
   }),

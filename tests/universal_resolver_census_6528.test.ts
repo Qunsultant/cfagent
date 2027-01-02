@@ -1735,14 +1735,14 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/features/scheduleChannelFlags.ts",
+    "src/supra/supratik/core/scheduleChannelFlags.ts",
     "resolveScheduleChannelFlagsView",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/features/scheduleChannelFlags.ts",
+    "src/supra/supratik/core/scheduleChannelFlags.ts",
     "resolveScheduleChannelState",
     "standalone",
     1,
@@ -3490,7 +3490,7 @@ const EXCLUDED_CONST_NONFN: Array<[string, string]> = [
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveSymbols"], // #8127 moved with the door
   ["src/server/routes/handlers/brokerEnvironment.ts", "resolveTradeEnvironmentFromSettings"],
   ["src/server/routes/handlers/workspace.ts", "resolveCanonicalWorkspacePath"],
-  ["src/messaging/screenerQueueConsumer.ts", "resolveUserLogin"],
+  ["src/supra/supraque/core/screenerQueueConsumer.ts", "resolveUserLogin"],
   ["src/supra/suprasec/doors/mcpToolContext.ts", "resolveInput"],
   ["src/supra/suprasec/doors/mcpToolContext.ts", "resolveRoles"],
   ["src/supra/suprasec/doors/platformContext.ts", "resolveIdentity"],
