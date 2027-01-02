@@ -11,7 +11,9 @@ import { BusinessError, getOutcome } from "../src/outcomes/outcomeAspects";
 describe("FAILURE_WATCHLIST_UNAVAILABLE", () => {
   it("has a business message for UI (not technical)", () => {
     const entry = getOutcome("FAILURE_WATCHLIST_UNAVAILABLE");
-    expect(entry?.businessMessage).toBe("Watchlist is not available. Your portfolio data is shown below.");
+    expect(entry?.businessMessage).toBe(
+      "Watchlist is not available. Your portfolio data is shown below.",
+    );
     expect(entry?.businessMessage).not.toContain("404");
     expect(entry?.businessMessage).not.toContain("E*TRADE");
   });
