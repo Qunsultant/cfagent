@@ -127,7 +127,6 @@ production-live claim is made.
 
 ### 4. Learning & growth — is the system itself improving
 
-
 ## Dashboard archive retention and size bound
 
 Committed path: `docs/operations/artifacts/workflow-output-archive/` — the single non-root folder for all workflow outputs. Bound: one dated HTML+JSON snapshot per day in that folder, permanent archive by owner direction. Size growth is monitored as a dashboard KRI; archive review is triggered when the folder exceeds the stated threshold `archiveReviewThresholdMB=500` (500 MB), at which point owners review retention before further growth.
@@ -219,6 +218,7 @@ Daily trend sources, exactly:
 2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DD.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
 
 After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, opens a born-draft pull request containing the dated snapshot and changelog fragment. The snapshot PR carries only the lane label, unchecked CI/review gates, and no auto-merge label or enrollment; it enters `main` only after exact-head duty-reviewer PASS and required checks are green. The GitHub workflow YAML is the hand-authored canonical source for its triggers, permissions, credentials, and PR-landing orchestration; no generator emits this workflow file. This is the explicit generation boundary: `scripts/metrics/scorecard/generate-dashboard-test.mjs` generates the contract test that pins the born-draft, lane-only, no-auto-merge, duty-roster textual fields, and workflow-command behavior; it does not generate the workflow. No second dashboard or workflow is created. Live proof is a manual dispatch on `main` (Actions -> Governance scorecard -> Run workflow -> main) because the Codespaces GitHub App token lacks `actions=write` (dispatch returns HTTP 403); verify the run, the born-draft snapshot PR, the snapshot/index files, and the ECharts dashboard before treating the snapshot as live. Merged is not live.
+
 ## SupraHub Daily Platform Dashboard — purpose, value, inputs, outputs
 
 ### Why it exists, value it provides
@@ -316,17 +316,17 @@ assumed.
 
 ### Inputs consumed, outputs produced, value of each output
 
-| Input consumed | Output produced | Value | Helps measure | Helps improve |
-|---|---|---|---|---|
-| Capability file residency census | Conformance % per capability/hub/platform with denominator | Distance to one-home goal, comparable across hubs | Files in owning folder / total | Move code to owning home, archive originals |
-| Gateway/definition surface inventory | Gateway and generation conformance % | Hand-built surface residue visible | Generated surfaces / total surfaces | Generate from one definition, retire hand surfaces |
-| Archive/convergence census baseline | Shrink-only census deltas to zero | Convergence progress or regression, daily | successorLess, unmarked, nonResident, manualTest and peers | Proof-based deprecation, generated test equivalence |
-| Merged/open pull requests, reviews, checks | Delivery/defect audit per lane | Claims checked against diffs, defects named | Defects per merged PR, open PRs to zero, first-attempt merge | Fix mechanisms, owner review on final head, serial queue |
-| Closure proof bundles | Proof PASS/FAIL, stayed-closed status | Superseded work honestly closed or held | Absorption, reopened count | Harvest real delta, fix closure mechanism |
-| Docker/journey/live proof | Live-proof owed list | Merged separated from delivered | Journeys green, scanned count, live evidence | Produce Docker proof per merged change |
-| Optimization before/after records | Measured optimization deltas | Optimization claimed only with numbers | Cost, latency, size, reliability, cycle time | Target worst measured bottleneck next |
-| Goals/OKRs, scorecard perspectives | Per-hub/C-suite scorecard, goal distance | What goals are, how close, what next | KPI vs target/threshold, trend | Prioritize vehicles closing largest gap |
-| Immutable dated archive | Trend series by date/capability/hub/C-suite | Progress provable over time, corrections supersede | Daily/monthly/quarterly movement | Root-cause increases same day |
+| Input consumed                             | Output produced                                            | Value                                              | Helps measure                                                | Helps improve                                            |
+| ------------------------------------------ | ---------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| Capability file residency census           | Conformance % per capability/hub/platform with denominator | Distance to one-home goal, comparable across hubs  | Files in owning folder / total                               | Move code to owning home, archive originals              |
+| Gateway/definition surface inventory       | Gateway and generation conformance %                       | Hand-built surface residue visible                 | Generated surfaces / total surfaces                          | Generate from one definition, retire hand surfaces       |
+| Archive/convergence census baseline        | Shrink-only census deltas to zero                          | Convergence progress or regression, daily          | successorLess, unmarked, nonResident, manualTest and peers   | Proof-based deprecation, generated test equivalence      |
+| Merged/open pull requests, reviews, checks | Delivery/defect audit per lane                             | Claims checked against diffs, defects named        | Defects per merged PR, open PRs to zero, first-attempt merge | Fix mechanisms, owner review on final head, serial queue |
+| Closure proof bundles                      | Proof PASS/FAIL, stayed-closed status                      | Superseded work honestly closed or held            | Absorption, reopened count                                   | Harvest real delta, fix closure mechanism                |
+| Docker/journey/live proof                  | Live-proof owed list                                       | Merged separated from delivered                    | Journeys green, scanned count, live evidence                 | Produce Docker proof per merged change                   |
+| Optimization before/after records          | Measured optimization deltas                               | Optimization claimed only with numbers             | Cost, latency, size, reliability, cycle time                 | Target worst measured bottleneck next                    |
+| Goals/OKRs, scorecard perspectives         | Per-hub/C-suite scorecard, goal distance                   | What goals are, how close, what next               | KPI vs target/threshold, trend                               | Prioritize vehicles closing largest gap                  |
+| Immutable dated archive                    | Trend series by date/capability/hub/C-suite                | Progress provable over time, corrections supersede | Daily/monthly/quarterly movement                             | Root-cause increases same day                            |
 
 ### Executive frameworks — why dashboards exist, how SupraHub maps
 
@@ -376,13 +376,13 @@ goal carries at least one of each, reviewed together: leading movement
 without lagging confirmation is activity, lagging movement without
 leading drivers is luck.
 
-| Goal | Leading indicator | Lagging indicator |
-|---|---|---|
+| Goal                    | Leading indicator                                       | Lagging indicator                                  |
+| ----------------------- | ------------------------------------------------------- | -------------------------------------------------- |
 | One home per capability | Files moved to owning folder per day, nonResident delta | Residency conformance % at 100, duplicateHome zero |
-| Generated surfaces | Definitions joined, hand surfaces retired per cycle | Hand surface census zero, drift gate green |
-| Delivery quality | First-attempt merge rate, owner review on final head | Escaped defects, reopened closures |
-| Optimization | Bottleneck measured, before baseline recorded | Cost/latency/size delta achieved |
-| Customer value | Journey coverage of merged work | Live proof green, user outcome recorded |
+| Generated surfaces      | Definitions joined, hand surfaces retired per cycle     | Hand surface census zero, drift gate green         |
+| Delivery quality        | First-attempt merge rate, owner review on final head    | Escaped defects, reopened closures                 |
+| Optimization            | Bottleneck measured, before baseline recorded           | Cost/latency/size delta achieved                   |
+| Customer value          | Journey coverage of merged work                         | Live proof green, user outcome recorded            |
 
 ### Residency conformance — formula and denominator
 
@@ -408,6 +408,7 @@ optimization before/after; delivery (open pull requests, cycle time,
 first-attempt merge); quality (escaped defects, reopened closures);
 reliability SLI/SLO/error budget; risk/compliance; cost recorded or not
 recorded; live proof state; next vehicle and accountable owner.
+
 ## Dashboard completion specification (consolidated)
 
 > This section is the consolidated dashboard completion specification. This
@@ -486,7 +487,7 @@ The gap inventory names, per capability and rolled up, at least:
 
 - Framework mapping covers the **40 COBIT objectives** and is **computed**
   from registered measures, not hand-asserted per publication.
-- Reference: *Board Briefing on IT Governance*, 2nd edition, Appendices A-H
+- Reference: _Board Briefing on IT Governance_, 2nd edition, Appendices A-H
   (Drive link recorded in the source dashboard completion spec; keep the
   link with the spec's provenance record rather than copying the text here).
 - Traceability uses the **V / A / M / R / P** markers from that reference;
@@ -511,3 +512,7 @@ unchanged definitions or restates history; and every number carries
 provenance and a live-proof state distinct from merged state.
 
 The workflow installs locked dependencies (`actions/setup-node` with `.nvmrc`, then `npm ci --ignore-scripts --no-audit --no-fund`) before running the scorecard, because the collector copies the ECharts bundle via `require.resolve("echarts/dist/echarts.min.js")`; without the install step the live run fails with `Cannot find module echarts/dist/echarts.min.js`.
+
+## Land-step completeness (echarts.min.js + archive index)
+
+Cause: the collector (`scripts/metrics/scorecard/collect.mjs`) writes `echarts.min.js`, `org-dashboard.html`, and `index.html` into the archive directory beside the dated HTML/JSON, but the workflow Land step only moved and `git add`ed the dated HTML/JSON plus changelog. Snapshot #9240 therefore referenced a missing `./echarts.min.js` (charts fell back instead of rendering) and the archive index had no entry for the new report. The Land step now also lands `echarts.min.js` and the regenerated `index.html` listing every report, rewriting index links from the collector's date/latest filenames to the committed dated filenames, and the generated workflow contract pins that `git add` line plus the snapshot body Scope definition. The vendored bundle is excluded from the formatter via `config/prettierignore`.

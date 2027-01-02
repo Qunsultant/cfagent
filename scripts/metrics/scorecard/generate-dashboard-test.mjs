@@ -744,6 +744,14 @@ describe("scorecard snapshot workflow contract", () => {
     expect(workflow).toContain("actions/setup-node@");
     expect(workflow).toContain("npm ci --ignore-scripts --no-audit --no-fund");
     expect(workflow.indexOf("npm ci")).toBeLessThan(workflow.indexOf("node scripts/metrics/scorecard/governance-scorecard.mjs"));
+    const landAdd = workflow.split("\\n").find((line) => line.includes("git add -f")) ?? "";
+    expect(landAdd).toContain("index.html");
+    expect(landAdd).toContain("echarts.min.js");
+    expect(landAdd).toContain("changelog_path");
+    expect(workflow).toContain("Scope definition");
+    expect(workflow).toContain("Scope-Capability: supraops");
+    expect(workflow).toContain("Owning capability: supraops");
+    expect(workflow).not.toContain("Owning capability: SupraOps");
   });
 });
 describe("buildScorecardIndex", () => {
