@@ -56,23 +56,16 @@ describe("SupraKit generator extraction (#9170)", () => {
     expect(entry.operations).toHaveLength(STOCK_SCREENER_DEFINITION.operations.length);
     for (const [index, operation] of STOCK_SCREENER_DEFINITION.operations.entries()) {
       expect(entry.operations[index].operationId).toBe(operation.operationId);
-      expect(entry.operations[index].mcpName).toBe(
-        operation.operationId.replace(/^api_/, "mcp_"),
-      );
+      expect(entry.operations[index].mcpName).toBe(operation.operationId.replace(/^api_/, "mcp_"));
       expect(entry.operations[index].permissionScope).toBe(operation.permission.scope);
     }
     // Deterministic: same definition, byte-identical artifact.
-    expect(projectCapabilityCatalogue([STOCK_SCREENER_DEFINITION]).content).toBe(
-      artifact.content,
-    );
+    expect(projectCapabilityCatalogue([STOCK_SCREENER_DEFINITION]).content).toBe(artifact.content);
   });
 
   it("generated catalogue on disk matches the projection (drift gate)", () => {
     const artifact = projectCapabilityCatalogue([STOCK_SCREENER_DEFINITION]);
-    const onDisk = readFileSync(
-      new URL(`../../../../${artifact.path}`, import.meta.url),
-      "utf8",
-    );
+    const onDisk = readFileSync(new URL(`../../../../${artifact.path}`, import.meta.url), "utf8");
     expect(onDisk).toBe(artifact.content);
   });
 
@@ -96,9 +89,7 @@ describe("SupraKit generator extraction (#9170)", () => {
   });
 
   it("catalogue generator emits nothing when no definition is injected", () => {
-    expect(
-      capabilityCatalogueGenerator.generate({ definitions: [], options }),
-    ).toEqual([]);
+    expect(capabilityCatalogueGenerator.generate({ definitions: [], options })).toEqual([]);
   });
 
   // Generated fail-closed mutations of the reference definition:
@@ -106,14 +97,8 @@ describe("SupraKit generator extraction (#9170)", () => {
   for (const [name, mutate] of [
     ["identity slug", (def: any) => (def.identity.slug = "")],
     ["operations", (def: any) => (def.operations = [])],
-    [
-      "operation permission",
-      (def: any) => delete def.operations[0].permission,
-    ],
-    [
-      "operation identity",
-      (def: any) => (def.operations[0].operationId = "hand_named"),
-    ],
+    ["operation permission", (def: any) => delete def.operations[0].permission],
+    ["operation identity", (def: any) => (def.operations[0].operationId = "hand_named")],
   ] as const) {
     it(`fail-closed: missing/invalid ${name} refuses projection`, () => {
       const def = JSON.parse(JSON.stringify(STOCK_SCREENER_DEFINITION));
@@ -135,5 +120,21 @@ describe("SupraKit generator extraction (#9170)", () => {
     );
     expect(residue.length).toBeGreaterThan(0);
     expect(residue.every((entry) => entry.aspectId !== catalogue?.aspectId)).toBe(true);
+  });
+
+  it("preserved-contract generator is wired in gen lines and artifacts exist (#9096)", () => {
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    for (const line of ["gen", "gen:all", "gen:check"]) {
+      expect(pkg.scripts[line]).toContain(
+        "src/supra/suprakit/generators/generate-preserved-contract-tests.mjs",
+      );
+    }
+    const cfg = JSON.parse(readFileSync("config/preserved-contract-tests.json", "utf8"));
+    expect(cfg.artifacts.length).toBeGreaterThan(0);
+    for (const artifact of cfg.artifacts) {
+      expect(readFileSync(artifact.path, "utf8")).toContain(
+        "generate-preserved-contract-tests.mjs",
+      );
+    }
   });
 });
