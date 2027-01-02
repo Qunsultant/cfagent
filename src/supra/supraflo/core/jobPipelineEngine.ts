@@ -20,7 +20,7 @@
  * resolveStageRetryBudget, per-unit deadlines — decide what
  * executes. The run's checkpoint IS a StageRunnerCheckpoint,
  * persisted through the StageCheckpointStore port
- * (src/data/jobPipelineStageCheckpoint.ts); a unit's output is
+ * (src/supra/supraflo/core/jobPipelineStageCheckpoint.ts); a unit's output is
  * persisted BEFORE its checkpoint entry completes, and the
  * transition is published after — persist → checkpoint →
  * publish, the #2869 stage contract's order, with the stage's
@@ -88,16 +88,16 @@ import type {
   JobRunProvenance,
   JobRunState,
   JobScheduleConfig,
-} from "../../../data/jobPipelinePorts";
+} from "../ports/jobPipelinePorts";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import type {
   JobRunKind,
   JobRunRecord,
   JobRunRecordStore,
   JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
-import { normalizeJobRunKind, normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { createJobPipelineStageCheckpointStore } from "../../../data/jobPipelineStageCheckpoint";
+} from "../ports/jobRunRecordPorts";
+import { normalizeJobRunKind, normalizeJobRunTrigger } from "../ports/jobRunRecordPorts";
+import { createJobPipelineStageCheckpointStore } from "./jobPipelineStageCheckpoint";
 import { buildJobRunRecord, isMissingIdLiteral } from "./jobRunRecords";
 export { jobRunRecorderFromStore, type JobRunRecorder } from "../ports/jobRunRecorder";
 import { jobRunRecorderFromStore, type JobRunRecorder } from "../ports/jobRunRecorder";
@@ -121,7 +121,7 @@ import {
   isAsyncCapability,
   type AsyncCapability,
 } from "../../../services/asyncCapabilityVocabulary";
-import type { JobStageEventRecord, JobStageEventStore } from "../../../data/jobStageEventPorts";
+import type { JobStageEventRecord, JobStageEventStore } from "../ports/jobStageEventPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";

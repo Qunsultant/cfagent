@@ -82,8 +82,7 @@ import {
 } from "../src/services/opportunityHunt";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { jobRunRecords } from "../src/data/drizzleSchema";
 import { MockD1Database } from "./mock-d1";
 import type { StructuredLogger } from "../src/observability/structuredLogger";

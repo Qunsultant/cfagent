@@ -1,9 +1,9 @@
 /** Chat paid-screen outcome awaiting and collation projection. */
 import type { NLQStockScreenRunResult } from "../../../agents/queryPorts";
 import { type WorkflowCollation, type WorkflowJobCommand } from "@supra/flo/gateway-operations";
-import { readJobHistory } from "../../../data/createShardJobPorts";
+import { readJobHistory   } from "@supra/flo/data/ports/createShardJobPorts";
 import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "../config/chatAwaitBudget";
-import type { ShardJobRow } from "../../../data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec";
 import { CopilotPortsDeps } from "./copilotPortsDeps";

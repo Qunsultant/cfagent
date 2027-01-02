@@ -10,8 +10,9 @@
 import { describe, it, expect } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { createD1DeadLetterStoreDb, D1DeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../src/data/d1DeadLetterStoreAdapter";
-import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
+import { createD1DeadLetterStoreDb, D1DeadLetterStoreAdapter } from "@supra/que/data/adapters/d1DeadLetterStoreAdapter";
+import { ensureDeadLetterStoreSchema   } from "@supra/que/data/ports/createDeadLetterStorePorts";
+import { InMemoryDeadLetterStoreAdapter   } from "@supra/que/data/adapters/inMemoryDeadLetterStoreAdapter";
 import {
   applyMigrations,
   type MigrationDb,

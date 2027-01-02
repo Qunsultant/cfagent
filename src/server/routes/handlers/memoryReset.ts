@@ -25,7 +25,7 @@
 
 import type { AgentName } from "../../../types";
 import { DatabaseORM } from "../../../orm";
-import { deleteMessagesBySessionD1, requireMessageDb } from "../../../data/d1MessageAdapter";
+import { deleteMessagesBySessionD1, requireMessageDb   } from "@supra/que/data/adapters/d1MessageAdapter";
 import type { MemoryRecord } from "../../../types";
 import { runRestTool } from "./restToolBridge";
 import {

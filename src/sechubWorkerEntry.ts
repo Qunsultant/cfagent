@@ -33,7 +33,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { getV2FoundationConfig } from "./config/v2Config";
 import { registerServerPortBuilders } from "./data/registerServerPortBuilders";
 import { aspectTransactionRunner } from "./data/transactionRunner";
-import { registerTransactionRunner } from "./data/transactionRunnerProvider";
+import { registerTransactionRunner   } from "@supra/tap/data/core/transactionRunnerProvider";
 import type { Env } from "./types";
 import { createUnifiedOpenApiHono } from "./api/v2/openApiFactory";
 import { establishApiRequestContext } from "@supra/sec/doors/apiRequestContext";

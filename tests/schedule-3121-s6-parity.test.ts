@@ -354,7 +354,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
       "index",
     ],
-    ["src/data/d1AsyncJobAdapter.ts", "src/data/createAsyncJobPorts.ts", "d1AsyncJobAdapter"],
+    ["src/supra/supraflo/adapters/d1AsyncJobAdapter.ts", "src/supra/supraflo/ports/createAsyncJobPorts.ts", "d1AsyncJobAdapter"],
     ["src/services/scheduleSystems.ts", "src/server/routes/trading.ts", "scheduleSystems"],
     [
       "src/services/scheduleDedupe.ts",

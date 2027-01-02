@@ -20,13 +20,12 @@ import { getTableColumns } from "drizzle-orm";
 import {
   createD1JobPipelineDb,
   D1JobPipelineStores,
-  ensureJobPipelineSchema,
-} from "../src/data/d1JobPipelineAdapter";
+  ensureJobPipelineSchema  } from "@supra/flo/data/adapters/d1JobPipelineAdapter";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-  ensureJobRunRecordsSchema,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import {
   applyMigrations,
   type MigrationDb,
@@ -39,8 +38,7 @@ import {
 } from "../src/data/drizzleSchema";
 import type {
   JobDefinition,
-  JobInstanceRecord,
-} from "../src/data/jobPipelinePorts";
+  JobInstanceRecord  } from "@supra/flo/data/ports/jobPipelinePorts";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */

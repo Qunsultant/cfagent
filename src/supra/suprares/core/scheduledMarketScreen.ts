@@ -2,8 +2,8 @@
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import { appBaseUrl } from "../../../config/envBindings";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildOptionsDiscoveryPorts } from "../ports/createOptionsDiscoveryPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { defaultStockScreenProvider } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { resolveScheduledLogin } from "./screenerBaselineBinding";

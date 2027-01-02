@@ -10,7 +10,7 @@
  * so a record can never be replayed twice.
  */
 import { describe, it, expect, vi } from "vitest";
-import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
+import { InMemoryDeadLetterStoreAdapter   } from "@supra/que/data/adapters/inMemoryDeadLetterStoreAdapter";
 import { replayDeadLetter } from "../src/messaging/deadLetterReplay";
 
 const ENVELOPE = {

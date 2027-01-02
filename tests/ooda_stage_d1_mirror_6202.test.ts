@@ -20,18 +20,17 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createD1JobStageEventStore,
   ensureJobStageEventsSchema,
-  createD1JobStageEventDb,
-} from "../src/data/d1JobStageEventAdapter";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { createInMemoryJobStageEventStore } from "../src/data/inMemoryJobStageEventAdapter";
+  createD1JobStageEventDb  } from "@supra/flo/data/adapters/d1JobStageEventAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobStageEventStore   } from "@supra/flo/data/adapters/inMemoryJobStageEventAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { readResearchStages } from "../src/workflows/researchScreenEngine";
-import type { JobExecutionMode } from "../src/data/jobPipelinePorts";
+import type { JobExecutionMode   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { MockD1Database } from "./mock-d1";
 
 const MODE: JobExecutionMode = {

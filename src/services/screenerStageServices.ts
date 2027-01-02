@@ -50,9 +50,9 @@ import {
   UNIVERSES,
   withPersistedBarsFirst,
 } from "../trading";
-import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { createFeedDatasetAdapter } from "@supra/tap";
-import { createD1ScreenerTaskStore } from "../data/d1ScreenerTaskStoreAdapter";
+import { createD1ScreenerTaskStore   } from "@supra/res/data/adapters/d1ScreenerTaskStoreAdapter";
 import { createD1DeliveryClaims } from "@supra/pub";
 import { createD1QuotaPort } from "@supra/sec";
 import {

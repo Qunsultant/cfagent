@@ -9,11 +9,11 @@
 import { desc, eq } from "drizzle-orm";
 import type { Env } from "../../../types";
 import { getV2FoundationConfig } from "../../../config/v2Config";
-import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter } from "../ports/createJobRunRecordPorts";
 import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import { jobRunRecords, masRunAliases, masRuns } from "../../../data/drizzleSchema";
 import { lookupRunIdInD1 } from "../../../data/d1WorkerApiQueryAdapter";
-import { normalizeJobRunTrigger, type JobRunRecord } from "../../../data/jobRunRecordPorts";
+import { normalizeJobRunTrigger, type JobRunRecord } from "../ports/jobRunRecordPorts";
 import { resolveIaaaTenant } from "../adapters/gateway";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import {

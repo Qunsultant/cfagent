@@ -16,7 +16,7 @@
  * an uncaptured fetch.
  */
 import { createBlobStore } from "../services/blobStoreR2Adapter";
-import type { CaptureBlobEnv, CaptureBlobStorage } from "./providerCapturePorts";
+import type { CaptureBlobEnv, CaptureBlobStorage   } from "@supra/tap/data/ports/providerCapturePorts";
 
 /** Prefix for capture-metadata objects — disjoint from raw blob refs. */
 const CAPTURE_META_PREFIX = "data-capture-meta/";

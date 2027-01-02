@@ -34,12 +34,12 @@ import type {
   ScanMode,
 } from "../trading";
 import type { ProfileRef } from "../trading";
-import type { LedgerLinkage } from "./jobRunRecordPorts";
+import type { LedgerLinkage   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { isMissingIdLiteral } from "../services/ledgerLinkage";
 
 /** Re-exported so scan-store consumers name the §4 linkage shape
  *  from the port, not from the ledger's home. */
-export type { LedgerLinkage } from "./jobRunRecordPorts";
+export type { LedgerLinkage  } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 /** Days a persisted scan run is retained. 365 matches the settled
  *  retention for discovery runs: diffing a scan against the same setup

@@ -26,7 +26,7 @@ import {
   insertD1ScreenerPreset,
   listD1ScreenerPresets,
   seedSystemScreenerPresets,
-} from "../../../data/d1ScreenerPresetsAdapter";
+} from "../adapters/d1ScreenerPresetsAdapter";
 import { DEFAULT_SCREENER_PRESETS } from "../seeds/screenerPresets";
 import type { ScreenerPresetRow } from "../../../data/orchestratorTablePorts";
 import { ScreenerServiceError } from "./screenerServiceError";

@@ -48,7 +48,7 @@
  * chains keep the C3 stop semantics unchanged.
  */
 
-import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import { createAsyncJobPorts } from "../ports/createAsyncJobPorts";
 import { assembleOptionsResultForServe } from "@supra/doc";
 import {
   checkpointFromStageRows,
@@ -736,7 +736,7 @@ export function planShardAdvance(input: {
 /**
  * Read a chain's rows for the planner. The SELECT serves through
  * the async-job read port since #2358 (#1976 step 4a — the port
- * owns the statement; chainRows in src/data/asyncJobPorts.ts).
+ * owns the statement; chainRows in src/supra/supraflo/ports/asyncJobPorts.ts).
  * The row->ShardRow projection (shard-key + result parsing,
  * corrupt-tolerant) stays here: it is planner domain logic.
  */

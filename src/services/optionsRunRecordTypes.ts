@@ -2,7 +2,7 @@
  * Unified options run-record contract (leaf): the canonical
  * record shape and store slice shared by options paths.
  */
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { IndexEnv } from "@supra/doc/storage";
 
 /** The canonical store slice every options path needs. */

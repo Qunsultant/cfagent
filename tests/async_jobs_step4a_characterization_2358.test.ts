@@ -35,14 +35,14 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { ACTIVE_JOB_PAYLOADS_SQL, hasActiveChain } from "../src/supra/supraflo/core/asyncJobGate";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { MockD1Database as MockD1OverSql } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { chainRowsFromSql } from "../src/supra/supraflo/core/shardJobs";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
 import { createChainLegExecutor } from "../src/agentic/chainExecutor";
 import { MockD1Database } from "./mock-d1";
-import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 
 // Issue #6503 step 8b — the platform-admin identity stubs for the
 // one gated clear in this file (mas_job_outcomes); same shape as

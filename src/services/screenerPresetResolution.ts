@@ -28,7 +28,7 @@
  * fails closed — no DO handle is accepted (#8015 retired the
  * DO/in-memory preset adapters).
  */
-import { getD1ScreenerPresetResolutionRow } from "../data/d1ScreenerPresetsAdapter";
+import { getD1ScreenerPresetResolutionRow   } from "@supra/res/data/adapters/d1ScreenerPresetsAdapter";
 import {
   parseOptionScreenerFilter,
   parseStockScreenerFilter,

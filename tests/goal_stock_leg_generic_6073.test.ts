@@ -14,14 +14,14 @@
  * (runGoalStockLegViaWorkflow) never runs on the engine path.
  */
 import { describe, expect, it, vi } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
-import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
+import { InMemoryScreenerTaskStore   } from "@supra/res/data/adapters/inMemoryScreenerTaskStoreAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";

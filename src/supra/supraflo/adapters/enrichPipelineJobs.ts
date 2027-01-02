@@ -86,7 +86,7 @@ import {
   registerOptionsChainSteps,
   type OptionsChainStepDeps,
 } from "./optionsChainPipelineJobs";
-import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
+import type { JobPipelineStores } from "../ports/jobPipelinePorts";
 import type {
   JobPipelineControl,
   JobStatusView,

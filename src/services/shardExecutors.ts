@@ -25,12 +25,12 @@ import { screenerEventsQueue } from "../config/screenerEventsQueue";
 import type { ETradeServicePort } from "./etradeServicePort";
 import type { Env, ShardChainContext } from "../types";
 import type { TradingMode } from "../config/modeSwitch";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { OptionChainSource } from "../trading";
 import { isBrokerId } from "./tenantProviders";
 import { TradingPlatformRegistry, platformChainSource } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {
@@ -48,7 +48,7 @@ import {
   shardProvenanceIds,
 } from "../supra/supraflo/core/shardJobs";
 import { resolvePipelinePolicy } from "@supra/set";
-import { buildDataProviderPorts, type DataProviderPorts } from "../data/buildDataProviderPorts";
+import { buildDataProviderPorts, type DataProviderPorts  } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import { withRetry, type WithRetryOptions } from "./resilience";
 import {

@@ -29,7 +29,7 @@ import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/serve
 import { TradingPlatformRegistry, BROKER_CATALOG } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { stubBroker, simpleOrder } from "./cancelTestPort";
 import type { BrokerRemoteOrder } from "../src/types";
 

@@ -10,7 +10,7 @@
  * transport only.
  */
 import { createFeedDatasetAdapter } from "../ports/createFeedDatasetPorts";
-import { createJobRunRecordAdapter } from "../../../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import type { Env } from "../../../../types";

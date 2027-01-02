@@ -55,9 +55,9 @@ import { MockD1Database } from "./mock-d1";
 import { listD1JobOutcomes } from "../src/services/runLedgerReads";
 import { foldReportsBackfillRunOutcome } from "../src/supra/supraflo/core/discreteJobExecutors";
 import {
-  createD1JobRunRecordDb,
-  ensureJobRunRecordsSchema,
-} from "../src/data/d1JobRunRecordAdapter";
+  createD1JobRunRecordDb } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,

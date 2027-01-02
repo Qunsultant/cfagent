@@ -100,8 +100,7 @@ import { freeRunMonthKey, type FreeRunCounter } from "../data/freeRunCounterPort
 import type { RunsPackBalancePort } from "../data/runsPackPorts";
 import {
   isAttendedTrigger,
-  type JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+  type JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { CodeRunsBalancePort } from "../data/referralCodePorts";
 import {
   approvedFreeQuotaPeriodKey,

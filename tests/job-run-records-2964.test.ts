@@ -76,11 +76,10 @@ import {
   SCHEDULED_AGENT_JOB_RUN_CAP,
   type JobRunRecord,
 } from "../src/supra/supraflo/core/jobRunRecords";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,

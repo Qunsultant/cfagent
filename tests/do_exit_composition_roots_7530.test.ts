@@ -5,13 +5,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { FakeD1Database } from "./helpers/fakeD1";
-import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
 import { createMarketplacePorts } from "../src/data/createMarketplacePorts";
 import { createOrchestratorTablePorts } from "../src/data/createOrchestratorTablePorts";
 import { createOrmPorts } from "../src/data/createOrmPorts";
 import { createResearchStorePorts } from "../src/data/createResearchStorePorts";
 import { createD1RunRegistryPorts } from "../src/data/createRunRegistryPorts";
-import { createD1ScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
+import { createD1ScreenRunLockPort   } from "@supra/res/data/ports/createScreenRunLockPorts";
 import { createSettingsPort } from "../src/data/createSettingsPorts";
 import {
   createStockCopilotControlPort,

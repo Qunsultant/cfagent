@@ -688,7 +688,7 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
     {
       id: "run-records",
       door: "run records: record / list / latest",
-      module: "src/data/jobRunRecordPorts.ts",
+      module: "src/supra/supraflo/ports/jobRunRecordPorts.ts",
       exportName: "JobRunRecordStore",
     },
   ],

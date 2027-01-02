@@ -470,6 +470,10 @@ when it is built and proven, not when it is filed or merged.
 | [`suprawho.md`](suprawho.md) | Execution-context carrier |
 | [`supravia.md`](supravia.md) | Ingress discipline |
 
+## Data residency (#7665 slice 3)
+
+SupraFlo data ports, D1/in-memory adapters, job-pipeline/job-run/stage/shard contracts and composition roots formerly in `src/data/` are resident under `src/supra/supraflo/{ports,adapters,core}/` (25 files). Consumers use cycle-safe per-file `@supra/flo/data/...` surfaces where loading the aggregate barrel would change module-initialisation order; originals are archived path-mirrored `.deprecated.ts` with `superseded-by:` markers. Remaining `src/data/` files outside the curated unambiguous SupraFlo set are named residue in the slice PR, not claimed resident here.
+
 ## 16. Changelog
 
 One entry per change to this document, newest first. Earlier history is
@@ -477,6 +481,7 @@ recorded in the plan document (§15).
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Data residency slice 3 (#7665): SupraFlo data ports/adapters resident in capability home; census nonResident 1779 -> 1710 across slice |
 | 2026-12-31 | Interim-template defects fixed: §2.1 Dependencies and §14 Open items added, §14 Related documents renamed §15 References, changelog renumbered §16; §10 reduced to invariants with the execution-model definition held once in the design document §3 and linked, not restated |
 | 2026-12-30 | Merged pointer stubs archived path-mirrored with successor markers; capability, plan, design and decision record are the only live SupraFlo documents beside the governed way document |
 | 2026-12-30 | Capability document cleaned to a professional business account: purpose, boundary, concepts, residency, definitions and records, operations, delivery, configuration, security and control, execution-model invariants, coverage, structure and status. Programme tracking moved to the plan, design detail to the design document, decisions to the decision record; no inline programme, design or decision history remains, links only |

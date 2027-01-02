@@ -27,8 +27,8 @@
  *    follow-up payload never carries (the edge rebuilds the forwarded
  *    request from the validated body; zod strips unknown keys).
  */
-import type { LedgerLinkage } from "../../../data/jobRunRecordPorts";
-import type { JobRunRecord } from "../../../data/jobRunRecordPorts";
+import type { LedgerLinkage   } from "@supra/flo/data/ports/jobRunRecordPorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { AsyncJobSubmission } from "../../../types";
 import type { ScheduleWebhookFollowupBody } from "../../../api/ingressSchemas";
 import { followupChannelLabel, screenerKindLabel, type ScreenerRunOutcome } from "@supra/pub/delivery";

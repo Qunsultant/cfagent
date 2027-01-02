@@ -22,13 +22,12 @@
  *  - 6584-P06 `startPipelineJobWorkflow` threads it through the same seam.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   normalizeRunProvenance,
   type JobPipelineStores,
-  type JobRunProvenance,
-} from "../src/data/jobPipelinePorts";
+  type JobRunProvenance  } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

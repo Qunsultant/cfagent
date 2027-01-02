@@ -29,7 +29,7 @@
  * not relax it).
  */
 
-import type { WeightsV2Regime } from "./strategyWeightsPorts";
+import type { WeightsV2Regime   } from "@supra/res/data/ports/strategyWeightsPorts";
 
 export type ChallengerKind = "weights" | "active_set" | "ranking";
 export type ChallengerStatus =

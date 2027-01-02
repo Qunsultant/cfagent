@@ -36,8 +36,7 @@ import type { Env } from "../../../../types";
 import type { CircuitBreaker } from "../../../../breakers/breakerPorts";
 import type {
   CaptureBlobStorage,
-  ProviderCaptureStore,
-} from "../../../../data/providerCapturePorts";
+  ProviderCaptureStore } from "@supra/tap/data/ports/providerCapturePorts";
 import {
   createAlpacaDataProvider,
   createPublicDataProviderFromEnv,

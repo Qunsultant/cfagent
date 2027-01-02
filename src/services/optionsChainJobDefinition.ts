@@ -16,8 +16,8 @@
  * the step module imports them from here, so there is still one
  * home for each name.
  */
-import type { JobNodeConfig, JobRunProvenance } from "../data/jobPipelinePorts";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobNodeConfig, JobRunProvenance   } from "@supra/flo/data/ports/jobPipelinePorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { ShardChainContext } from "../types";
 
 /** The chain job's kind — the job id is `options-chain:<chainId>`. */

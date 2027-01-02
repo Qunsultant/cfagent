@@ -29,8 +29,8 @@ import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   buildFeedJobRegistry,
   type FeedJobDefinition,

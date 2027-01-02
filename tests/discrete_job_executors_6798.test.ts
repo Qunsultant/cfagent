@@ -35,9 +35,9 @@ import {
 } from "../src/data/d1LifecycleAdapter";
 import { digestDayKey } from "../src/data/lifecyclePorts";
 import {
-  createD1JobRunRecordDb,
-  ensureJobRunRecordsSchema,
-} from "../src/data/d1JobRunRecordAdapter";
+  createD1JobRunRecordDb } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createAuditReportAdapter } from "../src/data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../src/data/d1AuditReportAdapter";
 import { listD1JobOutcomes } from "../src/services/runLedgerReads";

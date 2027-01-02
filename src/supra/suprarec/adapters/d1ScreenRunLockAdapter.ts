@@ -12,8 +12,7 @@ import {
   SCREEN_RUN_LOCK_STALE_MS,
   type ScreenRunLockAcquisition,
   type ScreenRunLockPort,
-  type ScreenRunLockSqlExecutor,
-} from "../../../data/screenRunLockPorts";
+  type ScreenRunLockSqlExecutor } from "@supra/res/data/ports/screenRunLockPorts";
 
 type Row = Record<string, unknown>;
 

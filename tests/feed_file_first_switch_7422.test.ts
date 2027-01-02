@@ -24,13 +24,12 @@
  */
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import type {
   JobDefinition,
   JobDefinitionStore,
-  JobPipelineStores,
-} from "../src/data/jobPipelinePorts";
+  JobPipelineStores  } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
@@ -59,7 +58,7 @@ import {
   shardsForPipelineJob,
   type ScheduledTasksPipelineDeps,
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
 import { createJobPipelineWorkflowDeps } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 

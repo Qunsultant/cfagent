@@ -11,7 +11,7 @@ import type {
   StrategyCandidateReview,
   StrategyReviewSqlExecutor,
   StrategyReviewStore,
-} from "../../../data/strategyReviewPorts";
+} from "../ports/strategyReviewPorts";
 
 export class D1StrategyReviewStore {
   constructor(private readonly db: D1Database) {}

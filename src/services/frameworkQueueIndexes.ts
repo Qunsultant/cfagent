@@ -1,7 +1,7 @@
 /**
  * DELEGATE since issue #2362 (#1976 step 4f): the framework
  * queue index helper is superseded by its layer schema home
- * at src/data/frameworkQueueIndexSchema.ts. This module
+ * at src/supra/supraque/core/frameworkQueueIndexSchema.ts. This module
  * re-exports it so existing import paths (the orchestrator's
  * onStart, the EXPLAIN pins) keep working unchanged; new
  * code should import from the data layer. The design record
@@ -10,5 +10,4 @@
  */
 export {
   FRAMEWORK_QUEUE_INDEXES,
-  ensureFrameworkQueueIndexes,
-} from "../data/frameworkQueueIndexSchema";
+  ensureFrameworkQueueIndexes } from "@supra/que/data/core/frameworkQueueIndexSchema";

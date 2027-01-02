@@ -21,7 +21,7 @@ import { createInMemoryCancelPreviewStore } from "../src/services/cancelPreviewS
 import { resolveTradingLimits } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import type { BrokerRemoteOrder } from "../src/types";
 
 function remoteOrder(orderId: number, overrides: Partial<BrokerRemoteOrder> = {}): BrokerRemoteOrder {

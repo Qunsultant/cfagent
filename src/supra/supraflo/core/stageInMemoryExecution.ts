@@ -2,11 +2,11 @@
  * Issue #5282 — Explicit opt-in in-memory execution for any J-stack stage
  * with named ephemeral guarantees (never a silent production fallback).
  */
-import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
+import { createInMemoryJobPipelineStores } from "../adapters/inMemoryJobPipelineAdapter";
 import {
   EPHEMERAL_GUARANTEE_CONTRACT,
   type JobExecutionMode,
-} from "../../../data/jobPipelinePorts";
+} from "../ports/jobPipelinePorts";
 import { createJobPipelineControl } from "./jobPipelineControlFactory";
 import { buildEphemeralGuaranteeNotice } from "./jobPipelineConfig";
 import type { JobStepRegistry } from "./jobPipelineSteps";

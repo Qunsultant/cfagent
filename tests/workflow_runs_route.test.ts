@@ -37,8 +37,7 @@ import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflow
 import { createRunLedgerAdapter, ensureRunLedgerTables } from "../src/data/createRunLedgerPorts";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import type { JobOutcomeInput, JobOutcomeRow } from "../src/supra/supraflo/core/jobOutcomes";
 
 /** Minimal D1Database stand-in over node:sqlite (the #4116 parity file's double). */

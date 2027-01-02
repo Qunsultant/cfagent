@@ -14,7 +14,7 @@ import {
   type DoTransactionStorage,
   type TransactionContext,
 } from "../aspects/transactionAspect";
-import type { TransactionRunner } from "./transactionRunnerProvider";
+import type { TransactionRunner   } from "@supra/tap/data/core/transactionRunnerProvider";
 
 function run<T>(
   storage: DoTransactionStorage,

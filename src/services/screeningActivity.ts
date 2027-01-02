@@ -32,8 +32,7 @@ import type {
   RecordScreeningActivityInput,
   ScreeningActivityEntry,
   ScreeningActivityFeedItem,
-  ScreeningActivitySqlExecutor,
-} from "../data/screeningActivityPorts";
+  ScreeningActivitySqlExecutor  } from "@supra/res/data/ports/screeningActivityPorts";
 import { listReselectionProposals } from "./strategyBankReselection";
 import { ensureChallengerTables } from "./championChallenger";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -48,8 +47,7 @@ export {
   SCREENING_ACTIVITY_TABLE,
   type ScreeningActivityEntry,
   type ScreeningActivityFeedItem,
-  type ScreeningActivityKind,
-} from "../data/screeningActivityPorts";
+  type ScreeningActivityKind } from "@supra/res/data/ports/screeningActivityPorts";
 
 type SqlExec = ScreeningActivitySqlExecutor;
 

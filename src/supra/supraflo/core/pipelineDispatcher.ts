@@ -71,9 +71,9 @@ import {
   type ScheduledTasksPipelineDeps,
 } from "./scheduledTasksPipeline";
 
-import type { JobDefinition, JobInstanceRecord } from "../../../data/jobPipelinePorts";
+import type { JobDefinition, JobInstanceRecord } from "../ports/jobPipelinePorts";
 
-import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
+import type { JobStageEventRecord } from "../ports/jobStageEventPorts";
 import {
   type FeedJobSurfaceView,
   loadFeedJobConfigSnapshotOrDefaults,

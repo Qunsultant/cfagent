@@ -8,7 +8,7 @@
  * Dashboard-native queue alerts are complementary, not required.
  */
 import { describe, it, expect, vi } from "vitest";
-import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
+import { InMemoryDeadLetterStoreAdapter   } from "@supra/que/data/adapters/inMemoryDeadLetterStoreAdapter";
 import { maybeAlertDlqDepth } from "../src/messaging/dlqDepthAlert";
 
 async function storeWith(n: number) {

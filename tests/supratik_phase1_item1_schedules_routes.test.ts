@@ -105,8 +105,7 @@ import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 /** Minimal exec-only SqlStorage over in-memory SQLite (cf. schedule-3121-3311-webhook.test.ts). */

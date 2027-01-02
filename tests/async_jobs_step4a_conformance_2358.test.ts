@@ -28,10 +28,9 @@ import { ensureAsyncJobTestSchema } from "./async-job-test-db";
 import {
   createAsyncJobPorts,
   createInMemoryAsyncJobPorts,
-  type AsyncJobPorts,
-} from "../src/data/createAsyncJobPorts";
+  type AsyncJobPorts  } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { D1JobOutcomeStore } from "../src/supra/suprarec/adapters/d1JobOutcomeAdapter";
-import { InMemoryJobOutcomeStore } from "../src/data/inMemoryJobOutcomeAdapter";
+import { InMemoryJobOutcomeStore   } from "@supra/flo/data/adapters/inMemoryJobOutcomeAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";

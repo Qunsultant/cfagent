@@ -35,7 +35,7 @@
 import { scrubFailureMessage } from "../../../trading";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScreenerPdfOptions } from "./renderers/screenerReportPdf";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 

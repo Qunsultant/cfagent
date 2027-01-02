@@ -58,10 +58,10 @@ import {
 } from "../../../../src/supra/suprareg/core/seedMechanism";
 import { createSupraSetSettingsStore, resolveSeedingCadenceMinutes } from "@supra/set";
 import { MockD1Database } from "../../../mock-d1";
-import { InMemoryProviderConfigAdapter } from "../../../../src/data/inMemoryProviderConfigAdapter";
-import { createInMemoryJobPipelineStores } from "../../../../src/data/inMemoryJobPipelineAdapter";
+import { InMemoryProviderConfigAdapter   } from "@supra/tap/data/adapters/inMemoryProviderConfigAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
 import { dispatchStartupJobs } from "../../../../src/supra/supraflo/core/startupGate";
-import { createJobPipelineStoresFromD1 } from "../../../../src/data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
 import { ALL_SEED_ROW_AREAS } from "../../../../src/supra/suprareg/core/seedRows";
 
 /**

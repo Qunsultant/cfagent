@@ -46,7 +46,7 @@ import {
 } from "../../../services/agenticPayments";
 import { MarketDataResearchService } from "../../../services/marketDataResearch";
 import { UnifiedOptionsService } from "../../../trading";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { parseOptionsScreenRequest } from "../../../trading";
 import type { CaptureBlobStorage } from "../../../trading";
 import { getCuratedStockBySymbol } from "../../../config/curatedStockUniverse";

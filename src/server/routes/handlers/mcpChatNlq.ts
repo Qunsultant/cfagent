@@ -59,7 +59,7 @@ import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { resolveAiModelName } from "../../../agents/model";
 import { getUserDid } from "../../../agents/did";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import {
   createAgentScheduleExecutorDepsForDo,
@@ -73,7 +73,7 @@ import {
 } from "../../../services/scheduleControls";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { createETradeService } from "../../../services/etrade";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";

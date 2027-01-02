@@ -43,7 +43,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { handleOptionsIvHistory } from "../src/server/routes/handlers/etradeOptionsRuns";
-import { buildOptionsDiscoveryPorts } from "../src/data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import {
   createD1IvHistoryDb,
   D1IvHistoryStore,
@@ -386,7 +386,7 @@ function stripComments(src: string): string {
   return out;
 }
 const STRIPPED = new Map(SRC_FILES.map((f) => [f, stripComments(TEXT.get(f)!)]));
-const COMPOSITION_ROOT = "src/data/createOptionsDiscoveryPorts.ts";
+const COMPOSITION_ROOT = "src/supra/suprares/ports/createOptionsDiscoveryPorts.ts";
 const IV_SITE_FILES = [
   "src/server/routes/handlers/etradeOptionsRuns.ts",
   "src/supra/supratik/core/scheduledCallbackHandlers.ts",

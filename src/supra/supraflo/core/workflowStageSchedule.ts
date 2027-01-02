@@ -18,7 +18,7 @@
  * registry port (the ScheduledAgent door in production).
  */
 import { jobStageId } from "../ports/stageRunnerPorts";
-import type { JobDefinition, JobNodeConfig } from "../../../data/jobPipelinePorts";
+import type { JobDefinition, JobNodeConfig } from "../ports/jobPipelinePorts";
 import type { ScheduleProvenance } from "../../../schedule";
 import {
   createWorkflowStageSchedule as createManagedWorkflowStageSchedule,

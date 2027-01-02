@@ -22,7 +22,7 @@
  * SQLite from, so the deps build over the shared D1 AgentDB —
  * the job-pipeline stores' D1 adapter and the D1 adapter of the
  * EXISTING job-run-record port (one machinery, two residencies;
- * see src/data/d1JobRunRecordAdapter.ts). An unbound AGENT_DB
+ * see src/supra/supraflo/adapters/d1JobRunRecordAdapter.ts). An unbound AGENT_DB
  * fails the run closed with a coded error — there is no
  * in-memory fallback in production wiring.
  *
@@ -41,14 +41,13 @@ import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   createJobPipelineStoresFromD1,
   type JobPipelineStores,
-} from "../../../data/createJobPipelinePorts";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
-import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
+} from "../ports/createJobPipelinePorts";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "./d1JobRunRecordAdapter";
+import { recordLedgerRunD1, resolveLedgerAttribution } from "../ports/createJobRunRecordPorts";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
 import {
   buildDataProviderPorts,
-  type DataProviderPorts,
-} from "../../../data/buildDataProviderPorts";
+  type DataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { resolveUniverseDepsFromStageInput } from "../../../workflows/universeDepsResidency";
 import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "./stageQueueTransport";
@@ -66,7 +65,7 @@ import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import type { AsyncDeliverySuppressor } from "@supra/pub";
 import { createFeedDatasetAdapter } from "@supra/tap";
-import { createProviderCaptureAdapter } from "../../../data/createProviderCapturePorts";
+import { createProviderCaptureAdapter } from "@supra/tap/data/adapters/createProviderCapturePorts";
 import { createR2CaptureBlobStorage } from "../../../data/r2CaptureBlobAdapter";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { feedRunSettledObserverForEnv } from "@supra/tap";
@@ -77,7 +76,7 @@ import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetP
 import { createGeneratedDatasetPorts } from "../../../data/createGeneratedDatasetPorts";
 import { createDeliveryDatasetPorts } from "@supra/pub/jobs";
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
-import { createD1JobStageEventStore } from "../../../data/d1JobStageEventAdapter";
+import { createD1JobStageEventStore } from "./d1JobStageEventAdapter";
 import {
   createEtfHoldingsIndexMembershipAdapter,
   createIndexMembershipService,
@@ -115,7 +114,7 @@ import {
   type JobPipelineWorkflowPayload,
 } from "./jobPipelineWorkflowFlow";
 import type { JobRunOutcome } from "../core/jobPipelineEngine";
-import { createShardJobAdapter } from "../../../data/createShardJobPorts";
+import { createShardJobAdapter } from "../ports/createShardJobPorts";
 import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
 import { recordWorkflowTraceHop } from "../../../observability/meshTrace";
 import { storeParentScreenReportCanonical } from "@supra/doc/storage";

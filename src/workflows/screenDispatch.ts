@@ -20,8 +20,8 @@ import type { Env } from "../types";
 import { JobPipelineControl } from "../supra/supraflo/core/jobPipelineEngine";
 import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
 import type { JobPipelineDeps } from "../supra/supraflo/core/jobPipelineEngine";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { ShardJobStore } from "../data/shardJobPorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
+import type { ShardJobStore   } from "@supra/flo/data/ports/shardJobPorts";
 import {
   resolveScreenerNdGate,
   SCREENER_ND_MODE_SWITCH,

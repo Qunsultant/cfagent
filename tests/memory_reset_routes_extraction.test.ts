@@ -27,7 +27,7 @@ import {
   type MemoryResetRouteDeps,
 } from "../src/server/routes/handlers/memoryReset";
 import { MockD1Database } from "./mock-d1";
-import { createD1MessageDb, recordMessageD1, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
+import { createD1MessageDb, recordMessageD1, listMessagesBySessionD1   } from "@supra/que/data/adapters/d1MessageAdapter";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 

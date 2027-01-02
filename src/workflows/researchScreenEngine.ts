@@ -8,11 +8,11 @@
  * and exposes `(runId, stageId)` stage addressing via `controlResearchStage`.
  */
 import type { Env } from "../types";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
-import { createInMemoryJobPipelineStores } from "../data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../data/inMemoryJobRunRecordAdapter";
-import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import { jobRunRecorderFromEnv   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { type JobPipelineDeps, type JobStageView } from "../supra/supraflo/core/jobPipelineEngine";
@@ -27,7 +27,7 @@ import {
   researchWorkflowResidencyAvailable,
   startResearchJobWorkflow,
 } from "../supra/supraflo/adapters/researchWorkflowHost";
-import { createD1JobStageEventStore } from "../data/d1JobStageEventAdapter";
+import { createD1JobStageEventStore   } from "@supra/flo/data/adapters/d1JobStageEventAdapter";
 import {
   buildResearchJobDefinition,
   assertResearchAopCompliance,

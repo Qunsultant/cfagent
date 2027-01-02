@@ -35,7 +35,7 @@ import type {
   UnifiedOptionsRunRecord,
 } from "../services/optionsRunRecordTypes";
 import { recordUnifiedOptionsRun } from "../services/optionsServeRecord";
-import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
+import { normalizeJobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { CanonicalReportStoreSeam } from "@supra/doc";
 import {
   OPTIONS_CANONICAL_LEG_REASONS,
@@ -65,7 +65,7 @@ import type {
   OptionsStageInput,
   OptionsStagePort,
 } from "./optionsScreenWorkflow";
-import type { JobArtifactStore } from "../data/jobPipelinePorts";
+import type { JobArtifactStore   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 
 export { optionsArtifactKey } from "./optionsArtifactKey";

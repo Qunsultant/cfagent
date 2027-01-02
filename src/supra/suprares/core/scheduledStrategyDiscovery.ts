@@ -4,8 +4,8 @@ import {
   ScheduledTasksService,
   type AutonomousStrategyDiscoveryOptions,
 } from "../../../services/scheduledTasks";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildOptionsDiscoveryPorts } from "../ports/createOptionsDiscoveryPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { resolveScheduledLogin } from "./screenerBaselineBinding";
 import type { UniversalEnvContext } from "../../../config/environment";
 import {

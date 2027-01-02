@@ -6,8 +6,7 @@ import { putReportPdf, getReportPdf } from "@supra/doc/storage";
 import { putKnowledgeDoc, getKnowledgeDoc } from "../src/services/knowledgeCorpus";
 import {
   putCaptureBlob,
-  getCaptureBlob,
-} from "../src/data/providerCapturePorts";
+  getCaptureBlob  } from "@supra/tap/data/ports/providerCapturePorts";
 import { resolveCanonicalReportBody } from "../src/services/scheduledReports";
 import { runCorpusIntegrityCheck } from "../src/supra/suprakno/corpusSync";
 

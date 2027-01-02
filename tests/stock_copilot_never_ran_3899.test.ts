@@ -135,7 +135,7 @@ import { introspectStockCopilot } from "../src/services/stockCopilotIntrospectio
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   declareStockCopilotTasks,

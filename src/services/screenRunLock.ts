@@ -12,8 +12,7 @@
 import { D1ScreenRunLock } from "@supra/rec";
 import {
   SCREEN_RUN_LOCK_STALE_MS as PORT_SCREEN_RUN_LOCK_STALE_MS,
-  type ScreenRunLockAcquisition,
-} from "../data/screenRunLockPorts";
+  type ScreenRunLockAcquisition  } from "@supra/res/data/ports/screenRunLockPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 export const SCREEN_RUN_LOCK_STALE_MS = PORT_SCREEN_RUN_LOCK_STALE_MS;

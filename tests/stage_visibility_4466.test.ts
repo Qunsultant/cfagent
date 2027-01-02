@@ -193,7 +193,7 @@ describe("4466-P05 the engine already honors a per-node override", () => {
     const engine = readFileSync(join(root, "src/supra/supraflo/core/jobPipelineEngine.ts"), "utf8");
     expect(engine).toContain("private effectiveMode(ctx: RunContext, node: JobNodeConfig)");
     expect(engine).toContain("...(node.executionMode ?? {}),");
-    const ports = readFileSync(join(root, "src/data/jobPipelinePorts.ts"), "utf8");
+    const ports = readFileSync(join(root, "src/supra/supraflo/ports/jobPipelinePorts.ts"), "utf8");
     expect(ports).toContain(
       "Per-node execution-mode overrides, merged over the job's resolved mode.",
     );

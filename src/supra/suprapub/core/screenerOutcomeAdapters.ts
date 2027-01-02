@@ -1,7 +1,7 @@
 /** Screener outcome adapters (split from screenerFollowups.ts, #8446). */
 import { screenerKindLabel, followupLedgerLinkage, stageRunAt, type ScreenerRunOutcome, type ScreenerKind, type ScreenerFollowupConfig, type StageChainPlanContext, type FollowupReportSubmission, type ScreenerOutcomeOpportunity } from "./screenerFollowups";
 import type { AsyncJobChannel, AsyncJobSubmission, StageChainConfig } from "../../../types";
-import type { LedgerLinkage, JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { LedgerLinkage, JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { OptionsPartialQualification } from "../../../trading";
 import {
   formatTraceBlock,

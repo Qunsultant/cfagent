@@ -49,7 +49,7 @@ import {
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#4002). */
 function makeSql(db: DatabaseSync) {

@@ -32,7 +32,7 @@
  *
  * This module carries the port interface and its options ONLY
  * (ADR 0002 R1/R2). Adapters: adapters/d1StrategyProfileAdapter.ts
- * (production), src/data/inMemoryStrategyProfileAdapter.ts (test
+ * (production), src/supra/suprares/adapters/inMemoryStrategyProfileAdapter.ts (test
  * double). The interface moved here
  * from src/trading/options/strategyProfileStore.ts, which is now a
  * re-export shim over the capability barrel.

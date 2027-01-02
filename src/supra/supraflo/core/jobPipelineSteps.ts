@@ -24,7 +24,7 @@ import {
 import type {
   JobRunKind,
   JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+} from "../ports/jobRunRecordPorts";
 import type { StageUnitRefs } from "../ports/stageRunnerPorts";
 
 export interface JobStepContext {

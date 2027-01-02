@@ -92,7 +92,7 @@ import {
 import { createAuditReportAdapter } from "../data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../data/d1AuditReportAdapter";
 import type { AuditReportStore, CanonicalReportRow } from "../data/auditReportPorts";
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { wiredAliasKv } from "@supra/sec";
@@ -119,7 +119,7 @@ export type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
 import type { AppliedDefault, ResolvedRunContext } from "./resolvedRunContext";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { withProvenanceTuple } from "../observability/provenanceTuple";
-import { canonicalJson, sha256HexSync } from "../data/providerCapturePorts";
+import { canonicalJson, sha256HexSync   } from "@supra/tap/data/ports/providerCapturePorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -54,7 +54,7 @@ import {
 // Direct file, not the core barrel: the barrel also re-exports the
 // screener service/doors, whose import graph cycles back here
 // (verified: optionsProviderContext undefined at load).
-import { requireAgentDb, type StrategyClusterEnv } from "../data/createStrategyClusterPorts";
+import { requireAgentDb, type StrategyClusterEnv   } from "@supra/res/data/ports/createStrategyClusterPorts";
 
 export type { StrategyClusterEnv };
 

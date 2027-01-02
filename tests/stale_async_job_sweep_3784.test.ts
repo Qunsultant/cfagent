@@ -23,7 +23,7 @@ import {
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
 } from "../src/supra/supraflo/index";
-import { LIST_RUNNING_SQL } from "../src/data/asyncJobPorts";
+import { LIST_RUNNING_SQL   } from "@supra/flo/data/ports/asyncJobPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (rowsWritten
  *  surfaced like the DO cursor — same shim as #2358/#2567). */

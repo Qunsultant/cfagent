@@ -22,8 +22,7 @@
 import { D1StrategyPolicyStore } from "../supra/suprares/adapters";
 import {
   requireAgentDb,
-  type StrategyClusterEnv,
-} from "../data/createStrategyClusterPorts";
+  type StrategyClusterEnv  } from "@supra/res/data/ports/createStrategyClusterPorts";
 
 export type { StrategyClusterEnv };
 

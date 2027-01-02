@@ -18,11 +18,11 @@
  */
 import type { Env } from "../../../types";
 import { agentDbBinding } from "../../../config/envBindings";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger } from "../ports/jobRunRecordPorts";
 import { createJobPipelineControl } from "../core/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../core/jobPipelineSteps";
-import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
-import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
+import { createJobPipelineStoresFromD1 } from "../ports/createJobPipelinePorts";
+import type { JobPipelineStores } from "../ports/jobPipelinePorts";
 import { JobRunRecorder } from "../ports/jobRunRecorder";
 import { attachToInFlightRun, jobRunRecorderFromD1 } from "./optionsWorkflowHost";
 import { startManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";

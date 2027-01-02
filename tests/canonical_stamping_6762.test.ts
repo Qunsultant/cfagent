@@ -27,7 +27,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { resolveJobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
-import { canonicalJson, sha256Hex } from "../src/data/providerCapturePorts";
+import { canonicalJson, sha256Hex   } from "@supra/tap/data/ports/providerCapturePorts";
 import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildRunDetail } from "../src/services/runDetails";
 import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";

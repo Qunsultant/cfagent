@@ -23,10 +23,10 @@
  * identifier; a trace from another tenant reads as 404 (no
  * existence leak).
  */
-import { readJobHistory } from "./createShardJobPorts";
+import { readJobHistory   } from "@supra/flo/data/ports/createShardJobPorts";
 import { readTraceHops } from "./createMeshTracePorts";
 import type { MeshTraceHop } from "./meshTracePorts";
-import type { ShardJobRow } from "./shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import {
   assembleMeshTrace,
   type MeshTraceAssembly,

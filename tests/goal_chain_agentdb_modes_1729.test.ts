@@ -131,7 +131,7 @@ import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 import type { ChainRow, ScheduleRow } from "../src/supra/supratik/ports/chainSchedulePorts";
-import type { ShardJobRow } from "../src/data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 import type {
   AuditEventRow,
   CanonicalReportRow,

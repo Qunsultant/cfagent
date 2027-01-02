@@ -35,7 +35,7 @@ import type { StageName } from "../../../messaging/stageName";
 import type { PipelinePolicy, RetryPolicy } from "@supra/set";
 import type { StageStatus } from "../core/stageStatus";
 import type { PipelineStage } from "../../../types";
-import type { JobRunKind, JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunKind, JobRunTrigger } from "./jobRunRecordPorts";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
@@ -359,7 +359,7 @@ export interface StageRunnerCheckpoint {
  * The checkpoint store the runner reads and writes. The production
  * adapter projects mas_async_jobs stage rows (one unit store, ADR D-0 /
  * #2621: no second unit table); the in-memory adapter is tests-only.
- * The pipeline's adapter (#3549, src/data/jobPipelineStageCheckpoint.ts)
+ * The pipeline's adapter (#3549, src/supra/supraflo/core/jobPipelineStageCheckpoint.ts)
  * persists the checkpoint on the job instance record — that substrate
  * has no mas_async_jobs rows; its instance record is its unit store,
  * so the store is writable there.

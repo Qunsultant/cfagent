@@ -75,7 +75,7 @@ import { PortThink } from "../src/actors/thinkAdapter";
 (PortThink.prototype as unknown as Record<string, unknown>).onStart = async () => {};
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import {
   STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY,
   STOCK_COPILOT_TASK_ID,

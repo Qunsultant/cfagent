@@ -35,7 +35,7 @@ import {
 } from "../src/data/createStockCopilotStorePorts";
 import { StockCopilotPositionStore } from "../src/services/stockCopilotStore";
 import { COPILOT_SESSIONS } from "../src/services/stockCopilotSessions";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { STOCK_COPILOT_TASK_ID } from "../src/supra/suprares/core/stockCopilotCycle";
 import { upsertAccountBinding } from "../src/services/accountBindings";

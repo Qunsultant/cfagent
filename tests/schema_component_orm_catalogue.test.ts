@@ -56,8 +56,7 @@ import {
 } from "../src/data/ormSchema";
 import {
   FRAMEWORK_QUEUE_INDEXES,
-  ensureFrameworkQueueIndexes,
-} from "../src/data/frameworkQueueIndexSchema";
+  ensureFrameworkQueueIndexes  } from "@supra/que/data/core/frameworkQueueIndexSchema";
 import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";
 import {
   UNIFIED_SCHEDULE_INDEXES,
@@ -65,8 +64,7 @@ import {
 } from "../src/supra/supratik/adapters/unifiedScheduleIndexSchema";
 import {
   JOB_RUN_RECORD_INDEXES,
-  ensureJobRunRecordIndexes,
-} from "../src/data/jobRunRecordIndexSchema";
+  ensureJobRunRecordIndexes  } from "@supra/flo/data/core/jobRunRecordIndexSchema";
 import {
   ORM_CATALOGUE,
   ORM_CATALOGUE_ENTRIES,

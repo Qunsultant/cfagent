@@ -2,7 +2,7 @@
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "./pipelineDispatcher";
 import { resolveFeedJobWithUniverse, type FeedJobSurfaceView } from "@supra/tap";
-import type { AsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import type { AsyncJobPorts } from "../ports/createAsyncJobPorts";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 
 // ---------------------------------------------------------------------------

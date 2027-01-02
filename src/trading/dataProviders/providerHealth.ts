@@ -60,7 +60,7 @@
 
 import type { DataProviderCapability, DataProviderId } from "./contract";
 import type { DataCaptureRecord } from "./captureStore";
-import type { ProviderCaptureStore } from "../../data/providerCapturePorts";
+import type { ProviderCaptureStore   } from "@supra/tap/data/ports/providerCapturePorts";
 import type { FetchFailureKind } from "./fetchOutcome";
 
 export type ProviderHealthStatus = "healthy" | "degraded" | "down" | "no-data";

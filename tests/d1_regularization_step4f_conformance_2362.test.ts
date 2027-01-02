@@ -41,7 +41,7 @@ import { InMemoryResourceRollupStore } from "../src/data/inMemoryResourceRollupA
 import type { ResourceRollupStorePort } from "../src/data/resourceRollupPorts";
 import { createD1ResourceDb, D1ResourceUsageAdapter } from "../src/data/d1ResourceUsageAdapter";
 import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";
-import { ensureFrameworkQueueIndexes } from "../src/data/frameworkQueueIndexSchema";
+import { ensureFrameworkQueueIndexes   } from "@supra/que/data/core/frameworkQueueIndexSchema";
 import type { SqlStorage } from "../src/orm";
 
 /** Real-SQLite-backed D1 shim (same shape as characterization). */
@@ -331,8 +331,8 @@ describe("family census surface (the global pin's own patterns)", () => {
     // #7827 cluster A: framework queue indexes execute through
     // execEnsureBestEffort (async-rejection swallow for D1-shaped
     // handles) — zero direct sql.exec sites, one helper call site.
-    expect(count(STORAGE_EXEC_PATTERN, "src/data/frameworkQueueIndexSchema.ts")).toBe(0);
-    expect(count(/execEnsureBestEffort\(sql,/g, "src/data/frameworkQueueIndexSchema.ts")).toBe(1);
+    expect(count(STORAGE_EXEC_PATTERN, "src/supra/supraque/core/frameworkQueueIndexSchema.ts")).toBe(0);
+    expect(count(/execEnsureBestEffort\(sql,/g, "src/supra/supraque/core/frameworkQueueIndexSchema.ts")).toBe(1);
     for (const file of [
       "src/data/quoteSourcePorts.ts",
       "src/data/resourceRollupPorts.ts",

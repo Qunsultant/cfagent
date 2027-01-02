@@ -409,3 +409,7 @@ writer cache is likewise a named follow-on, not claimed here.
 Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
 
 EquityHub generation (#8823): `scripts/generate/operations/generate-operations.mjs` registration names the one `SCREENER_DOOR_DEFINITIONS` export in `src/supra/suprares/core/screenerOperations.ts` directly — `scripts/generate/operations/generate-operations.mjs` discovers it mechanically and `scripts/generate/generate-operation-contract-tests.mjs` imports the same export for contract cases. No projection registry, per-capability generator, or hand-kept catalogue entry exists. Thirteen screener operations migrate (37 total); legacy census shrinks to 512 api + 298 mcp.
+
+## Data residency (#7665 slice 3)
+
+SupraRes screening, strategy, options-discovery, screen-run-lock and related data ports/adapters formerly in `src/data/` are resident under `src/supra/suprares/{ports,adapters}/` (20 files). Consumers use cycle-safe per-file `@supra/res/data/...` surfaces where aggregate-barrel loading would change module-initialisation order; originals are archived path-mirrored `.deprecated.ts` with `superseded-by:` markers. Ambiguous/heuristic census rows and remaining research data files are named residue in the slice PR, not claimed resident here.

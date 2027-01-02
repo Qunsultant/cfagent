@@ -54,8 +54,7 @@
 import type { PriceCatalogue } from "../data/priceCataloguePorts";
 import {
   isAttendedTrigger,
-  type JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+  type JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 export type ScreenerFamily = "stock" | "goal" | "options" | "strategy";
 /**

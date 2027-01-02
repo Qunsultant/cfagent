@@ -33,8 +33,7 @@ import type {
 import {
   createD1StrategyClusterPorts,
   requireAgentDb,
-  type StrategyClusterEnv,
-} from "../data/createStrategyClusterPorts";
+  type StrategyClusterEnv  } from "@supra/res/data/ports/createStrategyClusterPorts";
 import type { AsyncSettingsPort } from "../data/d1RetentionAdapters";
 
 export type { StrategyClusterEnv };

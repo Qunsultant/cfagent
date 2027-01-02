@@ -13,7 +13,7 @@ import { join } from "node:path";
 const BASELINE = new Set([
   "src/data/d1RetentionAdapters.ts",
   "src/data/discoveryRunPorts.ts",
-  "src/data/jobRunRecordIndexSchema.ts",
+  "src/supra/supraflo/core/jobRunRecordIndexSchema.ts",
   "src/data/ormColumnMaps.ts",
   "src/data/ormSchema.ts",
   "src/supra/supratik/adapters/unifiedScheduleIndexSchema.ts",

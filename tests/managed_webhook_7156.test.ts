@@ -20,7 +20,7 @@ import {
 } from "@supra/pub";
 import { handleManagedWebhookRequest } from "@supra/pub/edge";
 import { describe, expect, it, vi } from "vitest";
-import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
+import { InMemoryDeadLetterStoreAdapter   } from "@supra/que/data/adapters/inMemoryDeadLetterStoreAdapter";
 import { createJobPipelineEventsHandler } from "../src/messaging/jobPipelineEventsConsumer";
 import type { MessageEnvelope, MessageProducer } from "../src/messaging/messagingPorts";
 import { MemoryReplayStore } from "@supra/sec/throttle/webhookReplay";

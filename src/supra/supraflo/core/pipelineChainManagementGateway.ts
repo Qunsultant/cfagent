@@ -1,7 +1,7 @@
 /** Pipeline-chain management operation (pause/resume/cancel/retry and stage control). */
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "./pipelineDispatcher";
-import type { JobInstanceRecord } from "../../../data/jobPipelinePorts";
+import type { JobInstanceRecord } from "../ports/jobPipelinePorts";
 import type { PipelineChainSurfaceView } from "../adapters/chainPipelineJobs";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import { resolvePipelineChainOrThrow } from "./pipelineChainExecutionGateway";

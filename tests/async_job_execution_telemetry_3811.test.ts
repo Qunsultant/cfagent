@@ -36,7 +36,7 @@ import {
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
 } from "../src/supra/supraflo/index";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { BusinessError } from "../src/outcomes/outcomeAspects";
 import {
   runFromJobs,

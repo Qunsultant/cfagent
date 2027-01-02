@@ -57,7 +57,7 @@ import {
   createStockCopilotMemoryPort,
   createStockCopilotPositionPort,
 } from "../../../data/createStockCopilotStorePorts";
-import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import type { CopilotPositionRecord } from "../../../data/stockCopilotStorePorts";
 import type { Env } from "../../../types";
 import { isStockCopilotPaperEnabled, isUsMarketOpen } from "../../../services/stockCopilot";

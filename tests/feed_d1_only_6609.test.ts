@@ -21,8 +21,8 @@ import {
   feedStepDepsForScheduledAgent,
   type ScheduledTasksPipelineDeps,
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
-import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
+import { createD1JobStageEventStore   } from "@supra/flo/data/adapters/d1JobStageEventAdapter";
 import { resolveFeedJobConfig } from "@supra/tap";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";

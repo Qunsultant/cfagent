@@ -20,8 +20,8 @@ import {
 } from "../src/actors/capabilityManifest";
 import { platformCapabilities } from "../src/agents/registry";
 import { buildMeshRegistryView } from "../src/services/meshRegistryView";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

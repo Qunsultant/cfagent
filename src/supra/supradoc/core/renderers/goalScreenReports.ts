@@ -11,7 +11,7 @@
  * is recorded per format (FAILURE_REPORT_PDF_GENERATION) without failing the run — the
  * #1278 (R5) failure contract, applied to goal-screen artifacts.
  */
-import { createJobRunRecordAdapter } from "../../../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
@@ -25,7 +25,7 @@ import {
 } from "@supra/doc";
 import type { GoalDrivenScreenResult } from "../../../../services/goalDrivenScreen";
 import type { Env } from "../../../../types";
-import type { JobRunTrigger } from "../../../../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { yahooDataModeLabel } from "../../../../workflows/stockScreenPlanner";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";

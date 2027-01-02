@@ -48,7 +48,7 @@ import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   createJobRunRecordAdapter,
   jobRunRecorderFromEnv,
-} from "../../../data/createJobRunRecordPorts";
+} from "../ports/createJobRunRecordPorts";
 import { sanitizeScheduledJobErrorCode } from "../../../observability/scheduledJobOutcomes";
 import {
   buildHuntRunRecordInput,

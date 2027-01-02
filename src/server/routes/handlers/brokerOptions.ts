@@ -37,7 +37,7 @@ import {
   diffScanRuns,
 } from "../../../trading";
 import { normalizeScanRunBroker } from "../../../data/scanRunPorts";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { handleStrategyProfileReads } from "@supra/res";
 import { classifyScreenerCaller } from "../../../supra/suprares/doors/screenerPersona";
 import {

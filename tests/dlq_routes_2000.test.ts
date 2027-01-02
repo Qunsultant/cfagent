@@ -7,7 +7,7 @@
  * unbound). Non-operators get 403, never a separate 401.
  */
 import { describe, it, expect, vi } from "vitest";
-import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
+import { InMemoryDeadLetterStoreAdapter   } from "@supra/que/data/adapters/inMemoryDeadLetterStoreAdapter";
 import { handleDlqRoutes, type DlqRouteDeps } from "../src/server/routes/handlers/dlq";
 
 const ENVELOPE = {

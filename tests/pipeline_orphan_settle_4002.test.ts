@@ -22,10 +22,10 @@
  * queued, idle, completed, and failed instances are untouched.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
-import type { JobRunRecordStore } from "../src/data/jobRunRecordPorts";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
+import type { JobRunRecordStore   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   JobPipelineControl,
   createJobPipelineControl,

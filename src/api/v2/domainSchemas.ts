@@ -2269,14 +2269,14 @@ export const ScheduleTicksQuerySchema = z.object({
   limit: z.string().optional(),
 });
 
-/** One rule a run executed (src/data/jobRunRecordPorts.ts HuntRuleReference). */
+/** One rule a run executed (src/supra/supraflo/ports/jobRunRecordPorts.ts HuntRuleReference). */
 export const JobRunRuleReferenceSchema = z.object({
   ruleId: z.string(),
   ruleVersion: z.string().nullable(),
   parameters: z.record(z.string(), z.unknown()).nullable().optional(),
 }).catchall(z.unknown());
 
-/** One D1 run-ledger row (src/data/jobRunRecordPorts.ts JobRunRecord). */
+/** One D1 run-ledger row (src/supra/supraflo/ports/jobRunRecordPorts.ts JobRunRecord). */
 export const JobRunRecordSchema = z.object({
   system: z.enum([
     "scheduled-agent-goal",

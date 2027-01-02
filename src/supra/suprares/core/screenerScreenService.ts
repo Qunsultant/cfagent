@@ -23,7 +23,7 @@
  * builder's admission (#2530).
  */
 import type { AgentName, Env } from "../../../types";
-import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
+import type { JobExecutionMode  } from "@supra/flo/data/ports/jobPipelinePorts";
 import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
 import { submitPaidStockScreenOrNull } from "../../../server/routes/handlers/paidStockScreenSeam";
 import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecutionBroker";

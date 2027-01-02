@@ -70,7 +70,7 @@ import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
 // Issue #4069 (Option B for options): the scanner's scan-run rows
 // (mas_opportunity_scans) merge the same way through runFromScanRun.
 import { d1JobRunRecordId } from "./jobRunRecordReads";
-import type { JobRunRecord } from "../../../data/jobRunRecordPorts";
+import type { JobRunRecord } from "../ports/jobRunRecordPorts";
 // Issue #4359 — the run's stages come from the engine's own checkpoint
 // read (getJob's stage views), projected here once; the stage-status
 // roll-up is the chain surface's (one rule, not a second copy).

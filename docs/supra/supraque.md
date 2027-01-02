@@ -106,3 +106,7 @@ work queue through the existing `MessageProducer` port; exhausted
 retries land in the named DLQ `screener-events-dlq`. The envelope
 carries references only (Rec record id, claim identity, channel,
 attempt) — payloads never cross the bus.
+
+## Data residency (#7665 slice 3)
+
+SupraQue message and dead-letter data ports/adapters and queue-index schema formerly in `src/data/` are resident under `src/supra/supraque/{ports,adapters,core}/` (6 files). Consumers use cycle-safe per-file `@supra/que/data/...` surfaces where aggregate-barrel loading would change module-initialisation order; originals are archived path-mirrored `.deprecated.ts` with `superseded-by:` markers.

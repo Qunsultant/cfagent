@@ -154,9 +154,9 @@ import {
 } from "@supra/tik/config";
 import { createSettingsPort } from "../data/createSettingsPorts";
 import {
-  createJobRunRecordAdapter,
-  type D1JobRunRecordStore,
-} from "../data/createJobRunRecordPorts";
+  createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
+import {
+  type D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 
 export type ScheduleSettingRead = (key: string) => Promise<string | null>;
 export type ScheduleSettingWrite = (key: string, value: string) => Promise<void>;

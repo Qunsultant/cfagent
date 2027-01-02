@@ -3,7 +3,7 @@
  * and its synchronous-store wrapper, shared by the pipeline
  * engine and record-store adapters.
  */
-import type { JobRunRecord, JobRunRecordStore } from "../../../data/jobRunRecordPorts";
+import type { JobRunRecord, JobRunRecordStore } from "./jobRunRecordPorts";
 import { recordLedgerRun } from "../../../services/unifiedLedger";
 
 /**

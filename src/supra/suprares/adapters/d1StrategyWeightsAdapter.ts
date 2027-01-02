@@ -20,7 +20,7 @@ import {
   type StrategyWeightsStore,
   type WeightVersionRecord,
   type WeightVersionWrite,
-} from "../../../data/strategyWeightsPorts";
+} from "../ports/strategyWeightsPorts";
 
 export class D1StrategyWeightsStore {
   constructor(private readonly db: D1Database) {}

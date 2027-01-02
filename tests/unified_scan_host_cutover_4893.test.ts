@@ -36,10 +36,10 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import { InMemoryScanRunStore } from "../src/data/inMemoryScanRunAdapter";
-import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { ScanRunStore } from "../src/data/scanRunPorts";
 import {
   JobPipelineControl,

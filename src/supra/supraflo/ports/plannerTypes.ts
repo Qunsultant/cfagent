@@ -2,7 +2,7 @@
  * Planner contract types (leaf): the generic per-asset-class
  * input/plan shapes shared by plan Blocks and port consumers.
  */
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger } from "./jobRunRecordPorts";
 
 export interface PlanDelivery {
   deliver?: boolean;

@@ -64,7 +64,7 @@ import { buildAllGeneratePipelineJobDefinitions } from "../adapters/generatePipe
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
 import { buildAllChainPipelineJobDefinitions } from "../adapters/chainPipelineJobs";
 import { getBuiltinScheduledGoals } from "@supra/tik/config";
-import type { JobDefinition } from "../../../data/jobPipelinePorts";
+import type { JobDefinition } from "../ports/jobPipelinePorts";
 
 /**
  * The seed's fixed updated_at. A constant, not the generation time, so

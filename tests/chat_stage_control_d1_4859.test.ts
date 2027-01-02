@@ -37,7 +37,7 @@ import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { MockD1Database } from "./mock-d1";
 import type { SqlStorage } from "../src/orm";
-import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

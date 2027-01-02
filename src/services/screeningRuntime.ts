@@ -62,7 +62,7 @@ import {
   type StockWorkflowDeps,
 } from "./goalDrivenScreen";
 import type { ScreenerTask, ScreenerTaskLedger } from "./screenerTaskLedger";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { runStockScreenViaEngine } from "../workflows/runStockScreenViaEngine";
 import { yahooDataModeLabel } from "../workflows/stockScreenPlanner";
 import type { GoalLegHostInput } from "./goalLegHostDispatch";

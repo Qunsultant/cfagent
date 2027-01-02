@@ -55,13 +55,11 @@ import { applyAdaptation, isAdaptationHalted } from "./adaptationAudit";
 import { D1StrategyWeightsStore } from "../supra/suprares/adapters";
 import {
   requireAgentDb,
-  type StrategyClusterEnv,
-} from "../data/createStrategyClusterPorts";
-import { weightsV2Key } from "../data/strategyWeightsPorts";
+  type StrategyClusterEnv  } from "@supra/res/data/ports/createStrategyClusterPorts";
+import { weightsV2Key   } from "@supra/res/data/ports/strategyWeightsPorts";
 import type {
   WeightVersionRecord,
-  WeightsV2Regime,
-} from "../data/strategyWeightsPorts";
+  WeightsV2Regime  } from "@supra/res/data/ports/strategyWeightsPorts";
 
 export type { StrategyClusterEnv };
 import type { CostAssumptions } from "./researchEconomics";

@@ -21,8 +21,8 @@
 
 import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
 import { resolveCopilotTradingSelection } from "../agents/copilotTradingMode";
-import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createD1IndexListStore } from "../data/d1IndexListAdapter";
 import type { CommercialStore } from "../data/commercialPorts";
 import type {

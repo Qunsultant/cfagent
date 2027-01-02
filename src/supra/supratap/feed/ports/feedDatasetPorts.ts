@@ -46,8 +46,7 @@ import type {
 
 import type {
   JobRunKind,
-  JobRunTrigger,
-} from "../../../../data/jobRunRecordPorts";
+  JobRunTrigger } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 export type FeedDatasetRunStatus = "completed" | "partial" | "failed";
 /** Issue #4767 — the dataset run trigger is the pipeline's five dispatch modes, not two. */

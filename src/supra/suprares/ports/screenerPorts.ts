@@ -7,7 +7,7 @@
  * agent manages screening over the same doors.
  */
 import type { TradingMode } from "../../../config/modeSwitch";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type {
   PortfolioContextMarker,
   PortfolioContextSnapshot,

@@ -36,8 +36,8 @@ import {
   OPTIONS_CHAIN_ASSEMBLE_STEP,
 } from "../src/services/optionsChainJobDefinition";
 import { ASYNC_CAPABILITY_HANDLERS } from "../src/supra/supraflo/index";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

@@ -25,7 +25,7 @@ import {
   buildStockScreenRunSpec,
   workflowTriggerForSpec,
 } from "../src/workflows/stockScreenRunSpec";
-import { normalizeJobRunTrigger } from "../src/data/jobRunRecordPorts";
+import { normalizeJobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   recordUnifiedOptionsRun,
   unifiedOptionsRunRecordToStoreInput,

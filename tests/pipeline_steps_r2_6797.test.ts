@@ -26,9 +26,9 @@
  *    already pinned by tests/screener_store_stages_6833.test.ts (#6833).
  */
 import { describe, expect, it, vi } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

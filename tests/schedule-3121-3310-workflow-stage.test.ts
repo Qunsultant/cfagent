@@ -210,8 +210,8 @@ describe("3310-C1 classifier: the workflow-stage kind", () => {
 
 // --- 3310-D4: the engine threads the schedule id into the terminal run record ---
 
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

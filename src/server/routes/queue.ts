@@ -62,12 +62,12 @@ import {
   dispatchScheduleCallbackFromWorker,
 } from "../../supra/supratik/core/dispatchScheduleCallback";
 import { createWorkerTickFetch } from "../../supra/supratik/core/workerTick";
-import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
+import type { JobStageEventRecord   } from "@supra/flo/data/ports/jobStageEventPorts";
 import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
 import {
-  createDeadLetterStoreAdapter,
-  ensureDeadLetterStoreSchema,
-} from "../../data/createDeadLetterStorePorts";
+  createDeadLetterStoreAdapter   } from "@supra/que/data/ports/createDeadLetterStorePorts";
+import {
+  ensureDeadLetterStoreSchema  } from "@supra/que/data/ports/createDeadLetterStorePorts";
 import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
 import { resolveHeartbeatWatchdogConfig } from "@supra/tik/config";
 import { persistDeadLetterLanding } from "../../messaging/deadLetterPersist";
@@ -83,9 +83,9 @@ import { createWorkerSchedulesRouteContext } from "./workerSchedulesContext";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { postScheduleAuditEventDirect } from "../../supra/supratik/core/audit";
 import { recordCronDispatchRun } from "../../supra/supratik/core/scheduleCallbackRunRecords";
-import { resolveLedgerAttribution } from "../../data/createJobRunRecordPorts";
+import { resolveLedgerAttribution   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { BusinessError } from "../../outcomes/outcomeAspects";
 import { writeEnvelopeToSink } from "../../observability/observabilityPorts";

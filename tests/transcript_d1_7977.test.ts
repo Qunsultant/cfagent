@@ -15,8 +15,7 @@ import {
   recordMessageD1,
   requireMessageDb,
   createD1ActorSessionFromEnv,
-  type MessageD1Db,
-} from "../src/data/d1MessageAdapter";
+  type MessageD1Db  } from "@supra/que/data/adapters/d1MessageAdapter";
 import type { UiChatMessage } from "../src/actors/actorPorts";
 
 const msg = (id: string, text: string): UiChatMessage => ({

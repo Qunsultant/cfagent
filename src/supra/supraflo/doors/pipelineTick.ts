@@ -30,7 +30,7 @@ import {
 } from "../core/scheduledTasksPipeline";
 import { readPipelineDispatcherSeams } from "../core/pipelineDispatcher";
 import { createD1UnifiedSchedulePorts } from "@supra/tik/data-ports";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../adapters/d1JobRunRecordAdapter";
 import {
   declaredTaskIntervalSeconds,
   filterUndeclaredTasks,

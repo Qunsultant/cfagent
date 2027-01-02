@@ -52,8 +52,8 @@ import {
 } from "./eventCalendar";
 import { bindYahooHistoryDeps, resolveYahooHistoryProvider, type DataProvider } from "../trading";
 import type { CaptureBlobStorage } from "../trading";
-import type { ProviderConfigStore } from "../data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../data/providerCapturePorts";
+import type { ProviderConfigStore   } from "@supra/tap/data/ports/providerConfigPorts";
+import type { ProviderCaptureStore   } from "@supra/tap/data/ports/providerCapturePorts";
 import type { YahooDailyBar } from "../trading";
 import {
   chainAggregatesFromContracts,
@@ -96,8 +96,7 @@ import {
 } from "../trading";
 import {
   buildOptionsDiscoveryPorts,
-  type OptionsDiscoveryPorts,
-} from "../data/createOptionsDiscoveryPorts";
+  type OptionsDiscoveryPorts  } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import type { IvHistoryStore } from "../data/ivHistoryPorts";
 import { classifyDiscoveryDeltas, type DiscoveryDelta } from "../trading";
 import type { PipelineResult } from "../trading";
@@ -105,7 +104,7 @@ import type { StrategyRequest } from "../trading";
 import type { OptionChainSource } from "../trading";
 // Issue #290: the trading boundary index is the only path out of src/trading.
 import { alpacaTradingSide } from "../trading";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {

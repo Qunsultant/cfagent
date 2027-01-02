@@ -50,9 +50,9 @@ import type {
 import { isResearchVenueRefusal, resolveResearchVenue } from "../../../services/researchVenue";
 import {
   recordLedgerRunD1,
-  type D1JobRunRecordStore,
-  type LedgerAttribution,
-} from "../../../data/createJobRunRecordPorts";
+  type LedgerAttribution   } from "@supra/flo/data/ports/createJobRunRecordPorts";
+import {
+  type D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import {
   recordScheduledJobOutcome,
@@ -1966,7 +1966,7 @@ export async function handleScreenerResearchRoutes(
     // deps, so fetchLivePriceBars returns null and the engine
     // excludes the symbol with its reason — the route never 500s
     // on a history outage. See resolveYahooHistoryDeps.
-    const { buildDataProviderPorts } = await import("../../../data/buildDataProviderPorts");
+    const { buildDataProviderPorts } = await import("@supra/tap/data/adapters/buildDataProviderPorts");
     const dpPorts = await buildDataProviderPorts(deps.env).catch(() => null);
     const historyDeps = dpPorts
       ? await resolveYahooHistoryDeps({

@@ -32,7 +32,7 @@ import {
 import { isFeedDispatchShape, parseRowPayload, resolveFeedDispatchJobId } from "@supra/tap";
 import type { AsyncJobRecoveryResult } from "@supra/tik";
 import { createD1UnifiedSchedulePortsFromEnv } from "@supra/tik/data-ports";
-import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter } from "../ports/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../adapters/gateway";
 import { resolveUniversalContext } from "../../../config/environment";
 import {
@@ -83,11 +83,11 @@ import {
   scopedDeliveryClaimRunId,
   type AsyncDeliverySuppressor,
 } from "@supra/pub";
-import { createAsyncJobPorts, type AsyncJobPorts } from "../../../data/createAsyncJobPorts";
-import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
-import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { createAsyncJobPorts, type AsyncJobPorts } from "../ports/createAsyncJobPorts";
+import { createInMemoryJobPipelineStores } from "../adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore } from "../adapters/inMemoryJobRunRecordAdapter";
+import type { JobPipelineStores } from "../ports/jobPipelinePorts";
+import type { JobRunTrigger } from "../ports/jobRunRecordPorts";
 import { createJobPipelineControl } from "./jobPipelineControlFactory";
 import { type JobPipelineControl } from "./jobPipelineEngine";
 import { jobRunRecorderFromStore } from "../ports/jobRunRecorder";
@@ -128,12 +128,12 @@ import {
   type FollowupReportResult,
   type ScreenerRunOutcome,
 } from "@supra/pub/delivery";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
 import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { normalizeJobRunTrigger } from "../ports/jobRunRecordPorts";
 import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supra/set";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -321,8 +321,8 @@ export function ensureAsyncJobTables(sql: AgentContext["storage"]["sql"]): void 
  * unchained.
  *
  * @deprecated Superseded by the queue port's ensureSchema
- * (src/data/asyncJobPorts.ts, composed by
- * src/data/createAsyncJobPorts.ts) — #2358 (#1976 step 4a). Kept
+ * (src/supra/supraflo/ports/asyncJobPorts.ts, composed by
+ * src/supra/supraflo/ports/createAsyncJobPorts.ts) — #2358 (#1976 step 4a). Kept
  * as a delegation shim for the existing call sites and pins: it
  * runs the port's full schema ensure (base + indexes + the same
  * probed migration), which is idempotent and a no-op beyond the
@@ -3139,7 +3139,7 @@ async function executeFeedSnapshotCapability(
   const { executeFeedSnapshotJob } = await import("../../../services/feedSnapshotJob");
   const { ETradeService } = await import("../../../services/etrade");
   const feedPayload =
-    payload as unknown as import("../../../data/feedSnapshotPayload").FeedSnapshotJobPayload;
+    payload as unknown as import("@supra/tap/data/core/feedSnapshotPayload").FeedSnapshotJobPayload;
   result = await Promise.race([
     executeFeedSnapshotJob(
       {
@@ -3707,9 +3707,9 @@ export async function executeAsyncJob(
       try {
         const { planFeedGenerateJobs } = await import("../../../services/feedSnapshotJob");
         const feedResult =
-          result as unknown as import("../../../data/feedSnapshotPayload").FeedSnapshotJobResult;
+          result as unknown as import("@supra/tap/data/core/feedSnapshotPayload").FeedSnapshotJobResult;
         const feedPayload =
-          payload as unknown as import("../../../data/feedSnapshotPayload").FeedSnapshotJobPayload;
+          payload as unknown as import("@supra/tap/data/core/feedSnapshotPayload").FeedSnapshotJobPayload;
         const specs = planFeedGenerateJobs({
           feedJobId: jobId,
           chainId: jobChainId,

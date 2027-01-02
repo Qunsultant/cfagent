@@ -49,7 +49,7 @@ import type {
   DiscoveryModeResult,
 } from "../../../services/researchDiscovery";
 import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen";
-import { recordScreeningActivityD1 } from "../../../data/d1ScreeningActivity";
+import { recordScreeningActivityD1   } from "@supra/res/data/adapters/d1ScreeningActivity";
 import {
   channelDisabledError,
   mapScreeningChannelToTenantChannel,

@@ -40,7 +40,7 @@
  * is pinned by tests/suprares_core_convergence_8007.test.ts.
  */
 import { codedMessage } from "../../../outcomes/outcomeAspects";
-import { createD1ScreenerTaskStore } from "../../../data/d1ScreenerTaskStoreAdapter";
+import { createD1ScreenerTaskStore } from "../adapters/d1ScreenerTaskStoreAdapter";
 import { createD1McpStore } from "../../../data/d1McpStore";
 import { createD1QuotaPort } from "@supra/sec";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";

@@ -13,7 +13,7 @@
  */
 import type { OptionsDataSnapshot } from "../trading";
 import type { FeedSnapshotLoadParams } from "./feedSnapshotStore";
-import type { FeedSnapshotStore } from "../data/feedSnapshotPorts";
+import type { FeedSnapshotStore   } from "@supra/tap/data/ports/feedSnapshotPorts";
 
 export interface FeedSnapshotDescriptor {
   artifactId: string;

@@ -111,7 +111,7 @@ vi.mock("agents", () => {
   };
 });
 
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
 import { runTradeApprovalFlow, type TradeApprovalStep } from "../src/agents/trading-trade-workflow";
 import {
   getTradeApprovalStatusViaGateway,

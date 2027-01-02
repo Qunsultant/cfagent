@@ -47,7 +47,7 @@
 
 import type { TradingMode } from "../../../config/modeSwitch";
 import type { AgentContext } from "agents";
-import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { D1JobOutcomeStore } from "@supra/rec";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
@@ -464,7 +464,7 @@ export async function handleMaintenanceRoutes(
     if (clearable === "mas_async_jobs") {
       scope = "session";
       // #2358 (#1976 step 4a): preview + delete serve through the
-      // async-job Maintenance port (src/data/asyncJobPorts.ts).
+      // async-job Maintenance port (src/supra/supraflo/ports/asyncJobPorts.ts).
       // The running-row protection and the missing-table tolerance
       // stay here, exactly as before.
       const maintenance = createAsyncJobPorts(deps.env).maintenance;

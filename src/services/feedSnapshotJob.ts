@@ -21,11 +21,11 @@ import { OptionsDataAgent } from "../trading";
 import { DynamicOptionsScreener } from "../trading";
 import { produceFeedSnapshot } from "./feedSnapshotProducer";
 import type { FeedSnapshotLoadParams } from "./feedSnapshotStore";
-import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import type { StrategyRequest } from "../trading";
 
-export type { FeedSnapshotJobPayload, FeedSnapshotJobResult } from "../data/feedSnapshotPayload";
-import type { FeedSnapshotJobPayload, FeedSnapshotJobResult } from "../data/feedSnapshotPayload";
+export type { FeedSnapshotJobPayload, FeedSnapshotJobResult  } from "@supra/tap/data/core/feedSnapshotPayload";
+import type { FeedSnapshotJobPayload, FeedSnapshotJobResult   } from "@supra/tap/data/core/feedSnapshotPayload";
 
 const TICKER_RE = /^[A-Z0-9./-]{1,16}$/i;
 

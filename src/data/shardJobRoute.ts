@@ -20,8 +20,8 @@
  * operator action; it is never invoked by boot, deploy, or
  * tick logic.
  */
-import type { ShardJobRow } from "./shardJobPorts";
-import type { ReconcileShardJobsReport } from "./shardJobProjection";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
+import type { ReconcileShardJobsReport   } from "@supra/flo/data/core/shardJobProjection";
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import {

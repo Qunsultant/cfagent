@@ -21,7 +21,7 @@
  * The history-row write is attempted even when the canonical write
  * fails — one record landing beats neither.
  */
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
@@ -33,7 +33,7 @@ import type { OptionsCanonicalStore, UnifiedOptionsRunRecord } from "./optionsRu
 import { classifyChainFreshness, type ChainFreshness } from "./optionsAuthFreshness";
 import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { ResolvedRunContext, ScheduledReportInput } from "./scheduledReports";
-import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
+import { normalizeJobRunTrigger, type JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";

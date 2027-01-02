@@ -44,7 +44,7 @@ import type {
   ReferralPort,
 } from "./marketplacePorts";
 import type { AsyncMemoryPort } from "./memoryPorts";
-import type { AsyncOptionsChainCachePort } from "./optionsChainCachePorts";
+import type { AsyncOptionsChainCachePort   } from "@supra/res/data/ports/optionsChainCachePorts";
 import type { AsyncFullRepositoryPort } from "./repositoryPorts";
 import type { TradePort } from "./tradePorts";
 import type { AsyncTransactionLedgerPort } from "./transactionLedgerPorts";

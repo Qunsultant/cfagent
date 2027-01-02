@@ -52,8 +52,7 @@ import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/cre
 import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { scheduleIdToLedgerJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { nightlyResearchDispatchCron } from "../src/services/researchScheduleGuard";
 import { DEFAULT_RESEARCH_JOB_CONFIG } from "../src/config/researchJobConfig";

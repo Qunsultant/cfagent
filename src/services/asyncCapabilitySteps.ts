@@ -17,7 +17,7 @@
  * row. The ledger unification (one canonical run record, #6101 /
  * F5) comes after this hybrid proves out.
  */
-import type { AsyncJobPorts } from "../data/createAsyncJobPorts";
+import type { AsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import type { AsyncJobsDeps } from "../supra/supraflo/index";
 import { JobStepRegistry } from "../supra/supraflo/core/jobPipelineSteps";
 export {

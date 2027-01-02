@@ -71,8 +71,7 @@ import {
 } from "../core/authz/authorization";
 import {
   JOB_RUN_TRIGGERS,
-  type JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+  type JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   recordAuditEvent,
   type ActorType,

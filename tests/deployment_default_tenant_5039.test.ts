@@ -26,8 +26,7 @@ import {
 import { IAAA_DEFAULT_TENANT_ID, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   resolveCaptureUserLogin,
-  resolveRunContext,
-} from "../src/data/providerCapturePorts";
+  resolveRunContext  } from "@supra/tap/data/ports/providerCapturePorts";
 
 function readSource(relPath: string): string {
   return readFileSync(resolve(process.cwd(), relPath), "utf8");

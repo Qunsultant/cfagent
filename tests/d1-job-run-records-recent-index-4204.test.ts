@@ -6,7 +6,7 @@
  *
  * The DO-SQLite half already has it (#3124, `jobRunRecordIndexSchema.ts`:
  * `job_run_records_recent_idx` on `(started DESC, id DESC)`); the D1
- * half (migration 0047, `src/data/d1JobRunRecordAdapter.ts`) has only
+ * half (migration 0047, `src/supra/supraflo/adapters/d1JobRunRecordAdapter.ts`) has only
  * the `(job_id, started DESC, id DESC)` index, so `listRecent` walks
  * the whole D1 table and sorts it on every call. #3124 indexed only
  * the DO-SQLite halves because the D1 index needs a NEW migration —
@@ -39,15 +39,14 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-  ensureJobRunRecordsSchema,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { externalIndexSql } from "../src/data/externalDdl";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import {
   JOB_RUN_RECORD_INDEXES,
-  JOB_RUN_RECORDS_RECENT_SQL,
-} from "../src/data/jobRunRecordIndexSchema";
+  JOB_RUN_RECORDS_RECENT_SQL  } from "@supra/flo/data/core/jobRunRecordIndexSchema";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */

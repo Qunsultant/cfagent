@@ -23,8 +23,7 @@ import {
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { brokerSupports } from "../../../trading";
 import {
-  buildOptionsDiscoveryPorts,
-} from "../../../data/createOptionsDiscoveryPorts";
+  buildOptionsDiscoveryPorts  } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { getCuratedStockUniverse } from "../../../config/curatedStockUniverse";
 import type { EtradeOptionsRouteDeps as OptionsRouteDeps } from "./etradeOptions";
 

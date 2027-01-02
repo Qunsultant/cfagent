@@ -20,7 +20,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
-import { insertD1ScreenerPreset } from "../src/data/d1ScreenerPresetsAdapter";
+import { insertD1ScreenerPreset   } from "@supra/res/data/adapters/d1ScreenerPresetsAdapter";
 import { MockD1Database } from "./mock-d1";
 import {
   buildSchedulePayload,

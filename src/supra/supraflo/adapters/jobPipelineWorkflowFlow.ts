@@ -46,12 +46,12 @@ import type {
   PlatformStepContext,
   StepExecutionConfig,
 } from "../core/stepExecutionPolicy";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger } from "../ports/jobRunRecordPorts";
+import { normalizeJobRunTrigger } from "../ports/jobRunRecordPorts";
 import {
   normalizeRunProvenance,
   type JobRunProvenance,
-} from "../../../data/jobPipelinePorts";
+} from "../ports/jobPipelinePorts";
 import {
   composeScreenerCollation,
   projectScreenerAnnounce,

@@ -1,7 +1,7 @@
 /** Feed-job schedule configuration operation and its patch/result contract. */
 import type { Env } from "../../../types";
 import { getPipelineDispatcher } from "./pipelineDispatcher";
-import type { JobScheduleConfig } from "../../../data/jobPipelinePorts";
+import type { JobScheduleConfig } from "../ports/jobPipelinePorts";
 import type { FeedJobSurfaceView } from "@supra/tap";
 import { requireActingLogin } from "@supra/via/door-identity";
 import { resolveFeedJobOrThrow } from "./feedJobRunGateway";

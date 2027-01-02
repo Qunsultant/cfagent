@@ -51,8 +51,7 @@ import {
   JOB_OUTCOMES_PRUNE_INTERVAL_MS,
   JOB_OUTCOMES_RETENTION_DEFAULT_DAYS,
   type PruneJobOutcomesOptions,
-  type PruneJobOutcomesResult,
-} from "./jobOutcomePorts";
+  type PruneJobOutcomesResult  } from "@supra/flo/data/ports/jobOutcomePorts";
 import {
   createStructuredLogger,
   type StructuredLogger,

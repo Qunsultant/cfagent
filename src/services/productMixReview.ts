@@ -46,7 +46,7 @@
  */
 
 import type { RunSummary } from "./runSummaries";
-import type { JobOutcomeRow } from "../data/jobOutcomePorts";
+import type { JobOutcomeRow   } from "@supra/flo/data/ports/jobOutcomePorts";
 import { normalizeOutcomeCode } from "../outcomes/outcomeAspects";
 
 /** The four product families a run record can belong to. */

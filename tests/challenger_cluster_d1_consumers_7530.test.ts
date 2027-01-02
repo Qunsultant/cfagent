@@ -35,7 +35,7 @@ import {
   recordReselectionProposal,
   reselectStrategyBank,
 } from "../src/services/strategyBankReselection";
-import { createD1StrategyClusterPorts } from "../src/data/createStrategyClusterPorts";
+import { createD1StrategyClusterPorts   } from "@supra/res/data/ports/createStrategyClusterPorts";
 
 const NOW = new Date("2026-12-22T12:00:00.000Z");
 

@@ -34,7 +34,7 @@
  */
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { ScanRunStore } from "../data/scanRunPorts";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";

@@ -16,8 +16,7 @@ import {
   type RecordScreeningActivityInput,
   type ScreeningActivityEntry,
   type ScreeningActivitySqlExecutor,
-  type ScreeningActivityStore,
-} from "../../../data/screeningActivityPorts";
+  type ScreeningActivityStore } from "@supra/res/data/ports/screeningActivityPorts";
 
 import {
   createStructuredLogger,

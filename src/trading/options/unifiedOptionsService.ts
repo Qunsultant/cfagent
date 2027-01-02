@@ -21,8 +21,8 @@ import type {
 } from "../../types";
 import type { TradingMode } from "../../config/modeSwitch";
 import type { DatabaseORM } from "../../orm";
-import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
-import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
+import type { DataProviderPorts  } from "@supra/tap/data/adapters/buildDataProviderPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { TradingPlatformRegistry } from "../registry";
 import {
   defaultBrokerId,

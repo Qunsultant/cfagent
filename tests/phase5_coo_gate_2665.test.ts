@@ -27,7 +27,7 @@ import {
   resolveDlqDepthAlertThreshold,
 } from "../src/config/dlqDepthAlert";
 import { replayDeadLetter } from "../src/messaging/deadLetterReplay";
-import { createDeadLetterStoreAdapter } from "../src/data/createDeadLetterStorePorts";
+import { createDeadLetterStoreAdapter   } from "@supra/que/data/ports/createDeadLetterStorePorts";
 import { DurableCircuitBreaker } from "../src/breakers/durableBreakerAdapter";
 import { D1BreakerStateStoreAdapter } from "../src/data/d1BreakerStateStoreAdapter";
 import { createBreakerTripSubscriber } from "../src/breakers/breakerTripAlert";

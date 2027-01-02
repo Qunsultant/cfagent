@@ -49,7 +49,7 @@ import {
 } from "../src/services/consolidatedCronEntries";
 import { watchdogMissedSchedules } from "../src/supra/supratik/core/scheduleWatchdog";
 import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore   } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { handleMarketQuotesWebSocket, liveMarketCache } from "../src/services/marketStream";
 import {
   agentScheduleProvenance,

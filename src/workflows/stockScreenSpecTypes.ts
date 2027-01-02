@@ -4,7 +4,7 @@
  * by routes, goal dispatch, and the workflow broker without
  * pulling the spec builder graph into type consumers.
  */
-import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
+import { normalizeJobRunTrigger, type JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { StockScreenProvider } from "../supra/suprareg/client/stockScreenProviders";
 import type { StageChainConfig, StockScreenerFilter } from "../types";
 import type { DeliverSkipReason } from "@supra/set";

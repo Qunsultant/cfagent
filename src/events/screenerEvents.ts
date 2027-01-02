@@ -39,7 +39,7 @@
  * Full statement: docs/architecture/domains/security/todo/other-lane/screener-event-bus-loss-window-1770.md.
  */
 
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   createStructuredLogger,
   type StructuredLogger,

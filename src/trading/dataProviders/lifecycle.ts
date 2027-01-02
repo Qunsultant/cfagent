@@ -96,8 +96,7 @@ import type {
 } from "./providerConfigStore";
 import type {
   ProviderConfigStore,
-  ProviderConfigWrite,
-} from "../../data/providerConfigPorts";
+  ProviderConfigWrite  } from "@supra/tap/data/ports/providerConfigPorts";
 import { FEED_JOB_CODES } from "@supra/tap";
 import {
   FeedJobTimeoutError,

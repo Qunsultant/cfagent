@@ -27,7 +27,7 @@
  * (counts in `detail`, so the home row shows them). A sweep with no
  * account owner records `skipped`, never a zero success.
  */
-import type { JobRunOutcome } from "../data/jobRunRecordPorts";
+import type { JobRunOutcome   } from "@supra/flo/data/ports/jobRunRecordPorts";
 export { SCHEDULE_WATCHDOG_RECORD_ID } from "./scheduleRecordIds";
 import { SCHEDULE_WATCHDOG_RECORD_ID } from "./scheduleRecordIds";
 

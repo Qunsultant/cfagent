@@ -32,7 +32,7 @@ import type {
 } from "./chainScheduleProjection";
 import { projectAfterTransition } from "../adapters/createChainSchedulePorts";
 import { readAgentDbHalt } from "../../../data/createGovernancePorts";
-import { projectRunLegs } from "../../../data/createShardJobPorts";
+import { projectRunLegs   } from "@supra/flo/data/ports/createShardJobPorts";
 import type { HaltReader } from "../../../data/governancePorts";
 import type {
   CompiledChain,

@@ -26,8 +26,8 @@ import {
   type D1BatchDatabase,
   type TransactionContext,
 } from "../aspects/transactionAspect";
-import type { D1BatchRunner } from "./transactionRunnerProvider";
-import { registerD1BatchBuffer } from "./transactionRunnerProvider";
+import type { D1BatchRunner   } from "@supra/tap/data/core/transactionRunnerProvider";
+import { registerD1BatchBuffer   } from "@supra/tap/data/core/transactionRunnerProvider";
 
 /**
  * The one delegate the client-safe buffer seam calls: ask the

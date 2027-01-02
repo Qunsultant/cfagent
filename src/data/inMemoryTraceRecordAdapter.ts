@@ -6,7 +6,7 @@
  * production store and NOT a second source of truth — it exists
  * so the port contract is testable without any store at all.
  */
-import type { TraceRecord, TraceRecordStore } from "./traceRecordPorts";
+import type { TraceRecord, TraceRecordStore   } from "@supra/rec/data/ports/traceRecordPorts";
 
 export class InMemoryTraceRecordAdapter implements TraceRecordStore {
   private records: TraceRecord[] = [];

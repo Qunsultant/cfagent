@@ -38,7 +38,7 @@
  * stays in D1: filed as #4124, a sub-issue of #3123.
  */
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
-import type { JobRunRecordStore } from "../data/jobRunRecordPorts";
+import type { JobRunRecordStore   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   buildJobRunRecord,
   normalizeJobRunRecord,

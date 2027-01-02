@@ -103,7 +103,7 @@ import type { ScenarioDefinition } from "../../../services/scenarioTypes";
 import type { OptionScreenerFilter, StageChainConfig, StockScreenerFilter } from "../../../types";
 import type { BrokerId } from "../../../trading/brokerCatalog";
 import { type StockScreenDelivery } from "../../../workflows/stockScreenSpecTypes";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger } from "./jobRunRecordPorts";
 import { isYahooDataMode } from "@supra/tap";
 export {
   DEFAULT_MAX_PARALLEL_SHARDS,
@@ -271,7 +271,7 @@ export interface WorkflowJobCommand {
    * start. Absent = the family default from configuration; never a
    * second hard-coded mode.
    */
-  executionMode?: import("../../../data/jobPipelinePorts").JobExecutionMode;
+  executionMode?: import("./jobPipelinePorts").JobExecutionMode;
   /** Owner login. Required — fail closed without an identity (#1185). */
   userLogin: string;
   /** Shards to run in parallel (computed by the starter from the request). */

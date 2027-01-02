@@ -51,7 +51,7 @@
  * move never trusts a client-supplied segment.
  */
 import type { CommercialAccountRecord, CommercialStore } from "../data/commercialPorts";
-import type { D1BatchRunner } from "../data/transactionRunnerProvider";
+import type { D1BatchRunner   } from "@supra/tap/data/core/transactionRunnerProvider";
 import {
   assertSegment,
   DEFAULT_SEGMENT,

@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   handleSagaStatusRoutes,
 } from "../src/server/routes/handlers/sagaStatus";
-import type { ShardJobRow } from "../src/data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 
 function auditRow(
   type: string,

@@ -62,7 +62,7 @@ import {
   runStrategyScreenViaEngine,
 } from "../workflows/optionsScreenEngine";
 import type { Env } from "../types";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";

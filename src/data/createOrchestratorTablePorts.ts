@@ -30,8 +30,7 @@ import {
   deleteD1ScreenerPreset,
   getD1ScreenerPresetResolutionRow,
   insertD1ScreenerPreset,
-  listD1ScreenerPresets,
-} from "./d1ScreenerPresetsAdapter";
+  listD1ScreenerPresets  } from "@supra/res/data/adapters/d1ScreenerPresetsAdapter";
 import {
   InMemoryAutopilotStateStore,
   InMemoryPolicyVerdictStore,

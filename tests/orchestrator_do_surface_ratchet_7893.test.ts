@@ -112,7 +112,7 @@ describe("dual-write elimination (#7893)", () => {
   it("options/discovery: no sync DO root call sites", () => {
     const hits = srcFiles.filter(
       (f) =>
-        !f.endsWith("src/data/createOptionsDiscoveryPorts.ts") &&
+        !f.endsWith("src/supra/suprares/ports/createOptionsDiscoveryPorts.ts") &&
         stripComments(readFileSync(f, "utf8")).includes("createOptionsDiscoveryPorts("),
     );
     expect(hits).toEqual([]);

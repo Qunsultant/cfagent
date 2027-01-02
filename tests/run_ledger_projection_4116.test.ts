@@ -1,6 +1,6 @@
 /**
  * @deprecated Retired by #6101 (2026-11-26) — the #4116 projector suite: migration, conditional upsert, carrier config, twin links, the shared projector, the queue/ORM/sweep carriers, and the #6103 D1-read describes.
- * Superseded by src/data/createJobRunRecordPorts.ts (recordLedgerRunD1 — the D1 writer is the only ledger write). The describes below are skipped
+ * Superseded by src/supra/supraflo/ports/createJobRunRecordPorts.ts (recordLedgerRunD1 — the D1 writer is the only ledger write). The describes below are skipped
  * placeholders: the test titles are preserved so no test disappears,
  * but no dead-world assertion is resurrected — the world this suite
  * pinned no longer exists. (Tests are excluded from gate (j); the

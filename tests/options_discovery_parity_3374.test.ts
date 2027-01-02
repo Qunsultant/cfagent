@@ -24,8 +24,8 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-vi.mock("../src/data/createOptionsDiscoveryPorts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/data/createOptionsDiscoveryPorts")>();
+vi.mock("@supra/res", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@supra/res")>();
   return {
     ...actual,
     createOptionsDiscoveryPorts: () => ({ discoveryRuns: discoveryStore }),

@@ -20,12 +20,10 @@ import {
 } from "../../../data/deliveryDatasetPorts";
 import type {
   JobRunKind,
-  JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+  JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   normalizeJobRunKind,
-  normalizeJobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+  normalizeJobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { buildGenerateJobRegistry } from "@supra/doc";
 import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "../../../services/cfpayA2A";
 import { createEmailSender } from "./cloudflareEmailSender";

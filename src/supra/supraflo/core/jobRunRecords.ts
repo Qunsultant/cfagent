@@ -19,7 +19,7 @@ import {
   type JobRunRecord,
   type JobRunSystem,
   type JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+} from "../ports/jobRunRecordPorts";
 import {
   isLedgerTrigger,
   isMissingIdLiteral,
@@ -42,13 +42,13 @@ export type {
   JobRunRecord,
   JobRunSystem,
   JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
+} from "../ports/jobRunRecordPorts";
 
 // Issue #3650 — the one missing-id-literal definition, re-exported
 // for the ledger cell (the panel's only import surface for it).
 export { isMissingIdLiteral } from "../../../services/ledgerLinkage";
 
-export { JOB_RUN_RECORDS_PER_JOB_CAP } from "../../../data/jobRunRecordPorts";
+export { JOB_RUN_RECORDS_PER_JOB_CAP } from "../ports/jobRunRecordPorts";
 
 /**
  * Newest-first records kept for the ScheduledAgent's own key.

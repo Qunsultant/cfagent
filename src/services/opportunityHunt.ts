@@ -35,8 +35,7 @@ import {
 } from "@supra/tap";
 import type {
   JobRunRecord,
-  JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+  JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 import type { StructuredLogger } from "../observability/structuredLogger";
 import {
   OPPORTUNITY_HUNT_MIN_BARS,

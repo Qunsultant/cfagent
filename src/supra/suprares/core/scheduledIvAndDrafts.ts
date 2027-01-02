@@ -2,7 +2,7 @@
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import type { TradingMode } from "../../../config/modeSwitch";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../ports/createOptionsDiscoveryPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import {
   auditCallbackDenial,

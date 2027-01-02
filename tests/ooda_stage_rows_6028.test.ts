@@ -18,12 +18,12 @@
  *    gone — from the rows the engine wrote, not from a live derivation.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { createInMemoryJobStageEventStore } from "../src/data/inMemoryJobStageEventAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobStageEventStore   } from "@supra/flo/data/adapters/inMemoryJobStageEventAdapter";
 import { MockD1Database } from "./mock-d1";
-import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
-import type { JobStageEventRecord } from "../src/data/jobStageEventPorts";
+import { createD1JobStageEventStore   } from "@supra/flo/data/adapters/d1JobStageEventAdapter";
+import type { JobStageEventRecord   } from "@supra/flo/data/ports/jobStageEventPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
@@ -31,7 +31,7 @@ import {
   type JobInstanceRecord,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { JobStepRegistry, createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
-import type { JobDefinition, JobExecutionMode } from "../src/data/jobPipelinePorts";
+import type { JobDefinition, JobExecutionMode   } from "@supra/flo/data/ports/jobPipelinePorts";
 
 const MODE: JobExecutionMode = {
   concurrency: "sequential",

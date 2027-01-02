@@ -1,6 +1,6 @@
 /**
  * @deprecated Retired by #6101 (2026-11-26) — the #4069 dual-ledger suite: scan runs merged with D1-projected canonical rows.
- * Superseded by src/data/createJobRunRecordPorts.ts (recordLedgerRunD1 — one ledger, D1 only). The describes below are skipped
+ * Superseded by src/supra/supraflo/ports/createJobRunRecordPorts.ts (recordLedgerRunD1 — one ledger, D1 only). The describes below are skipped
  * placeholders: the test titles are preserved so no test disappears,
  * but no dead-world assertion is resurrected — the world this suite
  * pinned no longer exists. (Tests are excluded from gate (j); the

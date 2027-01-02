@@ -35,14 +35,14 @@ import {
 } from "./drizzleSchema";
 import { D1EventLogReaderAdapter } from "./d1EventLogReaderAdapter";
 import { D1MemoryAdapter } from "./d1MemoryAdapter";
-import { D1OptionsChainCacheAdapter } from "./d1OptionsChainCacheAdapter";
+import { D1OptionsChainCacheAdapter   } from "@supra/res/data/adapters/d1OptionsChainCacheAdapter";
 import { D1PromotionsAdapter } from "./d1PromotionsAdapter";
 import { D1TransactionLedgerAdapter } from "./d1TransactionLedgerAdapter";
 import { D1WatchlistAdapter } from "./d1WatchlistAdapter";
 import { D1WebhookReplayAdapter } from "@supra/sec";
 import type { AsyncEventLogReaderPort } from "./eventLogPorts";
 import type { AsyncMemoryPort } from "./memoryPorts";
-import type { AsyncOptionsChainCachePort } from "./optionsChainCachePorts";
+import type { AsyncOptionsChainCachePort   } from "@supra/res/data/ports/optionsChainCachePorts";
 import type { AsyncPromotionsPort } from "./promotionsPorts";
 import type { AsyncTransactionLedgerPort } from "./transactionLedgerPorts";
 import type { AsyncWatchlistPort } from "./watchlistPorts";

@@ -304,7 +304,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "@supra/aud";
-import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
+import { createD1MessageDb, listMessagesBySessionD1   } from "@supra/que/data/adapters/d1MessageAdapter";
 
 const SESSION_KEY = "durable-turn-session-1";
 

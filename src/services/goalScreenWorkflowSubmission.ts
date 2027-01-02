@@ -33,7 +33,7 @@ import {
 } from "../observability/aspects";
 import type { ObservabilitySink } from "../observability/observabilityPorts";
 import type { ScenarioDefinition } from "./goalScenarioEngine";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

@@ -47,7 +47,7 @@ import {
 } from "../../supra/supraflo/core/optionsStageControl";
 import type { DatabaseORM } from "../../orm";
 import { auditEventPort } from "@supra/aud";
-import { listMessagesBySessionD1, requireMessageDb } from "../../data/d1MessageAdapter";
+import { listMessagesBySessionD1, requireMessageDb   } from "@supra/que/data/adapters/d1MessageAdapter";
 import { createTradePorts } from "../../data/createTradePorts";
 import { sessionScopeWhere } from "../../data/tradePorts";
 import type { ScanRunStore, StrategyProfileStore } from "../../trading";

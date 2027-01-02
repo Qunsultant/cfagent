@@ -61,13 +61,11 @@ import { createPipelineDoDoors } from "../../supraflo/doors/scheduledTasksPipeli
 import type {
   JobDefinition,
   JobInstanceRecord,
-  JobRunProvenance,
-} from "../../../data/jobPipelinePorts";
+  JobRunProvenance  } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   normalizeJobRunTrigger,
-  type JobRunTrigger,
-} from "../../../data/jobRunRecordPorts";
-import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
+  type JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
+import type { JobStageEventRecord   } from "@supra/flo/data/ports/jobStageEventPorts";
 import type { AnalyzeJobSurfaceView } from "../../supraflo/adapters/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
@@ -422,7 +420,7 @@ export const scheduledAgentPipelineService = {
       params?: Record<string, unknown>;
       /** Issue #4466 — per-stage values the flow collected, keyed by stage kind. */
       stageParams?: Record<string, Record<string, unknown>>;
-      stageModes?: Record<string, Partial<import("../../../data/jobPipelinePorts").JobExecutionMode>>;
+      stageModes?: Record<string, Partial<import("@supra/flo/data/ports/jobPipelinePorts").JobExecutionMode>>;
       /** Issue #4479 — per-stage cadence: minutes or a cron expression. */
       stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;
       /** Issue #4775 S1 — per-stage per-unit deadline, in milliseconds. */

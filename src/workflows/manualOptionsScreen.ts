@@ -33,7 +33,7 @@ import {
   resolveOptionsRunEmailRecipient,
   sendOptionsRunEmail,
 } from "@supra/pub";
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { screenerOutcomeFromRunResult } from "@supra/pub/delivery";

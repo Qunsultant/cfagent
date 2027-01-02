@@ -29,7 +29,7 @@ import { mergeLedgerRuns } from "../../services/unifiedLedger";
 import { workerDutiesFromInventory } from "../../services/unifiedScheduleManagement";
 import type { JobRunRecord } from "../../supra/supraflo/core/jobRunRecords";
 import { scheduleIdToLedgerJobId } from "../../supra/supraflo/core/jobRunRecords";
-import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { createD1ScheduleTickHistoryAdapter } from "@supra/tik";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";

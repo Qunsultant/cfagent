@@ -17,7 +17,7 @@
  */
 
 /** DO storage key holding the run history (issue #223). */
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { JobRunTrigger  } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 export const OPTIONS_RUNS_KEY = "options:last_runs";
 

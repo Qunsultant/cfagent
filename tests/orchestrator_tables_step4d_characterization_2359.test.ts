@@ -130,7 +130,7 @@ import {
 } from "../src/services/scheduledReports";
 import { runCanonicalIndexBackfillPage } from "@supra/doc/storage";
 import { MockD1Database } from "./mock-d1";
-import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
+import { createD1MessageDb, listMessagesBySessionD1   } from "@supra/que/data/adapters/d1MessageAdapter";
 import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics).

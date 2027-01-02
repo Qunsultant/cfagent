@@ -28,9 +28,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { parseRunProvenance, type JobRunProvenance } from "../src/data/jobPipelinePorts";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import { parseRunProvenance, type JobRunProvenance   } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
@@ -229,7 +229,7 @@ describe("6557-P07 both record residencies carry the four facts", () => {
     readFileSync(path.join(process.cwd(), relative), "utf8");
 
   it("the D1 adapter writes and reads all four (the defect: it had no columns)", () => {
-    const source = read("src/data/d1JobRunRecordAdapter.ts");
+    const source = read("src/supra/supraflo/adapters/d1JobRunRecordAdapter.ts");
     for (const field of ["brokerId", "dataProviderId", "mode", "modeSource"]) {
       // One write-path occurrence and one read-path occurrence at least.
       expect(source.split(`${field}: record.${field} ?? null`).length - 1).toBeGreaterThanOrEqual(1);
@@ -241,7 +241,7 @@ describe("6557-P07 both record residencies carry the four facts", () => {
   });
 
   it("the D1 adapter keeps its columns and the instance probe", () => {
-    const record = read("src/data/d1JobRunRecordAdapter.ts");
+    const record = read("src/supra/supraflo/adapters/d1JobRunRecordAdapter.ts");
     expect(record).not.toContain("applyMigrations");
     for (const mapping of [
       "brokerId: record.brokerId ?? null",

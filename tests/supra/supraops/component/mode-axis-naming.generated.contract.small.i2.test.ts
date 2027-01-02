@@ -21,7 +21,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_JOB_EXECUTION_MODE } from "../../../../src/data/jobPipelinePorts";
+import { DEFAULT_JOB_EXECUTION_MODE   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { WORKFLOW_CATALOG } from "../../../../src/supra/supraflo/core/workflowCatalog";
 
 const ENGINE_AXES = ["concurrency", "delivery", "pacing", "shape"] as const;

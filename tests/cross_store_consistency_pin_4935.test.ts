@@ -304,7 +304,7 @@ export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
     "projectTransition",
     "recordAuditEventBestEffort",
   ],
-  "src/data/createShardJobPorts.ts": [
+  "src/supra/supraflo/ports/createShardJobPorts.ts": [
     "projectLegOutcomes",
     "recordAuditEventBestEffort",
   ],
@@ -535,8 +535,8 @@ export interface NeverThrowEntry {
 export const NEVER_THROW_ENTRIES: NeverThrowEntry[] = [
   { file: "src/supra/supratik/core/chainScheduleProjection.ts", functionName: "projectTransition" },
   { file: "src/supra/supratik/core/chainScheduleProjection.ts", functionName: "reconcileChainSchedules" },
-  { file: "src/data/shardJobProjection.ts", functionName: "projectLegOutcomes" },
-  { file: "src/data/shardJobProjection.ts", functionName: "reconcileShardJobs" },
+  { file: "src/supra/supraflo/core/shardJobProjection.ts", functionName: "projectLegOutcomes" },
+  { file: "src/supra/supraflo/core/shardJobProjection.ts", functionName: "reconcileShardJobs" },
   { file: "src/data/auditReportProjection.ts", functionName: "recordAuditEvent" },
 ];
 
@@ -599,7 +599,7 @@ export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
   ],
   reconcileShardJobs: [
     "src/supra/supralin/core/shardJobReconcile.ts",
-    "src/data/shardJobProjection.ts",
+    "src/supra/supraflo/core/shardJobProjection.ts",
   ],
   reconcileChainScheduleProjection: [
     "src/supra/supratik/core/synthesized.ts",
@@ -681,7 +681,7 @@ export const IDEMPOTENCY_ENTRIES: IdempotencyEntry[] = [
   { file: "src/data/d1AuditReportAdapter.ts", method: "recordReport" },
   { file: "src/supra/supratik/adapters/d1ChainScheduleAdapter.ts", method: "recordChain" },
   { file: "src/supra/supratik/adapters/d1ChainScheduleAdapter.ts", method: "recordSchedule" },
-  { file: "src/data/d1ShardJobAdapter.ts", method: "recordJob" },
+  { file: "src/supra/supraflo/adapters/d1ShardJobAdapter.ts", method: "recordJob" },
   {
     file: "src/telemetry/d1TelemetryAdapter.ts",
     method: "recordRealizations",

@@ -31,7 +31,7 @@
  */
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import { mintComparisonRunId } from "./comparisonRunId";

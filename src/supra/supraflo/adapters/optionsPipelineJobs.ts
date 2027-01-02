@@ -48,7 +48,7 @@
  * no bound factory, #4473; a broker stage input with no bound
  * chain source, #3960).
  */
-import type { JobArtifactStore, JobDefinitionStore } from "../../../data/jobPipelinePorts";
+import type { JobArtifactStore, JobDefinitionStore } from "../ports/jobPipelinePorts";
 import type { ScanRunStore } from "../../../data/scanRunPorts";
 import type { Env } from "../../../types";
 import {

@@ -31,7 +31,7 @@ import {
 import { createJobPipelineControl } from "../../supra/supraflo/core/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../../supra/supraflo/core/jobPipelineSteps";
 import { codedMessage } from "../../outcomes/outcomeAspects";
-import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../../data/jobRunRecordPorts";
+import { JOB_RUN_TRIGGERS, type JobRunTrigger   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { ResearchConfigService, type ResearchConfig } from "../../services/researchConfig";
 import type { ResearchSettingsPort } from "../../data/researchStorePorts";
 

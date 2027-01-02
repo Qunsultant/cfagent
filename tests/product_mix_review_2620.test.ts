@@ -13,7 +13,7 @@
  */
 import { describe, it, expect } from "vitest";
 import type { RunSummary } from "../src/services/runSummaries";
-import type { JobOutcomeRow } from "../src/data/jobOutcomePorts";
+import type { JobOutcomeRow   } from "@supra/flo/data/ports/jobOutcomePorts";
 import {
   aggregateProductMixMetrics,
   buildMonthlyProductMixProposal,

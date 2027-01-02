@@ -21,11 +21,11 @@ import { D1ScreeningActivityStore } from "../src/supra/suprarec/adapters/d1Scree
 import { D1OutcomeTrackingStore } from "../src/supra/supralin/adapters/d1OutcomeTrackingAdapter";
 import { D1ComparisonLedgerStore } from "../src/supra/supralin/adapters/d1ComparisonLedgerAdapter";
 import { InMemoryGoalScenarioStore } from "../src/data/inMemoryGoalScenarioAdapter";
-import { InMemoryJobOutcomeStore } from "../src/data/inMemoryJobOutcomeAdapter";
-import { InMemoryStrategyReviewStore } from "../src/data/inMemoryStrategyReviewAdapter";
+import { InMemoryJobOutcomeStore   } from "@supra/flo/data/adapters/inMemoryJobOutcomeAdapter";
+import { InMemoryStrategyReviewStore   } from "@supra/res/data/adapters/inMemoryStrategyReviewAdapter";
 import { InMemoryOutcomeTrackingStore } from "../src/data/inMemoryOutcomeTrackingAdapter";
 import { InMemoryComparisonLedgerStore } from "../src/data/inMemoryComparisonLedgerAdapter";
-import { InMemoryScreeningActivityStore } from "../src/data/inMemoryScreeningActivityAdapter";
+import { InMemoryScreeningActivityStore   } from "@supra/res/data/adapters/inMemoryScreeningActivityAdapter";
 
 /** The satellite port set (createEvidenceSatellitePorts deleted, #7530). */
 type EvidenceSatellitePorts = ReturnType<typeof makeD1Ports>;

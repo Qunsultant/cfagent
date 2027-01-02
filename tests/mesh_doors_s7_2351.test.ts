@@ -30,7 +30,7 @@
  *   batch-C command exactly as batches A/B established (#2341).
  */
 import { asyncJobTestDb } from "./async-job-test-db";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { describe, expect, it, vi } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";

@@ -38,9 +38,9 @@ import { InMemoryAuditReportAdapter } from "../src/data/inMemoryAuditReportAdapt
 import type { CanonicalReportRow } from "../src/data/auditReportPorts";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-  ensureJobRunRecordsSchema,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { d1JobRunRecordId } from "../src/supra/supraflo/core/jobRunRecordReads";
 import {

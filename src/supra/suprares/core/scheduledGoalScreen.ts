@@ -1,8 +1,8 @@
 /** One-home extraction #7614: scheduledCallbacks -> src/supra/supratik/core/scheduledCallbackHandlers (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
-import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { buildOptionsDiscoveryPorts } from "../ports/createOptionsDiscoveryPorts";
+import { buildDataProviderPorts } from "@supra/tap/data/adapters/buildDataProviderPorts";
 import { resolveScheduledLogin } from "./screenerBaselineBinding";
 import type { UniversalEnvContext } from "../../../config/environment";
 import {

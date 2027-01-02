@@ -18,8 +18,8 @@
  * in-memory adapters. No live network.
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
-import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
+import { InMemoryProviderConfigAdapter   } from "@supra/tap/data/adapters/inMemoryProviderConfigAdapter";
+import { InMemoryProviderCaptureAdapter   } from "@supra/tap/data/adapters/inMemoryProviderCaptureAdapter";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -30,8 +30,8 @@ import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatase
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   buildFeedJobRegistry,
   type FeedJobDefinition,

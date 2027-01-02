@@ -20,7 +20,9 @@
  * two conditions in this file, in order.
  */
 import { resolveDlqDepthAlertThreshold } from "../../../config/dlqDepthAlert";
-import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLetterStoreDb } from "../../../data/createDeadLetterStorePorts";
+import { createDeadLetterStoreAdapter   } from "@supra/que/data/ports/createDeadLetterStorePorts";
+import { ensureDeadLetterStoreSchema } from "@supra/que/data/ports/createDeadLetterStorePorts";
+import { type DeadLetterStoreDb   } from "@supra/que/data/adapters/d1DeadLetterStoreAdapter";
 import { maybeAlertDlqDepth } from "../../../messaging/dlqDepthAlert";
 import { replayDeadLetter, type ReplaySender } from "../../../messaging/deadLetterReplay";
 import type { DeadLetterStore } from "../../../messaging/deadLetterStorePorts";

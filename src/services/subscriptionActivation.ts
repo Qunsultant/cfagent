@@ -31,7 +31,7 @@
  * grant's only tenant source.
  */
 import type { CommercialAccountRecord, CommercialStore } from "../data/commercialPorts";
-import type { D1BatchRunner } from "../data/transactionRunnerProvider";
+import type { D1BatchRunner   } from "@supra/tap/data/core/transactionRunnerProvider";
 import {
   MS_PER_DAY,
   nextPeriodStartMs,

@@ -55,7 +55,7 @@ import {
   handleSagaStatusRoutes,
   mapSagaAuditToJobs,
 } from "../src/server/routes/handlers/sagaStatus";
-import type { ShardJobRow } from "../src/data/shardJobPorts";
+import type { ShardJobRow   } from "@supra/flo/data/ports/shardJobPorts";
 
 const baseAccount: NativeCommercialAccount = {
   userId: "u1",

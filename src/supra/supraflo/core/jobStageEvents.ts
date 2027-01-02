@@ -9,7 +9,7 @@
  * identity, returns null: nothing is invented into the store.
  */
 import type { MessageEnvelope } from "../../../messaging/messagingPorts";
-import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
+import type { JobStageEventRecord } from "../ports/jobStageEventPorts";
 
 const STAGE_EVENT_PREFIX = "job.stage.";
 

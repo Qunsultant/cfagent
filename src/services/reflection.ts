@@ -8,7 +8,7 @@ import type { Env } from "../types";
 import { D1StrategyReviewStore } from "@supra/res";
 import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import type { StrategyCandidateReview } from "../data/strategyReviewPorts";
+import type { StrategyCandidateReview   } from "@supra/res/data/ports/strategyReviewPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

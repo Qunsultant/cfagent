@@ -14,8 +14,8 @@
  *  - 5865-P05 the D1 migration 0074 really creates the table.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import type { JobDefinition } from "../src/data/jobPipelinePorts";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import type { JobDefinition   } from "@supra/flo/data/ports/jobPipelinePorts";
 import { readFileSync } from "node:fs";
 // #7530: the backfill statement is externalized DDL now.
 const JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL = readFileSync(

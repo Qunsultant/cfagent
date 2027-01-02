@@ -24,8 +24,8 @@ import { FEED_JOB_SEEDS, RETIRED_FEED_JOB_ALIASES } from "../../../../src/supra/
 import { universeValues } from "../../../../src/supra/supraflo/seeds/vocabulary";
 import { universeOptions } from "../../../../src/client/vocabularyOptions";
 import { runSeedingJob } from "../../../../src/supra/supraflo/core/seeding/seedingJob";
-import { InMemoryProviderConfigAdapter } from "../../../../src/data/inMemoryProviderConfigAdapter";
-import { createInMemoryJobPipelineStores } from "../../../../src/data/inMemoryJobPipelineAdapter";
+import { InMemoryProviderConfigAdapter   } from "@supra/tap/data/adapters/inMemoryProviderConfigAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
 import { dedupeWorkflowRuns, type WorkflowRun } from "../../../../src/supra/supraflo/core/workflowRuns";
 

@@ -49,10 +49,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import { MockD1Database } from "./mock-d1";
-import { recordLedgerRunD1 } from "../src/data/createJobRunRecordPorts";
+import { recordLedgerRunD1   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { InMemoryScanRunStore } from "../src/data/inMemoryScanRunAdapter";
 import { createD1ScanRunDb, D1ScanRunStore } from "../src/data/d1ScanRunAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";

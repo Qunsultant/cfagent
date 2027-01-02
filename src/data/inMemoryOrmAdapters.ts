@@ -25,7 +25,7 @@ import { linkAuditRow } from "@supra/sec/audit/auditChain";
 import type { CanonicalReportRecord } from "@supra/doc/storage";
 import type { EventLogPort } from "./eventLogPorts";
 import type { MemoryPort } from "./memoryPorts";
-import type { MessagePort } from "./messagePorts";
+import type { MessagePort   } from "@supra/que/data/ports/messagePorts";
 import type {
   RepositoryPort,
   RepositoryQueryOptions,
