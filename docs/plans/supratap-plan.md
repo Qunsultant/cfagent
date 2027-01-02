@@ -186,23 +186,6 @@ cost within declared budgets.
 | [Operating way](../supra/supraways/supratap-supraway.md) | Day-to-day operating discipline |
 | [Master document index](../index.md) | One listing place for platform documents |
 
-## Slice A — residency and one configuration (#7665)
-
-Delivered in this slice: provider/routing/config logic resident
-in `src/supra/supratap` meaningful folders, consumers migrated
-to the one barrel, originals archived proof-based, cadence
-removed from definitions (freshness budget only, SupraTik owns
-schedule), one configuration declaration with SupraSet
-resolution. Named residue for later slices: direct source
-endpoints in `src/services` (market-data research, quote
-source setting), the E*TRADE client/platform outside the home
-(`src/trading/etrade`, execution-adjacent — split data from
-execution before moving), remaining config homes
-(`src/config` broker/mode/universe files), and the cadence
-config view in the client/route surface converging onto the
-SupraTik schedule surface. Merged is not live: Docker/live
-proof after serial merge.
-
 ## Change log
 
 | Version | Date | Change |

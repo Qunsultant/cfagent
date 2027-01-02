@@ -332,6 +332,5 @@ consumed with the boundary stated:
 
 | Version | Date | Change |
 |---|---|---|
-| 1.2.0 | 2027-01-02 | Slice A realization: meaningful-folder residency, narrow SupraReg catalogue entry, one configuration declaration. |
 | 1.1.0 | 2026-12-31 | Added protocol-only cross-hub communication, independent hub deployment, and platform context as validated claims. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |

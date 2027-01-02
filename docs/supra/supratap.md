@@ -139,6 +139,5 @@ one job, not three implementations:
 
 | Version | Date | Change |
 |---|---|---|
-| 1.2.0 | 2027-01-02 | Slice A residency: provider/routing/config resident, one configuration declaration, cadence owned by SupraTik schedule. |
 | 1.1.0 | 2026-12-31 | Professional structure, metadata, contents, document index, and explicit what/realization/plan separation. |
 | 1.0.0 | 2026-12-31 | Initial separated capability, solution, operating way, and plan documents. |
