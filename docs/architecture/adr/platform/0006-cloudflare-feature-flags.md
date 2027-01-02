@@ -47,7 +47,7 @@ A centralized factory maps runtime bindings or environment configs to the approp
 - If `env` without `FLAGS`: instantiates `EnvFeatureFlagAdapter`.
 - If `"in-memory"`: instantiates `InMemoryFeatureFlagAdapter`.
 
-### 4. Conformance Suite (`tests/feature-flags-port-conformance.test.ts`)
+### 4. Conformance Suite (`tests/supra/supraset/component/feature-flags-port-conformance.generated.contract.small.i2.test.ts`)
 
 A dedicated conformance test suite exercises all adapters against the same set of assertions, proving complete provider independence and contract parity.
 

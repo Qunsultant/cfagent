@@ -4,7 +4,7 @@
  *
  * Consumes the funnel's screen.started / screen.completed /
  * screen.failed events (logScreenRunEvent, the one join point in
- * src/workflows/screenRunAspects.ts) and folds them into the counts
+ * src/supra/supraflo/workflows/screenRunAspects.ts) and folds them into the counts
  * the telemetry summary reads: runs started/completed/failed, total
  * + average duration, and failures by classification — broken down
  * by (trigger, universe) so a spike is attributable to a trigger

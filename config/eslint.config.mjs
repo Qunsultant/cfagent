@@ -142,8 +142,8 @@ const DO_BOUNDARY_FILES = [
   "src/services/**/*.tsx",
   "src/mcps/**/*.ts",
   "src/mcps/**/*.tsx",
-  "src/workflows/**/*.ts",
-  "src/workflows/**/*.tsx",
+  "src/supra/supraflo/workflows/**/*.ts",
+  "src/supra/supraflo/workflows/**/*.tsx",
   "src/server/routes/**/*.ts",
   "src/server/routes/**/*.tsx",
 ];
@@ -325,7 +325,13 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/who/*",
       "@supra/pay/*",
       "@supra/sku/*",
-      "@supra/que/*",
+      // @supra/que/consumers is a named composition entry (#7665
+      // slice 1, @supra/rec/ports precedent): event consumers
+      // compose SupraFlo/SupraPub, so barrel export cycles through
+      // SupraFlo barrel consumers. Deep paths stay banned.
+      "@supra/que/core/*",
+      "@supra/que/ports/*",
+      "@supra/que/adapters/*",
       "@supra/cap/*",
       "@supra/sim/*",
       "@supra/box/*",

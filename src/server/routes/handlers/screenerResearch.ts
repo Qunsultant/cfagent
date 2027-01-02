@@ -75,7 +75,7 @@ import {
   executeResearchStageControl,
   readResearchStages,
   type ResearchStageOp,
-} from "../../../workflows/researchScreenEngine";
+} from "../../../supra/supraflo/workflows/researchScreenEngine";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
@@ -1643,7 +1643,7 @@ export async function handleScreenerResearchRoutes(
     // fallback to direct. Monetization ON still routes through
     // PaymentWorkflow inside the workflow path below.
     const monetizationOn = await (
-      await import("../../../features/createFeatureFlagPort")
+      await import("@supra/set")
     )
       .createFeatureFlagPort(deps.env)
       .isEnabled("monetization");
@@ -1651,7 +1651,7 @@ export async function handleScreenerResearchRoutes(
       const { buildGoalScreenCommand, startGoalScreenWorkflow } =
         await import("../../../services/goalScreenWorkflowSubmission");
       const { workflowAcceptedResponse, workflowTenantId } =
-        await import("../../../workflows/screenerWorkflowRoutes");
+        await import("../../../supra/supraflo/workflows/screenerWorkflowRoutes");
       const { createObservabilitySink } =
         await import("../../../observability/createObservabilityPorts");
       const { WorkflowError } = await import("../../../supra/supraflo/ports/workflowPorts");

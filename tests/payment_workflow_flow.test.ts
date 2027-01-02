@@ -29,7 +29,7 @@ import {
   type PaymentWorkflowDeps,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../src/workflows/paymentWorkflowFlow";
+} from "../src/supra/supraflo/workflows/paymentWorkflowFlow";
 import {
   buildPaymentWorkflowParams,
   deliverPaymentApprovalViaHost,

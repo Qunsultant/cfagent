@@ -62,11 +62,11 @@ import { createFeedDatasetAdapter } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../../../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../../../data/createGeneratedDatasetPorts";
-import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSourceResidency";
+import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "../adapters/stageQueueTransport";
 
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
-import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
+import { createJobPipelineMessaging } from "@supra/que";
 import { createDeadLetterStoreAdapter } from "../../../data/createDeadLetterStorePorts";
 
 import { envStrings } from "../core/envStrings";

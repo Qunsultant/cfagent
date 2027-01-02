@@ -199,16 +199,23 @@ describe("structural pins (ADR 0002 R1)", () => {
   it("port module imports no Stripe/x402 client and no store client", () => {
     const lines = importLines("src/services/checkoutPorts.ts");
     for (const line of lines) {
-      expect(line).not.toMatch(/stripe|paymentStrategies|agenticPayments|x402Verifier|services\/payments/);
+      expect(line).not.toMatch(
+        /stripe|paymentStrategies|agenticPayments|x402Verifier|services\/payments/,
+      );
     }
     expect(lines.join("\n")).not.toMatch(/from\s+["']\.\.\/data\/d1|drizzle/);
   });
 
   it("domain modules import no gateway SDK and read no env", () => {
-    for (const rel of ["src/services/nativeMonetization.ts", "src/workflows/paymentWorkflowFlow.ts"]) {
+    for (const rel of [
+      "src/services/nativeMonetization.ts",
+      "src/supra/supraflo/workflows/paymentWorkflowFlow.ts",
+    ]) {
       const lines = importLines(rel);
       for (const line of lines) {
-        expect(line).not.toMatch(/paymentStrategies|agenticPayments|x402Verifier|services\/payments|stripeCheckoutAdapter|x402CheckoutAdapter|createCheckoutPorts/);
+        expect(line).not.toMatch(
+          /paymentStrategies|agenticPayments|x402Verifier|services\/payments|stripeCheckoutAdapter|x402CheckoutAdapter|createCheckoutPorts/,
+        );
       }
       const src = readFileSync(resolve(__dirname, `../${rel}`), "utf-8");
       expect(src).not.toMatch(/process\.env|env\.AGENT_DB/);

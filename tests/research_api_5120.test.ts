@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   controlResearchStage,
   dispatchResearchEngineRun,
-} from "../src/workflows/researchScreenEngine";
+} from "../src/supra/supraflo/workflows/researchScreenEngine";
 import { codedMessage } from "../src/outcomes/outcomeAspects";
 
 describe("Issue #5120 (Sub-issue 4 of #5109) — Research API Endpoints", () => {

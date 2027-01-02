@@ -57,8 +57,8 @@ import {
   createBuiltinStepRegistry,
   type JobStepContext,
 } from "../src/supra/supraflo/core/jobPipelineSteps";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 
 /** A sink that records every event it receives (tests/otel_job_pipeline_observers_6179 idiom). */
 function recordingSink() {
@@ -273,10 +273,10 @@ describe("no second control construction survives (#6250)", () => {
     "supra/supraflo/adapters/jobPipelineWorkflowFlow.ts",
     "supra/supraflo/core/stageInMemoryExecution.ts",
     "supra/supraflo/adapters/jobPipelineWorkflowFlow.ts",
-    "workflows/optionsScreenEngine.ts",
+    "supra/supraflo/workflows/optionsScreenEngine.ts",
     "supra/supraflo/core/optionsStageControl.ts",
     "supra/supraflo/adapters/optionsWorkflowHost.ts",
-    "workflows/researchScreenEngine.ts",
+    "supra/supraflo/workflows/researchScreenEngine.ts",
   ];
 
   it.each(files)("no `new JobPipelineControl(` in src/%s — every site uses the factory", (file) => {

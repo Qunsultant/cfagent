@@ -190,7 +190,14 @@ describe("6028-P12 the result reference is the step's descriptor", () => {
       jobId: "job-6028",
       definition: definition(),
       instance: instance([
-        { stage: "job:0", unitId: "u1", status: "completed", attempt: 1, startedAt: "2026-11-22T00:00:00.000Z", endedAt: "2026-11-22T00:00:01.000Z" },
+        {
+          stage: "job:0",
+          unitId: "u1",
+          status: "completed",
+          attempt: 1,
+          startedAt: "2026-11-22T00:00:00.000Z",
+          endedAt: "2026-11-22T00:00:01.000Z",
+        },
       ]),
       at: "2026-11-22T00:00:03.000Z",
       definitionVersion: 3,
@@ -205,9 +212,7 @@ describe("6028-P13 identity is (runId, stageId)", () => {
       runId: "run-6028",
       jobId: "job-6028",
       definition: definition(),
-      instance: instance([
-        { stage: "job:1", unitId: "u1", status: "completed", attempt: 1 },
-      ]),
+      instance: instance([{ stage: "job:1", unitId: "u1", status: "completed", attempt: 1 }]),
       at: "2026-11-22T00:00:03.000Z",
       definitionVersion: 3,
     });
@@ -222,9 +227,7 @@ describe("6028-P13 identity is (runId, stageId)", () => {
       runId: "run-6028",
       jobId: "job-6028",
       definition: definition(),
-      instance: instance([
-        { stage: "job:0", unitId: "u1", status: "completed", attempt: 1 },
-      ]),
+      instance: instance([{ stage: "job:0", unitId: "u1", status: "completed", attempt: 1 }]),
       at: "2026-11-22T00:00:03.000Z",
       definitionVersion: 3,
     });
@@ -277,7 +280,8 @@ describe("6028-P14 the engine writes the rows when a run settles", () => {
 
 describe("6028-P15 a past run's stages survive its checkpoint", () => {
   it("returns the persisted rows when the live view has none", async () => {
-    const { readResearchStages } = await import("../src/workflows/researchScreenEngine");
+    const { readResearchStages } =
+      await import("../src/supra/supraflo/workflows/researchScreenEngine");
     const rows: JobStageEventRecord[] = [
       {
         eventKey: "r-past:job:0:terminal",
@@ -319,4 +323,3 @@ describe("6028-P15 a past run's stages survive its checkpoint", () => {
     expect(read.stages.find((stage) => stage.stageId === "deliver")!.status).toBe("pending");
   });
 });
-

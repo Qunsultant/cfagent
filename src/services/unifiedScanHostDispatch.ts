@@ -42,7 +42,7 @@ import type { OpportunityScanResult } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import { readTenantBrokerSelection, type TenantBrokerSelectionRead } from "./providerConnections";
-import type { BrokerStageInput } from "../workflows/optionsStepPorts";
+import type { BrokerStageInput } from "../supra/supraflo/workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,

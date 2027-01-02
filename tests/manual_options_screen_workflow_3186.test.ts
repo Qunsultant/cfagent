@@ -35,7 +35,7 @@ import {
   type ScheduledReportInput,
 } from "../src/services/scheduledReports";
 import { MockD1Database } from "./mock-d1";
-import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
+import type { OptionsStageStorage } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 
 /** Issue #4060: the fake orchestrator door for the manual entry's
  *  leg — a namespace whose record writes through the real canonical

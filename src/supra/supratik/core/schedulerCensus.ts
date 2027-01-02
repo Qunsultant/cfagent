@@ -358,7 +358,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
       "SupraTik's queue consumer: the one handler every queue batch flows through, including the Worker cron entry points.",
   },
   {
-    file: "src/messaging/cfQueueMessagingAdapter.ts",
+    file: "src/supra/supraque/adapters/cfQueueMessagingAdapter.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "supratik-path",
@@ -366,7 +366,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik's queue producer port: the one send path onto the queues.",
   },
   {
-    file: "src/messaging/createJobPipelineMessaging.ts",
+    file: "src/supra/supraque/adapters/createJobPipelineMessaging.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "supratik-path",
@@ -374,7 +374,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik's dispatch composition root for the job-pipeline queue.",
   },
   {
-    file: "src/messaging/createMessagingPorts.ts",
+    file: "src/supra/supraque/adapters/createMessagingPorts.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "supratik-path",
@@ -383,7 +383,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
       "SupraTik's messaging composition: the ports are built once here and passed down, never constructed inline.",
   },
   {
-    file: "src/messaging/jobPipelineEventsConsumer.ts",
+    file: "src/supra/supraque/core/jobPipelineEventsConsumer.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "supratik-path",
@@ -392,7 +392,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
       "SupraTik's job-pipeline queue consumer (queue job-pipeline-events, with its dead-letter queue).",
   },
   {
-    file: "src/messaging/screenerEventsConsumer.ts",
+    file: "src/supra/supraque/core/screenerEventsConsumer.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "supratik-path",
@@ -812,7 +812,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
       "A sleep default: it pauses the current operation, it never schedules a future one.",
   },
   {
-    file: "src/workflows/runGoalScreenViaEngine.ts",
+    file: "src/supra/supraflo/workflows/runGoalScreenViaEngine.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
@@ -821,7 +821,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
       "A sleep default: it pauses the current operation, it never schedules a future one.",
   },
   {
-    file: "src/workflows/runStockScreenViaEngine.ts",
+    file: "src/supra/supraflo/workflows/runStockScreenViaEngine.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",
@@ -959,7 +959,7 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
     evidence: [
       "src/server.ts",
       "src/server/routes/queue.ts",
-      "src/messaging/cfQueueMessagingAdapter.ts",
+      "src/supra/supraque/adapters/cfQueueMessagingAdapter.ts",
     ],
     note: "The SupraTik path for dispatch transport: queue batches flow through the one batch handler and the queue ports; the job-pipeline and screener queues each have a consumer and a dead-letter queue.",
   },

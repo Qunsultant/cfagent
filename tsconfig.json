@@ -25,6 +25,43 @@
       "@supra/res/scheduled": ["./src/supra/suprares/core/scheduledSurface.ts"],
       "@supra/res/scheduled-handlers": ["./src/supra/suprares/core/scheduledHandlersSurface.ts"],
       "@supra/flo/gateway-operations": ["./src/supra/supraflo/core/gatewaySurface.ts"],
+      "@supra/flo/workflows/stock-screen-planner": [
+        "./src/supra/supraflo/workflows/stockScreenPlanner.ts"
+      ],
+      "@supra/flo/workflows/stock-screen-spec-types": [
+        "./src/supra/supraflo/workflows/stockScreenSpecTypes.ts"
+      ],
+      "@supra/flo/workflows/research-screen-engine": [
+        "./src/supra/supraflo/workflows/researchScreenEngine.ts"
+      ],
+      "@supra/flo/workflows/screener-workflow-routes": [
+        "./src/supra/supraflo/workflows/screenerWorkflowRoutes.ts"
+      ],
+      "@supra/flo/workflows/screen-execution-broker": [
+        "./src/supra/supraflo/workflows/screenExecutionBroker.ts"
+      ],
+      "@supra/flo/workflows/run-stock-screen": [
+        "./src/supra/supraflo/workflows/runStockScreenViaEngine.ts"
+      ],
+      "@supra/flo/workflows/run-goal-screen": [
+        "./src/supra/supraflo/workflows/runGoalScreenViaEngine.ts"
+      ],
+      "@supra/flo/workflows/screen-run-finalize": [
+        "./src/supra/supraflo/workflows/screenRunFinalize.ts"
+      ],
+      "@supra/flo/workflows/stock-screen-run-spec": [
+        "./src/supra/supraflo/workflows/stockScreenRunSpec.ts"
+      ],
+      "@supra/flo/workflows/options-screen-engine": [
+        "./src/supra/supraflo/workflows/optionsScreenEngine.ts"
+      ],
+      "@supra/flo/workflows/broker-chain-source": [
+        "./src/supra/supraflo/workflows/brokerChainSourceResidency.ts"
+      ],
+      "@supra/flo/workflows/pareto-frontier": ["./src/supra/supraflo/workflows/paretoFrontier.ts"],
+      "@supra/via/chat-await-budget": ["./src/supra/supravia/config/chatAwaitBudget.ts"],
+      "@supra/res/screener-ports": ["./src/supra/suprares/ports/screenerPorts.ts"],
+      "@supra/reg/stock-screen-providers": ["./src/supra/suprareg/client/stockScreenProviders.ts"],
       "@supra/exe/scheduled": ["./src/supra/supraexe/core/scheduledTokenRenewal.ts"],
       "@supra/exp/reply-completeness": ["./src/supra/supraexp/core/replyCompleteness.ts"],
       "@supra/kno/skill-packs": ["./src/supra/suprakno/core/skillPacks.ts"],
@@ -76,6 +113,7 @@
       "@supra/rec/ports": ["./src/supra/suprarec/ports/index.ts"],
       "@supra/rec": ["./src/supra/suprarec/index.ts"],
       "@supra/set/client": ["./src/supra/supraset/client.ts"],
+      "@supra/set/flags": ["./src/supra/supraset/flags.ts"],
       "@supra/set": ["./src/supra/supraset/index.ts"],
       "@supra/who": ["./src/supra/suprawho/index.ts"],
       "@supra/box": ["./src/supra/suprabox/index.ts"],
@@ -87,6 +125,8 @@
       "@supra/pay/seeds": ["./src/supra/suprapay/seeds/index.ts"],
       "@supra/pay": ["./src/supra/suprapay/index.ts"],
       "@supra/pre": ["./src/supra/suprapre/index.ts"],
+      "@supra/que/client": ["./src/supra/supraque/client.ts"],
+      "@supra/que/consumers": ["./src/supra/supraque/consumers.ts"],
       "@supra/que": ["./src/supra/supraque/index.ts"],
       "@supra/rev": ["./src/supra/suprarev/index.ts"],
       "@supra/sim": ["./src/supra/suprasim/index.ts"],

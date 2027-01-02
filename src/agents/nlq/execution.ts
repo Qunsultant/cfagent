@@ -68,8 +68,8 @@ import {
   type AgentSdkTiming,
 } from "../../services/agentScheduleCapability";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
-import { authorizeScheduleChannel } from "../../features/scheduleChannelFlags";
+import { createFeatureFlagPort } from "@supra/set";
+import { authorizeScheduleChannel } from "@supra/tik";
 import {
   NLQExecutionDeps,
   NLQQueryResult,

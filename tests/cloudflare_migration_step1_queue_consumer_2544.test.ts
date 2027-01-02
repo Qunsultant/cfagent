@@ -30,21 +30,15 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import type { Env } from "../src/types";
-import {
-  consumeCfBatch,
-  type ProviderQueueBatch,
-} from "../src/messaging/cfQueueMessagingAdapter";
-import { createMessagingPorts } from "../src/messaging/createMessagingPorts";
+import { consumeCfBatch, type ProviderQueueBatch } from "@supra/que";
+import { createMessagingPorts } from "@supra/que";
 import {
   SCREENER_EVENTS_CONSUMER_CONFIG,
   SCREENER_EVENTS_DELIVERY_CONSUMER_CONFIG,
   createScreenerEventsWorkHandler,
   extractScreenerEventsWork,
-} from "../src/messaging/screenerEventsConsumer";
-import type {
-  MessageEnvelope,
-  QueueConsumerConfig,
-} from "../src/messaging/messagingPorts";
+} from "@supra/que/consumers";
+import type { MessageEnvelope, QueueConsumerConfig } from "@supra/que";
 
 // Same string-aware stripper as tests/kv_bindings_removed.test.ts:
 // wrangler.jsonc comments must not eat `//` inside string values.
@@ -153,17 +147,15 @@ afterEach(() => {
 // reads, so the call goes through `any` (same as other worker tests
 // that stub the platform batch).
 function runQueue(env: Env, messages: FakeMsg[]) {
-  return (worker as any).queue(
-    { queue: "screener-events", messages },
-    env
-  );
+  return (worker as any).queue({ queue: "screener-events", messages }, env);
 }
 
 describe("step 1 (b): DLQ config present for both queues, pinned to the port contract", () => {
   it("wrangler.jsonc consumers match the QueueConsumerConfig constants exactly", () => {
-    const cfg = JSON.parse(
-      stripJsonc(readFileSync("wrangler.jsonc", "utf8"))
-    ) as Record<string, any>;
+    const cfg = JSON.parse(stripJsonc(readFileSync("wrangler.jsonc", "utf8"))) as Record<
+      string,
+      any
+    >;
     const consumers = cfg.queues?.consumers as Array<Record<string, unknown>>;
     expect(Array.isArray(consumers)).toBe(true);
     const byQueue = new Map(consumers.map((c) => [c.queue, c]));
@@ -173,23 +165,19 @@ describe("step 1 (b): DLQ config present for both queues, pinned to the port con
         ? { maxBatchTimeoutSeconds: c.max_batch_timeout as number }
         : {}),
       maxRetries: c.max_retries as number,
-      ...(c.max_concurrency !== undefined
-        ? { maxConcurrency: c.max_concurrency as number }
-        : {}),
+      ...(c.max_concurrency !== undefined ? { maxConcurrency: c.max_concurrency as number } : {}),
       ...(c.dead_letter_queue !== undefined
         ? { deadLetterQueue: c.dead_letter_queue as string }
         : {}),
     });
-    expect(toConfig(byQueue.get("screener-events")!)).toEqual(
-      SCREENER_EVENTS_CONSUMER_CONFIG
-    );
+    expect(toConfig(byQueue.get("screener-events")!)).toEqual(SCREENER_EVENTS_CONSUMER_CONFIG);
     expect(toConfig(byQueue.get("screener-events-delivery")!)).toEqual(
-      SCREENER_EVENTS_DELIVERY_CONSUMER_CONFIG
+      SCREENER_EVENTS_DELIVERY_CONSUMER_CONFIG,
     );
     // Both consumers have a DLQ; both DLQ queues have producer bindings.
     expect(SCREENER_EVENTS_CONSUMER_CONFIG.deadLetterQueue).toBe("screener-events-dlq");
     expect(SCREENER_EVENTS_DELIVERY_CONSUMER_CONFIG.deadLetterQueue).toBe(
-      "screener-events-delivery-dlq"
+      "screener-events-delivery-dlq",
     );
     const producers = cfg.queues?.producers as Array<Record<string, unknown>>;
     const producerQueues = new Set(producers.map((p) => p.queue));
@@ -233,12 +221,12 @@ describe("step 1 (a): screener-events consumer routes via the QueuePort", () => 
   });
 
   it("work extraction reads run/unit ids from envelope extensions", () => {
-    const work = extractScreenerEventsWork(
-      envelope({ jobid: "run-9", shardid: "unit-3" })
-    );
+    const work = extractScreenerEventsWork(envelope({ jobid: "run-9", shardid: "unit-3" }));
     expect(work?.runId).toBe("run-9");
     expect(work?.unitId).toBe("unit-3");
-    expect(extractScreenerEventsWork(envelope({ type: "screener.completed", data: {} }))).toBeNull();
+    expect(
+      extractScreenerEventsWork(envelope({ type: "screener.completed", data: {} })),
+    ).toBeNull();
   });
 });
 
@@ -246,13 +234,22 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
   it("revived envelope work dispatches to ScheduledTasksService under the payload owner and acks without calling DO", async () => {
     const fetchCalls: FetchCall[] = [];
     const dispatchCalls: Array<{ login: string; payload: unknown }> = [];
-    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(async function (this: any, arg: unknown) {
-      dispatchCalls.push({ login: this.userLogin, payload: arg });
-      return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
-    });
+    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(
+      async function (this: any, arg: unknown) {
+        dispatchCalls.push({ login: this.userLogin, payload: arg });
+        return {
+          success: true,
+          taskType: "options_analysis",
+          timestamp: new Date().toISOString(),
+        } as any;
+      },
+    );
     const env = makeEnv(fetchCalls);
     const msg = mkMsg(
-      envelope({ id: "branch-env-1", data: { payload: { userLogin: "owner-2544" } } })
+      envelope({
+        id: "branch-env-1",
+        data: { payload: { userLogin: "owner-2544" } },
+      }),
     );
     await runQueue(env, [msg]);
     expect(fetchCalls).toHaveLength(0);
@@ -265,16 +262,28 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
   it("duplicate envelope work dispatches once; both messages acked", async () => {
     const fetchCalls: FetchCall[] = [];
     const dispatchCalls: Array<{ login: string; payload: unknown }> = [];
-    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(async function (this: any, arg: unknown) {
-      dispatchCalls.push({ login: this.userLogin, payload: arg });
-      return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
-    });
+    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(
+      async function (this: any, arg: unknown) {
+        dispatchCalls.push({ login: this.userLogin, payload: arg });
+        return {
+          success: true,
+          taskType: "options_analysis",
+          timestamp: new Date().toISOString(),
+        } as any;
+      },
+    );
     const env = makeEnv(fetchCalls);
     const first = mkMsg(
-      envelope({ id: "branch-dup-1", data: { payload: { userLogin: "owner-2544" } } })
+      envelope({
+        id: "branch-dup-1",
+        data: { payload: { userLogin: "owner-2544" } },
+      }),
     );
     const second = mkMsg(
-      envelope({ id: "branch-dup-1", data: { payload: { userLogin: "owner-2544" } } })
+      envelope({
+        id: "branch-dup-1",
+        data: { payload: { userLogin: "owner-2544" } },
+      }),
     );
     await runQueue(env, [first, second]);
     expect(fetchCalls).toHaveLength(0);
@@ -290,7 +299,10 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
     );
     const env = makeEnv(fetchCalls);
     const msg = mkMsg(
-      envelope({ id: "branch-fail-1", data: { payload: { userLogin: "owner-2544" } } })
+      envelope({
+        id: "branch-fail-1",
+        data: { payload: { userLogin: "owner-2544" } },
+      }),
     );
     await runQueue(env, [msg]);
     expect(msg.retried).toBe(true);
@@ -308,7 +320,7 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
       envelope({
         id: "branch-denied-1",
         data: { payload: { userLogin: "default_trader" } },
-      })
+      }),
     );
     await runQueue(env, [msg]);
     expect(fetchCalls).toHaveLength(0);
@@ -331,9 +343,7 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
   it("no identity retries (never a fabricated identity)", async () => {
     const fetchCalls: FetchCall[] = [];
     const env = makeEnv(fetchCalls);
-    const msg = mkMsg(
-      envelope({ id: "branch-noid-1", data: { payload: {} } })
-    );
+    const msg = mkMsg(envelope({ id: "branch-noid-1", data: { payload: {} } }));
     await runQueue(env, [msg]);
     expect(fetchCalls).toHaveLength(0);
     expect(msg.retried).toBe(true);
@@ -343,10 +353,16 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
   it("deprecated legacy taskType wrapper still dispatches and acks without calling DO", async () => {
     const fetchCalls: FetchCall[] = [];
     const dispatchCalls: Array<{ login: string; payload: unknown }> = [];
-    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(async function (this: any, arg: unknown) {
-      dispatchCalls.push({ login: this.userLogin, payload: arg });
-      return { success: true, taskType: "options_analysis", timestamp: new Date().toISOString() } as any;
-    });
+    vi.spyOn(ScheduledTasksService.prototype, "autonomousOptionsAnalysis").mockImplementation(
+      async function (this: any, arg: unknown) {
+        dispatchCalls.push({ login: this.userLogin, payload: arg });
+        return {
+          success: true,
+          taskType: "options_analysis",
+          timestamp: new Date().toISOString(),
+        } as any;
+      },
+    );
     const env = makeEnv(fetchCalls);
     const msg = mkMsg({
       taskType: "options_analysis",
@@ -388,7 +404,11 @@ describe("step 1 (c)+(d): worker.queue() screener-events branch", () => {
     const fetchCalls: FetchCall[] = [];
     const env = makeEnv(fetchCalls);
     const msg = mkMsg(
-      envelope({ id: "branch-unknown-1", type: "screener.completed", data: {} })
+      envelope({
+        id: "branch-unknown-1",
+        type: "screener.completed",
+        data: {},
+      }),
     );
     await runQueue(env, [msg]);
     expect(fetchCalls).toHaveLength(0);

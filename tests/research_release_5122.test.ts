@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ALL_FEATURE_FLAGS } from "../src/features/featureFlagPorts";
-import { dispatchResearchEngineRun } from "../src/workflows/researchScreenEngine";
+import { ALL_FEATURE_FLAGS } from "@supra/set";
+import { dispatchResearchEngineRun } from "../src/supra/supraflo/workflows/researchScreenEngine";
 
 describe("Issue #5122 (Sub-issue 8 of #5109) — Research Release & Operations", () => {
   it("no rollback flag exists; the engine is the only execution path (#7214 item 3)", () => {

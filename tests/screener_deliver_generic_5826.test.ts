@@ -27,8 +27,8 @@ import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatase
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

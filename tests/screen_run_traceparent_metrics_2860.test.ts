@@ -23,8 +23,8 @@ import { existsSync, readFileSync } from "node:fs";
 import {
   funnelTraceIdForRun,
   logScreenRunEvent,
-} from "../src/workflows/screenRunAspects";
-import { shardScreenRequest } from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenRunAspects";
+import { shardScreenRequest } from "../src/supra/supraflo/workflows/screenerCollation";
 import {
   ingestScreenRunEvent,
   screenRunStatsSnapshot,

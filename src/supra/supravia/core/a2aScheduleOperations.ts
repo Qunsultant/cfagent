@@ -1,7 +1,7 @@
 /** A2A schedule operations execution. */
 import type { Env } from "../../../types";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { authorizeScheduleChannel } from "../../../features/scheduleChannelFlags";
+import { createFeatureFlagPort } from "@supra/set";
+import { authorizeScheduleChannel } from "@supra/tik";
 import { type AgentScheduleActionRequest } from "../../../services/agentScheduleCapability";
 import { resolveIaaaTenant } from "@supra/sec";
 import { A2AOperation, A2ADeps, A2AInputError } from "./a2aDispatchContract";

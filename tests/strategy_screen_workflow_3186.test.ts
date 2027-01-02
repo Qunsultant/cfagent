@@ -12,9 +12,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { runPanelWithAgentsRetired4275 } from "../src/trading/options/panelPipeline";
-import { createStrategyScreenPorts } from "../src/workflows/strategyScreenPorts";
-import { runOptionsScreenWorkflow } from "../src/workflows/optionsScreenWorkflow";
-import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
+import { createStrategyScreenPorts } from "../src/supra/supraflo/workflows/strategyScreenPorts";
+import { runOptionsScreenWorkflow } from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
+import type { OptionsStageStorage } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 
 function memoryStorage(): OptionsStageStorage & { keys(): string[] } {
   const map = new Map<string, unknown>();

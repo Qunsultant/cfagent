@@ -2,7 +2,7 @@
  * Issue #1806 & #1815: Feature Flags Facade & Route Matcher.
  *
  * Exposes the feature flag system and route-matching utilities.
- * Evaluation delegates to the domain FeatureFlagPort architecture in `src/features/`.
+ * Evaluation delegates to the domain FeatureFlagPort architecture in `src/supra/supraset/` (@supra/set).
  */
 
 import type { Env } from "../types";
@@ -16,8 +16,8 @@ import {
   isKnownFeatureFlag,
   OPTIONS_PRODUCT_FLAG_PARENTS,
   SURFACE_FLAG_PARENTS,
-} from "../features/featureFlagPorts";
-import { createFeatureFlagPort } from "../features/createFeatureFlagPort";
+} from "@supra/set/flags";
+import { createFeatureFlagPort } from "@supra/set/flags";
 
 export {
   ALL_FEATURE_FLAGS,
@@ -30,10 +30,10 @@ export {
   type FeatureFlagPort,
   isKnownFeatureFlag,
 };
-export { createFeatureFlagPort } from "../features/createFeatureFlagPort";
-export { CfFlagshipAdapter } from "../features/cfFlagshipAdapter";
-export { EnvFeatureFlagAdapter } from "../features/envFeatureFlagAdapter";
-export { InMemoryFeatureFlagAdapter } from "../features/inMemoryFeatureFlagAdapter";
+export { createFeatureFlagPort } from "@supra/set/flags";
+export { CfFlagshipAdapter } from "@supra/set/flags";
+export { EnvFeatureFlagAdapter } from "@supra/set/flags";
+export { InMemoryFeatureFlagAdapter } from "@supra/set/flags";
 
 /**
  * Evaluates whether a feature flag is enabled using the FeatureFlagPort composition root.

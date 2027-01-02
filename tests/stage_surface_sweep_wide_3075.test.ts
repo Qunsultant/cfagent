@@ -2,7 +2,7 @@
  * Issue #3075 - the WIDE sweep.
  *
  * The earlier #3075 PR swept one surface (`stageReportConsumer`) and said so.
- * This one sweeps every stage module (SupraFlo home core/adapters/ports + any left in `src/workflows/`, #7948) that speaks the stage
+ * This one sweeps every stage module (SupraFlo home core/adapters/ports + any left in `src/supra/supraflo/workflows/`, #7948) that speaks the stage
  * vocabulary, and it fails closed: a raw dead-letter literal, an uncatalogued
  * code, or a magic retry budget anywhere in those files breaks the build until
  * someone either codes it or lists it here with a reason.
@@ -16,7 +16,7 @@ import { STAGE_MESSAGE_CATALOG, STAGE_MESSAGE_CODES } from "../src/supra/suprafl
 
 /** Stage modules live in the SupraFlo home since #7948 slices 1-3. */
 const STAGE_DIRS = [
-  "src/workflows",
+  "src/supra/supraflo/workflows",
   "src/supra/supraflo/core",
   "src/supra/supraflo/adapters",
   "src/supra/supraflo/ports",

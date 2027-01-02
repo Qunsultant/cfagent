@@ -33,11 +33,11 @@ const stripComments = (text: string) =>
 
 const SAGA_SURFACE = [
   "src/supra/supraflo/adapters/sagaWorkflow.ts",
-  "src/workflows/sagaWorkflowFlow.ts",
-  "src/workflows/sagaTradeLeg.ts",
-  "src/workflows/sagaCompensation.ts",
-  "src/workflows/sagaJourneyGate.ts",
-  "src/workflows/sagaLegPort.ts",
+  "src/supra/supraflo/workflows/sagaWorkflowFlow.ts",
+  "src/supra/supraflo/workflows/sagaTradeLeg.ts",
+  "src/supra/supraflo/workflows/sagaCompensation.ts",
+  "src/supra/supraflo/workflows/sagaJourneyGate.ts",
+  "src/supra/supraflo/workflows/sagaLegPort.ts",
   "src/server/routes/handlers/sagaEntry.ts",
   "src/server/routes/handlers/sagaStatus.ts",
 ];

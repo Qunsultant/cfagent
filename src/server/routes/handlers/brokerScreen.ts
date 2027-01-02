@@ -47,8 +47,8 @@ import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors"
 import {
   runStockScreenViaEngine,
   type RunStockScreenViaEngine,
-} from "../../../workflows/runStockScreenViaEngine";
-import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";
+} from "../../../supra/supraflo/workflows/runStockScreenViaEngine";
+import { type StockScreenRunSpec } from "../../../supra/supraflo/workflows/stockScreenSpecTypes";
 import { workflowStatusUrl, WorkflowError } from "../../../supra/supraflo/ports/workflowPorts";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { readPipelineSettings, resolveManualDelivery } from "@supra/set";

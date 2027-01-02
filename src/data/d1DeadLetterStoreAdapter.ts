@@ -27,7 +27,7 @@ import {
   type DeadLetterStore,
   type DeadLetterStoreInsert,
   type DeadLetterStoreRecord,
-} from "../messaging/deadLetterStorePorts";
+} from "@supra/que";
 
 /** Drizzle D1 database object carrying the dead-letter schema. */
 export type DeadLetterStoreDb = DrizzleD1Database<{

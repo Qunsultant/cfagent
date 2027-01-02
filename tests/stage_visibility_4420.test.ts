@@ -61,7 +61,10 @@ import {
   type WorkflowRunJobRow,
 } from "../src/supra/supraflo/core/workflowRuns";
 import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
-import { shardScanJobId, shardScanRunId } from "../src/workflows/optionsScreenEngine";
+import {
+  shardScanJobId,
+  shardScanRunId,
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");
 const CHAIN_ID = "chain-4420";
@@ -87,7 +90,12 @@ function shardRow(over: Partial<WorkflowRunJobRow> = {}): WorkflowRunJobRow {
     job_kind: "main",
     payload_json: JSON.stringify({
       shard: { stage: "feed", key: "AAPL" },
-      chain: { chainId: CHAIN_ID, screenType: "options", trigger: "scheduled", userLogin: "analyst" },
+      chain: {
+        chainId: CHAIN_ID,
+        screenType: "options",
+        trigger: "scheduled",
+        userLogin: "analyst",
+      },
     }),
     ...over,
   };

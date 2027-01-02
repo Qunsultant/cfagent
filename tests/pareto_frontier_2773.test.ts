@@ -4,7 +4,7 @@ import {
   evaluateParetoFrontier,
   paretoDominates,
   paretoFrontierForScreen,
-} from "../src/workflows/paretoFrontier";
+} from "../src/supra/supraflo/workflows/paretoFrontier";
 
 describe("Pareto frontier #2773", () => {
   const objectives = [

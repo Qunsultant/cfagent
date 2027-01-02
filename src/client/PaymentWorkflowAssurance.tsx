@@ -2,7 +2,7 @@
  * PaymentWorkflowAssurance — permanent assurance capability for the
  * PaymentWorkflow (issue #2049, Goal 1 #2013).
  *
- * This page runs the REAL flow (src/workflows/paymentWorkflowFlow.ts)
+ * This page runs the REAL flow (src/supra/supraflo/workflows/paymentWorkflowFlow.ts)
  * and the REAL gate (src/services/cfpayMonetization.ts) in the browser,
  * behind fake step / cfpay / deps seams — the same split as the flow
  * unit tests: test the flow, not the ThinkWorkflow class. It is NOT a
@@ -18,7 +18,7 @@
  * Two different toggles — do not confuse them:
  * - This page's VISIBILITY is gated by the Flagship feature flag
  *   "payment_assurance" (default OFF, fail-closed; see
- *   src/features/featureFlagPorts.ts). When that flag is OFF the page
+ *   src/supra/supraset/ports/featureFlagPorts.ts). When that flag is OFF the page
  *   is hidden from nav and ?tab=payment-assurance renders the
  *   FeatureDisabledNotice instead (Chat's existing flag handling).
  * - The "Simulated monetization flag" toggle INSIDE this page only
@@ -67,7 +67,7 @@ import {
   runPaymentWorkflowFlow,
   type PaymentWorkflowOutcome,
   type PaymentWorkflowParams,
-} from "../workflows/paymentWorkflowFlow";
+} from "../supra/supraflo/client";
 import { Badge, Button, Card, CardHeader, Checkbox, Notice, PageSection, PageShell, Select, Table, Tabs, TabPanel, TextInput, type TabOption } from "./components/ui";
 import { StoreOperatorsPanel } from "./StoreOperatorsPanel";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";

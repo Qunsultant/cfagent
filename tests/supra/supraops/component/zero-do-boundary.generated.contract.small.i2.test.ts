@@ -1,4 +1,5 @@
-// @generated zero-DO boundary contract (#7772 census shrink):
+// @generated zero-DO boundary contract (#7772 census shrink),
+// verified by scripts/supraops/generated-tests.mjs in SupraOps QA:
 // assertions carried verbatim, titles preserved, from retired flat
 // tests/queues_zero_do_6931.test.ts and
 // tests/workflows_zero_do_6929.test.ts, deleted same PR.
@@ -20,7 +21,7 @@ describe("#6931 unidirectional DO boundary: queue consumers make zero DO calls",
 });
 
 describe("#6929 Workflows zero-DO boundary", () => {
-  it("src/workflows/ contains zero actorGateway calls or DO namespace usages", () => {
+  it("src/supra/supraflo/workflows/ contains zero actorGateway calls or DO namespace usages", () => {
     const walkTs = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory()
@@ -29,7 +30,7 @@ describe("#6929 Workflows zero-DO boundary", () => {
             ? [`${dir}/${e.name}`]
             : [],
       );
-    for (const file of walkTs("src/workflows")) {
+    for (const file of walkTs("src/supra/supraflo/workflows")) {
       const src = readFileSync(file, "utf8");
       expect(src).not.toContain("actorGateway");
       expect(src).not.toContain("cloudflareActorGateway");

@@ -256,15 +256,15 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/services/scheduledTasks.ts:2020, 2135
     // - src/supra/supraflo/adapters/stageQueueTransport.ts:119, 343
     // - src/supra/supraflo/adapters/stageReportProduction.ts:221
-    // - src/workflows/screenerCollation.ts:1047
+    // - src/supra/supraflo/workflows/screenerCollation.ts:1047
     // - archive/src/workflows/screenerWorkflowFlow.deprecated.ts:814 (retired flow)
     // Literal-segment run ids, same deferred family (3) — derived from
     // universe / sector / timestamp, no randomUUID:
-    // - src/workflows/screenerWorkflowRoutes.ts:57 —
+    // - src/supra/supraflo/workflows/screenerWorkflowRoutes.ts:57 —
     //   `screener:manual:${universe}:${new Date().toISOString()}`
-    // - src/workflows/stockScreenPlanner.ts:94 —
+    // - src/supra/supraflo/workflows/stockScreenPlanner.ts:94 —
     //   `screener:scheduled:${universe}:${sector}:${timestamp.slice(0, 16)}`
-    // - src/workflows/stockScreenPlanner.ts:95 —
+    // - src/supra/supraflo/workflows/stockScreenPlanner.ts:95 —
     //   `screener:manual:${universe}:${sector}:${timestamp}`
     // Storage / client keys (9):
     // - src/agents/screener-agent.ts:857, 864, 867, 873 — `screener:${key}`
@@ -334,7 +334,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // a run id (slice 3):
     // - src/services/optionsServeRecord.ts:775
     // Artifact / planner keys (4) — derived from a run id or a trigger:
-    // - src/workflows/optionsScreenPorts.ts:67 — `options:${runId}:${stageId}`
+    // - src/supra/supraflo/workflows/optionsScreenPorts.ts:67 — `options:${runId}:${stageId}`
     // - src/supra/supraflo/adapters/optionsStageSeam.ts:69 — `options:screen:${runId}`
     // - src/supra/supraflo/ports/plannerPort.ts:198 —
     //   `options:${input.trigger}:${idempotencySubject}:${timestamp}`
@@ -361,8 +361,8 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // `strategy-screen:options-panel:service:` shape and still pass.
     // - src/server/routes/handlers/etradeOptionsEvaluate.ts:387
     // - src/services/discoveryService.ts:494
-    // - src/workflows/manualPanelScreen.ts:61
-    // - src/workflows/optionsScreenEngine.ts:641
+    // - src/supra/supraflo/workflows/manualPanelScreen.ts:61
+    // - src/supra/supraflo/workflows/optionsScreenEngine.ts:641
     // Bare-prefix pattern (not `${`-anchored): the templates carry the
     // `service:` / `route:` literal segment before the first
     // interpolation.
@@ -466,10 +466,10 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   client-supplied sagaId opaquely, slice-3 P07).
     // - src/client/GoalScreenPanel.tsx:257 — `saga-job-${suffix}`.
     // Derived sanitizers / hashes, no fresh entropy (5):
-    // - src/workflows/sagaJourneyGate.ts:198 — `saga-${sanitized}`
-    // - src/workflows/sagaJourneyGate.ts:200 — `saga-h-${hashSagaId(sagaId)}`
-    // - src/workflows/sagaLegPort.ts:92 — `saga-${leg}-${sanitized}`
-    // - src/workflows/sagaLegPort.ts:94, 118 — `saga-h-${hashSagaId(...)}`
+    // - src/supra/supraflo/workflows/sagaJourneyGate.ts:198 — `saga-${sanitized}`
+    // - src/supra/supraflo/workflows/sagaJourneyGate.ts:200 — `saga-h-${hashSagaId(sagaId)}`
+    // - src/supra/supraflo/workflows/sagaLegPort.ts:92 — `saga-${leg}-${sanitized}`
+    // - src/supra/supraflo/workflows/sagaLegPort.ts:94, 118 — `saga-h-${hashSagaId(...)}`
     expect(
       countAll(/`saga-/g),
       "saga- templates: a new one is a new saga-id mint outside the leaf",

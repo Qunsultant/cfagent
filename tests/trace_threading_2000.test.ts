@@ -48,7 +48,7 @@ import {
   shardCommandFor,
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,

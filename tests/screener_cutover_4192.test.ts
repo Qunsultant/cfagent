@@ -28,8 +28,8 @@ import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatase
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import {
   JobPipelineControl,
@@ -61,14 +61,11 @@ import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPort
 import {
   runScreenOnGenericHost,
   type ScreenerEngineDispatchDeps,
-} from "../src/workflows/screenDispatch";
+} from "../src/supra/supraflo/workflows/screenDispatch";
 import type { ParentScreenReportInput } from "../src/supra/supraflo/ports/workflowPorts";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
-import type {
-  BrokerOptionChain,
-  OptionChainSource,
-} from "../src/trading/optionChainSource";
+import type { BrokerOptionChain, OptionChainSource } from "../src/trading/optionChainSource";
 import type {
   DataProvider,
   DataResult,
@@ -1086,8 +1083,15 @@ describe("ND head — adapter gate before dispatch, Q4 (#4192)", () => {
   // non-deterministic, every symbol quoted once).
 });
 
-import { composeScreenerCollation, projectScreenerAnnounce } from "../src/workflows/screenerCollation";
-import { buildScreenerJobDefinition, ensureScreenerJob, ensureStableScreenerJob } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
+import {
+  composeScreenerCollation,
+  projectScreenerAnnounce,
+} from "../src/supra/supraflo/workflows/screenerCollation";
+import {
+  buildScreenerJobDefinition,
+  ensureScreenerJob,
+  ensureStableScreenerJob,
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { vocabularyStageNodePath } from "../src/supra/supraflo/core/jobPipelineEngine";
 import type { JobRunOutcome } from "../src/supra/supraflo/core/jobPipelineEngine";
 

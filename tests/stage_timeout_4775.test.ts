@@ -38,7 +38,7 @@ import {
 } from "../src/supra/supraflo/core/stageTimeouts";
 import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/supra/supraflo/ports/workflowPorts";
 import { DEFAULT_PIPELINE_POLICY, resolvePipelinePolicy } from "@supra/set";
-import { GOAL_SCREEN_AWAIT_DEADLINE_MS } from "../src/workflows/runGoalScreenViaEngine";
+import { GOAL_SCREEN_AWAIT_DEADLINE_MS } from "../src/supra/supraflo/workflows/runGoalScreenViaEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
@@ -48,8 +48,8 @@ import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipeline
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import {
   JobPipelineControl,
   createJobPipelineControl,

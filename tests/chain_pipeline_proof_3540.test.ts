@@ -4,7 +4,7 @@
  * chain executed end-to-end over the real machinery (the J1
  * engine + the five stage families' own steps + the persisted
  * dataset stores), composed exactly the way production
- * composes it (the deliver_pipeline_jobs_3539 harness, plus
+ * composes it (the deliver-pipeline-jobs.generated.contract.medium.i2 harness, plus
  * the chain ensure). No stage is mocked; the only fake is the
  * data-provider seam every family test uses.
  *
@@ -41,8 +41,8 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";

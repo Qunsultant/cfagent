@@ -53,8 +53,8 @@ import {
   comparisonJobDefinition,
   comparisonJobId,
   optionsScreenJobDefinition,
-} from "../src/workflows/optionsScreenEngine";
-import { OptionsStepPortsError } from "../src/workflows/optionsStepPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { OptionsStepPortsError } from "../src/supra/supraflo/workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
   readOptionsWorkflowRun,

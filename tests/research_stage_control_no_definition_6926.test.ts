@@ -13,7 +13,7 @@
  * defines a run; the control is for runs that already exist.
  */
 import { describe, expect, it } from "vitest";
-import { executeResearchStageControl } from "../src/workflows/researchScreenEngine";
+import { executeResearchStageControl } from "../src/supra/supraflo/workflows/researchScreenEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";

@@ -79,9 +79,9 @@ import {
   createRefundPorts,
   ensureRefundSchema,
 } from "../../../data/createRefundPorts";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 
-import { sagaLegPort, type SagaLegBinding } from "../../../workflows/sagaLegPort";
+import { sagaLegPort, type SagaLegBinding } from "../workflows/sagaLegPort";
 
 import type { WorkflowBindingLike } from "../adapters/cfWorkflowAdapter";
 
@@ -90,16 +90,16 @@ import {
   postSlackJourneyPrompt,
   type JourneyGatePrompt,
   type JourneyPromptReceipts,
-} from "../../../workflows/sagaJourneyGate";
+} from "../workflows/sagaJourneyGate";
 import { postSlackSagaOutcome, type SagaOutcomeNotice } from "@supra/pub/delivery";
 import { executeTradingServiceForUser } from "../../../agents/trading-agent";
-import type { SagaTradeIntent } from "../../../workflows/sagaTradeLeg";
+import type { SagaTradeIntent } from "../workflows/sagaTradeLeg";
 import {
   runSagaWorkflowFlow,
   type SagaAuditEvent,
   type SagaParams,
   type SagaWorkflowStep,
-} from "../../../workflows/sagaWorkflowFlow";
+} from "../workflows/sagaWorkflowFlow";
 import { createStageBoundaryEmitter } from "./stageBoundaryEmitter";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

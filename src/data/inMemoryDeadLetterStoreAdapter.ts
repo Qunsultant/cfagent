@@ -9,7 +9,7 @@ import {
   type DeadLetterStore,
   type DeadLetterStoreInsert,
   type DeadLetterStoreRecord,
-} from "../messaging/deadLetterStorePorts";
+} from "@supra/que";
 
 export class InMemoryDeadLetterStoreAdapter implements DeadLetterStore {
   private readonly rows = new Map<string, DeadLetterStoreRecord>();

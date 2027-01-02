@@ -36,7 +36,7 @@ import {
   comparisonJobId,
   optionsEngineStoresFromSql,
   runComparisonViaEngine,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   listComparisonOutcomes,
   runProductionComparison,

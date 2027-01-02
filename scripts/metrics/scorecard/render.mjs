@@ -1,5 +1,10 @@
 // Scorecard rendering (#1893, #8758 slice 5): extracted from governance-scorecard.mjs.
 import { escapeHtml, medianHours, TYPE_LABELS } from "./core.mjs";
+import {
+  buildExecutiveChartOptions,
+  buildOrgDashboardHtml as buildExecutiveDashboardHtml,
+  buildOrgDashboardSnapshot as buildExecutiveDashboardSnapshot,
+} from "./executive-render.mjs";
 export function countByLabel(items, labels) {
   const counts = {};
   for (const label of labels) counts[label] = 0;
@@ -12,13 +17,13 @@ export function countByLabel(items, labels) {
 }
 
 export function pct(n, d) {
-  if (!d) return "n/a";
+  if (!d) return "not recorded";
   return `${((100 * n) / d).toFixed(1)}%`;
 }
 
 // Structured scorecard data: one source of truth for the markdown and
 // HTML renderers. Optional inputs (ciMinutes, postMerge, adrCommits,
-// templateAdoption, journeyCoverage) render as "not collected" when
+// templateAdoption, journeyCoverage) render as "not recorded" when
 // absent, so older callers still produce a valid scorecard.
 export function buildScorecardData(input) {
   const {
@@ -101,7 +106,7 @@ export function buildScorecard(input) {
   );
   lines.push(
     d.ciMinutes === null
-      ? "- CI minutes in window: not collected."
+      ? "- CI minutes in window: not recorded."
       : `- CI minutes in window: ${d.ciMinutes} (approx wall-clock across completed workflow runs).`,
   );
   lines.push("- Paid-service costs: not recorded (costs live outside the repo).");
@@ -111,7 +116,7 @@ export function buildScorecard(input) {
   lines.push("- Merged value: see Financial delivery volume.");
   lines.push(
     d.journeyCoverage === null
-      ? "- User-journey coverage: not collected."
+      ? "- User-journey coverage: not recorded."
       : `- User-journey coverage: ${d.journeyCoverage.withJourney} of ${d.journeyCoverage.total} closed issues carry a non-empty User journey section (${pct(d.journeyCoverage.withJourney, d.journeyCoverage.total)}).`,
   );
   lines.push("");
@@ -144,12 +149,12 @@ export function buildScorecard(input) {
   }
   lines.push(
     d.postMerge === null
-      ? "- Post-merge red rate: not collected."
+      ? "- Post-merge red rate: not recorded."
       : `- Post-merge red rate: ${d.postMerge.red} of ${d.postMerge.total} decisive main heads red (${pct(d.postMerge.red, d.postMerge.total)}).`,
   );
   lines.push(
     d.timeToMergeMedianHours === null
-      ? "- Time-to-merge: not collected."
+      ? "- Time-to-merge: not recorded."
       : `- Time-to-merge: median ${d.timeToMergeMedianHours} hours (issue open to merge).`,
   );
   lines.push("");
@@ -157,12 +162,12 @@ export function buildScorecard(input) {
   lines.push("");
   lines.push(
     d.adrCommits === null
-      ? "- ADRs added in window: not collected."
+      ? "- ADRs added in window: not recorded."
       : `- ADRs added in window: ${d.adrCommits} commits touched docs/architecture/adr/.`,
   );
   lines.push(
     d.templateAdoption === null
-      ? "- Template adoption: not collected."
+      ? "- Template adoption: not recorded."
       : `- Template adoption: ${d.templateAdoption.adopted} of ${d.templateAdoption.total} merged PRs use the v2 template shape (${pct(d.templateAdoption.adopted, d.templateAdoption.total)}).`,
   );
   lines.push(
@@ -182,14 +187,10 @@ export function buildScorecard(input) {
 }
 
 // ---------------------------------------------------------------------------
-// OrgHub Operational Excellence Dashboard — exact final template (baseline
-// v0.1 format): numbered sections 1-13, 2A models, 2B industry standards,
-// CSF anchors, BSC anchors, menus/home navigation, charts, copy executive
-// summary with fallback, archive and document<->dashboard sync register.
-// Baseline targets stay in the template; collect.mjs supplies the current
-// reading (census, ownership, open PRs, scorecard, history) injected below.
+// Historical dashboard helpers are private. The exported dashboard below
+// uses only registry definitions and collected evidence.
 // ---------------------------------------------------------------------------
-export const ORG_DASHBOARD_BASELINE = {
+const ORG_DASHBOARD_BASELINE = {
   asOf: "2026-12-28",
   estate: { docs: 957, srcFiles: 3221, testFiles: 2822 },
   canonicalTerms: 98,
@@ -209,7 +210,13 @@ export const ORG_DASHBOARD_BASELINE = {
     { term: "merge window", docs: 53, src: null, tests: null },
     { term: "command registry", docs: 11, src: 6, tests: 9 },
   ],
-  vendorMentions: { D1: 2362, R2: 930, Workers: 604, "Durable Object": 482, Wrangler: 447 },
+  vendorMentions: {
+    D1: 2362,
+    R2: 930,
+    Workers: 604,
+    "Durable Object": 482,
+    Wrangler: 447,
+  },
   doorArtifacts: { files: 154, directories: 32 },
   nlqArtifacts: { files: null, directories: null },
   openPrsFleet: 65,
@@ -266,7 +273,7 @@ function deprecatedTotals(rows) {
   const docs = rows.reduce((s, d) => s + (d.docs || 0), 0);
   return { code, docs, total: code + docs };
 }
-export function normalizeDashboard(input, d) {
+function normalizeDashboard(input, d) {
   const given = (input && input.dashboard) || {};
   const base = ORG_DASHBOARD_BASELINE;
   const deprecated = given.deprecated || base.deprecated;
@@ -378,7 +385,7 @@ function csuiteRows(dash) {
     ],
   ];
 }
-export function buildOrgDashboardSnapshot(input) {
+function buildLegacyOrgDashboardSnapshot(input) {
   const d = buildScorecardData(input);
   const dash = normalizeDashboard(input, d);
   const door = dash.deprecated.find((x) => x.term.startsWith("door")) || {};
@@ -576,32 +583,32 @@ function currentReading(input, d, dash) {
       "BSC closed issues / ledger",
       `${d.issues.length} closed · ${d.ledgerCount} with Follow-ups ledger (${pct(d.ledgerCount, d.issues.length)}) · ${d.openIssues.length} open issues`,
     ],
-    ["CI minutes", d.ciMinutes === null ? "not collected" : fmt(d.ciMinutes)],
+    ["CI minutes", d.ciMinutes === null ? "not recorded" : fmt(d.ciMinutes)],
     [
       "Post-merge red",
       d.postMerge === null
-        ? "not collected"
+        ? "not recorded"
         : `${d.postMerge.red} of ${d.postMerge.total} (${pct(d.postMerge.red, d.postMerge.total)})`,
     ],
     [
       "Time to merge",
       d.timeToMergeMedianHours === null
-        ? "not collected"
+        ? "not recorded"
         : `median ${d.timeToMergeMedianHours} hours`,
     ],
     [
       "Template adoption",
       d.templateAdoption === null
-        ? "not collected"
+        ? "not recorded"
         : `${d.templateAdoption.adopted} of ${d.templateAdoption.total} (${pct(d.templateAdoption.adopted, d.templateAdoption.total)})`,
     ],
     [
       "Journey coverage",
       d.journeyCoverage === null
-        ? "not collected"
+        ? "not recorded"
         : `${d.journeyCoverage.withJourney} of ${d.journeyCoverage.total} (${pct(d.journeyCoverage.withJourney, d.journeyCoverage.total)})`,
     ],
-    ["ADR commits", d.adrCommits === null ? "not collected" : fmt(d.adrCommits)],
+    ["ADR commits", d.adrCommits === null ? "not recorded" : fmt(d.adrCommits)],
     ["Archive history", `${dash.history.length} snapshot(s) in org-dashboard-archive`],
   ];
   return (
@@ -636,11 +643,14 @@ function archiveHistory(dash) {
     : "<p>No prior dated snapshot in this archive directory yet; this run creates the first.</p>";
   return `<h3>12.0 Archive history — org-dashboard-archive</h3><p class="small">Latest: <a href="org-dashboard.html">org-dashboard.html</a> · Index: <a href="index.html">index.html</a> · Dated HTML/JSON snapshots are immutable and listed newest first for daily, monthly, quarterly, and annual comparison.</p>${list}`;
 }
-export function buildOrgDashboardHtml(input) {
+function buildLegacyOrgDashboardHtml(input) {
   const d = buildScorecardData(input);
   const dash = normalizeDashboard(input, d);
   const snapshot = buildOrgDashboardSnapshot(input);
-  const vendor = Object.entries(dash.vendorMentions).map(([l, v]) => ({ l, v }));
+  const vendor = Object.entries(dash.vendorMentions).map(([l, v]) => ({
+    l,
+    v,
+  }));
   return ORG_DASHBOARD_TEMPLATE.replace("__CURRENT_READING__", currentReading(input, d, dash))
     .replace("__ARCHIVE_HISTORY__", archiveHistory(dash))
     .replace("__DEPRECATED_JSON__", jsonForScript(dash.deprecated))
@@ -650,6 +660,13 @@ export function buildOrgDashboardHtml(input) {
     .replace("__SNAPSHOT_JSON__", jsonForScript(snapshot))
     .replace("__EXEC_SUMMARY_JSON__", jsonForScript(execSummary(input, d, dash)));
 }
+export function buildOrgDashboardSnapshot(input) {
+  return buildExecutiveDashboardSnapshot(input);
+}
+export function buildOrgDashboardHtml(input) {
+  return buildExecutiveDashboardHtml(input);
+}
+export { buildExecutiveChartOptions };
 // Backwards-compatible name: the scorecard HTML is now the OrgHub dashboard.
 export function buildScorecardHtml(input) {
   return buildOrgDashboardHtml(input);
@@ -700,7 +717,7 @@ ${items}
 `;
 }
 
-export const ORG_DASHBOARD_TEMPLATE = `<!doctype html>
+const ORG_DASHBOARD_TEMPLATE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
