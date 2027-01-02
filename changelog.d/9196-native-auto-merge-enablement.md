@@ -1,0 +1,3 @@
+### Fixed
+
+- **PASS pull requests enroll through native Merge when ready again:** retiring custom enqueue left the enrollment modes as a notice/no-op and nothing enabled native auto-merge, so a PASS plus required-green pull request sat open with auto-merge null and an empty merge queue while enroll jobs read green. The one enrollment mechanism now enables native Merge when ready on the PASS verdict with the declared merge method, reads back the auto-merge request or queue entry and fails loudly otherwise, and disables any stale request on a no-PASS head. Policy is declared as `enrollment.nativeAutoMerge` in `config/ci/enrollment.json`; planted bypass cases ride the generated enrollment contract test. #ceo-aimp
