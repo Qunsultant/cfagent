@@ -717,3 +717,12 @@ carry the existing `stock-hub` route id. The allow
 and the generated catalogue/nav-config paths, with reason and expiry;
 it authorizes no new StockHub naming and expires with the EquityHub
 route rename successor.
+
+## Shared script library
+
+SupraOps scripts share one parameterized argument parser at
+`scripts/supraops/shared/parse-args.mjs`. Callers declare flags,
+types, defaults, required fields, and caller-compatible error
+messages; no script copies a local parseArgs implementation.
+Replay proof: `tests/ci/shared/parse_args_replay_test.mjs`.
+
