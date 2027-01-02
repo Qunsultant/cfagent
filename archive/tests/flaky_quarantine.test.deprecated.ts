@@ -1,3 +1,4 @@
+// @deprecated superseded-by: tests/supra/supraops/component/flaky-quarantine.generated.contract.small.i2.test.ts (generated from tests/flaky-quarantine.json, #8843)
 /**
  * Flake quarantine registry pin (#2070, gitops §18.3).
  *
@@ -21,10 +22,7 @@ interface QuarantineEntry {
 }
 
 function readRegistry(): QuarantineEntry[] {
-  const raw = fs.readFileSync(
-    path.join(process.cwd(), "tests/flaky-quarantine.json"),
-    "utf8",
-  );
+  const raw = fs.readFileSync(path.join(process.cwd(), "tests/flaky-quarantine.json"), "utf8");
   const parsed: unknown = JSON.parse(raw);
   expect(Array.isArray(parsed)).toBe(true);
   return parsed as QuarantineEntry[];

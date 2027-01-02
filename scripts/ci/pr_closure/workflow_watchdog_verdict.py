@@ -68,6 +68,8 @@ class ClosureVerdict:
     changes: list
     reasons: List[str]
     mode: str
+    mechanism_defect: bool = False
+    
 
 
 def evaluate_closure(args: WatchdogArgs, mode: str) -> ClosureVerdict:
@@ -106,18 +108,20 @@ def evaluate_closure(args: WatchdogArgs, mode: str) -> ClosureVerdict:
             "closure stands without successor proof.")
         return ClosureVerdict(True, changes, [], mode)
     reasons: List[str] = []
+    mechanism_defect = False
     # One shared successor-set resolution for proof/harvest/
     # disposition (J1); sweep reaches this same verdict core.
     try:
         resolution = resolve_successor_resolution(
             args.repo, args.pr_number)
     except Exception as exc:
+        mechanism_defect = True
         resolution = SuccessorResolution(errors=[
             f"successor discovery raised {type(exc).__name__}: {exc}"])
     try:
         proof_ok, proof_reasons = _watchdog._successor_proof(args, resolution)
     except Exception as exc:
-        proof_ok, proof_reasons = False, [
+        proof_ok, mechanism_defect, proof_reasons = False, True, [
             f"successor proof raised {type(exc).__name__}: {exc}"]
     if proof_ok:
         return ClosureVerdict(True, changes, [], mode)
@@ -125,7 +129,7 @@ def evaluate_closure(args: WatchdogArgs, mode: str) -> ClosureVerdict:
     try:
         harvest_ok, harvest_reasons = _watchdog._harvest(args, resolution)
     except Exception as exc:
-        harvest_ok, harvest_reasons = False, [
+        harvest_ok, mechanism_defect, harvest_reasons = False, True, [
             f"harvest raised {type(exc).__name__}: {exc}"]
     if harvest_ok:
         return ClosureVerdict(True, changes, [], mode)
@@ -134,12 +138,12 @@ def evaluate_closure(args: WatchdogArgs, mode: str) -> ClosureVerdict:
         disposition_ok, disposition_reasons = _watchdog._disposition(
             args, resolution)
     except Exception as exc:
-        disposition_ok, disposition_reasons = False, [
+        disposition_ok, mechanism_defect, disposition_reasons = False, True, [
             f"disposition raised {type(exc).__name__}: {exc}"]
     if disposition_ok:
         return ClosureVerdict(True, changes, [], mode)
     reasons.extend(f"disposition: {r}" for r in disposition_reasons)
-    return ClosureVerdict(False, changes, reasons, mode)
+    return ClosureVerdict(False, changes, reasons, mode, mechanism_defect)
 
 
 def reopen_unproven(args: WatchdogArgs, verdict: ClosureVerdict) -> int:
@@ -192,6 +196,12 @@ def run_watchdog(args: WatchdogArgs) -> int:
         log("PR closure verified: proof/disposition/zero-diff PASS.")
         delete_stale_branch(args.repo, args.head_ref, args.is_fork)
         return 0
+    if verdict.mechanism_defect:
+        log("Mechanism defect in closure verifier; alert/hold, not reopening.")
+        marker = marker_comment(args.pr_number, args.head_sha, verdict.mode)
+        body = marker + "\nMechanism defect; closure held, PR not reopened.\n" + "\n".join(verdict.reasons)
+        upsert_marker_comment(args.repo, args.pr_number, marker, body)
+        return 1
     log(f"Unmerged functional differences in closed PR "
         f"#{args.pr_number}; reopening (fail closed).")
     return reopen_unproven(args, verdict)

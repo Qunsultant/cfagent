@@ -231,7 +231,15 @@ def check(ctx: PolicyContext) -> List[str]:
             ).stdout.splitlines()
             if len(_st) == 1 and _st[0].startswith("D\t"):
                 _deleted_path = _st[0].split("\t", 1)[1]
-                if _show(merge_base, _deleted_path) is None:
+                _base_content = _show(merge_base, _deleted_path)
+                if _base_content is None:
+                    continue
+                # Restored net-zero (#8843): a path deleted in an
+                # intermediate commit but present at head identical
+                # to merge-base is not deleted in this PR; the guard
+                # counts deletions the PR would land, not history
+                # churn that was undone before submission.
+                if _show(head, _deleted_path) == _base_content:
                     continue
                 if _deleted_path not in _rename_paired_old and not _paired_archive_move(_deleted_path, merge_base, head):
                     _delete_only += 1
