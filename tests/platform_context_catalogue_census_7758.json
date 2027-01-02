@@ -48,7 +48,7 @@
     "JobStepContext@src/supra/supraflo/adapters/storePipelineJobs.ts",
     "JobStepContext@src/supra/suprapub/adapters/deliverPipelineJobs.ts",
     "JobStepContext@src/supra/supratap/feed/catalog/feedPipelineJobs.ts",
-    "JobStepContext@src/workflows/optionsScreenEngine.ts",
+    "JobStepContext@src/supra/supraflo/workflows/optionsScreenEngine.ts",
     "KernelGateContext@src/services/recommendationKernel.ts",
     "McpToolContext@src/patterns/interfaces.ts",
     "ObligationEvaluationContext@src/supra/suprasec/core/authz/obligations.ts",

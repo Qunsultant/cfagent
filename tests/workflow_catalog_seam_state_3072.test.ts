@@ -69,13 +69,13 @@ describe("declared seam state matches the code (#3072/#3073)", () => {
 
 describe("the flows behind the declarations still emit (#3072/#3073)", () => {
   it("payment routes every step through the boundary wrapper", () => {
-    const source = read("src/workflows/paymentWorkflowFlow.ts");
+    const source = read("src/supra/supraflo/workflows/paymentWorkflowFlow.ts");
     expect(source).toMatch(/const doStep = async/);
     expect(source).not.toMatch(/await step\.do\(\s*"/);
   });
 
   it("saga routes its declared stages through the wrapper and not its wait", () => {
-    const source = read("src/workflows/sagaWorkflowFlow.ts");
+    const source = read("src/supra/supraflo/workflows/sagaWorkflowFlow.ts");
     expect(source).toMatch(/const doStage = async/);
     expect(source).toMatch(/step\.do\(`poll-/);
   });
@@ -97,7 +97,7 @@ describe("the flows behind the declarations still emit (#3072/#3073)", () => {
     // through the engine and the composer publishes after persist.
     const route = read("src/server/routes/handlers/etradeOptionsScreen.ts");
     expect(route).toContain("runOptionsScreenViaEngine");
-    const composer = read("src/workflows/optionsScreenWorkflow.ts");
+    const composer = read("src/supra/supraflo/workflows/optionsScreenWorkflow.ts");
     expect(composer).toContain("publishStageBoundaryMessage");
     expect(composer.indexOf("await port.persist(")).toBeGreaterThan(0);
     expect(composer.indexOf("publishStageBoundaryMessage({")).toBeGreaterThan(

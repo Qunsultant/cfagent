@@ -35,7 +35,7 @@ import {
   findDecidedJourneyGate,
   listPendingJourneyGates,
   readSagaAuditRowsFromD1,
-} from "../../../workflows/sagaJourneyGate";
+} from "../../../supra/supraflo/workflows/sagaJourneyGate";
 
 function json(body: unknown, status: number): Response {
   return Response.json(body, { status });

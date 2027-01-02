@@ -44,12 +44,24 @@ const MOVED: Array<[string, string]> = [
   ["src/services/runLedgerWorkflowRuns.ts", "src/supra/supraflo/core/runLedgerWorkflowRuns.ts"],
   ["src/services/screenerPipelineJobs.ts", "src/supra/supraflo/adapters/screenerPipelineJobs.ts"],
   ["src/services/workflowRuns.ts", "src/supra/supraflo/core/workflowRuns.ts"],
-  ["src/workflows/optionsStageControl.ts", "src/supra/supraflo/core/optionsStageControl.ts"],
-  ["src/workflows/optionsStageSeam.ts", "src/supra/supraflo/adapters/optionsStageSeam.ts"],
-  ["src/workflows/optionsWorkflowHost.ts", "src/supra/supraflo/adapters/optionsWorkflowHost.ts"],
-  ["src/workflows/researchWorkflowHost.ts", "src/supra/supraflo/adapters/researchWorkflowHost.ts"],
   [
-    "src/workflows/researchWorkflowStageDeps.ts",
+    "src/supra/supraflo/workflows/optionsStageControl.ts",
+    "src/supra/supraflo/core/optionsStageControl.ts",
+  ],
+  [
+    "src/supra/supraflo/workflows/optionsStageSeam.ts",
+    "src/supra/supraflo/adapters/optionsStageSeam.ts",
+  ],
+  [
+    "src/supra/supraflo/workflows/optionsWorkflowHost.ts",
+    "src/supra/supraflo/adapters/optionsWorkflowHost.ts",
+  ],
+  [
+    "src/supra/supraflo/workflows/researchWorkflowHost.ts",
+    "src/supra/supraflo/adapters/researchWorkflowHost.ts",
+  ],
+  [
+    "src/supra/supraflo/workflows/researchWorkflowStageDeps.ts",
     "src/supra/supraflo/adapters/researchWorkflowStageDeps.ts",
   ],
   [
@@ -95,12 +107,12 @@ describe("supraflo remaining moves #7948/#8208 census", () => {
     }
   });
 
-  it("directed shape exactly {core,ports,adapters,doors,seeds}; config/ gone", () => {
+  it("directed shape exactly {core,ports,adapters,doors,seeds,workflows}; config/ gone", () => {
     const dirs = readdirSync("src/supra/supraflo", { withFileTypes: true })
       .filter((e) => e.isDirectory())
       .map((e) => e.name)
       .sort();
-    expect(dirs).toEqual(["adapters", "core", "doors", "ports", "seeds"]);
+    expect(dirs).toEqual(["adapters", "core", "doors", "ports", "seeds", "workflows"]);
   });
 
   it("seeds registered in generated SupraReg index", () => {

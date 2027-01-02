@@ -10,7 +10,7 @@ import {
   SCREEN_RUN_ASPECTS,
   classifyScreenFailure,
   logScreenRunEvent,
-} from "../src/workflows/screenRunAspects";
+} from "../src/supra/supraflo/workflows/screenRunAspects";
 
 afterEach(() => {
   vi.restoreAllMocks();

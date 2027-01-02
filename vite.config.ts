@@ -103,6 +103,66 @@ export default defineConfig({
         replacement: configPath("./src/supra/supraflo/core/gatewaySurface.ts"),
       },
       {
+        find: "@supra/flo/workflows/stock-screen-planner",
+        replacement: configPath("./src/supra/supraflo/workflows/stockScreenPlanner.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/stock-screen-spec-types",
+        replacement: configPath("./src/supra/supraflo/workflows/stockScreenSpecTypes.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/research-screen-engine",
+        replacement: configPath("./src/supra/supraflo/workflows/researchScreenEngine.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/screener-workflow-routes",
+        replacement: configPath("./src/supra/supraflo/workflows/screenerWorkflowRoutes.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/screen-execution-broker",
+        replacement: configPath("./src/supra/supraflo/workflows/screenExecutionBroker.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/run-stock-screen",
+        replacement: configPath("./src/supra/supraflo/workflows/runStockScreenViaEngine.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/run-goal-screen",
+        replacement: configPath("./src/supra/supraflo/workflows/runGoalScreenViaEngine.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/screen-run-finalize",
+        replacement: configPath("./src/supra/supraflo/workflows/screenRunFinalize.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/stock-screen-run-spec",
+        replacement: configPath("./src/supra/supraflo/workflows/stockScreenRunSpec.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/options-screen-engine",
+        replacement: configPath("./src/supra/supraflo/workflows/optionsScreenEngine.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/broker-chain-source",
+        replacement: configPath("./src/supra/supraflo/workflows/brokerChainSourceResidency.ts"),
+      },
+      {
+        find: "@supra/flo/workflows/pareto-frontier",
+        replacement: configPath("./src/supra/supraflo/workflows/paretoFrontier.ts"),
+      },
+      {
+        find: "@supra/via/chat-await-budget",
+        replacement: configPath("./src/supra/supravia/config/chatAwaitBudget.ts"),
+      },
+      {
+        find: "@supra/res/screener-ports",
+        replacement: configPath("./src/supra/suprares/ports/screenerPorts.ts"),
+      },
+      {
+        find: "@supra/reg/stock-screen-providers",
+        replacement: configPath("./src/supra/suprareg/client/stockScreenProviders.ts"),
+      },
+      {
         find: "@supra/exe/scheduled",
         replacement: configPath("./src/supra/supraexe/core/scheduledTokenRenewal.ts"),
       },
@@ -1084,6 +1144,47 @@ export default defineConfig({
         "./src/supra/suprares/core/scheduledHandlersSurface.ts",
       ),
       "@supra/flo/gateway-operations": configPath("./src/supra/supraflo/core/gatewaySurface.ts"),
+      "@supra/flo/workflows/stock-screen-planner": configPath(
+        "./src/supra/supraflo/workflows/stockScreenPlanner.ts",
+      ),
+      "@supra/flo/workflows/stock-screen-spec-types": configPath(
+        "./src/supra/supraflo/workflows/stockScreenSpecTypes.ts",
+      ),
+      "@supra/flo/workflows/research-screen-engine": configPath(
+        "./src/supra/supraflo/workflows/researchScreenEngine.ts",
+      ),
+      "@supra/flo/workflows/screener-workflow-routes": configPath(
+        "./src/supra/supraflo/workflows/screenerWorkflowRoutes.ts",
+      ),
+      "@supra/flo/workflows/screen-execution-broker": configPath(
+        "./src/supra/supraflo/workflows/screenExecutionBroker.ts",
+      ),
+      "@supra/flo/workflows/run-stock-screen": configPath(
+        "./src/supra/supraflo/workflows/runStockScreenViaEngine.ts",
+      ),
+      "@supra/flo/workflows/run-goal-screen": configPath(
+        "./src/supra/supraflo/workflows/runGoalScreenViaEngine.ts",
+      ),
+      "@supra/flo/workflows/screen-run-finalize": configPath(
+        "./src/supra/supraflo/workflows/screenRunFinalize.ts",
+      ),
+      "@supra/flo/workflows/stock-screen-run-spec": configPath(
+        "./src/supra/supraflo/workflows/stockScreenRunSpec.ts",
+      ),
+      "@supra/flo/workflows/options-screen-engine": configPath(
+        "./src/supra/supraflo/workflows/optionsScreenEngine.ts",
+      ),
+      "@supra/flo/workflows/broker-chain-source": configPath(
+        "./src/supra/supraflo/workflows/brokerChainSourceResidency.ts",
+      ),
+      "@supra/flo/workflows/pareto-frontier": configPath(
+        "./src/supra/supraflo/workflows/paretoFrontier.ts",
+      ),
+      "@supra/via/chat-await-budget": configPath("./src/supra/supravia/config/chatAwaitBudget.ts"),
+      "@supra/res/screener-ports": configPath("./src/supra/suprares/ports/screenerPorts.ts"),
+      "@supra/reg/stock-screen-providers": configPath(
+        "./src/supra/suprareg/client/stockScreenProviders.ts",
+      ),
       "@supra/exe/scheduled": configPath("./src/supra/supraexe/core/scheduledTokenRenewal.ts"),
       "@supra/exp/reply-completeness": configPath("./src/supra/supraexp/core/replyCompleteness.ts"),
       "@supra/kno/skill-packs": configPath("./src/supra/suprakno/core/skillPacks.ts"),

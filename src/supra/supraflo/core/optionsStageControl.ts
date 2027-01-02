@@ -89,7 +89,7 @@ import { createJobPipelineControl } from "./jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "./jobPipelineSteps";
 import { JobPipelineError } from "./jobPipelineConfig";
 import type { Env } from "../../../types";
-import type { OptionsStageStorage } from "../../../workflows/optionsScreenPortTypes";
+import type { OptionsStageStorage } from "../workflows/optionsScreenPortTypes";
 import type { DynamicOptionsScreener, OptionChainSource } from "../../../trading";
 import type { ScanRunStore } from "../../../data/scanRunPorts";
 import {
@@ -106,9 +106,9 @@ import {
   registerOptionsScreenStep,
   strategyScreenJobId,
   type OptionsEngineStores,
-} from "../../../workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
-import { memoryStageStorage } from "../../../workflows/optionsScreenWorkflow";
+} from "../workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
+import { memoryStageStorage } from "../workflows/optionsScreenWorkflow";
 import {
   BROKER_STAGE_INPUT_KEY,
   decodeBrokerStageInput,
@@ -116,7 +116,7 @@ import {
   rebuildOptionsStepDeps,
   type OptionsDecodedRequestShape,
   type OptionsRequestShape,
-} from "../../../workflows/optionsStepPorts";
+} from "../workflows/optionsStepPorts";
 import { envStrings } from "./envStrings";
 
 export type OptionsStageControlOperation = "run" | "rerun" | "stop" | "resume" | "cancel";

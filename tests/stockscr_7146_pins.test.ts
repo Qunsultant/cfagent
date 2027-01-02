@@ -108,7 +108,7 @@ describe("stockscr #7146 pins", () => {
     const legacy = read("src/server/routes/handlers/screenerResearch.ts");
     expect(legacy).not.toContain("latestScreenerRunsFromD1");
     // The engine seam's history read resolves R2 bodies before parsing.
-    const seam = read("src/workflows/runStockScreenViaEngine.ts");
+    const seam = read("src/supra/supraflo/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("resolveCanonicalReportBody");
     expect(seam).toContain("projectedReportHit");
     expect(seam).toContain("row.bodyR2Key");
@@ -195,8 +195,8 @@ describe("stockscr #7146 pins", () => {
       read("src/server/routes/handlers/screenerResearch.ts"),
     );
     expectNoDoCalls(
-      "src/workflows/runStockScreenViaEngine.ts",
-      read("src/workflows/runStockScreenViaEngine.ts"),
+      "src/supra/supraflo/workflows/runStockScreenViaEngine.ts",
+      read("src/supra/supraflo/workflows/runStockScreenViaEngine.ts"),
     );
     expectNoDoCalls(
       "src/supra/suprares/doors/screenerRoutes.ts",

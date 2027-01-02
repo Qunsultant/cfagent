@@ -7,7 +7,7 @@
  * clock) are retired — goal screens run through the one
  * engine now, via InMemoryWorkflowAdapter with a
  * runGoalScreen fake. The pure helpers moved to
- * src/workflows/screenerCollation.ts; the flow describes
+ * src/supra/supraflo/workflows/screenerCollation.ts; the flow describes
  * below drive the adapter instead, asserting the same
  * intents (goal runner executed, envelope stored, deliver
  * per channels, fail-closed without goal support, parent
@@ -28,7 +28,7 @@ import {
   goalShardRequest,
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
-} from "../src/workflows/screenerCollation";
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import {
   assertWorkflowJobCommand,
   WorkflowError,

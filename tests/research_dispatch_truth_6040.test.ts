@@ -27,8 +27,8 @@ import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/scre
 import {
   dispatchResearchEngineRun,
   type ResearchDispatchTarget,
-} from "../src/workflows/researchScreenEngine";
-import { researchEngineJobId } from "../src/workflows/researchDataPorts";
+} from "../src/supra/supraflo/workflows/researchScreenEngine";
+import { researchEngineJobId } from "../src/supra/supraflo/workflows/researchDataPorts";
 import { RESEARCH_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 const SRC = join(process.cwd(), "src");

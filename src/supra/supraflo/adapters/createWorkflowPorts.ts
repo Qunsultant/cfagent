@@ -24,10 +24,7 @@
  */
 
 import { CfWorkflowAdapter, type WorkflowBindingLike } from "./cfWorkflowAdapter";
-import {
-  prepareScreenDispatch,
-  screenDispatchDepsForEnv,
-} from "../../../workflows/screenDispatch";
+import { prepareScreenDispatch, screenDispatchDepsForEnv } from "../workflows/screenDispatch";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import type { Env } from "../../../types";
 import type { WorkflowPort } from "../ports/workflowPorts";
@@ -68,7 +65,8 @@ function asWorkflowBinding(value: unknown): WorkflowBindingLike | null {
  * callers put in their failure responses — so an operator can tell a
  * missing binding from a rejected start without reading worker logs.
  */
-export type WorkflowPortsUnavailableReason = "workflow_binding_unavailable" | "projection_store_unavailable";
+export type WorkflowPortsUnavailableReason =
+  "workflow_binding_unavailable" | "projection_store_unavailable";
 
 export function workflowPortsUnavailableReason(
   env: WorkflowEnv,

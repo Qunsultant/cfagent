@@ -34,7 +34,7 @@ import type { ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallb
 import { agentDb } from "../../../config/agentDb";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { dispatchResearchEngineRun } from "../../../workflows/researchScreenEngine";
+import { dispatchResearchEngineRun } from "@supra/flo/workflows/research-screen-engine";
 import {
   runWithResearchRunId,
   storedResearchLimitsFor,

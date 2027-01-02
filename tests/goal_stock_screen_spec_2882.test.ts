@@ -3,8 +3,8 @@ import {
   goalStockSpecFromPlan,
   isGoalStockSpec,
   planGoalStockLeg,
-} from "../src/workflows/goalStockScreenSpec";
-import { startStockScreenWorkflowOrNull } from "../src/workflows/screenExecutionBroker";
+} from "../src/supra/supraflo/workflows/goalStockScreenSpec";
+import { startStockScreenWorkflowOrNull } from "../src/supra/supraflo/workflows/screenExecutionBroker";
 import { buildGoalScreenPlan } from "../src/services/goalDrivenScreen";
 import type { GoalScreenPlan } from "../src/services/goalDrivenScreen";
 

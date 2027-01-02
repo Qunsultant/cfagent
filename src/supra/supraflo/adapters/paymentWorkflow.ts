@@ -116,7 +116,7 @@ import {
   type PaymentWorkflowOutcome,
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
-} from "../../../workflows/paymentWorkflowFlow";
+} from "../workflows/paymentWorkflowFlow";
 import { recordWorkflowTraceHop } from "../../../observability/meshTrace";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

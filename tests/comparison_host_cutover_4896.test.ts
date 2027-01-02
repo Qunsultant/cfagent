@@ -67,8 +67,8 @@ import {
   comparisonJobId,
   optionsEngineStoresFromD1,
   optionsStageStorageFromArtifacts,
-} from "../src/workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   readOptionsWorkflowRun,
   startComparisonWorkflow,

@@ -29,12 +29,12 @@ import {
   runStrategyScreenViaEngine,
   strategyScreenJobDefinition,
   strategyScreenJobId,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   memoryStageClaims,
   memoryStageStorage,
   type OptionsStagePort,
-} from "../src/workflows/optionsScreenWorkflow";
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
 import { OPTIONS_PIPELINE_STAGES, type OptionsPipelineStage } from "../src/supra/supraflo/core/stageRuntimeIds";
 import type { StageClaimStore } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";

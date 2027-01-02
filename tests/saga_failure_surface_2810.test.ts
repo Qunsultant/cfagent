@@ -38,17 +38,17 @@ import {
   type SagaDeps,
   type SagaParams,
   type SagaWorkflowStep,
-} from "../src/workflows/sagaWorkflowFlow";
+} from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
 import type {
   JourneyGatePrompt,
   JourneyPromptReceipts,
   JourneyWithdrawResult,
-} from "../src/workflows/sagaJourneyGate";
+} from "../src/supra/supraflo/workflows/sagaJourneyGate";
 import type {
   SagaLeg,
   SagaLegInstanceStatus,
   SagaLegPort,
-} from "../src/workflows/sagaLegPort";
+} from "../src/supra/supraflo/workflows/sagaLegPort";
 import type { NativeCommercialAccount } from "../src/services/nativeMonetization";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import {

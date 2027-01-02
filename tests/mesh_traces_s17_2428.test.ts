@@ -27,7 +27,10 @@ import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { MESH_TRACE_HOP_KINDS, type MeshTraceHop } from "../src/data/meshTracePorts";
 import { assembleMeshTrace, traceIdOfTraceparent } from "../src/observability/meshTrace";
 import { formatTraceparent, newTraceContext } from "../src/observability/observabilityPorts";
-import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
+import type {
+  ScreenerWorkflowDeps,
+  ShardScreenResult,
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";

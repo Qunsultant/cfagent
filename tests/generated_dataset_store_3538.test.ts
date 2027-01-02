@@ -22,7 +22,7 @@
  * deliver stage consumes) — it is NOT a second report store:
  * the canonical report copy stays mas_reports, written only
  * through scheduledReports.storeReportAtGeneration (see
- * generate_jobs_3538.test.ts for the canonical leg's wiring).
+ * tests/supra/supradoc/component/generate-jobs.generated.contract.medium.i2.test.ts for the canonical leg's wiring).
  */
 import { describe, expect, it } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";

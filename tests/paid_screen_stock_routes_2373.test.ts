@@ -70,9 +70,9 @@ async function handleMarketDataCompareScreenRoutes(
 import {
   buildStockScreenWorkflowCommand,
   startStockScreenWorkflowOrNull,
-} from "../src/workflows/screenExecutionBroker";
-import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
-import type { StockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
+} from "../src/supra/supraflo/workflows/screenExecutionBroker";
+import { workflowTenantId } from "../src/supra/supraflo/workflows/screenerWorkflowRoutes";
+import type { StockScreenRunSpec } from "../src/supra/supraflo/workflows/stockScreenRunSpec";
 
 const storeState = vi.hoisted(() => ({
   /** Stored commercial row, or null for "no account yet" (implicit Free). */

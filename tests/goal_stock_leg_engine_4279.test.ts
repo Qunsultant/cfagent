@@ -33,11 +33,11 @@ import {
 import type {
   EngineScreenRunOutcome,
   RunStockScreenViaEngineInput,
-} from "../src/workflows/runStockScreenViaEngine";
+} from "../src/supra/supraflo/workflows/runStockScreenViaEngine";
 import {
   GOAL_SCREEN_AWAIT_DEADLINE_MS,
   runGoalScreenViaEngine,
-} from "../src/workflows/runGoalScreenViaEngine";
+} from "../src/supra/supraflo/workflows/runGoalScreenViaEngine";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -46,7 +46,7 @@ import {
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
-import type { StockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
+import type { StockScreenRunSpec } from "../src/supra/supraflo/workflows/stockScreenRunSpec";
 
 function incomeScenario() {
   return buildScenario({

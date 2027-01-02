@@ -76,7 +76,7 @@ import { PatternsPanel } from "./PatternsPanel";
 import { OpportunityHuntPanel } from "./OpportunityHuntPanel";
 import { PresetsPanel } from "./PresetsPanel";
 import { buildAppliedPatternParams } from "@supra/exp";
-import { stockPatternById } from "../workflows/stockPatternCatalog";
+import { stockPatternById } from "../supra/supraflo/client";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { EQUITYHUB_TABS_COMPOSITION } from "@supra/exp";
