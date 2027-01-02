@@ -58,6 +58,7 @@
  * throw (unknown job id — a caller bug; an unknown report
  * kind or format name in configuration — a configuration bug).
  */
+import reportStorageConfig from "../../../../config/report-storage.json";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as XLSX from "@e965/xlsx";
 import { base64ToBytes } from "../adapters/reportBlobStore";
@@ -133,12 +134,13 @@ export const GENERATE_GAP_CODES = {
 } as const;
 
 /**
- * The per-format body cap, mirroring the canonical store's
- * SCHEDULED_REPORT_MAX_BODY_CHARS: a rendered body larger than
+ * The per-format body bound, configurable and externalized
+ * (config/report-storage.json, owner direction 2027-01-01: no
+ * artificial hardcoded limits): a rendered body larger than
  * this is recorded failed with GENERATE_BODY_TOO_LARGE rather
  * than truncated into a dishonest artifact.
  */
-export const GENERATED_REPORT_MAX_BODY_CHARS = 200_000;
+export const GENERATED_REPORT_MAX_BODY_CHARS = reportStorageConfig.generatedReportMaxBodyChars;
 
 /** The canonical producer label generate-job reports carry in mas_reports. */
 export const GENERATE_CANONICAL_SOURCE = "pipeline_generate";

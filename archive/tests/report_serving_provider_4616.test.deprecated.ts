@@ -1,3 +1,13 @@
+// superseded-by: tests/supra/suprares/component/report-serving-provider.generated.contract.small.i2.test.ts (preserved assertions generated from this archive copy by src/supra/suprakit/generators/generate-preserved-contract-tests.mjs, #9096)
+/**
+ * Deprecated archive record. Assertions preserved in the generated
+ * mirrored suite named in the superseded-by marker above. This copy
+ * is retained for archive evidence only and is never executed.
+ * Retirement reason: manual census shrink on generated equivalence,
+ * same PR as the lossless report-body fix. Successor proof: the
+ * generated suite passes with titles preserved. Do not restore
+ * without naming a gap the generated suite does not cover.
+ */
 import { describe, it, expect } from "vitest";
 import {
   toScheduledReportRecord,

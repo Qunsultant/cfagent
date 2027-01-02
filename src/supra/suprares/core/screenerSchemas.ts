@@ -367,6 +367,21 @@ export const ScreenerPresetSchema = z
   ])
   .meta({ id: "ScreenerPreset" });
 
+/** Pattern catalogue rows: derived from the externalized SupraRes
+ * pattern definition files (assets/equity/patterns/*.json). */
+export const ScreenerPatternSchema = z
+  .object({
+    pattern: z.string(),
+    id: z.string(),
+    description: z.string(),
+    status: z.string(),
+  })
+  .meta({ id: "ScreenerPattern" });
+
+export const PatternsListResponseSchema = z
+  .object({ patterns: z.array(ScreenerPatternSchema) })
+  .meta({ id: "PatternsListResponse" });
+
 export const PresetsListResponseSchema = z
   .object({ presets: z.array(ScreenerPresetSchema) })
   .meta({ id: "PresetsListResponse" });

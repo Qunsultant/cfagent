@@ -409,3 +409,13 @@ writer cache is likewise a named follow-on, not claimed here.
 Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
 
 EquityHub generation (#8823): `scripts/generate/operations/generate-operations.mjs` registration names the one `SCREENER_DOOR_DEFINITIONS` export in `src/supra/suprares/core/screenerOperations.ts` directly — `scripts/generate/operations/generate-operations.mjs` discovers it mechanically and `scripts/generate/generate-operation-contract-tests.mjs` imports the same export for contract cases. No projection registry, per-capability generator, or hand-kept catalogue entry exists. Thirteen screener operations migrate (37 total); legacy census shrinks to 512 api + 298 mcp.
+
+Report body storage: canonical report bodies are never truncated.
+The externalized threshold in `config/report-storage.json` routes
+oversize bodies to R2 (pointer row); without R2 the full body stores
+inline and the degraded outcome is coded
+(`FAILURE_REPORT_BODY_R2_UNAVAILABLE`). An unparseable child shard
+body in parent collation logs `FAILURE_SCREEN_CHILD_BODY_UNPARSEABLE`
+instead of silently dropping its evaluated rows. No artificial
+hardcoded body limit exists; any bound is configurable in that one
+config file.

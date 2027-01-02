@@ -25,7 +25,7 @@ import { getReportPdf } from "@supra/doc/storage";
 import { ETradeSlackTradingService } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { ETradeEmailTradingService } from "../../../trading";
-import { absoluteReportUrl, screenerReportUrl } from "../../../services/screenerReportUrl";
+import { absoluteReportUrl, screenerReportUrl } from "@supra/res";
 import { requireGatewayPorts } from "../../../gateway/createGatewayPorts";
 import { chainModels } from "../../../models/router";
 import type { Env } from "../../../types";

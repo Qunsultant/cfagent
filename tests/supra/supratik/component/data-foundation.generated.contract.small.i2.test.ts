@@ -383,11 +383,12 @@ describe("canonical reports (#1688)", () => {
     }
   });
 
-  it("report bodies are stored whole up to the 200k seam bound, sliced above it", async () => {
-    // #6101 step 8: the seed that used to carry a body-size pin is
-    // retired; the live contract is the writer seam's bound
-    // (SCHEDULED_REPORT_MAX_BODY_CHARS, 200_000, applied by
-    // toScheduledReportRecord). The 8000-char audit cap (capText)
+  it("report bodies are stored whole, never sliced at any bound", async () => {
+    // Owner direction 2027-01-01: no artificial limits; the
+    // externalized threshold (config/report-storage.json) routes
+    // oversize bodies to R2, never truncates. Slicing destroyed
+    // 101-row screener JSON (scanned 101, zero evaluated rows).
+    // The 8000-char audit cap (capText)
     // NEVER belonged on the stored body — a splice error capped
     // inline bodies at 8000, truncating them mid-JSON; fixed
     // in-step, this test pins the restored behaviour.
@@ -426,7 +427,8 @@ describe("canonical reports (#1688)", () => {
     );
     const hugeRow = await adapter.latestReport("primary", storedHuge!.reportId);
     expect(hugeRow).not.toBeNull();
-    expect(hugeRow!.body.length).toBe(200000);
+    expect(hugeRow!.body).toBe(`"${"y".repeat(250000)}"`);
+    expect(JSON.parse(hugeRow!.body)).toBe("y".repeat(250000));
   });
 });
 

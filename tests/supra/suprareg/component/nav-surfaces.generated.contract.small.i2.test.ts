@@ -514,3 +514,11 @@ describe("segmented control navigation", () => {
     expect(getSegmentNavigationTarget(options, 1, "ArrowLeft")).toBe(2);
   });
 });
+
+describe("patterns operation published (#9096)", () => {
+  it("screener_patterns_list is in the generated operations catalogue", () => {
+    const ops = readFileSync("src/supra/suprareg/operations.generated.ts", "utf8");
+    expect(ops).toContain("screener_patterns_list");
+    expect(ops).toContain("/api/v2/screener/patterns");
+  });
+});

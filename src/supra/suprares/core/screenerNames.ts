@@ -61,6 +61,7 @@ export const SCREENER_OPERATION_NAMES = [
   "screener_run_read",
   "screener_history_list",
   "screener_tasks_list",
+  "screener_patterns_list",
 ] as const;
 
 export type ScreenerOperationName = (typeof SCREENER_OPERATION_NAMES)[number];
@@ -88,6 +89,7 @@ export const SCREENER_OPERATION_RESOURCES: Record<ScreenerOperationName, Resourc
   screener_run_read: { collection: "runs", instanceId: "runId" },
   screener_history_list: { collection: "runs" },
   screener_tasks_list: { collection: "tasks" },
+  screener_patterns_list: { collection: "patterns" },
 };
 
 /** HTTP method per operation — declared once, doors derive it. */
@@ -106,6 +108,7 @@ export const SCREENER_OPERATION_METHODS: Record<ScreenerOperationName, "get" | "
     screener_run_read: "get",
     screener_history_list: "get",
     screener_tasks_list: "get",
+    screener_patterns_list: "get",
   };
 
 /**
@@ -158,6 +161,7 @@ export const SCREENER_OPERATION_ACCESS: Record<ScreenerOperationName, ScreenerOp
   screener_run_read: CONSUMER_READ,
   screener_history_list: CONSUMER_READ,
   screener_tasks_list: TENANT_READ,
+  screener_patterns_list: CONSUMER_READ,
 };
 
 /** API operation id (OpenAPI operationId, catalogue id): api_<remainder>. */

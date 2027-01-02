@@ -73,7 +73,7 @@ function replaceAllOrFail(text, from, to, artifact) {
 
 const INVHUB_APPENDIX = `
 describe("presets/opportunity loading and tab URLs (#9096)", () => {
-  it("operation-null section never renders the run-form fallback", () => {
+  it("patterns section is a published operation with populated rows, never the run-form fallback", () => {
     const html = renderToString(
       React.createElement(
         SupraExpThemeProvider,
@@ -81,6 +81,16 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
         React.createElement(EquityGeneratedSurface, {
           openApiDocument: null,
           activeSection: "patterns",
+          rowsBySection: {
+            patterns: [
+              {
+                pattern: "Base Breakout",
+                id: "baseBreakout",
+                description: "equity pattern definition (SupraRes assets).",
+                status: "registered",
+              },
+            ],
+          },
           unpublishedFallback: React.createElement(
             "div",
             null,
@@ -90,7 +100,8 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
       ),
     );
     expect(html).not.toContain("Loading generated run form");
-    expect(html).toContain("no published operation");
+    expect(html).not.toContain("no published operation");
+    expect(html).toContain("Base Breakout");
   });
   it("every rendered equity section has a unique section URL in nav registry", () => {
     const nav = JSON.parse(
@@ -204,6 +215,24 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
   });
 });
 `;
+
+const PATTERNS_OPERATION_APPENDIX = `
+describe("patterns operation published (#9096)", () => {
+  it("screener_patterns_list is in the generated operations catalogue", () => {
+    const ops = readFileSync(
+      "src/supra/suprareg/operations.generated.ts",
+      "utf8",
+    );
+    expect(ops).toContain("screener_patterns_list");
+    expect(ops).toContain("/api/v2/screener/patterns");
+  });
+});
+`;
+const PATTERNS_OPERATION_SUITE =
+  `// @vitest-environment node
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+` + PATTERNS_OPERATION_APPENDIX;
 
 const NAV_SURFACES_PREAMBLE = `// @vitest-environment node
 /**
@@ -332,7 +361,23 @@ export function preservedContractArtifacts() {
     readFileSync(path.join(root, "config/preserved-contract-tests.json"), "utf8"),
   );
   return cfg.artifacts.map((a) => {
-    if (a.transform === "navSurfaces") return navSurfacesArtifact(a.path, a.sources);
+    if (a.transform === "navSurfaces") {
+      const art = navSurfacesArtifact(a.path, a.sources);
+      if (a.appendix === "patternsOperation") art.content += PATTERNS_OPERATION_APPENDIX;
+      return art;
+    }
+    if (a.appendixExisting === "patternsOperation") {
+      const current = readFileSync(path.join(root, a.path), "utf8");
+      const marker = '\ndescribe("patterns operation published (#9096)"';
+      const base = current.includes(marker)
+        ? current.slice(0, current.indexOf(marker)) + "\n"
+        : current;
+      return {
+        path: a.path,
+        sources: a.sources ?? [],
+        content: base + PATTERNS_OPERATION_APPENDIX,
+      };
+    }
     return singleArtifact(a.path, a.sources[0], (text) => {
       let out = text;
       for (const r of a.replacements ?? []) out = replaceAllOrFail(out, r.from, r.to, a.path);

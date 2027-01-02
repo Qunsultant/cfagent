@@ -1515,6 +1515,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/screener/patterns": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List screener pattern definitions
+     * @description List screener pattern definitions
+     */
+    get: operations["api_screener_patterns_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/options/screens": {
     parameters: {
       query?: never;
@@ -41545,6 +41565,15 @@ export interface components {
       /** @description /api/v2/screener/reports.pdf?key=… when a PDF exists. */
       reportUrl?: string;
     };
+    PatternsListResponse: {
+      patterns: components["schemas"]["ScreenerPattern"][];
+    };
+    ScreenerPattern: {
+      pattern: string;
+      id: string;
+      description: string;
+      status: string;
+    };
     ReportsListResponse: {
       count: number;
       reports: components["schemas"]["ReportListItem"][];
@@ -43404,6 +43433,98 @@ export interface operations {
               }[];
             }[];
           };
+        };
+      };
+      /** @description Validation or request error */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code?: string;
+            message?: string;
+            success?: boolean;
+            retryable?: boolean;
+            runId?: string | null;
+            status?: string;
+            limit?: number | null;
+            usage?: number | null;
+            window?: string | null;
+            resetAt?: string | null;
+            resetAtMs?: number | null;
+            requestedProvider?: string;
+            selectedProvider?: string;
+          };
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code?: string;
+            message?: string;
+            success?: boolean;
+            retryable?: boolean;
+            runId?: string | null;
+            status?: string;
+            limit?: number | null;
+            usage?: number | null;
+            window?: string | null;
+            resetAt?: string | null;
+            resetAtMs?: number | null;
+            requestedProvider?: string;
+            selectedProvider?: string;
+          };
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code?: string;
+            message?: string;
+            success?: boolean;
+            retryable?: boolean;
+            runId?: string | null;
+            status?: string;
+            limit?: number | null;
+            usage?: number | null;
+            window?: string | null;
+            resetAt?: string | null;
+            resetAtMs?: number | null;
+            requestedProvider?: string;
+            selectedProvider?: string;
+          };
+        };
+      };
+    };
+  };
+  api_screener_patterns_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List screener pattern definitions response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PatternsListResponse"];
         };
       };
       /** @description Validation or request error */

@@ -1,0 +1,7 @@
+{
+  "bodyStorage": {
+    "onOversizeWithoutR2": "store-inline-full",
+    "r2OffloadThresholdChars": 200000
+  },
+  "generatedReportMaxBodyChars": 200000
+}

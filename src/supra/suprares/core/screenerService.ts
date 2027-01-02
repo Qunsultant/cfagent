@@ -34,6 +34,7 @@ import {
   type ScreenerScreenServiceDeps,
 } from "./screenerScreenService";
 import { ScreenerServiceError } from "./screenerServiceError";
+import { listFileDefinitions } from "../seeds/definitions";
 
 export { ScreenerServiceError } from "./screenerServiceError";
 /** Type-only barrel surface (#7614): the doors value stays a direct server import (#5828). */
@@ -132,6 +133,35 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       presets.presetsCreate(input, userLogin),
     presetsDelete: (input: { id: string }, userLogin: string) =>
       presets.presetsDelete(input, userLogin),
+    /** Patterns list: the externalized pattern definition files are
+     * the one source; empty catalogue is a coded failure, never a
+     * silent empty list. */
+    async patternsList(
+      _input: Record<string, never>,
+      _userLogin: string,
+    ): Promise<{
+      patterns: Array<{
+        pattern: string;
+        id: string;
+        description: string;
+        status: string;
+      }>;
+    }> {
+      const patterns = listFileDefinitions("pattern").map((d) => ({
+        pattern: d.name,
+        id: d.id,
+        description: `${d.kind} pattern definition (SupraRes assets).`,
+        status: d.status === "active" ? "configured" : "registered",
+      }));
+      if (patterns.length === 0) {
+        throw new ScreenerServiceError(
+          503,
+          "[FAILURE_PATTERNS_CATALOGUE_EMPTY] No pattern definitions are published.",
+          { code: "FAILURE_PATTERNS_CATALOGUE_EMPTY" },
+        );
+      }
+      return { patterns };
+    },
 
     /**
      * Regenerate the latest run's PDF through the doors'

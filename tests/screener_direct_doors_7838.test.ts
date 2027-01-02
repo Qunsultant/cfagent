@@ -24,8 +24,13 @@
  *   the chat-specific coded refusal is not reproduced.
  */
 import { describe, it, expect, vi } from "vitest";
-vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} }));
-vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class MockAgent {} }));
+vi.mock("@cloudflare/ai-chat", () => ({
+  AIChatAgent: class MockAIChatAgent {},
+}));
+vi.mock("agents", () => ({
+  routeAgentRequest: async () => null,
+  Agent: class MockAgent {},
+}));
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -94,7 +99,7 @@ function walk(dir: string, out: string[] = []): string[] {
 
 describe("screener direct generated doors (#7838)", () => {
   it("one registry generates v2 API + MCP names with identical remainder", () => {
-    expect(SCREENER_OPERATIONS).toHaveLength(13);
+    expect(SCREENER_OPERATIONS).toHaveLength(14);
     for (const op of SCREENER_OPERATIONS) {
       expect(op.path).toBe(screenerRoutePath(op.name));
       expect(checkPathGrammar(op.path, op.resource)).toEqual([]);
@@ -107,8 +112,8 @@ describe("screener direct generated doors (#7838)", () => {
     expect(SCREENER_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(
       SCREENER_OPERATIONS.map((o) => o.mcpTool),
     );
-    expect(screenerCatalogue()).toHaveLength(13);
-    expect(SUPRARES_SCREENER_REGISTRY_ENTRY.operations).toHaveLength(13);
+    expect(screenerCatalogue()).toHaveLength(14);
+    expect(SUPRARES_SCREENER_REGISTRY_ENTRY.operations).toHaveLength(14);
   });
 
   it("solution files carry no DO/legacy/command/intermediary reference", () => {

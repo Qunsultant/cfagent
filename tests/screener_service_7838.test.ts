@@ -8,8 +8,13 @@
  * named with no DB, MCP translation honored.
  */
 import { describe, it, expect, vi } from "vitest";
-vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} }));
-vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class MockAgent {} }));
+vi.mock("@cloudflare/ai-chat", () => ({
+  AIChatAgent: class MockAIChatAgent {},
+}));
+vi.mock("agents", () => ({
+  routeAgentRequest: async () => null,
+  Agent: class MockAgent {},
+}));
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
@@ -119,6 +124,16 @@ function fakeService(overrides: Partial<Record<string, unknown>> = {}) {
     latest: record("api_screener_latest_read", run),
     history: record("api_screener_history_list", [run]),
     tasks: record("api_screener_tasks_list", []),
+    patternsList: record("patternsList", {
+      patterns: [
+        {
+          pattern: "Base Breakout",
+          id: "baseBreakout",
+          description: "equity pattern definition (SupraRes assets).",
+          status: "registered",
+        },
+      ],
+    }),
     runRead: record("api_screener_run_read", {
       runId: "stask-1",
       status: "completed",
@@ -152,6 +167,7 @@ describe("screener service execute-level (#7838)", () => {
       api_screener_history_list: { limit: 5 },
       api_screener_run_read: { runId: "stask-1" },
       api_screener_tasks_list: { limit: 5 },
+      api_screener_patterns_list: {},
     };
     for (const op of SCREENER_OPERATIONS) {
       const res = await executeScreenerInput(
@@ -164,7 +180,7 @@ describe("screener service execute-level (#7838)", () => {
       );
       expect(res.status, op.id).toBe(op.id === "api_screener_presets_create" ? 201 : 200);
     }
-    expect(calls).toHaveLength(13);
+    expect(calls).toHaveLength(14);
     expect(calls.every((c) => c.userLogin === "alice")).toBe(true);
   });
 
@@ -259,9 +275,15 @@ describe("screener service execute-level (#7838)", () => {
       criteria: { contractType: "CALL", minDelta: 0.2, maxDte: 45 },
       createdAt: "2026-12-17T00:00:00.000Z",
       updatedAt: "2026-12-17T00:00:00.000Z",
+      scope: "user",
+      clonedFrom: null,
       userLogin: "alice",
     });
-    expect(options.criteria).toEqual({ contractType: "CALL", minDelta: 0.2, maxDte: 45 });
+    expect(options.criteria).toEqual({
+      contractType: "CALL",
+      minDelta: 0.2,
+      maxDte: 45,
+    });
     expect(options).not.toHaveProperty("userLogin");
     // A stock-only field on an options preset is stripped by the
     // discriminated projection, never passed through.
@@ -274,6 +296,8 @@ describe("screener service execute-level (#7838)", () => {
           criteria: { contractType: "PUT", sector: "Tech", minDelta: 0.1 },
           createdAt: "2026-12-17T00:00:00.000Z",
           updatedAt: "2026-12-17T00:00:00.000Z",
+          scope: "user",
+          clonedFrom: null,
         },
       ],
     }) as { presets: Array<{ criteria: Record<string, unknown> }> };
@@ -307,7 +331,11 @@ describe("screener service execute-level (#7838)", () => {
       doors: {
         regenerateLatestReport: async (userLogin: string) => {
           regeneratedFor = userLogin;
-          return { pdfStatus: "generated", pdfKey: "k9", timestamp: "2026-12-17T00:00:00.000Z" };
+          return {
+            pdfStatus: "generated",
+            pdfKey: "k9",
+            timestamp: "2026-12-17T00:00:00.000Z",
+          };
         },
       } as never,
     });
@@ -319,8 +347,14 @@ describe("screener service execute-level (#7838)", () => {
   });
 
   it("PlatformContext identity.persona rides the cache key", () => {
-    const consumer = composePlatformContext({ userLogin: "alice", persona: "consumer" });
-    const tenant = composePlatformContext({ userLogin: "alice", persona: "tenant" });
+    const consumer = composePlatformContext({
+      userLogin: "alice",
+      persona: "consumer",
+    });
+    const tenant = composePlatformContext({
+      userLogin: "alice",
+      persona: "tenant",
+    });
     expect(consumer.identity.persona).toBe("consumer");
     expect(tenant.identity.persona).toBe("tenant");
     expect(consumer).not.toBe(tenant);

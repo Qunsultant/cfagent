@@ -1442,6 +1442,43 @@
           "pdfStatus"
         ]
       },
+      "PatternsListResponse": {
+        "type": "object",
+        "properties": {
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreenerPattern"
+            }
+          }
+        },
+        "required": [
+          "patterns"
+        ]
+      },
+      "ScreenerPattern": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern",
+          "id",
+          "description",
+          "status"
+        ]
+      },
       "ReportsListResponse": {
         "type": "object",
         "properties": {
@@ -11499,6 +11536,253 @@
                     "ok",
                     "result"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation or request error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "runId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "limit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "usage": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "window": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "resetAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "resetAtMs": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "requestedProvider": {
+                      "type": "string"
+                    },
+                    "selectedProvider": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "runId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "limit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "usage": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "window": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "resetAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "resetAtMs": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "requestedProvider": {
+                      "type": "string"
+                    },
+                    "selectedProvider": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "runId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "limit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "usage": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "window": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "resetAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "resetAtMs": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "requestedProvider": {
+                      "type": "string"
+                    },
+                    "selectedProvider": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/screener/patterns": {
+      "get": {
+        "operationId": "api_screener_patterns_list",
+        "tags": [
+          "Market data & screens"
+        ],
+        "summary": "List screener pattern definitions",
+        "description": "List screener pattern definitions",
+        "responses": {
+          "200": {
+            "description": "List screener pattern definitions response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatternsListResponse"
                 }
               }
             }
@@ -98221,36 +98505,36 @@
   ],
   "tags": [
     {
-      "name": "supradoc",
-      "description": "supradoc operations"
+      "name": "Market data & screens",
+      "description": "Market data & screens operations"
+    },
+    {
+      "name": "SupraDoc",
+      "description": "SupraDoc operations"
     },
     {
       "name": "supraflo",
       "description": "supraflo operations"
     },
     {
-      "name": "suprapay",
-      "description": "suprapay operations"
+      "name": "SupraPay",
+      "description": "SupraPay operations"
     },
     {
-      "name": "suprapub",
-      "description": "suprapub operations"
+      "name": "SupraPub",
+      "description": "SupraPub operations"
     },
     {
-      "name": "suprares",
-      "description": "suprares operations"
+      "name": "SupraSoc",
+      "description": "SupraSoc operations"
     },
     {
-      "name": "suprasoc",
-      "description": "suprasoc operations"
+      "name": "SupraTap",
+      "description": "SupraTap operations"
     },
     {
-      "name": "supratap",
-      "description": "supratap operations"
-    },
-    {
-      "name": "supratik",
-      "description": "supratik operations"
+      "name": "SupraTik",
+      "description": "SupraTik operations"
     }
   ]
 }

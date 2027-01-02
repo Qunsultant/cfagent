@@ -2338,7 +2338,7 @@ describe("ORM-core DML catalogue execution (#4386)", () => {
 describe("stock screener v2 capability definition (#9162)", () => {
   it("declares 13 deterministic operations with named service and payment", () => {
     const operations = STOCK_SCREENER_DEFINITION.operations as readonly any[];
-    expect(operations).toHaveLength(13);
+    expect(operations).toHaveLength(14);
     expect(STOCK_SCREENER_DEFINITION.identity.executionKind).toBe("deterministic");
     expect(operations.every((op) => op.service.name.startsWith("screenerService."))).toBe(true);
     expect(operations.find((op) => op.operation === "screen_run")?.payment).toBe(

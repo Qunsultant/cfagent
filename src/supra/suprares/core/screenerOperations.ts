@@ -80,6 +80,7 @@ import {
   PresetCreateResponseSchema,
   PresetDeleteResponseSchema,
   PresetIdParamsSchema,
+  PatternsListResponseSchema,
   PresetsListResponseSchema,
   RegenerateReportResponseSchema,
   ScreenerScreenRunInputSchema,
@@ -190,7 +191,7 @@ function screenerDoor(
   }) as ScreenerDoorDefinition;
 }
 
-/** The 13 stock-screener operations, each defined ONCE (#8578). */
+/** The stock-screener operations, each defined ONCE (#8578). */
 export const SCREENER_DOOR_DEFINITIONS: readonly ScreenerDoorDefinition[] = [
   screenerDoor(
     "screener_screen_run",
@@ -368,6 +369,13 @@ export const SCREENER_DOOR_DEFINITIONS: readonly ScreenerDoorDefinition[] = [
         ok: true,
         result: await service.tasks(input as { limit?: number }, userLogin),
       }),
+  ),
+  screenerDoor(
+    "screener_patterns_list",
+    "List screener pattern definitions",
+    { input: {}, output: asSchema(PatternsListResponseSchema) },
+    "screenerService.patternsList",
+    async (service, _input, userLogin) => Response.json(await service.patternsList({}, userLogin)),
   ),
 ];
 

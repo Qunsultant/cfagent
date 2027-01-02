@@ -839,6 +839,18 @@ export function apiScreenerLatestRead(
   } as never) as Promise<OperationResult<"api_screener_history_list">>;
 }
 
+/** GET /api/v2/screener/patterns — api_screener_patterns_list / mcp_screener_patterns_list. */
+export function apiScreenerPatternsList(
+  init: OperationCallInit<"api_screener_patterns_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/patterns", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_patterns_list">>;
+}
+
 /** POST /api/v2/screener/presets — api_screener_presets_create / mcp_screener_presets_create. */
 export function apiScreenerPresetsCreate(
   init: OperationCallInit<"api_screener_presets_create"> = {},
