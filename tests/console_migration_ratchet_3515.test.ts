@@ -30,7 +30,7 @@
  * `console.*` on main, so both stay in REMAINING_PIN at their ceilings.
  * After batch 4 the remaining total is 187.
  *
- * Batch 5 (this slice) migrated `src/workflows` — all 18 files, 44 real
+ * Batch 5 (this slice) migrated `src/supra/supraflo/workflows` — all 18 files, 44 real
  * sites — to the same logger, and moved them from REMAINING_PIN to
  * MIGRATED_ZERO; after batch 5 the remaining total is 143. Three
  * judgment calls, all following established precedent, never a new
@@ -583,20 +583,20 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/trading/screenerPipeline.ts",
   "src/trading/slack/agent.ts",
   "src/supra/supraflo/adapters/createWorkflowPorts.ts",
-  "src/workflows/manualOptionsScreen.ts",
-  "src/workflows/optionsScreenWorkflow.ts",
+  "src/supra/supraflo/workflows/manualOptionsScreen.ts",
+  "src/supra/supraflo/workflows/optionsScreenWorkflow.ts",
   "src/supra/supraflo/adapters/optionsStageSeam.ts",
   "src/supra/supraflo/adapters/paymentWorkflow.ts",
-  "src/workflows/paymentWorkflowFlow.ts",
+  "src/supra/supraflo/workflows/paymentWorkflowFlow.ts",
   "src/supra/supraflo/adapters/sagaWorkflow.ts",
-  "src/workflows/screenRunAspects.ts",
-  "src/workflows/screenerWorkflowRoutes.ts",
+  "src/supra/supraflo/workflows/screenRunAspects.ts",
+  "src/supra/supraflo/workflows/screenerWorkflowRoutes.ts",
   "src/supra/supraflo/adapters/stageBoundaryEmitter.ts",
   "src/supra/supraflo/adapters/stageQueueTransport.ts",
   "src/supra/supraflo/adapters/stageReportConsumer.ts",
   "src/supra/supraflo/adapters/stageReportProduction.ts",
   "src/supra/supraflo/adapters/stageRunnerCheckpointAdapter.ts",
-  "src/workflows/strategyScreenPorts.ts",
+  "src/supra/supraflo/workflows/strategyScreenPorts.ts",
   "src/supra/supraflo/adapters/workflowInstanceSeam.ts",
 ];
 

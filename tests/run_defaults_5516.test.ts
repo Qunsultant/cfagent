@@ -42,7 +42,7 @@ import {
   STOCK_SCREEN_PROVIDERS,
   UNIVERSES,
 } from "../src/trading";
-import { planStockScreenRun } from "../src/workflows/stockScreenPlanner";
+import { planStockScreenRun } from "../src/supra/supraflo/workflows/stockScreenPlanner";
 import { defaultUniverseId } from "../src/config/defaultUniverse";
 import { DEFAULT_TENANT_PROVIDERS } from "../src/data/commercialPorts";
 import { DEFAULT_TENANT_PROVIDERS_STATE } from "../src/client/tenantProviders";
@@ -120,7 +120,7 @@ describe("#5516 run-level defaults are externalized", () => {
 
   it("D4 no run-default surface carries a default literal of its own", () => {
     const files = [
-      "src/workflows/stockScreenPlanner.ts",
+      "src/supra/supraflo/workflows/stockScreenPlanner.ts",
       "src/supra/supravia/core/copilotPorts.ts",
       "src/supra/supratik/core/scheduledCallbackHandlers.ts",
       "src/supra/suprapub/adapters/reportDispatch.ts",

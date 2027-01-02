@@ -34,14 +34,14 @@ import { FakeD1Database } from "./helpers/fakeD1";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { createManualOptionsScreenDelivery } from "../src/workflows/manualOptionsScreen";
-import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
+import { createManualOptionsScreenDelivery } from "../src/supra/supraflo/workflows/manualOptionsScreen";
+import { createGoalOptionsLegDelivery } from "../src/supra/supraflo/workflows/goalOptionsLeg";
 import { executeOptionsScreen } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
-import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
+import type { OptionsStageStorage } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 
 vi.mock("@supra/pub", async (importOriginal) => {
   const actual =

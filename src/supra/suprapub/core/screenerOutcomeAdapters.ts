@@ -343,7 +343,7 @@ function asOpportunities(value: unknown): ScreenerOutcomeOpportunity[] | undefin
 /** Issue #1527: validate a provider-fallback marker off an untyped run result. */
 function asYahooDataMode(
   value: unknown,
-): import("../../../workflows/stockScreenPlanner").YahooDataMode | undefined {
+): import("@supra/flo/workflows/stock-screen-planner").YahooDataMode | undefined {
   return value === "gap-fill" || value === "full-dataset" ? value : undefined;
 }
 

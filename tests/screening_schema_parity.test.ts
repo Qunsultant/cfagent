@@ -1313,7 +1313,7 @@ describe("#959 single definition site", () => {
       // marketDataResearch.ts calls no spec builder.
       ["../src/server/routes/handlers/etradeBroker.ts", /buildStockScreenRunSpec\(/],
       ["../src/supra/suprares/core/screenerScreenService.ts", /buildStockScreenRunSpec\(/],
-      ["../src/workflows/stockScreenRunSpec.ts", /parseStockScreenRequest\(/],
+      ["../src/supra/supraflo/workflows/stockScreenRunSpec.ts", /parseStockScreenRequest\(/],
       ["../src/server/routes/handlers/etradeOptions.ts", /parseOptionsScreenRequest\(/],
       ["../src/server/routes/handlers/etradeOptions.ts", /parseUnifiedOptionsRequest\(/],
       ["../src/server/routes/handlers/etradeOptions.ts", /parseOptionsDiscoveryRequest\(/],

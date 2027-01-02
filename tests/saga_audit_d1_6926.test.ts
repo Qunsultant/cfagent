@@ -18,7 +18,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "@supra/aud";
-import { readSagaAuditRowsFromD1 } from "../src/workflows/sagaJourneyGate";
+import { readSagaAuditRowsFromD1 } from "../src/supra/supraflo/workflows/sagaJourneyGate";
 
 async function plantRows(
   mock: MockD1Database,

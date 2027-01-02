@@ -27,7 +27,10 @@ import {
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
+import type {
+  ScreenerWorkflowDeps,
+  ShardScreenResult,
+} from "../src/supra/supraflo/workflows/screenerCollation";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import { shardableUniverses } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";

@@ -56,8 +56,8 @@ import {
   type ScreenerTask,
   type ScreenerTaskLedger,
 } from "./screenerTaskLedger";
-import { goalStockSpecFromPlan } from "../workflows/goalStockScreenSpec";
-import { type StockScreenRunSpec } from "../workflows/stockScreenSpecTypes";
+import { goalStockSpecFromPlan } from "../supra/supraflo/workflows/goalStockScreenSpec";
+import { type StockScreenRunSpec } from "../supra/supraflo/workflows/stockScreenSpecTypes";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { GoalScreenCommand } from "../supra/supraflo/ports/workflowPorts";
 
@@ -68,13 +68,16 @@ import type { GoalScreenCommand } from "../supra/supraflo/ports/workflowPorts";
  */
 export type GoalScreenProvider = GoalScreenCommand["provider"];
 import type { OptionsCanonicalStore } from "./optionsServeRecord";
-import { createOptionsScreenPorts, optionsArtifactKey } from "../workflows/optionsScreenPorts";
+import {
+  createOptionsScreenPorts,
+  optionsArtifactKey,
+} from "../supra/supraflo/workflows/optionsScreenPorts";
 import type {
   OptionsDeliverFn,
   OptionsShapeReportFn,
   OptionsStageStorage,
-} from "../workflows/optionsScreenPortTypes";
-import { runOptionsScreenViaEngine } from "../workflows/optionsScreenEngine";
+} from "../supra/supraflo/workflows/optionsScreenPortTypes";
+import { runOptionsScreenViaEngine } from "../supra/supraflo/workflows/optionsScreenEngine";
 import { getOtelJobPipelineObservers } from "../observability/otelJobPipelineObservers";
 import {
   resolveGoalLegHostDispatch,
@@ -85,7 +88,7 @@ import {
   aggregateShardResults,
   type RunStockScreenViaEngine,
   type RunStockScreenViaEngineInput,
-} from "../workflows/stockScreenEnginePort";
+} from "../supra/supraflo/workflows/stockScreenEnginePort";
 import type { ScannedStock } from "../trading";
 import type { StageClaimStore } from "../supra/supraflo/adapters/stageReportConsumer";
 import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";

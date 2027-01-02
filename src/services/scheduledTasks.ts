@@ -68,14 +68,14 @@ import { resolveTenantProviders } from "./tenantProviders";
 import type { ScreenerTrace } from "./screenerTrace";
 import { withRetry } from "./resilience";
 import { resolvePipelinePolicy } from "@supra/set";
-import { planScheduledScreen } from "../workflows/stockScreenPlanner";
+import { planScheduledScreen } from "../supra/supraflo/workflows/stockScreenPlanner";
 import {
   runStockScreenViaEngine,
   submitStockScreenViaEngine,
   type RunStockScreenViaEngine,
   type SubmitStockScreenViaEngine,
-} from "../workflows/runStockScreenViaEngine";
-import { classifyScreenFailure, logScreenRunEvent } from "../workflows/screenRunAspects";
+} from "../supra/supraflo/workflows/runStockScreenViaEngine";
+import { classifyScreenFailure, logScreenRunEvent } from "../supra/supraflo/workflows/screenRunAspects";
 import { DynamicMarketScreener } from "../trading";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import { TradingPlatformRegistry, platformChainSource } from "../trading";
@@ -123,14 +123,14 @@ import {
 import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
-} from "../workflows/strategyScreenPorts";
-import { memoryStageClaims, memoryStageStorage } from "../workflows/optionsScreenWorkflow";
+} from "../supra/supraflo/workflows/strategyScreenPorts";
+import { memoryStageClaims, memoryStageStorage } from "../supra/supraflo/workflows/optionsScreenWorkflow";
 import {
   optionsEngineStoresFromEnv,
   runOptionsPanelViaEngineWithAgents,
   runStrategyScreenViaEngine,
-} from "../workflows/optionsScreenEngine";
-import type { BrokerStageInput } from "../workflows/optionsStepPorts";
+} from "../supra/supraflo/workflows/optionsScreenEngine";
+import type { BrokerStageInput } from "../supra/supraflo/workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
@@ -139,13 +139,13 @@ import {
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
 } from "../supra/supraflo/adapters/optionsWorkflowHost";
-import { panelResultToPipelineResult } from "../workflows/strategyScreenPorts";
+import { panelResultToPipelineResult } from "../supra/supraflo/workflows/strategyScreenPorts";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import type { PanelDiscoveryResult } from "./recommendationKernel";
 import type { PipelineResult } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
+import { optionsArtifactKey } from "../supra/supraflo/workflows/optionsScreenPorts";
 // Issue #1291: the scheduled path's unified scan result is an
 // OpportunityScanResult, not the OptionScreenResult the workbook
 // generator reads â€” adapt at this seam (XLSX; #1569 applies the
@@ -2307,7 +2307,7 @@ export class ScheduledTasksService {
        *  stock leg runs under one (replaces the #1571/#1527
        *  E*TRADE-named fallback marker — the mode is named on the
        *  run, never a fallback from a named broker). */
-      yahooDataMode?: import("../workflows/stockScreenPlanner").YahooDataMode;
+      yahooDataMode?: import("../supra/supraflo/workflows/stockScreenPlanner").YahooDataMode;
       /** Issue #1996: workflow run id when the run was submitted to
        *  the unified run-request path instead of executing direct. */
       workflowId?: string;
@@ -2322,7 +2322,7 @@ export class ScheduledTasksService {
     // quotes, stocks only — named on the run, never an implicit
     // substitution from a named broker. Declared here so the catch
     // below can name it on a mode-run failure.
-    let yahooDataMode: import("../workflows/stockScreenPlanner").YahooDataMode | undefined;
+    let yahooDataMode: import("../supra/supraflo/workflows/stockScreenPlanner").YahooDataMode | undefined;
     try {
       const userLogin = options.userLogin || this.userLogin;
       if (!userLogin) {

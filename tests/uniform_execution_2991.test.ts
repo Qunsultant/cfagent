@@ -24,13 +24,17 @@ import {
   type SagaDeps,
   type SagaParams,
   type SagaStep,
-} from "../src/workflows/sagaWorkflowFlow";
-import type { SagaLeg, SagaLegInstanceStatus, SagaLegPort } from "../src/workflows/sagaLegPort";
+} from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
+import type {
+  SagaLeg,
+  SagaLegInstanceStatus,
+  SagaLegPort,
+} from "../src/supra/supraflo/workflows/sagaLegPort";
 import type {
   JourneyGatePrompt,
   JourneyPromptReceipts,
   JourneyWithdrawResult,
-} from "../src/workflows/sagaJourneyGate";
+} from "../src/supra/supraflo/workflows/sagaJourneyGate";
 
 class FakeLegPort implements SagaLegPort {
   statuses: Record<string, Array<SagaLegInstanceStatus | null>> = {};
@@ -71,7 +75,10 @@ async function runSaga(mode: "immediate" | "delayed"): Promise<{
     legPort.statuses["payment:pay-wf-1"] = [paymentStarted()];
     legPort.statuses["screener:scr-wf-1"] = [collation("Completed")];
     legPort.statuses["trade:pay-wf-1"] = [
-      { status: "complete", output: { status: "settled", decision: "approved", orderId: "order-1" } },
+      {
+        status: "complete",
+        output: { status: "settled", decision: "approved", orderId: "order-1" },
+      },
     ];
   } else {
     legPort.statuses["payment:pay-wf-1"] = [
@@ -79,13 +86,13 @@ async function runSaga(mode: "immediate" | "delayed"): Promise<{
       { status: "running" },
       paymentStarted(),
     ];
-    legPort.statuses["screener:scr-wf-1"] = [
-      { status: "running" },
-      collation("Completed"),
-    ];
+    legPort.statuses["screener:scr-wf-1"] = [{ status: "running" }, collation("Completed")];
     legPort.statuses["trade:pay-wf-1"] = [
       { status: "running" },
-      { status: "complete", output: { status: "settled", decision: "approved", orderId: "order-1" } },
+      {
+        status: "complete",
+        output: { status: "settled", decision: "approved", orderId: "order-1" },
+      },
     ];
   }
   const auditEvents: SagaAuditEvent[] = [];

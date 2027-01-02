@@ -37,7 +37,7 @@ import type { Env } from "../src/types";
 import {
   dispatchResearchEngineRun,
   type DispatchResearchEngineInput,
-} from "../src/workflows/researchScreenEngine";
+} from "../src/supra/supraflo/workflows/researchScreenEngine";
 import {
   researchWorkflowResidencyAvailable,
   startResearchJobWorkflow,

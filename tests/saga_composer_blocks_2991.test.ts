@@ -14,12 +14,12 @@ import {
   GOAL_SCREEN_COMPOSITION,
   SAGA_BLOCKS,
   SAGA_COMPOSITION,
-} from "../src/workflows/blocks/sagaBlocks";
+} from "../src/supra/supraflo/workflows/blocks/sagaBlocks";
 import { createLegRegistry, legPortFromRegistry } from "../src/supra/supraflo/ports/legRegistry";
 import {
   sagaLegInstanceId,
   type SagaLegBinding,
-} from "../src/workflows/sagaLegPort";
+} from "../src/supra/supraflo/workflows/sagaLegPort";
 import type { WorkflowBindingLike } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 import {
   runSagaWorkflowFlow,
@@ -27,12 +27,12 @@ import {
   type SagaDeps,
   type SagaParams,
   type SagaStep,
-} from "../src/workflows/sagaWorkflowFlow";
+} from "../src/supra/supraflo/workflows/sagaWorkflowFlow";
 import type {
   JourneyGatePrompt,
   JourneyPromptReceipts,
   JourneyWithdrawResult,
-} from "../src/workflows/sagaJourneyGate";
+} from "../src/supra/supraflo/workflows/sagaJourneyGate";
 
 const resolves = (code: string) => resolveOutcome(code).resolved;
 

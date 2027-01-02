@@ -424,7 +424,7 @@ describe("ruled family ids (#5430)", () => {
     }
     // Scoped source scan (#5430 (c)): the old ids appear nowhere in
     // the files that carry the renamed ids — every file under
-    // src/workflows/, the two chain-job files, and the catalog tests
+    // src/supra/supraflo/workflows/, the two chain-job files, and the catalog tests
     // themselves. The list is assembled from fragments so this file
     // carries no old-id literal of its own (it is one of the scanned
     // files). Nav/tab ids keep the old strings — a different
@@ -452,7 +452,7 @@ describe("ruled family ids (#5430)", () => {
       return out;
     };
     const scanned: string[] = [
-      ...sourceFiles(join(here, "..", "src", "workflows")),
+      ...sourceFiles(join(here, "..", "src", "supra", "supraflo", "workflows")),
       join(here, "..", "src", "supra", "supraflo", "adapters", "chainPipelineJobs.ts"),
       join(here, "..", "src", "supra", "supratap", "feed", "catalog", "feedPipelineJobs.ts"),
       ...[

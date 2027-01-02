@@ -6,7 +6,7 @@
  * configured provider.
  */
 import { describe, expect, it } from "vitest";
-import { planScheduledScreen } from "../src/workflows/stockScreenPlanner";
+import { planScheduledScreen } from "../src/supra/supraflo/workflows/stockScreenPlanner";
 
 const TS = "2026-11-02T13:00:00.000Z";
 

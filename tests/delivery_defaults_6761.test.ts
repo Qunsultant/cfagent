@@ -7,8 +7,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { resolveManualDelivery } from "@supra/set";
-import { buildStockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
-import { collateShards, shardOutcomeFromStageOutputs } from "../src/workflows/screenerCollation";
+import { buildStockScreenRunSpec } from "../src/supra/supraflo/workflows/stockScreenRunSpec";
+import {
+  collateShards,
+  shardOutcomeFromStageOutputs,
+} from "../src/supra/supraflo/workflows/screenerCollation";
 
 describe("resolveManualDelivery (#6761)", () => {
   it("defaults deliver to env recipients when configured", async () => {

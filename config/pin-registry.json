@@ -117,7 +117,7 @@
         "src/telemetry/d1TelemetryAdapter.ts",
         "src/telemetry/telemetryProjection.ts",
         "src/telemetry/telemetryRoute.ts",
-        "src/workflows/screenerCollation.ts"
+        "src/supra/supraflo/workflows/screenerCollation.ts"
       ]
     },
     {
@@ -310,7 +310,7 @@
         "src/trading/options/strategies/directionTags.ts",
         "src/trading/options/strategies/index.ts",
         "src/trading/setupCatalog.ts",
-        "src/workflows/stockPatternCatalog.ts"
+        "src/supra/supraflo/workflows/stockPatterns.ts"
       ]
     },
     {
@@ -440,7 +440,7 @@
         "src/supra/suprapub/adapters/provisioningWelcome.ts",
         "src/trading/channelBroker.ts",
         "src/trading/options/unifiedOptionsService.ts",
-        "src/workflows/runStockScreenViaEngine.ts"
+        "src/supra/supraflo/workflows/runStockScreenViaEngine.ts"
       ]
     },
     {
@@ -541,7 +541,7 @@
         "src/supra/suprares/doors/screenerDoors.ts",
         "src/trading/factorGrades.ts",
         "src/trading/screenerConfig.ts",
-        "src/workflows/runStockScreenViaEngine.ts"
+        "src/supra/supraflo/workflows/runStockScreenViaEngine.ts"
       ]
     },
     {

@@ -10,7 +10,7 @@ import {
   recordLegalApproval,
   releasePreservationHold,
   unresolvedLegalRequirements,
-} from "../src/workflows/legalApplicability";
+} from "../src/supra/supraflo/workflows/legalApplicability";
 
 describe("FINRA/SEC applicability register #2772", () => {
   it("the register makes no compliance claim: no compliance field exists on any entry", () => {

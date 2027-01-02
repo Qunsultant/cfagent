@@ -23,11 +23,11 @@ import {
 import {
   optionsEngineStoresIfAvailable,
   runOptionsPanelViaEngine,
-} from "../../../workflows/optionsScreenEngine";
+} from "../../../supra/supraflo/workflows/optionsScreenEngine";
 import { discoveryBrokerStageInput } from "../../../services/discoveryService";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import { JobRunRecorder } from "../../../supra/supraflo/ports/jobRunRecorder";
-import type { BrokerStageInput } from "../../../workflows/optionsStepPorts";
+import type { BrokerStageInput } from "../../../supra/supraflo/workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
@@ -35,7 +35,7 @@ import {
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
 } from "../../../supra/supraflo/adapters/optionsWorkflowHost";
-import { panelResultToPipelineResult } from "../../../workflows/strategyScreenPorts";
+import { panelResultToPipelineResult } from "../../../supra/supraflo/workflows/strategyScreenPorts";
 import type { PanelDiscoveryResult } from "../../../services/recommendationKernel";
 import { resolveAiModelName } from "../../../agents/model";
 import type { ETradeService } from "../../../services/etrade";

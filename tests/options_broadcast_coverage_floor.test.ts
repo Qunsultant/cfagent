@@ -53,9 +53,9 @@ import {
   runOptionsScreenWorkflow,
   memoryStageStorage,
   memoryStageClaims,
-} from "../src/workflows/optionsScreenWorkflow";
-import { createScannerScreenPorts } from "../src/workflows/strategyScreenPorts";
-import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenWorkflow";
+import { createScannerScreenPorts } from "../src/supra/supraflo/workflows/strategyScreenPorts";
+import { optionsArtifactKey } from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import { MockD1Database } from "./mock-d1";
 import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 

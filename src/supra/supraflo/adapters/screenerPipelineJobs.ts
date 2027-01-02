@@ -84,7 +84,7 @@ import type { FeedJobDefinition } from "@supra/tap";
 import type { FeedStepDeps } from "@supra/tap";
 import type { NasdaqStockListing } from "@supra/tap";
 import type { GoalScreenCommand, WorkflowJobCommand } from "../ports/workflowPorts";
-import { type StockScreenDelivery } from "../../../workflows/stockScreenSpecTypes";
+import { type StockScreenDelivery } from "../workflows/stockScreenSpecTypes";
 import { screenerDefaultExecutionMode } from "@supra/flo";
 import { jobDefinitionSpec } from "../seeds/jobDefinitionSpecs";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
@@ -120,10 +120,10 @@ import {
   optionsScreenJobDefinition,
   optionsScreenJobId,
   optionsStageStorageFromArtifacts,
-} from "../../../workflows/optionsScreenEngine";
-import { optionsArtifactKey } from "../../../workflows/optionsArtifactKey";
+} from "../workflows/optionsScreenEngine";
+import { optionsArtifactKey } from "../workflows/optionsArtifactKey";
 import { OPTIONS_PIPELINE_STAGES } from "@supra/flo";
-import { stampUniverseDepsStageInput } from "../../../workflows/optionsStepPorts";
+import { stampUniverseDepsStageInput } from "../workflows/optionsStepPorts";
 
 /** The step names a screener job's configuration references. */
 export const SCREENER_FEED_STEP = "screener.feed";

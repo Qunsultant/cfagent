@@ -45,16 +45,16 @@ import { describe, expect, it, vi } from "vitest";
 import {
   runStockScreenViaEngine,
   submitStockScreenViaEngine,
-} from "../src/workflows/runStockScreenViaEngine";
+} from "../src/supra/supraflo/workflows/runStockScreenViaEngine";
 import {
   buildParentScreenCommand,
   buildStockScreenWorkflowCommand,
-} from "../src/workflows/screenExecutionBroker";
+} from "../src/supra/supraflo/workflows/screenExecutionBroker";
 import {
   buildScreenerJobDefinition,
   overlayEngineDelivery,
 } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
-import { shardCommandFor } from "../src/workflows/screenerCollation";
+import { shardCommandFor } from "../src/supra/supraflo/workflows/screenerCollation";
 import {
   planInitialFollowups,
   resolveScreenerFollowupConfig,
@@ -885,7 +885,9 @@ describe("no live chain calls (#4280)", () => {
   it("scheduledTasks and the broker contain no chain-start reference", () => {
     expect(read("services/scheduledTasks.ts")).not.toContain("startScheduledShardedChain");
     expect(read("services/scheduledTasks.ts")).not.toContain("planFeedStart");
-    expect(read("workflows/screenExecutionBroker.ts")).not.toContain("startScheduledShardedChain");
+    expect(read("supra/supraflo/workflows/screenExecutionBroker.ts")).not.toContain(
+      "startScheduledShardedChain",
+    );
   });
 
   it("planFeedStart is called only from the deprecated module (and its own file)", () => {
@@ -899,7 +901,7 @@ describe("no live chain calls (#4280)", () => {
       const rel = path.split(/[\\/]/).join("/");
       if (
         rel === "src/supra/supraflo/core/shardJobs.ts" ||
-        rel === "src/workflows/startScheduledShardedChain.deprecated.ts" ||
+        rel === "src/supra/supraflo/workflows/startScheduledShardedChain.deprecated.ts" ||
         rel === "archive/src/workflows/startScheduledShardedChain.deprecated.ts"
       ) {
         continue;

@@ -15,10 +15,10 @@ import {
   withRunProvenance,
   workflowTriggerForSpec,
   type StockScreenRunSpec,
-} from "../src/workflows/stockScreenRunSpec";
-import { startStockScreenWorkflowOrNull } from "../src/workflows/screenExecutionBroker";
-import { planFromSpec } from "../src/workflows/stockScreenPlanner";
-import { goalStockSpecFromPlan } from "../src/workflows/goalStockScreenSpec";
+} from "../src/supra/supraflo/workflows/stockScreenRunSpec";
+import { startStockScreenWorkflowOrNull } from "../src/supra/supraflo/workflows/screenExecutionBroker";
+import { planFromSpec } from "../src/supra/supraflo/workflows/stockScreenPlanner";
+import { goalStockSpecFromPlan } from "../src/supra/supraflo/workflows/goalStockScreenSpec";
 
 function baseSpec(overrides: Partial<StockScreenRunSpec> = {}): StockScreenRunSpec {
   return {

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   listStarterPresets,
   starterPresetById,
-} from "../src/workflows/stockPresetCatalog";
+} from "../src/supra/supraflo/workflows/stockPresets";
 
 describe("starter preset proposals #2886", () => {
   it("lists exactly the eight proposed starter names", () => {

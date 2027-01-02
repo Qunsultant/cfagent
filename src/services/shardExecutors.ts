@@ -32,7 +32,7 @@ import { TradingPlatformRegistry, platformChainSource } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
-import type { BrokerStageInput } from "../workflows/optionsStepPorts";
+import type { BrokerStageInput } from "../supra/supraflo/workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
@@ -61,14 +61,17 @@ import {
 import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
-} from "../workflows/strategyScreenPorts";
-import { memoryStageClaims, memoryStageStorage } from "../workflows/optionsScreenWorkflow";
+} from "../supra/supraflo/workflows/strategyScreenPorts";
+import {
+  memoryStageClaims,
+  memoryStageStorage,
+} from "../supra/supraflo/workflows/optionsScreenWorkflow";
 import {
   optionsEngineStoresFromEnv,
   runStrategyScreenViaEngine,
-} from "../workflows/optionsScreenEngine";
+} from "../supra/supraflo/workflows/optionsScreenEngine";
 import { shardScanRunId } from "./executionTreeIds";
-import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
+import { optionsArtifactKey } from "../supra/supraflo/workflows/optionsScreenPorts";
 import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -1116,7 +1119,7 @@ export async function executeShardJob(
           : "screener:csv:";
     const { putReportPdf } = await import("@supra/doc/storage");
     // Issue #2869 slice 3: the tabular leg runs through the
-    // tabular-aware stage consumer (src/workflows/
+    // tabular-aware stage consumer (src/supra/supraflo/workflows/
     // stageTabularConsumer.ts) — persisted assemble dataset
     // only, injected generate + store. No claims store is
     // passed here, deliberately: the chain's own shard job

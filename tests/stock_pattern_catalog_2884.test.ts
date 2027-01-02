@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  listStockPatterns,
-  stockPatternById,
-} from "../src/workflows/stockPatternCatalog";
+import { listStockPatterns, stockPatternById } from "../src/supra/supraflo/workflows/stockPatterns";
 
 describe("stock pattern catalog #2884", () => {
   it("lists exactly the stock families from the setup catalog, in catalog order", () => {

@@ -18,10 +18,10 @@ import {
   resolveResearchEngineAdapters,
   type ResearchDispatchTarget,
   type ResearchStageOp,
-} from "../../workflows/researchScreenEngine";
+} from "../../supra/supraflo/workflows/researchScreenEngine";
 import { createWorkflowResearchDispatch } from "../../supra/supraflo/adapters/researchWorkflowStageDeps";
 import { RESEARCH_PIPELINE_STAGES } from "../../supra/supraflo/core/stageRuntimeIds";
-import { researchEngineJobId } from "../../workflows/researchDataPorts";
+import { researchEngineJobId } from "../../supra/supraflo/workflows/researchDataPorts";
 import {
   ANALYZE_OODA_STEP,
   EVALUATE_APPLY_STEP,

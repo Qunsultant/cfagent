@@ -66,25 +66,25 @@ import type { NasdaqUniverseDeps } from "../src/trading/screenerPipeline";
 import {
   optionsStageStorageFromArtifacts,
   runOptionsScreenViaEngine,
-} from "../src/workflows/optionsScreenEngine";
+} from "../src/supra/supraflo/workflows/optionsScreenEngine";
 import {
   createOptionsScreenPorts,
   optionsArtifactKey,
   type OptionsStageStorage,
-} from "../src/workflows/optionsScreenPorts";
+} from "../src/supra/supraflo/workflows/optionsScreenPorts";
 import {
   decodeBrokerStageInput,
   decodeUniverseDepsStageInput,
   type BrokerStageInput,
   type UniverseDepsStageInput,
-} from "../src/workflows/optionsStepPorts";
+} from "../src/supra/supraflo/workflows/optionsStepPorts";
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
 } from "../src/supra/supraflo/adapters/optionsWorkflowHost";
 import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTransport";
-import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
+import { createGoalOptionsLegDelivery } from "../src/supra/supraflo/workflows/goalOptionsLeg";
 import { runGoalDrivenScreen } from "../src/services/goalDrivenScreen";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import {
