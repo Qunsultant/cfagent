@@ -586,6 +586,22 @@ remain on their existing surfaces. One hub (SupraHub) per owner ruling
 2026-12-17: EquityHub is surface structure inside it, not a separate
 hub runtime; no projections/read-models — doors only.
 
+Deep-link surface (registered in `nav-config.json`
+`deepLinkSurfaces`): Stock Screener v2 sections are addressable as
+`?tab=stock-screener-v2&view=screener&section=<section>` with
+section values stocks, new-screen, research, patterns,
+opportunity-hunt, and presets; `view=runs` addresses Recent runs.
+Section and view state sync through the shared URL-synced-tabs
+hook, so copied URLs reopen the exact tab and back/forward
+navigation restores it. Presets load through the generated
+presets operation and surface a coded error on failure; Patterns
+rows come from the canonical SupraReg pattern picker; Opportunity
+Hunt rows come from the current run's full evaluated result.
+Operation-null sections render an honest not-published state,
+never a run form that cannot submit. The surface's coded failure
+text and schema-request timeout live in the screener definition
+(`config/stock-screener-delivery.json`), not in component code.
+
 ### 13.1 All configuration files
 
 - **Root (6 files):** `environment.config.json` (the consolidated defaults, #6550),
@@ -944,7 +960,7 @@ Unique URLs generated platform-wide from nav-config one definition; census scrip
 
 - EquityHub screener consumption: the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.
 
-Screener v2 renders full evaluated result through one ScreenerResultsView: every symbol ranked/scored with signal/indicators/factor grades/technicals, matched flagged candidates, counts from same result, recent-run opens full result.
+Screener v2 renders full evaluated result through one ScreenerResultsView: every symbol ranked/scored with signal/indicators/factor grades/technicals, matched flagged candidates, counts from same result, recent-run opens full result. Parent collation merges child-shard opportunities and allStocks losslessly; a paid async run auto-opens its completed full result; counts without evaluated rows are a coded incomplete result, never an empty screen. Page title, section heading, and results each render once.
 
 Surface definition: menus, sub-menus, tabs, sub-tabs, actions, URLs and
 Ctrl+K are owned by the one surface definition documented in

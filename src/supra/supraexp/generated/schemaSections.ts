@@ -174,7 +174,9 @@ export function deriveColumns(
   rowSchema: JsonSchema | null,
   rows: ReadonlyArray<Record<string, unknown>>,
   presentation: ReadonlyArray<PresentationColumn> = [],
+  presentationOnly = false,
 ): GeneratedColumn[] {
+  if (presentationOnly && presentation.length > 0) return presentation.map((c) => ({ ...c }));
   const presentationByKey = new Map(presentation.map((column) => [column.key, column.title]));
   if (rowSchema && isRecord(rowSchema.properties)) {
     const schemaColumns = Object.entries(rowSchema.properties).map(([key, property]) => ({
