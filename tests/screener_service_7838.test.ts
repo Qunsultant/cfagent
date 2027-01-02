@@ -275,6 +275,8 @@ describe("screener service execute-level (#7838)", () => {
       criteria: { contractType: "CALL", minDelta: 0.2, maxDte: 45 },
       createdAt: "2026-12-17T00:00:00.000Z",
       updatedAt: "2026-12-17T00:00:00.000Z",
+      scope: "user",
+      clonedFrom: null,
       userLogin: "alice",
     });
     expect(options.criteria).toEqual({
@@ -294,6 +296,8 @@ describe("screener service execute-level (#7838)", () => {
           criteria: { contractType: "PUT", sector: "Tech", minDelta: 0.1 },
           createdAt: "2026-12-17T00:00:00.000Z",
           updatedAt: "2026-12-17T00:00:00.000Z",
+          scope: "user",
+          clonedFrom: null,
         },
       ],
     }) as { presets: Array<{ criteria: Record<string, unknown> }> };
