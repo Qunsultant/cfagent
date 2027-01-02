@@ -168,7 +168,18 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
   it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
     const allowedPrefixes = ["config/"];
-    const allowedExactFiles = new Set<string>([]);
+    // Allowlist derives from .dockerignore itself: every !entry is an
+    // exact allowed file (extension optional in the import ref).
+    const allowedExactFiles = new Set<string>(
+      dockerignore
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith("!") && !line.endsWith("/**"))
+        .flatMap((line) => {
+          const entry = line.slice(1);
+          return [entry, entry.replace(/\.[^.]+$/, "")];
+        }),
+    );
 
     const collectExternal = (dir: string): string[] => {
       const found: string[] = [];
@@ -229,7 +240,12 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     // whitelisted path must reach the runtime stage. A future whitelist
     // entry that is genuinely build-only must be added to EXEMPT with a
     // named reason — never dropped silently.
-    const EXEMPT = new Map<string, string>([]);
+    const EXEMPT = new Map<string, string>([
+      [
+        "tests/navRegistryDerived.ts",
+        "build-only: preserved-contract generator import, not runtime",
+      ],
+    ]);
     const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
 

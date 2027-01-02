@@ -198,7 +198,7 @@ archive/src/trading/indexMembership.deprecated.ts
 archive/src/trading/screener.deprecated.ts
 archive/src/trading/screeningSchemas.deprecated.ts
 archive/src/trading/universes.deprecated.ts
-archive/src/workflows/stockPatternCatalog.deprecated.ts
+archive/src/workflows/stockPatterns.deprecated.ts
 archive/tests/ads_revenue_modes_1721.test.deprecated.ts
 archive/tests/agentic_payments.test.deprecated.ts
 archive/tests/alpaca_bracket_percent_3812.test.deprecated.ts
@@ -373,3 +373,6 @@ src/client/MarketDataResearchHub.tsx
 # Policy Gate (i) rename pairing (#9170); whole-file reformat breaks it.
 archive/src/client/restCatalogGenerator.deprecated.ts
 archive/tests/rest_catalog_generated_7056.test.deprecated.ts
+
+# Vendored ECharts bundle copied by scorecard collector; minified upstream artifact, formatter excluded.
+docs/operations/artifacts/workflow-output-archive/echarts.min.js

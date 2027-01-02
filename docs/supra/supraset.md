@@ -17,6 +17,19 @@ configuration consolidation is programme #6899, and the pipeline-policy
 resolver still carries recorded code defaults today. This document states the
 boundary and the current state without claiming the programme is complete.
 
+## Feature-flag residency (#7665 slice 1)
+
+Feature-flag resolution is resident in `src/supra/supraset/` behind
+`@supra/set`: the flag port and vocabulary (`ports/featureFlagPorts`),
+Flagship/env/in-memory adapters, recorded defaults, and the one
+`createFeatureFlagPort` factory. The provider is an adapter — Flagship
+is leveraged, no flag engine is built. Pure flag vocabulary is also on
+the browser-safe `@supra/set/client` surface. Flag values owned by the
+capability they gate stay with that capability: schedule-channel flags
+moved to SupraTik (`src/supra/supratik/core/scheduleChannelFlags.ts`).
+The former `src/features/` home is archived path-mirrored under
+`archive/src/features/*.deprecated.ts`.
+
 ## Ownership (owner decision 2026-12-22)
 
 | Owns | Does not own |
