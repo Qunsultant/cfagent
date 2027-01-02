@@ -34,7 +34,7 @@
  * failing the breaker operation (the #1740 emitter pattern).
  */
 
-import type { MessageEnvelope } from "../messaging/messagingPorts";
+import type { MessageEnvelope } from "@supra/que";
 import type { RetryPolicy } from "@supra/set";
 import { InMemoryCircuitBreaker } from "./inMemoryBreakerAdapter";
 import { createStructuredLogger } from "../observability/structuredLogger";

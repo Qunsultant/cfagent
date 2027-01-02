@@ -1431,6 +1431,14 @@ one definition, beside REST/MCP/OpenAPI/catalogue/client: declare
 operations, envelope dispatch, error-token mapping and outcome text.
 Generate/optimize, never delete a served surface (owner 2026-12-30).
 
+**Addition 2026-12-31 (#7665):** SupraPri, SupraObs and
+SupraBrk homes complete the residency move for privacy,
+observability/telemetry and circuit breakers: one home per
+capability, consumers on the home paths, browser code on the
+SupraObs client entry only, and breaker decisions controlling
+traffic through the SupraVia gateway (residency + gateway
+doc-sync for this slice).
+
 **Addition 2026-12-31 (#8116):** enrollment is generated from the
 declaration in `config/ci/enrollment.json`, including
 `enrollment.reviewGate`: the generated auto-merge workflow and the
