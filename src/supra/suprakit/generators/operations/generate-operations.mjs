@@ -153,11 +153,10 @@ try {
     if (operation && !operation.description) operation.description = def.description;
     if (operation && !operation.tags?.length) operation.tags = [def.capability ?? def.slug];
     doc.tags ??= [];
-    if (operation && !doc.tags.some((t) => t.name === (def.capability ?? def.slug)))
-      doc.tags.push({
-        name: def.capability ?? def.slug,
-        description: `${def.capability ?? def.slug} operations`,
-      });
+    for (const tag of operation?.tags ?? [def.capability ?? def.slug])
+      if (!doc.tags.some((t) => t.name === tag))
+        doc.tags.push({ name: tag, description: `${tag} operations` });
+    doc.tags.sort((a, b) => a.name.localeCompare(b.name));
   }
   const apiServed = new Map();
   for (const [routePath, pathItem] of Object.entries(doc.paths ?? {})) {
